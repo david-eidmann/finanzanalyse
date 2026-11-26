@@ -57,7 +57,9 @@ Ohne Aufschlag läge 2027 bei ≈ 2.024 / 1,63 ≈ **1.240 €**. Marktvergleich
       bei Vertragsbeginn 02/2021 schon ≥ 60 war → Risiko Nachforderung/Vertragsstrafe, offen klären.
 - [ ] Welche Schäden über welchen Vertrag reguliert wurden.
 - [ ] Vergleichsangebote einholen; SF-Klasse beachten, die ein Neuversicherer ohne Sondereinstufung anerkennt.
-- [ ] Wechselstichtag 30.11.2026; Sonderkündigungsrecht wegen Beitragserhöhung (i. d. R. 1 Monat ab Zugang 26.11.2026).
+- [ ] **Sonderkündigungsrecht wegen Beitragserhöhung bis 26.12.2026** (Rechnung S. 3: „innerhalb eines Monats, nachdem
+      Sie diese Rechnung erhalten haben“; per Mail erhalten 26.11.2026). Kündigung muss bis dahin eingegangen sein. Der reguläre
+      Stichtag 30.11. ist damit nicht maßgeblich. Neuer Versicherer ab 01.01.2027.
 - [ ] Rechnungen 2022–2024 fehlen (vermutlich Papierpost) – ggf. aus Kundenportal / Kontoauszügen ergänzen.
 
 ## Mail-Entwurf an Heiko Vogler
@@ -85,9 +87,9 @@ Dazu habe ich folgende Fragen:
 1. Können Sie die Neueinstufung vom Mai 2025 mit dem Kilometerstand rückgängig machen? Laut dem Schreiben der Generali war die Erhöhung genau deshalb erfolgt. Wird der zu viel gezahlte Beitrag für 2025 und 2026 erstattet?
 2. Ist der Beitrag von 2.023,95 EUR für 2027 dann überhaupt noch gerechtfertigt? Wie hoch wäre er mit korrekter Fahrleistung? Wäre bei rund 5.000 km im Jahr eine niedrigere Fahrleistungsstufe (z. B. bis 6.000 km) möglich?
 3. 2021 war ich in SF 4, Anfang 2024 nur noch in SF 2. Meine Mutter hatte mit beiden Fahrzeugen (DA-X 1818 und DA-V 200 bzw. dem Vorgängerfahrzeug) einen Unfall. Ich weiß nicht mehr genau, was jeweils gemeldet wurde. Können Sie mir sagen, welche Schäden über welchen Vertrag reguliert wurden und ob die Rückstufung bei DA-X 1818 daher kommt? Würde sich ein Rabattschutz für DA-X 1818 jetzt noch lohnen?
-4. Die Generali hat den Tarif jedes Jahr deutlich angehoben, und die Regionalklasse ist von R5 auf R7 gestiegen. Haben Sie ein günstigeres Angebot? Sonst würde ich mein Sonderkündigungsrecht nutzen bzw. zum 01.01.2027 wechseln. Welche SF-Klasse würde mir ein anderer Versicherer bestätigen, wenn die Sondereinstufung dort nicht gilt?
+4. Die Generali hat den Tarif jedes Jahr deutlich angehoben, und die Regionalklasse ist von R5 auf R7 gestiegen. Haben Sie ein günstigeres Angebot? Sonst würde ich mein Sonderkündigungsrecht wegen der Beitragserhöhung nutzen und zum 01.01.2027 wechseln. Welche SF-Klasse würde mir ein anderer Versicherer bestätigen, wenn die Sondereinstufung dort nicht gilt?
 
-Da die reguläre Wechselfrist am 30.11. endet, wäre ich für eine kurze Rückmeldung bis Montag dankbar.
+Laut Rechnung kann ich innerhalb eines Monats nach Erhalt kündigen. Die Rechnung kam am 26.11.2026, die Frist läuft also bis 26.12.2026. Damit ich vorher noch vergleichen kann, wäre ich für eine Rückmeldung bis zum 11.12.2026 dankbar.
 
 Viele Grüße,
 
