@@ -1,0 +1,94 @@
+# Übergabe: Generali Kfz-Haftpflicht DA-X 1818 – Beitragsentwicklung
+
+Stand: 27.11.2026. Quelle: Thunderbird-Mails (alle Profile unter `%APPDATA%\Thunderbird\Profiles`,
+~11 GB mbox), gescannt mit [tools/thunderbird_scan.py](tools/thunderbird_scan.py), PDFs per `pdftotext -layout`
+(Git for Windows). Original-PDFs in [quellen/](quellen/) (Präfix = laufende Nr. des Mail-Scans).
+
+## Vertrag
+
+- Generali Deutschland Versicherung AG, VSNR **560-K-984367840**, Pkw **DA-X 1818**, Mercedes A 150 (169), EZ 13.01.2006,
+  auf VN zugelassen 18.01.2021. Nur **Kfz-Haftpflicht "Optimal"**, keine Kasko, **kein Rabattschutz**.
+- Vermittler: Heiko Vogler, DVAG Groß-Umstadt (heiko.vogler@dvag.de, 06078 75880).
+- Fahrer laut Police: ab 23 bis unter 60 Jahre, beliebige berechtigte Person (Antrag 2021: VN + Partnerin).
+- Vertrag enthält eine **"Sondereinstufung"** beim SF-Rabatt → bei Versichererwechsel wird nur die schadenfreie Zeit
+  bestätigt, nicht die Sondereinstufung.
+
+## Beitragsentwicklung (jährlich, inkl. 19 % VersSt)
+
+| Gültig ab | Beitrag | SF / Satz | RK | Quelle |
+|---|---|---|---|---|
+| 02/2021 | 599,16 € | SF 4 / 49 % | R5, TK 16 | Antrag 12.02.2021 (0721); gewählt: günstigstes Angebot ohne Rabattschutz (mit RS wären es 799,93 €, 0800) |
+| 2022–2023 | ? | ? | ? | keine Rechnungen in den Mails |
+| 2024 | ≈1.011 € (zurückgerechnet) | SF 2 / 56 % | R5 | Rechnung 28.11.2024 (0658) |
+| 01.01.2025 | 1.125,68 € | SF 3 / 52 % | R5 | Rechnung 28.11.2024 (0658); Vergleichsbeitrag ohne Tarifänderung 938,86 € |
+| 01.01.2025 (neu, 23.05.2025) | **1.831,97 €** | SF 3 / 52 % | R5 | Neueinstufung (0557), Nachbelastung **706,29 €** am 06.06.2025 |
+| 01.01.2026 | 1.907,75 € | SF 4 / 49 % | R6 | Rechnung 28.11.2025 (0886); Vergleichsbeitrag 1.726,27 € |
+| 01.01.2027 | **2.023,95 €** | SF 5 / 46 % | R7 | Rechnung 26.11.2026 (0945); Vergleichsbeitrag 1.790,95 € |
+
+## Ursachen (×3,38 von 2021 bis 2027)
+
+1. **×1,63 Strafaufschlag Mai 2025:** Generali bat per Mail (14.02. + Erinnerung 25.02.2025, Frist 05.03.2025) um
+   Kilometerstand/Nutzung. Nicht beantwortet → Neueinstufung. Schreiben sagt ausdrücklich, man wolle die Erhöhung
+   "gerne ersparen", Rückmeldung weiterhin erwünscht. **Vermeidbar.**
+2. **×~2,1 Tarif + Regionalklasse:** jährliche Tarifanpassungen (2022–2024 ≈ ×1,48, 2025 ×1,20, 2026 ≈ ×1,10, 2027 ≈ ×1,13)
+   und R5 → R6 → R7.
+3. **Rückstufung SF 4 → SF 2 (2021 → 2024):** passt zu einem gemeldeten Schaden 2022/2023 (Unfall der Mutter mit DA-X 1818,
+   Details nicht bekannt). Wirkt 2027 nicht mehr: SF 5 / 46 % ist besser als 2021.
+
+Ohne Aufschlag läge 2027 bei ≈ 2.024 / 1,63 ≈ **1.240 €**. Marktvergleich (nicht aus Unterlagen, grobe Einschätzung):
+600–900 €.
+
+## Kilometerstand
+
+- 104.438 km am 19.03.2024 (letzter Stand bei Generali), **117.894 km am 27.11.2026** (Gunnar) →
+  13.456 km in ~2,7 Jahren ≈ **5.000 km/Jahr** (Vertrag 2024: bis 12.000 km).
+
+## Zweites Fahrzeug / Rabattschutz-Verwechslung
+
+- **DA-V 200** (Opel, Staudengärtnerei, Antrag 27.03.2025, 0620/0188): Haftpflicht + Vollkasko **mit Rabattschutz**,
+  SF 32/33 übernommen aus Vertrag 228708280 (vermutlich Vorgänger DA-B 1089, Police 2019 mit FAHRER PLUS + RABATTSCHUTZ, 0704).
+- Die Erinnerung "wurde wegen Zusatzleistung nicht hochgestuft" betrifft also diesen Vertrag, **nicht** DA-X 1818.
+- Beide Fahrzeuge hatten einen Unfall der Mutter; unklar, was gemeldet wurde.
+
+## Offene Punkte
+
+- [ ] Mail an Heiko Vogler (Entwurf unten) mit Kilometerstand absenden; Rücknahme der Neueinstufung + Erstattung 2025/2026.
+- [ ] **Fahreralter prüfen:** DA-X 1818 nur für Fahrer < 60 (außer bei Vertragsbeginn mitversichert). Falls die Mutter
+      bei Vertragsbeginn 02/2021 schon ≥ 60 war → Risiko Nachforderung/Vertragsstrafe, offen klären.
+- [ ] Welche Schäden über welchen Vertrag reguliert wurden.
+- [ ] Vergleichsangebote einholen; SF-Klasse beachten, die ein Neuversicherer ohne Sondereinstufung anerkennt.
+- [ ] Wechselstichtag 30.11.2026; Sonderkündigungsrecht wegen Beitragserhöhung (i. d. R. 1 Monat ab Zugang 26.11.2026).
+- [ ] Rechnungen 2022–2024 fehlen (vermutlich Papierpost) – ggf. aus Kundenportal / Kontoauszügen ergänzen.
+
+## Mail-Entwurf an Heiko Vogler
+
+**An:** heiko.vogler@dvag.de
+**Betreff:** Kfz-Versicherung DA-X 1818 (560-K-984367840) – Kilometerstand und Beitragserhöhung
+
+Hallo Herr Vogler,
+
+ich habe die Beitragsrechnung der Generali für meine Kfz-Haftpflicht (DA-X 1818, Mercedes A 150) für 2027 bekommen: 2.023,95 EUR, nur Haftpflicht ohne Kasko. Das kommt mir sehr hoch vor.
+
+Zur Entwicklung:
+- 2021 (Antrag): 599,16 EUR, SF 4 (49 %)
+- 2025 laut Rechnung vom November 2024: 1.125,68 EUR, SF 3 (52 %)
+- Im Mai 2025 hat die Generali den Vertrag neu eingestuft, weil der Fragebogen zum Kilometerstand nicht beantwortet war: 1.831,97 EUR (Nachbelastung 706,29 EUR)
+- 2026: 1.907,75 EUR, SF 4 (49 %)
+- 2027: 2.023,95 EUR, SF 5 (46 %)
+
+Den Kilometerstand reiche ich hiermit nach: **117.894 km am 27.11.2026**. Zuletzt hatte die Generali 104.438 km am 19.03.2024. Das sind 13.456 km in gut zweieinhalb Jahren, also nur rund 5.000 km im Jahr. Ich fahre damit deutlich weniger als die vereinbarten 12.000 km im Jahr.
+
+Bemerkenswert finde ich, dass ich 2027 mit SF 5 (46 %) besser eingestuft bin als 2021 mit SF 4 (49 %), der Beitrag aber trotzdem von 599 EUR auf 2.024 EUR gestiegen ist. Selbst ohne die Neueinstufung vom Mai 2025 hätte sich der Beitrag etwa verdoppelt.
+
+Dazu habe ich folgende Fragen:
+
+1. Können Sie die Neueinstufung vom Mai 2025 mit dem Kilometerstand rückgängig machen? Laut dem Schreiben der Generali war die Erhöhung genau deshalb erfolgt. Wird der zu viel gezahlte Beitrag für 2025 und 2026 erstattet?
+2. Ist der Beitrag von 2.023,95 EUR für 2027 dann überhaupt noch gerechtfertigt? Wie hoch wäre er mit korrekter Fahrleistung? Wäre bei rund 5.000 km im Jahr eine niedrigere Fahrleistungsstufe (z. B. bis 6.000 km) möglich?
+3. 2021 war ich in SF 4, Anfang 2024 nur noch in SF 2. Meine Mutter hatte mit beiden Fahrzeugen (DA-X 1818 und DA-V 200 bzw. dem Vorgängerfahrzeug) einen Unfall. Ich weiß nicht mehr genau, was jeweils gemeldet wurde. Können Sie mir sagen, welche Schäden über welchen Vertrag reguliert wurden und ob die Rückstufung bei DA-X 1818 daher kommt? Würde sich ein Rabattschutz für DA-X 1818 jetzt noch lohnen?
+4. Die Generali hat den Tarif jedes Jahr deutlich angehoben, und die Regionalklasse ist von R5 auf R7 gestiegen. Haben Sie ein günstigeres Angebot? Sonst würde ich mein Sonderkündigungsrecht nutzen bzw. zum 01.01.2027 wechseln. Welche SF-Klasse würde mir ein anderer Versicherer bestätigen, wenn die Sondereinstufung dort nicht gilt?
+
+Da die reguläre Wechselfrist am 30.11. endet, wäre ich für eine kurze Rückmeldung bis Montag dankbar.
+
+Viele Grüße,
+
+David Eidmann
