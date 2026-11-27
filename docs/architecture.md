@@ -88,7 +88,9 @@ Standard ist `<Repo>/daten`, überschreibbar mit `--data-dir` oder der Umgebungs
 ```
 finanz.db            die Datenbank
 mail_index.db        Mail-Index, reiner Cache, jederzeit neu aufbaubar, nicht im Backup
-settings.toml        Einstellungen (Backup-Ziele, Thunderbird-Profil)
+settings.toml        Einstellungen (Backup-Ziele, Thunderbird-Profil); nur Gunnar ändert sie
+state.toml           vom Programm geschriebener Zustand (Cloud-Kennung, Entscheidungen zu
+                     Buchungsfällen); mit im Backup
 finanzanalyse.log    rotierendes Log
 inbox/               Eingang: neue Bankexporte und Scans; `finanz import --inbox` sortiert ein
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
