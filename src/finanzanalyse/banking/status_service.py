@@ -35,4 +35,15 @@ class StatusService:
             coverage=GapFinder.coverage(files),
             months_without_bookings=GapFinder.months_without_bookings(d["booking_date"] for d in daily),
             missing_statements=GapFinder.missing_statements(statements),
-            reconciliation=self.reconciler.reconcile(self.repo.balances(account_id), daily))
+            reconciliation=self.reconciler.reconcile(self.repo.balances(account_id), daily),
+            unconfirmed=self._unconfirmed(account_id))
+
+    def _unconfirmed(self, account_id: int) -> list[dict]:
+        """one entry per booking that an export covering its day does not list"""
+        found: dict[int, dict] = {}
+        for row in self.repo.unconfirmed(account_id):
+            entry = found.setdefault(row["transaction_id"], {
+                "transaction_id": row["transaction_id"], "booking_date": row["booking_date"],
+                "amount_cents": row["amount_cents"], "missing_in": []})
+            entry["missing_in"].append(row["original_name"])
+        return list(found.values())

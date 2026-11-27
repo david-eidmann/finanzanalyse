@@ -7,6 +7,8 @@ from typing import Iterable, Mapping, Sequence
 
 
 class GapFinder:
+    FILTERS = ("debits_only", "credits_only")   # import_file.content_filter of a filtered export
+
     @staticmethod
     def months_without_bookings(booking_dates: Iterable[str]) -> list[str]:
         """'YYYY-MM' of every month between the first and the last booking that has none"""
@@ -26,16 +28,24 @@ class GapFinder:
     @classmethod
     def coverage(cls, files: Sequence[Mapping]) -> dict[str, list[tuple[str, str]]]:
         """'complete': merged periods of unfiltered files; 'filtered_only': periods only a filtered
-        export (e.g. debits only) covers; 'uncovered': holes between complete periods"""
+        export covers, 'debits_only' / 'credits_only': the same split by what the export holds;
+        'uncovered': holes between complete periods"""
         complete = cls._merge((f["period_start"], f["period_end"]) for f in files
                               if f["content_filter"] == "none" and f["period_start"])
-        filtered = cls._merge((f["period_start"], f["period_end"]) for f in files
-                              if f["content_filter"] != "none" and f["period_start"])
-        filtered_only = []
-        for start, end in filtered:
-            filtered_only.extend(cls._subtract((start, end), complete))
-        uncovered = [(cls._day(a_end, 1), cls._day(b_start, -1)) for (_, a_end), (b_start, _) in zip(complete, complete[1:])]
-        return {"complete": complete, "filtered_only": filtered_only, "uncovered": uncovered}
+        result = {"complete": complete,
+                  "filtered_only": cls._not_complete(files, complete, lambda kind: kind != "none")}
+        for name in cls.FILTERS:
+            result[name] = cls._not_complete(files, complete, lambda kind, name=name: kind == name)
+        result["uncovered"] = [(cls._day(a_end, 1), cls._day(b_start, -1))
+                               for (_, a_end), (b_start, _) in zip(complete, complete[1:])]
+        return result
+
+    @classmethod
+    def _not_complete(cls, files: Sequence[Mapping], complete: list[tuple[str, str]], wanted) -> list[tuple[str, str]]:
+        """merged periods of the files with a wanted content_filter, minus the complete periods"""
+        spans = cls._merge((f["period_start"], f["period_end"]) for f in files
+                           if wanted(f["content_filter"]) and f["period_start"])
+        return [piece for span in spans for piece in cls._subtract(span, complete)]
 
     @staticmethod
     def missing_statements(numbers: Iterable[tuple[int, int]]) -> list[str]:

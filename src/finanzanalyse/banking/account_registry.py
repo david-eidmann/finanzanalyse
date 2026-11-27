@@ -23,7 +23,7 @@ class AccountRegistry:
             account_id = self.repo.insert_account(identity)
         else:
             account_id = row["id"]
-            if row["kind"] != identity.kind:
+            if row["kind"] != identity.kind and identity.kind_is_certain:
                 raise BankFileError(
                     f"{identity.bank} {identity.account_number} ist als '{row['kind']}' angelegt, die Datei sieht "
                     f"aber nach '{identity.kind}' aus - Gunnar, bitte prüfen, ob die Datei zum Konto gehört")

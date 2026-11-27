@@ -12,7 +12,7 @@ from .reconciliation_step import ReconciliationStep
 class Reconciler:
     def reconcile(self, balances: Sequence[Mapping], daily: Sequence[Mapping]) -> Reconciliation:
         """balances: rows with balance_date, balance_cents (sorted by date); daily: booking_date, total, n"""
-        result = Reconciliation(checkpoints=len(balances))
+        result = Reconciliation(checkpoints=len(balances), total_bookings=sum(d["n"] for d in daily))
         by_day: dict[str, list[int]] = {}
         for b in balances:
             by_day.setdefault(b["balance_date"], []).append(b["balance_cents"])
@@ -38,6 +38,8 @@ class Reconciler:
             if first_n:
                 result.opening_date = dates[0]
                 result.opening_balance = by_day[days[0]][0] - first_sum
+                result.unchecked_until = days[0]
+                result.unchecked_before = first_n
             last_sum, last_n = upto(days[-1])
             if prefix_n[-1] > last_n:
                 result.unchecked_bookings = prefix_n[-1] - last_n

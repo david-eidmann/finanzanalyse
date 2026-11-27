@@ -79,6 +79,50 @@ class BankingRepository:
         """the bookings of one account, day and amount, with the rank data of their content file"""
         return self.db.query(self._GROUP_SQL, (account_id, booking_date, amount_cents))
 
+    def group_sources(self, account_id: int, booking_date: str, amount_cents: int) -> dict[int, list[tuple[str, int]]]:
+        """the file rows linked to the bookings of one group: transaction id -> [(file sha256, source line)]"""
+        found: dict[int, list[tuple[str, int]]] = {}
+        for r in self.db.query(
+                "SELECT s.transaction_id, f.sha256, s.source_line FROM transaction_source s "
+                "JOIN bank_transaction t ON t.id = s.transaction_id JOIN import_file f ON f.id = s.import_file_id "
+                "WHERE t.account_id = ? AND t.booking_date = ? AND t.amount_cents = ?",
+                (account_id, booking_date, amount_cents)):
+            found.setdefault(r["transaction_id"], []).append((r["sha256"], r["source_line"]))
+        return found
+
+    def set_dedup_keys(self, keys: dict[int, str]) -> None:
+        """gives bookings new keys (a group renumbered): first a temporary key each, so that
+        UNIQUE (account_id, dedup_key) holds after every single statement; call inside a transaction"""
+        for transaction_id in keys:
+            self.db.execute("UPDATE bank_transaction SET dedup_key = ? WHERE id = ?",
+                            (f"renumbering:{transaction_id}", transaction_id))
+        for transaction_id, key in keys.items():
+            self.db.execute("UPDATE bank_transaction SET dedup_key = ? WHERE id = ?", (key, transaction_id))
+
+    def statement_confirmations(self, account_id: int, booking_date: str, amount_cents: int,
+                                format_id: str) -> list[sqlite3.Row]:
+        """which statements of a format list the bookings of a group: transaction_id,
+        statement_year, statement_no (statements partition the bookings, docs/banking.md)"""
+        return self.db.query(
+            "SELECT DISTINCT s.transaction_id, f.statement_year, f.statement_no FROM transaction_source s "
+            "JOIN bank_transaction t ON t.id = s.transaction_id JOIN import_file f ON f.id = s.import_file_id "
+            "WHERE t.account_id = ? AND t.booking_date = ? AND t.amount_cents = ? AND f.format = ? "
+            "AND f.statement_no IS NOT NULL", (account_id, booking_date, amount_cents, format_id))
+
+    def unconfirmed(self, account_id: int) -> list[sqlite3.Row]:
+        """bookings an export does not list although it covers their day: one row per booking and
+        such file. An export (no statement) covers the days strictly inside its period - its first
+        and last day may be cut - and, if filtered, only its side (debits or credits)."""
+        return self.db.query(
+            "SELECT t.id AS transaction_id, t.booking_date, t.amount_cents, f.id AS import_file_id, f.original_name "
+            "FROM bank_transaction t JOIN import_file f ON f.account_id = t.account_id "
+            "AND f.statement_no IS NULL AND f.period_start < t.booking_date AND t.booking_date < f.period_end "
+            "AND (f.content_filter = 'none' OR (f.content_filter = 'debits_only' AND t.amount_cents < 0) "
+            "     OR (f.content_filter = 'credits_only' AND t.amount_cents > 0)) "
+            "WHERE t.account_id = ? AND NOT EXISTS (SELECT 1 FROM transaction_source s "
+            "    WHERE s.transaction_id = t.id AND s.import_file_id = f.id) "
+            "ORDER BY t.booking_date, t.id, f.id", (account_id,))
+
     def insert_booking(self, account_id: int, booking: ParsedBooking, source: str, file_id: int,
                        dedup_key: str) -> int:
         content = booking.content()
@@ -99,10 +143,12 @@ class BankingRepository:
                         "match_kind, raw) VALUES (?, ?, ?, ?, ?, ?)",
                         (file_id, booking.line, booking.page, transaction_id, match_kind, booking.raw))
 
-    def insert_loan_payment(self, transaction_id: int, details: LoanDetails) -> None:
-        """first text wins: a later file confirming the same installment adds nothing"""
+    def save_loan_payment(self, transaction_id: int, details: LoanDetails, replace: bool) -> None:
+        """the figures follow the booking's content: the file whose fields the booking carries
+        replaces them, any other file only adds them where there are none yet"""
+        verb = "INSERT OR REPLACE" if replace else "INSERT OR IGNORE"
         self.db.execute(
-            "INSERT OR IGNORE INTO loan_payment (transaction_id, period_start, period_end, principal_cents, "
+            f"{verb} INTO loan_payment (transaction_id, period_start, period_end, principal_cents, "
             "interest_cents) VALUES (?, ?, ?, ?, ?)",
             (transaction_id, details.period_start and details.period_start.isoformat(),
              details.period_end and details.period_end.isoformat(), details.principal_cents, details.interest_cents))

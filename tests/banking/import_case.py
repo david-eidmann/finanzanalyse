@@ -42,7 +42,8 @@ class ImportCase(TempDirTestCase):
 
     def bookings(self):
         """the booking set as comparable tuples"""
-        return sorted(tuple(r) for r in self.db.query(f"SELECT {', '.join(CONTENT)} FROM bank_transaction"))
+        return sorted((tuple(r) for r in self.db.query(f"SELECT {', '.join(CONTENT)} FROM bank_transaction")),
+                      key=lambda row: [(v is None, "" if v is None else v) for v in row])
 
     def count(self, table):
         return self.db.query_one(f"SELECT count(*) FROM {table}")[0]

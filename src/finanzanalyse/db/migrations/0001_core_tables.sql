@@ -72,7 +72,9 @@ CREATE INDEX ix_import_file_statement ON import_file (account_id, statement_year
 -- One row per real booking. Its fields come from the best source (CSV over PDF); every file row
 -- that delivered or confirmed it is in transaction_source. dedup_key is the booking's slot
 -- 'v1:<booking_date>:<amount_cents>:<n>' (n = 1, 2, ... among the bookings of the account with
--- this day and amount); the matching rule is described in docs/banking.md.
+-- this day and amount, in a canonical order of their content and file rows - independent of the
+-- import order; a later import may renumber a group, so references are by id, never by this key);
+-- the matching rule is described in docs/banking.md.
 CREATE TABLE bank_transaction (
     id                    INTEGER PRIMARY KEY,
     account_id            INTEGER NOT NULL REFERENCES account (id),
@@ -120,7 +122,8 @@ CREATE TABLE transaction_source (
     created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     PRIMARY KEY (import_file_id, source_line)
 );
-CREATE INDEX ix_transaction_source_transaction ON transaction_source (transaction_id);
+-- Two rows of one file are never the same booking: a file confirms a booking with at most one row.
+CREATE UNIQUE INDEX ux_transaction_source_transaction_file ON transaction_source (transaction_id, import_file_id);
 
 CREATE TABLE balance_checkpoint (
     id               INTEGER PRIMARY KEY,

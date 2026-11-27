@@ -76,6 +76,51 @@ class SparkasseImporterTest(TempDirTestCase):
         self.assertIn("nur Belastungen", parsed.warnings[0])
         rows[0] = short_row("01.03.24", "5,00")
         self.assertEqual(self.parse(write_sparkasse(self.tmp / "t.CSV", SHORT_HEADER, rows)).content_filter, "none")
+        rows[0] = short_row("01.03.24", "0,00")
+        self.assertEqual(self.parse(write_sparkasse(self.tmp / "u.CSV", SHORT_HEADER, rows)).content_filter, "none",
+                         "a 0,00 row shows that the export was not filtered to debits")
+
+    def test_export_with_only_credits_is_flagged(self):
+        rows = [camt_row(f"{d:02d}.03.24", "1,00") for d in range(1, 21)]
+        parsed = self.parse(write_sparkasse(self.tmp / "h.CSV", CAMT_HEADER, rows))
+        self.assertEqual(parsed.content_filter, "credits_only")
+        self.assertIn("nur Gutschriften", parsed.warnings[0])
+        self.assertEqual(self.parse(write_sparkasse(self.tmp / "i.CSV", CAMT_HEADER, rows[:19])).content_filter, "none",
+                         "a short file proves nothing")
+
+    def test_utf8_export_is_not_read_as_cp1252(self):
+        """read as cp1252, a UTF-8 file would store 'MÃ¼ller' without any error"""
+        cp1252 = write_sparkasse(self.tmp / "cp.CSV", CAMT_HEADER,
+                                 [camt_row("02.01.25", "-1,00", purpose="Bäckerei Müller Straße", name="Jörg Weiß")])
+        text = cp1252.read_bytes().decode("cp1252")
+        for name, data in (("utf8.CSV", text.encode("utf-8")), ("utf8bom.CSV", text.encode("utf-8-sig"))):
+            with self.subTest(name=name):
+                (self.tmp / name).write_bytes(data)
+                booking = self.parse(self.tmp / name).bookings[0]
+                self.assertEqual((booking.purpose, booking.counterparty_name), ("Bäckerei Müller Straße", "Jörg Weiß"))
+        self.assertEqual(self.parse(cp1252).bookings[0].purpose, "Bäckerei Müller Straße")
+
+    def test_a_cut_off_download_is_refused(self):
+        """every field is quoted and 'Info' is the last obligatory one: a file cut inside a row
+        cannot pass (cut exactly between two rows it is a shorter, still true export)"""
+        whole = write_sparkasse(self.tmp / "ganz.CSV", CAMT_HEADER,
+                                [camt_row("03.01.25", "-2,00"), camt_row("02.01.25", "-1.234,56")]).read_bytes()
+        last_row = len(whole) - whole.rstrip(b"\n").rfind(b"\n") - 1
+        for cut in range(2, last_row):
+            (self.tmp / "teil.CSV").write_bytes(whole[:-cut])
+            with self.subTest(cut=cut), self.assertRaises(BankFileError):
+                self.parse(self.tmp / "teil.CSV")
+        (self.tmp / "teil.CSV").write_bytes(whole[:-last_row])
+        self.assertEqual(len(self.parse(self.tmp / "teil.CSV").bookings), 1)
+
+    def test_two_digit_years_and_the_kind_of_evidence(self):
+        parsed = self.parse(write_sparkasse(self.tmp / "j.CSV", CAMT_HEADER, [camt_row("28.02.19", "-1,00", value="01.03.2019")]))
+        self.assertEqual((parsed.bookings[0].booking_date, parsed.bookings[0].value_date),
+                         (datetime.date(2019, 2, 28), datetime.date(2019, 3, 1)))
+        self.assertFalse(parsed.identity.kind_is_certain, "no loan marker: 'giro' is only the default")
+        loan = self.parse(write_sparkasse(self.tmp / "k.CSV", CAMT_HEADER, [
+            camt_row("30.09.26", "-20,00", text="DARLEHENSZINSEN", purpose="Darlehenszins", account=LOAN)]))
+        self.assertEqual((loan.identity.kind, loan.identity.kind_is_certain), ("loan", True))
 
 
 class OtherFormatsTest(TempDirTestCase):
@@ -98,6 +143,26 @@ class OtherFormatsTest(TempDirTestCase):
                          (10, -197458, None, datetime.date(2026, 11, 26)))
         self.assertEqual((transfer.counterparty_iban, transfer.bank_category), (GIRO, "Wertpapierkauf"))
 
+    def test_consors_placeholders_quotes_and_cut_off_files(self):
+        def parse(name, rows=None, data=None):
+            path = write_consors(self.tmp / name, rows or [])
+            if data is not None:
+                path.write_bytes(data)
+            return ImporterCatalog().detect(path).parse(path)
+        booking = parse("a.csv", [consors_row("03.11.2026", "-1.250,00", value="n/a", purpose='Kauf "Fonds X" Sparplan')]).bookings[0]
+        self.assertEqual((booking.value_date, booking.value_date_raw), (None, None), "'n/a' is no value date")
+        self.assertEqual(booking.purpose, 'Kauf "Fonds X" Sparplan', "quotation marks inside a field are text")
+        for purpose in ('"Fonds X" Sparplan', '"Fonds X"', '"Fonds'):
+            with self.subTest(purpose=purpose), self.assertRaisesRegex(BankFileError, "Zeile 10: Anführungszeichen"):
+                parse("b.csv", [consors_row("03.11.2026", "-1,00", purpose=purpose)])
+        with self.assertRaisesRegex(BankFileError, "Zeile 10: 13 statt 12 Felder"):
+            parse("c.csv", [consors_row("03.11.2026", "-1,00", purpose="Kauf; Sparplan")])
+        whole = write_consors(self.tmp / "d.csv", [consors_row("03.11.2026", "-1,00"), consors_row("02.11.2026", "-2,00")]).read_bytes()
+        last_row = len(whole) - whole.rstrip(b"\n").rfind(b"\n") - 1
+        for cut in range(2, last_row):
+            with self.subTest(cut=cut), self.assertRaises(BankFileError):
+                parse("e.csv", data=whole[:-cut])
+
     def test_consors_without_bookings_and_broken_preamble(self):
         empty = write_consors(self.tmp / "u.csv", [])
         self.assertEqual(ImporterCatalog().detect(empty).parse(empty).bookings, [])
@@ -111,11 +176,20 @@ class OtherFormatsTest(TempDirTestCase):
         legacy.write_bytes((quoted(LEGACY_HEADER.split(";")) + "\n").encode("cp1252"))
         with self.assertRaisesRegex(BankFileError, "altes Sparkasse-Format mit 11 Spalten.*CSV-CAMT"):
             ImporterCatalog().detect(legacy)
-        for name, content in (("x.csv", b"Datum;Betrag\n01.01.2026;5,00\n"), ("y.pdf", b"%PDF-1.4\x00\xff"), ("z.csv", b"")):
+        for name, content in (("x.csv", b"Datum;Betrag\n01.01.2026;5,00\n"), ("z.csv", b"")):
             with self.subTest(name=name):
                 (self.tmp / name).write_bytes(content)
                 with self.assertRaisesRegex(BankFileError, "unbekanntes Dateiformat"):
                     ImporterCatalog().detect(self.tmp / name)
+
+    def test_pdf_is_detected_as_pdf_importer_and_a_broken_one_is_refused(self):
+        broken = self.tmp / "y.pdf"
+        broken.write_bytes(b"%PDF-1.4\x00\xff")
+        importer = ImporterCatalog().detect(broken)
+        self.assertEqual(importer.FORMAT, "sparkasse_pdf_statement")
+        self.assertEqual(ImporterCatalog().content_rank("sparkasse_pdf_statement"), 10)
+        with self.assertRaises(BankFileError):
+            importer.parse(broken)
 
     def test_iban_helpers(self):
         self.assertTrue(Iban.is_valid("DE89370400440532013000"))   # the textbook example IBAN

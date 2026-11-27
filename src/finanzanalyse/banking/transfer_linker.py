@@ -31,7 +31,10 @@ class TransferLinker:
                 target = by_number.get((Iban.german_bank_code(iban), Iban.german_account_number(iban)))
             if target is None and iban.isdigit():
                 number, code = iban.lstrip("0") or "0", (row["counterparty_bic"] or "").strip()
-                target = by_number.get((code, number)) if code.isdigit() and len(code) == 8                     else same_bank.get((row["bank"], number))
+                if code.isdigit() and len(code) == 8:
+                    target = by_number.get((code, number))
+                else:
+                    target = same_bank.get((row["bank"], number))
             if target is not None and target != row["account_id"]:
                 self.db.execute("UPDATE bank_transaction SET transfer_account_id = ? WHERE id = ?", (target, row["id"]))
                 linked += 1

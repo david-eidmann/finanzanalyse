@@ -13,7 +13,7 @@ from ..inbox_import import InboxImport
 
 class ImportCommand(Command):
     def configure(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("files", nargs="*", help="Bankdateien (CSV-Export); werden kopiert, nie verändert")
+        parser.add_argument("files", nargs="*", help="Bankdateien (CSV-Export oder PDF-Kontoauszug); werden kopiert, nie verändert")
         parser.add_argument("--inbox", action="store_true",
                             help="alle Dateien aus daten/inbox/ importieren und nach Erfolg dort entfernen")
         parser.add_argument("--json", action="store_true", help="Ergebnis als JSON (für Agenten)")
@@ -44,7 +44,10 @@ class ImportCommand(Command):
             output.lines(r.lines(), prefix="")
         new = sum(r.new for r in results)
         rejected = [r for r in results if not r.ok]
+        skipped = [r for r in results if r.skipped]
         summary = f"Gunnar, {len(results)} Datei(en) verarbeitet, {new} neue Buchungen"
         if rejected:
             summary += f", {len(rejected)} abgelehnt" + (" (bleiben im Eingang)" if inbox else "")
+        if skipped:
+            summary += f", {len(skipped)} übersprungen (keine Bankdatei)" + (" (bleiben im Eingang)" if inbox else "")
         output.info(summary + ".")

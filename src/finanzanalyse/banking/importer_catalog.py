@@ -7,13 +7,15 @@ from pathlib import Path
 from .bank_file_error import BankFileError
 from .bank_file_importer import BankFileImporter
 from .consorsbank_csv_importer import ConsorsbankCsvImporter
+from .pdf.sparkasse_pdf_importer import SparkassePdfImporter
 from .sparkasse_camt_csv_importer import SparkasseCamtCsvImporter
 from .sparkasse_short_csv_importer import SparkasseShortCsvImporter
 
 
 class ImporterCatalog:
     IMPORTERS: tuple[type[BankFileImporter], ...] = (
-        SparkasseCamtCsvImporter, SparkasseShortCsvImporter, ConsorsbankCsvImporter)
+        SparkasseCamtCsvImporter, SparkasseShortCsvImporter, ConsorsbankCsvImporter,
+        SparkassePdfImporter)
     # the old Sparkasse 'CSV-MT940' export: account number and bank code instead of IBAN/BIC
     SPARKASSE_LEGACY_HEADER = ("Auftragskonto", "Buchungstag", "Valutadatum", "Buchungstext", "Verwendungszweck",
                                "Beguenstigter/Zahlungspflichtiger", "Kontonummer", "BLZ", "Betrag", "Waehrung", "Info")

@@ -1,8 +1,11 @@
 """Common part of the Sparkasse CSV exports: cp1252, ';', every field quoted, header in line 1,
 dates 'dd.mm.yy', own account as IBAN in 'Auftragskonto', 'Info' says gebucht / vorgemerkt.
-The subclasses name the exact header they accept."""
+The subclasses name the exact header they accept. A file that is valid UTF-8 with umlauts (or has
+a UTF-8 BOM) is read as UTF-8: cp1252 text never forms valid UTF-8 sequences, and reading UTF-8
+as cp1252 would store 'MÃ¼ller' without any error."""
 from __future__ import annotations
 
+import codecs
 import datetime
 from pathlib import Path
 
@@ -25,10 +28,11 @@ class SparkasseCsvImporter(BankFileImporter):
     HEADERS: tuple[tuple[str, ...], ...] = ()   # accepted header variants
     BOOKED, PENDING = "Umsatz gebucht", "Umsatz vorgemerkt"
     LOAN_BOOKING_TEXTS = {"DARLEHENSZINSEN"}
-    DEBITS_ONLY_MIN_ROWS = 20   # a file this long without a single credit was filtered
+    FILTERED_MIN_ROWS = 20   # a file this long without a single credit (or debit) was filtered
 
     @classmethod
     def sniff(cls, head: bytes) -> bool:
+        head = head.removeprefix(codecs.BOM_UTF8)
         first = head.split(b"\n", 1)[0].rstrip(b"\r").decode(cls.ENCODING, errors="replace")
         try:
             return tuple(cls.split_fields(first)) in cls.HEADERS
@@ -36,7 +40,7 @@ class SparkasseCsvImporter(BankFileImporter):
             return False
 
     def parse(self, path: Path) -> ParsedFile:
-        lines = self.decode(path, self.ENCODING).split("\n")
+        lines = self._text(path).split("\n")
         header = tuple(self.split_fields(lines[0].rstrip("\r")))
         if header not in self.HEADERS:
             raise BankFileError(f"{path.name}: Kopfzeile passt nicht zu {self.LABEL}")
@@ -65,15 +69,27 @@ class SparkasseCsvImporter(BankFileImporter):
         account_number = Iban.german_account_number(own_iban)
         if account_number is None:
             raise BankFileError(f"{path.name}: Auftragskonto {own_iban} ist keine gültige deutsche IBAN")
-        kind = "loan" if self._is_loan(bookings, account_number) else "giro"
-        parsed = ParsedFile(format=self.FORMAT, identity=AccountIdentity(self.BANK, account_number, kind, own_iban),
-                            bookings=bookings, pending_count=pending)
+        is_loan = self._is_loan(bookings, account_number)
+        kind = "loan" if is_loan else "giro"
+        identity = AccountIdentity(self.BANK, account_number, kind, own_iban, kind_is_certain=is_loan)
+        parsed = ParsedFile(format=self.FORMAT, identity=identity, bookings=bookings, pending_count=pending)
         if kind == "loan":
             self._read_loan_figures(path, parsed)
         self._check_filter(parsed)
         return parsed
 
-    # --- rows --------------------------------------------------------------------------
+    # --- text and rows -----------------------------------------------------------------
+    def _text(self, path: Path) -> str:
+        data = path.read_bytes()
+        if data.startswith(codecs.BOM_UTF8):
+            return self.decode_bytes(path, data[len(codecs.BOM_UTF8):], "utf-8")
+        if not data.isascii():
+            try:
+                return data.decode("utf-8")
+            except UnicodeDecodeError:
+                pass   # the normal case: cp1252
+        return self.decode_bytes(path, data, self.ENCODING)
+
     def _row(self, path: Path, number: int, header: tuple, raw: str) -> dict[str, str]:
         try:
             fields = self.split_fields(raw)
@@ -142,8 +158,15 @@ class SparkasseCsvImporter(BankFileImporter):
                                for day, cents in sorted(balances.items()))
 
     def _check_filter(self, parsed: ParsedFile) -> None:
-        if len(parsed.bookings) >= self.DEBITS_ONLY_MIN_ROWS and all(b.amount_cents < 0 for b in parsed.bookings):
-            parsed.content_filter = "debits_only"
-            parsed.warnings.append(
-                f"die Datei enthält nur Belastungen ({len(parsed.bookings)} Zeilen, keine einzige Gutschrift) - "
-                "vermutlich ein gefilterter Export; Gutschriften dieses Zeitraums fehlen")
+        if len(parsed.bookings) < self.FILTERED_MIN_ROWS:
+            return
+        amounts = [b.amount_cents for b in parsed.bookings]
+        if all(a < 0 for a in amounts):
+            parsed.content_filter, has, lacks, missing = "debits_only", "Belastungen", "Gutschrift", "Gutschriften"
+        elif all(a > 0 for a in amounts):
+            parsed.content_filter, has, lacks, missing = "credits_only", "Gutschriften", "Belastung", "Belastungen"
+        else:
+            return
+        parsed.warnings.append(
+            f"die Datei enthält nur {has} ({len(amounts)} Zeilen, keine einzige {lacks}) - "
+            f"vermutlich ein gefilterter Export; {missing} dieses Zeitraums fehlen")

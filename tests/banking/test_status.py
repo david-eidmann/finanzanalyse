@@ -1,9 +1,11 @@
 import json
 import unittest
 
-from banking.bank_files import CAMT_HEADER, GIRO, LEGACY_HEADER, LOAN, camt_row, quoted, write_sparkasse
+from banking.bank_files import (CAMT_HEADER, GIRO, LEGACY_HEADER, LOAN, camt_row, consors_row, quoted, write_consors,
+                                write_sparkasse)
 from banking.fake_statement_importer import write_statement
 from banking.import_case import ImportCase
+from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from finanzanalyse.banking.gap_finder import GapFinder
 from finanzanalyse.banking.reconciler import Reconciler
 from finanzanalyse.banking.status_service import StatusService
@@ -48,8 +50,29 @@ class ReconcilerTest(unittest.TestCase):
 
     def test_identical_balances_on_one_day_are_no_conflict(self):
         r = self.reconciler.reconcile([bal("2025-01-31", 1000), bal("2025-01-31", 1000)], [])
-        self.assertTrue(r.ok)
-        self.assertEqual(r.checkpoints, 2)
+        self.assertFalse(r.deviates)
+        self.assertEqual((r.checkpoints, r.conflicts), (2, []))
+
+    def test_nothing_checked_is_not_ok(self):
+        """without two balances no section exists: that is 'unchecked', never 'ok'"""
+        for balances in ([], [bal("2025-01-31", 1000)], [bal("2025-01-31", 1000), bal("2025-01-31", 1000)]):
+            r = self.reconciler.reconcile(balances, [daily("2025-01-15", -5, 2)])
+            self.assertEqual((r.state, r.ok, r.deviates), ("unchecked", False, False), balances)
+            self.assertEqual((r.to_dict()["state"], r.to_dict()["ok"]), ("unchecked", False))
+
+    def test_states_ok_and_deviation(self):
+        ok = self.reconciler.reconcile([bal("2025-01-31", 1000), bal("2025-02-28", 1500)], [daily("2025-02-10", 500)])
+        self.assertEqual((ok.state, ok.ok, ok.deviates), ("ok", True, False))
+        bad = self.reconciler.reconcile([bal("2025-01-31", 1000), bal("2025-02-28", 1500)], [daily("2025-02-10", 499)])
+        self.assertEqual((bad.state, bad.ok, bad.deviates), ("deviation", False, True))
+
+    def test_how_much_was_checked(self):
+        r = self.reconciler.reconcile(
+            [bal("2025-01-31", 1000), bal("2025-02-28", 1500)],
+            [daily("2025-01-10", 7, 3), daily("2025-01-31", 1), daily("2025-02-10", 500, 2), daily("2025-03-05", 9)])
+        self.assertEqual((r.total_bookings, r.checked_bookings), (7, 2))
+        self.assertEqual((r.unchecked_before, r.unchecked_until), (4, "2025-01-31"))
+        self.assertEqual((r.unchecked_bookings, r.unchecked_after), (1, "2025-02-28"))
 
     def test_implied_opening_balance(self):
         r = self.reconciler.reconcile([bal("2025-01-31", 1000)], [daily("2025-01-05", -200), daily("2025-01-20", 50, 2)])
@@ -81,7 +104,8 @@ class GapFinderTest(unittest.TestCase):
     def test_coverage_complete_merges_adjacent_and_overlapping_files(self):
         c = GapFinder.coverage([file("2025-01-01", "2025-01-31"), file("2025-02-01", "2025-02-28"),
                                 file("2025-02-15", "2025-03-10")])
-        self.assertEqual(c, {"complete": [("2025-01-01", "2025-03-10")], "filtered_only": [], "uncovered": []})
+        self.assertEqual(c, {"complete": [("2025-01-01", "2025-03-10")], "filtered_only": [], "debits_only": [],
+                             "credits_only": [], "uncovered": []})
 
     def test_coverage_uncovered_hole_between_complete_periods(self):
         c = GapFinder.coverage([file("2025-01-01", "2025-01-31"), file("2025-03-01", "2025-03-31")])
@@ -90,8 +114,16 @@ class GapFinderTest(unittest.TestCase):
     def test_coverage_filtered_only(self):
         c = GapFinder.coverage([file("2024-01-01", "2024-12-31", "debits_only"), file("2024-07-01", "2025-06-30")])
         self.assertEqual(c["filtered_only"], [("2024-01-01", "2024-06-30")])
+        self.assertEqual((c["debits_only"], c["credits_only"]), ([("2024-01-01", "2024-06-30")], []))
         self.assertEqual(c["complete"], [("2024-07-01", "2025-06-30")])
         self.assertEqual(c["uncovered"], [])
+
+    def test_coverage_names_the_side_a_filtered_export_holds(self):
+        c = GapFinder.coverage([file("2024-01-01", "2024-03-31", "debits_only"),
+                                file("2024-03-01", "2024-05-31", "credits_only"), file("2024-05-01", "2024-06-30")])
+        self.assertEqual(c["debits_only"], [("2024-01-01", "2024-03-31")])
+        self.assertEqual(c["credits_only"], [("2024-03-01", "2024-04-30")])
+        self.assertEqual(c["filtered_only"], [("2024-01-01", "2024-04-30")])
 
     def test_coverage_filtered_inside_complete_adds_nothing(self):
         c = GapFinder.coverage([file("2024-01-01", "2024-12-31"), file("2024-03-01", "2024-04-30", "credits_only")])
@@ -103,7 +135,7 @@ class GapFinderTest(unittest.TestCase):
 
     def test_coverage_ignores_files_without_period(self):
         self.assertEqual(GapFinder.coverage([file(None, None)]),
-                         {"complete": [], "filtered_only": [], "uncovered": []})
+                         {"complete": [], "filtered_only": [], "debits_only": [], "credits_only": [], "uncovered": []})
 
     def test_missing_statements_within_a_year(self):
         self.assertEqual(GapFinder.missing_statements([(2025, 1), (2025, 4), (2025, 5)]), ["2/2025", "3/2025"])
@@ -146,7 +178,43 @@ class StatusServiceTest(ImportCase):
         self.assertEqual((r.checkpoints, len(r.steps)), (3, 2))
         self.assertEqual((r.opening_date, r.opening_balance), ("2026-08-31", -1200000))
         self.assertEqual((r.unchecked_bookings, r.unchecked_after), (1, "2026-10-30"))
-        self.assertTrue(any("Saldenabgleich: OK" in line for line in s.lines()))
+        text = "\n".join(s.lines())
+        self.assertIn("Saldenabgleich: OK", text)
+        self.assertIn("damit geprüft: 2 von 4 Buchungen", text, "OK says how much it covers")
+        self.assertIn("1 Buchungen bis zum ersten bekannten Kontostand (31.08.2026) ungeprüft", text)
+
+    def test_without_balances_the_status_does_not_read_as_ok(self):
+        rows = [camt_row(f"{d:02d}.03.24", "-1,00") for d in range(1, 21)]
+        self.service.import_file(write_sparkasse(self.files / "nur_soll.CSV", CAMT_HEADER, rows))
+        self.service.import_file(write_sparkasse(self.files / "alles.CSV", CAMT_HEADER, [
+            camt_row("20.03.24", "-1,00"), camt_row("25.03.24", "50,00"), camt_row("02.04.24", "-3,00")]))
+        s = self.only()
+        text = "\n".join(s.lines())
+        self.assertEqual((s.reconciliation.state, s.reconciliation.ok), ("unchecked", False))
+        self.assertIn("Saldenabgleich: NICHT GEPRÜFT", text)
+        self.assertNotIn("OK", text)
+        self.assertEqual(s.coverage["debits_only"], [("2024-03-01", "2024-03-19")])
+        self.assertIn("01.03.2024-19.03.2024 nur aus gefiltertem Export (nur Belastungen) - Gutschriften fehlen", text)
+        self.assertIn("Vollständig abgedeckt: 20.03.2024-02.04.2024", text)
+        self.assertFalse(s.has_findings)
+
+    def test_credits_only_export_is_named_as_such(self):
+        rows = [camt_row(f"{d:02d}.03.24", "1,00") for d in range(1, 21)]
+        result = self.service.import_file(write_sparkasse(self.files / "nur_haben.CSV", CAMT_HEADER, rows))
+        self.assertIn("nur Gutschriften", result.warnings[0])
+        text = "\n".join(self.only().lines())
+        self.assertIn("nur aus gefiltertem Export (nur Gutschriften) - Belastungen fehlen", text)
+        self.assertNotIn("Vollständig abgedeckt", text)
+
+    def test_opening_balance_is_qualified_when_coverage_has_holes(self):
+        for name, start, end, balance in (("a.csv", "02.01.2025", "03.02.2025", "50,00"),
+                                          ("b.csv", "03.04.2025", "05.05.2025", "40,00")):
+            self.service.import_file(write_consors(self.files / name, [consors_row(end, "-5,00"), consors_row(start, "-5,00")],
+                                                   balance=balance, balance_day=end, exported=f"{end}, 08:00:00"))
+        text = "\n".join(self.only().lines())
+        self.assertIn("Mögliche Lücke: keine Datei hat Buchungen zwischen 04.02.2025-02.04.2025", text)
+        self.assertIn("rechnerischer Kontostand vor der ersten Buchung (02.01.2025): 60,00 € - "
+                      "nur richtig, wenn in den Lücken oben nichts fehlt", text)
 
     def test_loan_with_wrong_saldo_deviates(self):
         self.service.import_file(self.loan_file([self.loan_row("30.09.26", "10.000,00-"),
@@ -183,6 +251,43 @@ class ImportCliTest(CliCase):
                                     [camt_row("02.01.25", "-1,00"), camt_row("03.01.25", "-2,00")])
         self.legacy = self.src / "alt.CSV"
         self.legacy.write_bytes((quoted(LEGACY_HEADER.split(";")) + "\n").encode("cp1252"))
+        # a bank letter as PDF: text without a statement title
+        self.letter = StatementPdfWriter().write(self.src / "Information.pdf", [[(68.0, 100.0, "Neue Preise")]])
+
+    def test_letter_pdf_alone_is_skipped_with_exit_code_0(self):
+        code, out, err = self.finanz("import", str(self.letter))
+        self.assertEqual(code, 0, err)
+        self.assertIn("Information.pdf: übersprungen - keine Bankdatei", out)
+        self.assertIn("1 übersprungen", out)
+        self.assertNotIn("Information.pdf: abgelehnt", out + err)
+
+    def test_letter_pdf_in_json_has_status_skipped(self):
+        code, out, err = self.finanz("import", "--json", str(self.letter))
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual([d["status"] for d in data], ["übersprungen"])
+        self.assertIn("kein Kontoauszug", data[0]["reason"])
+
+    def test_inbox_keeps_letter_and_rejected_removes_imported(self):
+        inbox = self.data / "inbox"
+        (inbox / "umsatz.CSV").write_bytes(self.good.read_bytes())
+        (inbox / "Information.pdf").write_bytes(self.letter.read_bytes())
+        (inbox / "alt.CSV").write_bytes(self.legacy.read_bytes())
+        code, out, err = self.finanz("import", "--inbox", "--json")
+        self.assertEqual(code, 1)
+        self.assertEqual({d["file_name"]: d["status"] for d in json.loads(out)},
+                         {"alt.CSV": "abgelehnt", "Information.pdf": "übersprungen", "umsatz.CSV": "importiert"})
+        self.assertEqual(sorted(p.name for p in inbox.iterdir()), ["Information.pdf", "alt.CSV"])
+        (inbox / "alt.CSV").unlink()
+        code, out, err = self.finanz("import", "--inbox")
+        self.assertEqual(code, 0, err)
+        self.assertIn("übersprungen", out)
+        self.assertEqual([p.name for p in inbox.iterdir()], ["Information.pdf"])
+
+    def test_rejected_line_does_not_repeat_the_file_name(self):
+        code, out, err = self.finanz("import", str(self.legacy))
+        self.assertEqual(code, 1)
+        self.assertNotIn("alt.CSV: abgelehnt - alt.CSV", out + err)
 
     def test_import_ok_and_rejected_exit_codes(self):
         code, out, err = self.finanz("import", str(self.good))
@@ -239,6 +344,12 @@ class ImportCliTest(CliCase):
         account = data["accounts"][0]
         self.assertEqual((account["bookings"], account["iban"]), (2, GIRO))
         self.assertIn("steps", account["reconciliation"])
+        self.assertEqual((account["reconciliation"]["state"], account["reconciliation"]["ok"]), ("unchecked", False),
+                         "an account without balances must not read as reconciled")
+        self.assertEqual(account["unconfirmed"], [])
+        code, out, err = self.finanz("status")
+        self.assertIn("Saldenabgleich: NICHT GEPRÜFT", out)
+        self.assertIn("Bei 1 Konto/Konten ist kein Saldenabgleich möglich", out)
 
 
 if __name__ == "__main__":

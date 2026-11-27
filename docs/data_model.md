@@ -113,10 +113,10 @@ Eine importierte Rohdatei (CSV-Export oder PDF-Auszug); Grundlage der Idempotenz
 | row_count | INTEGER | ja | Gebuchte Umsätze in der Datei (ohne vorgemerkte), >= 0. |
 | inserted_count | INTEGER | ja | Davon neu eingefügt (Default 0). |
 | skipped_pending | INTEGER | ja | Übersprungene vorgemerkte Umsätze (Default 0). |
-| content_filter | TEXT | ja | `none` (Default), `debits_only` oder `credits_only`: der Export war gefiltert (z. B. nur Belastungen); sein Zeitraum ist dann nicht vollständig abgedeckt. |
+| content_filter | TEXT | ja | `none` (Default), `debits_only` oder `credits_only`: der Export war gefiltert (z. B. nur Belastungen); sein Zeitraum ist dann nicht vollständig abgedeckt. Der Importer setzt beide Werte (ab 20 Zeilen ohne Gutschrift bzw. ohne Belastung). |
 | exported_at | TEXT | nein | Exportzeitpunkt laut Datei, falls angegeben. |
 | statement_year | INTEGER | nein | Bei Kontoauszügen: Jahr der Auszugsnummer (`Auszug 7/2020` -> 2020). |
-| statement_no | INTEGER | nein | Bei Kontoauszügen: laufende Nummer im Jahr (-> 7), >= 1. Grundlage der Lückenprüfung. |
+| statement_no | INTEGER | nein | Bei Kontoauszügen: laufende Nummer im Jahr (-> 7), >= 1. Grundlage der Lückenprüfung und der Dedup-Regel: verschiedene Auszüge desselben Formats teilen sich nie eine Buchung. |
 | imported_at | TEXT | ja | Importzeitpunkt (UTC). |
 
 - `UNIQUE (sha256)`, `UNIQUE (stored_path)`: dieselbe Datei wird nie zweimal importiert.
@@ -151,12 +151,13 @@ welche Dateizeilen die Buchung geliefert oder bestätigt haben, steht in `transa
 | bank_category | TEXT | nein | Eigene Kategorie der Bank, nur ein Hinweis. |
 | source | TEXT | ja | Art der Quelle, aus der die Felder stammen: `csv`, `pdf`, `fints` oder `manual`. |
 | import_file_id | INTEGER FK | nein | Datei, aus der die Felder stammen (`import_file.id`). Liefert später eine CSV dieselbe Buchung, die bisher nur aus einem PDF kam, übernimmt die Buchung deren Felder und zeigt auf die CSV. |
-| dedup_key | TEXT | ja | Platz der Buchung: `v1:<Buchungstag>:<Betrag in Cent>:<n>`, n = 1, 2, ... unter den Buchungen des Kontos mit diesem Tag und Betrag. Regel in `docs/banking.md`. |
+| dedup_key | TEXT | ja | Platz der Buchung: `v1:<Buchungstag>:<Betrag in Cent>:<n>`, n = 1, 2, ..., k lückenlos unter den Buchungen des Kontos mit diesem Tag und Betrag, kanonisch sortiert (Text-Fingerabdruck, Inhalt, Dateizeilen), also unabhängig von der Import-Reihenfolge; ein späterer Import kann die Gruppe umnummerieren. Verweise in der DB nur über `id`; der Schlüssel ist die Identität über einen Neuaufbau aus den Rohdateien. Regel in `docs/banking.md`. |
 | transfer_account_id | INTEGER FK | nein | Gesetzt, wenn die Gegenpartei ein eigenes Konto ist (`account.id`). |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
 - `UNIQUE (account_id, dedup_key)`: eine Buchung je Konto, Tag, Betrag und laufender Nummer; ein Import fügt nur ein,
-  was die Datei für einen Tag und Betrag mehr enthält als die DB.
+  was die Datei für einen Tag und Betrag mehr enthält als die DB. Je Gruppe hält die DB `max(meiste Zeilen eines
+  Exports, Summe der Zeilen aller Kontoauszüge)`; Regel und Grenzen in `docs/banking.md`.
 - `dedup_key` enthält keinen Text: CSV- und PDF-Fassung derselben Buchung (anders formatierter Verwendungszweck) und
   Exporte mit leicht geändertem Text landen auf demselben Platz. Das Präfix `v1:` versioniert die Regel.
 - `CHECK`: `dedup_key` nicht leer; `amount_cents` typeof-geprüft (nur Integer); `source` in (`manual`, `fints`) oder
@@ -183,7 +184,9 @@ Eine Buchung aus zwei überlappenden Exporten und einem Kontoauszug hat hier dre
 | raw | TEXT | ja | Originalzeile beziehungsweise Auszugsblock, unverändert. |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
-- `PRIMARY KEY (import_file_id, source_line)`: jede Dateizeile bestätigt höchstens eine Buchung. Index `(transaction_id)`.
+- `PRIMARY KEY (import_file_id, source_line)`: jede Dateizeile bestätigt höchstens eine Buchung. Unique-Index
+  `ux_transaction_source_transaction_file (transaction_id, import_file_id)`: eine Datei bestätigt eine Buchung mit
+  höchstens einer Zeile.
 - Fremdschlüssel ohne `ON DELETE`.
 
 ### balance_checkpoint
@@ -221,7 +224,9 @@ Was ein Darlehenskonto im Verwendungszweck seiner Ratenbuchungen nennt (`Darl.-L
 | principal_cents | INTEGER | nein | Tilgungsanteil laut Text. |
 | interest_cents | INTEGER | nein | Zinsanteil laut Text. |
 
-- `CHECK`: Tilgung oder Zinsen gesetzt; Beträge typeof-geprüft.
+- `CHECK`: Tilgung oder Zinsen gesetzt; Beträge typeof-geprüft. Nur Raten, deren Verwendungszweck "Tilgung" oder
+  "Zinsen" nennt, bekommen eine Zeile. Die Werte folgen der Datei, deren Inhalt die Buchung trägt (nicht der zuerst
+  importierten).
 
 ## Kategorien
 

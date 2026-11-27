@@ -12,20 +12,68 @@ Das Format wird aus der Kopfzeile erkannt, nie geraten. Jede Datei passt zu gena
 | `sparkasse_camt_csv` | Sparkasse, CSV-CAMT, 17 oder 18 Spalten | Vollständigstes Format (Referenzen, Gläubiger-ID, Mandat). Rang 30. |
 | `sparkasse_short_csv` | Sparkasse, kurzes CSV, 12 Spalten mit IBAN | Weniger Felder, oft gefiltert exportiert (siehe unten). Rang 20. |
 | `consorsbank_umsatz_csv` | Consorsbank, Umsatzübersicht (CSV) | Abschnitte "Allgemeine Informationen", "Kontostand", "Kontoumsätze". Rang 30. |
+| `sparkasse_pdf_statement` | Sparkasse, PDF-Kontoauszug (ePostfach, Text-PDF) | Auszug je Monat bzw. Jahreskontoauszug (Darlehen); Details unten. Rang 10. |
 
 - Das alte Sparkasse-Format mit 11 Spalten (Kontonummer/BLZ statt IBAN) wird abgelehnt, mit dem Hinweis, als
   "CSV-CAMT" neu zu exportieren.
 - Unbekannte Dateien führen zu einem Fehler mit der Liste der unterstützten Formate. Beim Import aus dem Eingang
   bleiben sie dort liegen.
+- Kodierung: Sparkasse-Dateien sind cp1252; eine Datei, die gültiges UTF-8 mit Umlauten ist oder eine UTF-8-BOM
+  hat, wird als UTF-8 gelesen. Consorsbank: ohne Anführungszeichen; eine Zeile, deren Anführungszeichen das
+  CSV-Quoting anders läse, wird abgelehnt.
+- Ein Buchungstag vor 1990 oder mehr als 7 Tage in der Zukunft lehnt die Datei ab (zweistellige Jahre werden als
+  20yy gelesen).
 - Eine Sparkasse-Datei muss genau ein Konto enthalten. Vorgemerkte Umsätze ("Umsatz vorgemerkt") werden gezählt,
   aber nie gespeichert.
-- Der PDF-Kontoauszug folgt (eigener Importer mit Rang 10; die Felder `statement_year`/`statement_no` in
-  `import_file` sind dafür schon vorgesehen).
+- Ein PDF ohne Auszugstitel (Schreiben, Preisinformation) ist keine Bankdatei: `finanz import` meldet es als
+  "übersprungen" (kein Fehler), siehe "Ablage der Rohdateien und Eingang".
+
+## PDF-Kontoauszüge
+
+Kennung `sparkasse_pdf_statement` (Rang 10, Quelle `pdf`), Code in `banking/pdf/`. Gelesen werden
+Sparkasse-Kontoauszüge aus dem ePostfach (Text-PDF, keine Scans):
+
+| Layout | Dokument | Merkmale |
+|---|---|---|
+| A | Girokonto bis Auszug 10/2021 | Spalten Datum, Wert, Erläuterung, Betrag; Vorzeichen hinten (`62,63-`) |
+| B | Girokonto ab Auszug 11/2021 | Spalten Datum, Erläuterung, Betrag; Vorzeichen vorn; Valuta nur wenn abweichend (`/ Wert: 30.05.2025`), sonst = Buchungstag |
+| C | Darlehen, Jahreskontoauszug | eine Zeile je Buchung, Kontostand zu Beginn und Ende des Zeitraums |
+
+- **Erkennung am Inhalt**, nie am Dateinamen: Titel (`Kontoauszug 8/2020 Seite …` bzw.
+  `Jahreskontoauszug für den Zeitraum …`) und Spaltenkopf. Ein PDF ohne Auszugstitel (Schreiben, AGB,
+  Informationen) oder ganz ohne Text wird mit „kein Kontoauszug … übersprungen“ abgewiesen und nicht gelesen.
+  Ein Auszug mit unbekanntem Spaltenkopf wird abgelehnt.
+- **Spalten nach Position**: Der Text wird mit Wortpositionen gelesen (pdfplumber). Eine Zeile, die links
+  der Spalte „Erläuterung“ beginnt, ist eine Buchung (sonst endet die Tabelle der Seite: Fußzeile); Zeilen
+  darunter sind Verwendungszweck, auch über einen Seitenwechsel hinweg. Jedes Wort in der Betragsspalte muss
+  ein Betrag im Format des Layouts sein, jede Buchung hat genau einen. Falzmarken am Rand werden ignoriert.
+- **Harte Prüfung je Auszug**: Anfangssaldo + Summe der Buchungen = Endsaldo, auf den Cent. Stimmt das
+  nicht, wird der Auszug nicht importiert (keine Teilübernahme). Zusätzlich muss der Anfangssaldo von
+  Auszug n „Auszug Nr. n-1“ nennen.
+- **Kontostände**: Anfangs- und Endsaldo werden `balance_checkpoint`s (Tagesendstand). Der Anfangssaldo
+  steht auf dem Tag des vorigen Endsaldos; beim Jahresauszug gilt „Kontostand am 01.01.“ als Stand am
+  31.12. des Vorjahres. Ein Jahresauszug ohne Buchungen nennt nur den Endsaldo, der Anfangssaldo ist dann
+  derselbe. Folgt ein Auszug nicht lückenlos auf den vorigen, zeigt `finanz status` das als Abweichung im
+  Saldenabgleich und als fehlende Auszugsnummer.
+- **Nummer und Zeitraum**: `statement_year`/`statement_no` aus dem Titel (Nummern zählen Auszüge, nicht
+  Monate; 2019 und 2022 haben 13). Zeitraum = Tag nach dem Anfangssaldo bis Tag des Endsaldos. Der
+  Jahresauszug bekommt keine Nummer: er nimmt am Abgleich teil wie ein Export.
+- **Felder**: Buchungstag, Valuta (ungültige wie `30.02.2024` als Text), Betrag, Buchungstext, Verwendungszweck
+  (Zeilen mit Leerzeichen verbunden; Leerzeichen mitten im Wort wie „Gross-Ums tadt“ stehen so im PDF und
+  bleiben), Gläubiger-ID wenn gedruckt, bei Kartenzahlungen der Händler vor `//` als Gegenpartei.
+  Name und IBAN der Gegenseite sind im PDF nicht abgrenzbar.
+- **Zusammenspiel mit CSV**: Der Buchungstag des Auszugs ist der „Buchungstag“ der CSV (geprüft an 2.056
+  gemeinsamen Buchungen, Valuta ebenfalls gleich). Eine Auszugsbuchung bestätigt die CSV-Buchung mit gleichem
+  Tag und Betrag (Herkunft in `transaction_source`); die CSV liefert die Felder, das PDF füllt nur leere
+  (z. B. Gläubiger-ID). Hat der Auszug in einer Gruppe mehr Buchungen, sind die übrigen neu mit Quelle `pdf`.
+- Ablage wie CSV: `daten/bank/sparkasse/<konto>/<JJJJ>-<NN>_auszug_<von>_<bis>.pdf`, Jahresauszug
+  `<von>_<bis>_sparkasse_pdf_statement.pdf`.
 
 ### Gefilterte Exporte
 
 Hat eine Sparkasse-Datei mindestens 20 Zeilen und keine einzige Gutschrift, gilt sie als "nur Belastungen"
-(`content_filter = debits_only`) und der Import warnt. Das kurze 12-Spalten-Format ist oft so gefiltert, weil der
+(`content_filter = debits_only`) und der Import warnt. Ebenso "nur Gutschriften" (`credits_only`): mindestens 20
+Zeilen und keine Belastung. Eine Zeile mit 0,00 zählt als keins von beidem. Das kurze 12-Spalten-Format ist oft so gefiltert, weil der
 Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später als nicht vollständig abgedeckt.
 
 ## Konten
@@ -36,7 +84,9 @@ Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später 
   die mit dem jüngsten Datum. `finanz status` zeigt frühere IBANs an. Gehört eine IBAN schon zu einem anderen
   Konto, wird die Datei abgelehnt.
 - Art (`account.kind`):
-  - `giro`: Sparkasse-Konto ohne Darlehensmerkmale.
+  - `giro`: Sparkasse-Konto ohne Darlehensmerkmale. Eine Datei ohne Darlehensmerkmale ist nur der Standard "giro":
+    existiert das Konto schon mit anderer Art, wird die Datei angenommen (ein Darlehensexport ohne Rate). Zeigt
+    eine Datei dagegen eindeutig ein Darlehen für ein als giro angelegtes Konto, wird sie weiter abgelehnt.
   - `loan`: Sparkasse-Konto, in dem `DARLEHENSZINSEN` gebucht wird oder dessen Verwendungszweck
     "Darl.-Leistung <eigene Nummer>" nennt.
   - `clearing`: Consorsbank-Verrechnungskonto. Die IBAN wird aus Bankleitzahl und Kontonummer berechnet, weil die
@@ -52,8 +102,28 @@ Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später 
 Dieselbe Buchung kommt aus mehreren, sich überlappenden Dateien. Sie darf nur einmal gespeichert werden, und zwar
 unabhängig von der Import-Reihenfolge.
 
+**Regel**: Je (Konto, Tag, Betrag) hält die Datenbank `max(meiste Zeilen eines Exports, Summe der Zeilen aller
+Kontoauszüge)`.
+- Zwei Zeilen derselben Datei sind nie dieselbe Buchung (ein Unique-Index erzwingt das).
+- Zeilen zweier verschiedener Kontoauszüge desselben Formats (anderes Jahr/andere Nummer) sind nie dieselbe
+  Buchung: Kontoauszüge teilen die Buchungen untereinander auf (ein Auszug kann mitten in einem Buchungstag enden).
+- Eine zweite Datei desselben Kontoauszugs bestätigt die Buchungen der ersten.
+
 **Schlüssel**: `v1:<Buchungstag>:<Cent>:<n>`. Die Buchungen eines Kontos mit gleichem Tag und gleichem Betrag
-belegen die Plätze n = 1, 2, ... Es steht **kein Text** im Schlüssel. Eindeutig ist (Konto, Schlüssel).
+belegen die Plätze n = 1, 2, ..., k (immer lückenlos; eine Lücke oder ein doppelter Platz bricht den Import mit
+Fehler ab, statt still repariert zu werden). Es steht **kein Text** im Schlüssel. Eindeutig ist (Konto, Schlüssel).
+Die Plätze werden nach jedem Import einer Gruppe **kanonisch** neu vergeben (`SlotOrder`), abhängig nur vom
+Endzustand der Gruppe, nie von der Ankunftsreihenfolge der Dateien. Sortiert wird nach (1) Text-Fingerabdruck des
+getragenen Inhalts (wie beim Paaren: nur Buchstaben/Ziffern, klein), (2) dem vollständigen getragenen Inhalt,
+(3) den verknüpften Dateizeilen (SHA-256 der Datei, Zeile), aufsteigend. (1) zuerst, weil der Fingerabdruck stabil
+bleibt, wenn später der CSV-Text den PDF-Text einer Buchung ersetzt; (3) unterscheidet Buchungen mit gleichem Inhalt,
+denn zwei Buchungen teilen nie eine Dateizeile. Nur Buchungen ganz ohne Dateizeile (manuell, FinTS) mit gleichem
+Inhalt wären ununterscheidbar; das wird als Fehler gemeldet. Folge: Dieselben Dateien ergeben in jeder Reihenfolge
+für jede Buchung denselben Schlüssel. Eine spätere Datei, die der Gruppe eine Buchung hinzufügt oder ihren Inhalt
+ändert, kann die Gruppe **umnummerieren** - mit demselben Ergebnis, das jede andere Reihenfolge der vergrößerten
+Dateimenge ergibt. Deshalb verweist innerhalb der Datenbank alles über `transaction_id` (Fremdschlüssel), nie über
+den Schlüssel; (Konto, `dedup_key`) ist nur die Identität über einen Neuaufbau der Datenbank aus den Rohdateien
+hinweg (z. B. um Kategorien und Verknüpfungen wieder anzuhängen).
 
 **Warum kein Text**: Reale Exporte desselben Kontos zeigten:
 - Die Referenzspalten wechseln zwischen Exporten: Die Bank hat Werte von der Kundenreferenz in die Sammlerreferenz
@@ -68,16 +138,35 @@ Buchungen dieser Gruppe 1:1 gepaart:
 1. gleicher Text (Fingerabdruck aus Buchungstext, Verwendungszweck, Name und IBAN der Gegenseite, nur
    Buchstaben/Ziffern, klein),
 2. sonst nach größter Textähnlichkeit (Art `same_amount`),
-3. der Rest sind neue Buchungen und bekommen den nächsten freien Platz.
+3. der Rest sind neue Buchungen; danach werden die Plätze der Gruppe kanonisch vergeben (siehe **Schlüssel**).
 
 Jede Dateizeile, die eine Buchung geliefert oder bestätigt hat, steht in `transaction_source` (mit Rohtext und
 Art `new`/`same_text`/`same_amount`). So bleibt die Herkunft nachvollziehbar.
 
+**Was der Text entscheidet**: Der Text entscheidet nur, *welche* Buchung einer Gruppe eine Zeile bestätigt, nie
+*ob*. Auf den realen Daten sind zwei verschiedene Buchungen eines Tages oft einander ähnlicher als zwei Exporte
+derselben Buchung; deshalb gibt es keine Ähnlichkeitsschwelle.
+
+**Grenzen**:
+- Zwei Teilexporte (nach Text gefiltert), die je eine andere Zahlung desselben Tages und Betrags zeigen, werden zu
+  einer Buchung verschmolzen. Deshalb keine nach Text gefilterten Exporte importieren.
+- Eine Buchung, die die Bank zwischen zwei Exporten umdatiert, wird unter beiden Tagen gespeichert und gemeldet
+  (siehe `finanz status`, "Nicht bestätigte Buchungen"); es wird nichts automatisch gelöscht oder zusammengeführt.
+
 **Rang und Vorrang** (`ContentRank`): Welche Datei die Feldwerte einer Buchung liefert, entscheidet ein Rang aus
 (1) Quellenart: manuell vor CSV-CAMT/Consorsbank (30) vor Sparkasse kurz (20) vor PDF (10), dann (2) **neuere
 Datei gewinnt** (späteres Periodenende, dann späteres Exportdatum), zuletzt (3) Datei-Hash. Das ist eine
-Gesamtordnung, daher ist das Ergebnis von der Import-Reihenfolge unabhängig (an realen Dateien in fünf
-Reihenfolgen geprüft; ein zweiter Durchlauf ändert nichts).
+Gesamtordnung. **Reihenfolge-Unabhängigkeit**: Anzahl, Tage, Beträge und Summen sind von der Import-Reihenfolge
+unabhängig (bewiesen, in jeder Reihenfolge getestet). Die Hauptfelder stammen aus der bestplatzierten Datei und sind
+unabhängig, sofern diese Datei alle Buchungen der Gruppe aufführt (bei vollständigen Exporten der Fall). Felder, die
+nur eine ältere oder schwächere Datei hat (Lückenfüllen), hängen an der Buchung, mit der die Zeile dieser Datei
+gepaart wurde; in einer Gruppe mehrerer Buchungen mit drei oder mehr unterschiedlich formulierten Quellen kann diese
+Paarung von der Reihenfolge abhängen. Die Schlüssel (`dedup_key`) sind unabhängig, sobald es die Paarung und der
+Inhalt sind (kanonische Plätze, siehe **Schlüssel**); hängt die Paarung in diesem Grenzfall von der Reihenfolge ab,
+dann unterscheiden sich die Buchungen selbst (andere Dateizeilen, ggf. andere Lückenfelder), und ihre Schlüssel
+folgen dem jeweiligen Endzustand. An den realen Dateien ergaben acht Reihenfolgen ein identisches Ergebnis; ein
+zweiter Durchlauf ändert nichts. Die Darlehenswerte (`loan_payment`) folgen der Datei, deren Inhalt die Buchung
+trägt.
 - Hat die neue Datei höheren Rang: Ihre nicht leeren Felder ersetzen die gespeicherten, `source` und
   `import_file_id` wandern mit.
 - Sonst füllt sie nur leere Felder (**Lückenfüllen**).
@@ -101,15 +190,19 @@ nachträglich verknüpft.
 ## Ablage der Rohdateien und Eingang
 
 - Jede importierte Datei wird byteidentisch archiviert: `daten/bank/<bank>/<konto>/<von>_<bis>_<format>.csv`
-  (bei Namenskollision `_2`, `_3`, ...). Original und Kopie werden nie verändert.
+  bzw. `.pdf`; ein nummerierter PDF-Auszug heißt `<JJJJ>-<NN>_auszug_<von>_<bis>.pdf` (bei Namenskollision `_2`, `_3`, ...). Original und Kopie werden nie verändert.
 - Befehle:
   - `finanz import <Datei> [<Datei> ...]`: einzelne Dateien.
   - `finanz import --inbox`: alle Dateien direkt in `daten/inbox/`. Erfolgreich importierte Dateien werden dort
-    gelöscht (die archivierte Kopie wird vorher geprüft); abgelehnte bleiben liegen und werden gemeldet.
+    gelöscht, aber erst nachdem die archivierte Kopie byteweise (Hash) verglichen wurde; weicht sie ab, stoppt der
+    Befehl und die Datei bleibt liegen. Abgelehnte Dateien bleiben liegen und werden gemeldet. Ein PDF, das kein Kontoauszug ist
+    (Schreiben, Text-loses PDF), wird als "übersprungen" gemeldet und bleibt unverändert im Eingang (es gehört
+    zum Akten-Modul); es ist kein Fehler, der Rückgabewert bleibt 0.
   - Entweder Dateien oder `--inbox`, nicht beides.
   - `--json`: Ergebnis maschinenlesbar (für Agenten).
 - Pro Datei wird gemeldet: Format, Konto, Zeilen, neue Buchungen, bereits bekannte, vorgemerkte (übersprungen),
-  Warnungen. Rückgabewert 1, wenn eine Datei abgelehnt wurde.
+  Warnungen, "übersprungen - keine Bankdatei" bei einem PDF ohne Kontoauszug. Rückgabewert 1, wenn eine Datei
+  abgelehnt wurde; übersprungene Dateien zählen nicht als abgelehnt. Die Sicherung hängt nur an importierten Dateien.
 - Jede Datei wird in einer Transaktion importiert: bei einem Fehler bleibt die Datenbank unverändert und die
   Archivkopie wird wieder entfernt.
 - Nach einem Import neuer Dateien läuft die Sicherung, falls fällig.
@@ -149,18 +242,28 @@ zusätzlich die Liste der Dateien im Eingang.
   - "Vollständig abgedeckt": Zeiträume ungefilterter Dateien.
   - "Mögliche Lücke": zwischen zwei vollständigen Zeiträumen hat keine Datei Buchungen; entweder fehlt ein Export
     oder es gab keine Umsätze.
-  - "nur aus gefiltertem Export": nur Belastungen vorhanden, Gutschriften fehlen; Kontoauszüge (PDF) bzw. ein
-    ungefilterter Export ergänzen.
+  - "nur aus gefiltertem Export": je Seite benannt (nur Belastungen bzw. nur Gutschriften), die andere Seite
+    fehlt; Kontoauszüge (PDF) bzw. ein ungefilterter Export ergänzen.
 - **Monate ohne Buchung** zwischen erster und letzter Buchung.
 - **Fehlende Kontoauszüge**: Lücken in den Auszugsnummern (für PDF; eine fehlende Nummer 13 wird nie gemeldet).
-- **Saldenabgleich**: Zwischen zwei bekannten Kontoständen müssen die Buchungen genau die Änderung ergeben.
-  - "OK": alle Abschnitte stimmen auf den Cent.
+- **Saldenabgleich**: Zwischen zwei bekannten Kontoständen müssen die Buchungen genau die Änderung ergeben. Das JSON
+  hat `state` (`ok`/`deviation`/`unchecked`); `ok` ist nur wahr, wenn mindestens ein Abschnitt geprüft wurde.
+  - "OK": alle Abschnitte stimmen auf den Cent; genannt wird, wie viele der Buchungen die geprüften Abschnitte
+    enthalten und wie viele vor dem ersten bekannten Kontostand liegen.
   - "ABWEICHUNG": je Abschnitt erwartete Änderung, gebuchte Summe, Anzahl der Buchungen und Differenz; ebenso wenn
     am selben Tag verschiedene Kontostände vorliegen.
-  - "kein Kontostand bekannt" bzw. "nur ein Kontostand": nicht prüfbar (Sparkasse-Girokonten liefern in der CSV
-    keinen Saldo; bei Darlehen kommt er aus den Raten, bei Consorsbank aus dem Exportkopf).
-  - **Rechnerischer Kontostand** vor der ersten Buchung (aus einem Kontostand zurückgerechnet) und Zahl der
-    Buchungen nach dem letzten bekannten Kontostand ("noch ungeprüft").
+  - "NICHT GEPRÜFT" (JSON `state: unchecked`, `ok: false`): kein oder nur ein Kontostand bekannt (Sparkasse-
+    Girokonten liefern in der CSV keinen Saldo; bei Darlehen kommt er aus den Raten, bei Consorsbank aus dem
+    Exportkopf). Das ist kein Ergebnis "in Ordnung".
+  - **Rechnerischer Kontostand** vor der ersten Buchung (aus einem Kontostand zurückgerechnet; mit Vorbehalt
+    genannt, wenn die Abdeckung Lücken hat) und Zahl der Buchungen nach dem letzten bekannten Kontostand
+    ("noch ungeprüft").
+- **Nicht bestätigte Buchungen** ("ACHTUNG: ... fehlen in einem Export, der ihren Tag abdeckt"): Eine Buchung, die
+  ein Export nicht aufführt, obwohl ihr Tag echt innerhalb seines Zeitraums liegt (erster und letzter Tag zählen
+  nicht; ein gefilterter Export zählt nur für seine Seite). Die Bank hat sie umdatiert oder entfernt, oder ein
+  Export ist gefiltert. Gezeigt je Buchung mit Id, Tag, Betrag und Datei; nach jedem Import erscheint dazu auch
+  eine Warnzeile.
 - **Eingang**: Dateien, die in `daten/inbox/` warten, mit Hinweis auf `finanz import --inbox`.
 
-Gibt es bei einem Konto eine Abweichung, endet `finanz status` mit einer Warnung (Rückgabewert bleibt 0).
+Am Ende des Befehls steht eine Zeile für Konten ohne Saldenabgleich sowie Warnungen bei Abweichungen und bei nicht
+bestätigten Buchungen (Rückgabewert bleibt 0).

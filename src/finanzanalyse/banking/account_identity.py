@@ -14,6 +14,9 @@ class AccountIdentity:
     kind: str                 # account.kind
     iban: str | None = None
     owner: str | None = None
+    # False: the file shows no sign of another kind, which proves nothing (a loan account's export
+    # without an installment looks like a giro account) - an existing account keeps its kind
+    kind_is_certain: bool = True
 
     @property
     def storage_key(self) -> str:

@@ -31,7 +31,15 @@ class StatusCommand(Command):
                             "- 'finanz import --inbox'")
         else:
             ctx.output.info("Der Eingang (daten/inbox) ist leer.")
-        problems = sum(1 for s in statuses if not s.reconciliation.ok)
-        if problems:
-            ctx.output.warn(f"Gunnar, bei {problems} Konto/Konten stimmt der Saldenabgleich nicht.")
+        unchecked = [s for s in statuses if s.reconciliation.state == s.reconciliation.UNCHECKED]
+        if unchecked:
+            ctx.output.info(f"Bei {len(unchecked)} Konto/Konten ist kein Saldenabgleich möglich (kein oder nur ein "
+                            "Kontostand) - ihre Vollständigkeit ist nicht belegt.")
+        deviating = sum(1 for s in statuses if s.reconciliation.deviates)
+        if deviating:
+            ctx.output.warn(f"Gunnar, bei {deviating} Konto/Konten stimmt der Saldenabgleich nicht.")
+        unconfirmed = sum(len(s.unconfirmed) for s in statuses)
+        if unconfirmed:
+            ctx.output.warn(f"Gunnar, {unconfirmed} Buchung(en) fehlen in einem Export, der ihren Tag abdeckt "
+                            "(siehe ACHTUNG oben) - bitte prüfen, sie zählen sonst doppelt.")
         return 0

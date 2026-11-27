@@ -24,10 +24,14 @@ class BankFileImporter:
         raise NotImplementedError
 
     # --- helpers for delimited text ----------------------------------------------------
+    @classmethod
+    def decode(cls, path: Path, encoding: str) -> str:
+        return cls.decode_bytes(path, path.read_bytes(), encoding)
+
     @staticmethod
-    def decode(path: Path, encoding: str) -> str:
+    def decode_bytes(path: Path, data: bytes, encoding: str) -> str:
         try:
-            return path.read_bytes().decode(encoding)
+            return data.decode(encoding)
         except UnicodeDecodeError as e:
             raise BankFileError(f"{path.name}: nicht im erwarteten Zeichensatz {encoding} "
                                 f"(Byte {e.start})") from None

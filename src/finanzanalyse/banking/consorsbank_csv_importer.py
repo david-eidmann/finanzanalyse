@@ -1,10 +1,11 @@
 """Consorsbank 'Umsatzübersicht' of a settlement account (Verrechnungskonto): UTF-8 with BOM,
 ';', no quoting, three sections - 'Allgemeine Informationen' (account number, owner, export time),
 'Kontostand' (balance on the export day) and 'Kontoumsätze' (header with a trailing space after
-'Buchung', missing values as 'n/a'). The file names no IBAN; it is derived from the Consorsbank
+'Buchung', missing values as 'n/a', also for the value date). The file names no IBAN; it is derived from the Consorsbank
 bank code 76030080 and the account number (checked against transfers from the Sparkasse)."""
 from __future__ import annotations
 
+import csv
 import datetime
 from pathlib import Path
 
@@ -70,17 +71,17 @@ class ConsorsbankCsvImporter(BankFileImporter):
     def _section(self, path: Path, lines: list[str], title: str, header: tuple) -> dict[str, str]:
         """a section of one header line and one value line"""
         i = self._title_index(path, lines, title)
-        names = tuple(f.strip() for f in self.split_fields(lines[i + 1]))
+        names = tuple(f.strip() for f in self._split(path, i + 2, lines[i + 1]))
         if names != header:
             raise BankFileError(f"{path.name}, Zeile {i + 2}: Kopf von '{title}' unerwartet: {';'.join(names)}")
-        values = self.split_fields(lines[i + 2])
+        values = self._split(path, i + 3, lines[i + 2])
         if len(values) != len(header):
             raise BankFileError(f"{path.name}, Zeile {i + 3}: {len(values)} statt {len(header)} Felder")
         return dict(zip(header, values))
 
     def _bookings(self, path: Path, lines: list[str]) -> list[ParsedBooking]:
         i = self._title_index(path, lines, self.ROWS_TITLE)
-        names = tuple(f.strip() for f in self.split_fields(lines[i + 1]))
+        names = tuple(f.strip() for f in self._split(path, i + 2, lines[i + 1]))
         if names != self.ROWS_HEADER:
             raise BankFileError(f"{path.name}, Zeile {i + 2}: Kopf der Kontoumsätze unerwartet: {';'.join(names)}")
         bookings = []
@@ -88,7 +89,7 @@ class ConsorsbankCsvImporter(BankFileImporter):
             raw = lines[number - 1]
             if not raw.strip():
                 continue
-            fields = self.split_fields(raw)
+            fields = self._split(path, number, raw)
             if len(fields) != len(self.ROWS_HEADER):
                 raise BankFileError(f"{path.name}, Zeile {number}: {len(fields)} statt "
                                     f"{len(self.ROWS_HEADER)} Felder")
@@ -97,7 +98,7 @@ class ConsorsbankCsvImporter(BankFileImporter):
 
     def _booking(self, path: Path, number: int, row: dict[str, str], raw: str) -> ParsedBooking:
         where = f"{path.name}, Zeile {number}"
-        value_date, value_raw = GermanDate.parse_lenient(row["Valuta"])
+        value_date, value_raw = GermanDate.parse_lenient(self.optional(row["Valuta"], self.MISSING) or "")
         currency = row["Währung"].strip()
         if len(currency) != 3:
             raise BankFileError(f"{where}: Währung {currency!r}")
@@ -113,6 +114,21 @@ class ConsorsbankCsvImporter(BankFileImporter):
             bank_category=self.optional(row["Kategorie"], self.MISSING))
 
     # --- values ------------------------------------------------------------------------
+    def _split(self, path: Path, number: int, line: str) -> list[str]:
+        """the export does not quote, fields are separated by ';' and nothing else. A line with a
+        quotation mark is only accepted if CSV quoting would read the same fields - otherwise
+        nobody knows whether the bank has started to quote, and the line is refused"""
+        plain = line.split(";")
+        if '"' in line:
+            try:
+                quoted = self.split_fields(line)
+            except csv.Error:
+                quoted = None
+            if quoted != plain:
+                raise BankFileError(f"{path.name}, Zeile {number}: Anführungszeichen am Feldrand - nicht eindeutig "
+                                    "lesbar (die Umsatzübersicht kennt bisher keine Felder in Anführungszeichen)")
+        return plain
+
     @staticmethod
     def _money(path: Path, where: str, text: str) -> int:
         try:

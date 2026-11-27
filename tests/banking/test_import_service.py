@@ -8,6 +8,7 @@ from banking.import_case import ImportCase
 from finanzanalyse.banking.bank_file_error import BankFileError
 from finanzanalyse.banking.booking_matcher import BookingMatcher
 from finanzanalyse.banking.dedup_key import DedupKey
+from finanzanalyse.banking.inbox_import import InboxImport
 from finanzanalyse.banking.parsed_booking import ParsedBooking
 
 
@@ -157,6 +158,62 @@ class AccountsAndSafetyTest(ImportCase):
         loan = write_sparkasse(self.files / "d.CSV", CAMT_HEADER, [camt_row("03.01.25", "-2,00", text="DARLEHENSZINSEN", account=LOAN)])
         with self.assertRaisesRegex(BankFileError, "als 'giro' angelegt"):
             self.service.import_file(loan)
+
+    def test_booking_days_in_the_future_or_before_1990_are_refused(self):
+        """a misread year must never become a booking, and a refused file leaves nothing behind"""
+        for day, message in (("05.03.99", "liegt in der Zukunft"), ("05.03.1985", "vor 1990")):
+            path = write_sparkasse(self.files / f"jahr_{day}.CSV", CAMT_HEADER, [camt_row(day, "-1,00")])
+            with self.assertRaisesRegex(BankFileError, message):
+                self.service.import_file(path)
+            self.assertEqual((self.count("account"), self.count("import_file"), self.count("bank_transaction")),
+                             (0, 0, 0))
+            self.assertEqual(list(self.data_dir.bank.rglob("*.*")), [])
+
+    def test_loan_export_without_installment_joins_the_loan_account(self):
+        """a later loan export without a loan marker (or with only pending rows) is still the loan account"""
+        self.service.import_file(write_sparkasse(self.files / "a.CSV", CAMT_HEADER, [
+            camt_row("02.01.25", "-2,00", text="DARLEHENSZINSEN", account=LOAN)]))
+        self.service.import_file(write_sparkasse(self.files / "b.CSV", CAMT_HEADER, [
+            camt_row("03.01.25", "-3,00", account=LOAN)]))
+        self.service.import_file(write_sparkasse(self.files / "c.CSV", CAMT_HEADER, [
+            camt_row("04.01.25", "-4,00", account=LOAN, info="Umsatz vorgemerkt")]))
+        self.assertEqual(self.count("account"), 1)
+        self.assertEqual(self.db.query_one("SELECT kind FROM account")[0], "loan")
+        self.assertEqual(self.count("bank_transaction"), 2)
+
+    def test_archive_copy_left_by_a_crash_is_reused(self):
+        """a crash between archive copy and commit leaves a copy that the next import must reuse, not duplicate"""
+        path = write_sparkasse(self.files / "umsatz.CSV", CAMT_HEADER, [camt_row("02.01.25", "-1,00"),
+                                                                        camt_row("03.01.25", "-2,00")])
+        first = self.service.import_file(path)
+        original = (self.data_dir.root / first.stored_path).read_bytes()
+        self.db.close()
+        for stale in (self.data_dir.db_path, self.data_dir.root / "finanz.db-wal", self.data_dir.root / "finanz.db-shm"):
+            if stale.exists():
+                stale.unlink()
+        self.open()
+        result = self.service.import_file(path)
+        self.assertEqual((result.status, result.new), ("importiert", 2))
+        self.assertEqual(result.stored_path, first.stored_path)
+        archived = list(self.data_dir.bank.rglob("*.*"))
+        self.assertEqual(len(archived), 1)
+        self.assertEqual(archived[0].read_bytes(), original)
+
+    def test_inbox_keeps_a_file_whose_archive_copy_was_changed(self):
+        """the inbox file is the last original: it is deleted only when the archive holds identical bytes"""
+        path = write_sparkasse(self.files / "umsatz.CSV", CAMT_HEADER, [camt_row("02.01.25", "-1,00")])
+        original = path.read_bytes()
+        archived = self.data_dir.root / self.service.import_file(path).stored_path
+        archived.write_bytes(b"changed")
+        inbox_file = self.data_dir.inbox / "umsatz.CSV"
+        inbox_file.write_bytes(original)
+        with self.assertRaisesRegex(OSError, "weicht"):
+            InboxImport(self.data_dir).run(self.service)
+        self.assertTrue(inbox_file.exists())
+        archived.write_bytes(original)
+        results = InboxImport(self.data_dir).run(self.service)
+        self.assertEqual([r.status for r in results], ["bereits importiert"])
+        self.assertFalse(inbox_file.exists())
 
     def test_manual_work_keeps_a_booking_alive(self):
         self.service.import_file(write_sparkasse(self.files / "a.CSV", CAMT_HEADER, [camt_row("02.01.25", "-1,00")]))
