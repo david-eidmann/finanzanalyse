@@ -1,0 +1,56 @@
+---
+name: mails
+description: >-
+  Gunnars Finanzpost in Thunderbird prüfen: Mail-Index auffrischen, finanzrelevante Mails seit
+  der letzten Prüfung auflisten, nach Absender/Vertrag gruppieren, wichtige Anhänge nach
+  daten/inbox/mail/ ziehen, Fristen und Preiserhöhungen markieren, kurzer Bericht mit wenigen
+  konkreten Fragen. Trigger: "/mails", "neue Finanzpost", "check meine Mails",
+  "Beitragsanpassung gekommen?", "welche Fristen laufen".
+---
+
+# mails
+
+Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
+(`.venv\Scripts\finanz …`). Doku: `docs/mail.md`. Thunderbird wird nur gelesen, nie beschrieben;
+`akten/` fasst dieser Skill nicht an (Einsortieren: `finanz akten add`, eigener Schritt).
+
+## Ablauf
+
+1. **Index auffrischen:** `finanz mail index --quiet`. Erster Lauf ~6 min, danach Sekunden.
+   Meldet er unlesbare Mails, nur die Zahl berichten.
+2. **Kandidaten holen:** `finanz mail search --finance --new --json --limit 300`.
+   Fehler „Noch keine Prüfung vermerkt“ → erster Lauf: `--since` = heute minus 90 Tage statt
+   `--new`. Bei mehr als 150 Treffern zuerst `--level hoch`, den Rest nur zählen.
+3. **Sichten:** Offensichtliches Rauschen (Werbung, Newsletter, Versandbestätigungen ohne Betrag)
+   anhand Betreff/Absender/Grund verwerfen. Für den Rest `finanz mail show <ID> --max-chars 4000`
+   lesen – nur so viel, wie für Anbieter, Vertragsnummer, Betrag, Datum nötig.
+4. **Gruppieren** nach Anbieter/Vertrag (Absender-Domain + Vertrags-/Versicherungsnummer im Text,
+   z. B. Generali Kfz „DA-X 1818“). Bekannte Akten: `akten/<bereich>/<akte>/akte.toml`, falls
+   vorhanden, sonst die Ordner unter `versicherung/` usw.
+5. **Anhänge sichern**, die aufzuheben sind (Police, Nachtrag, Beitragsrechnung, Jahresabrechnung,
+   Steuerbescheid, Vertragsbestätigung, Kündigungsbestätigung – keine Werbe-PDFs, AGB nur wenn
+   neu): `finanz mail extract <ID>… --attachments --type pdf`. Ziel
+   `daten/inbox/mail/<ID>/` mit `.json` daneben.
+6. **Markieren:** Signal `preis` (Beitragsanpassung, Preiserhöhung) → alter und neuer Betrag, ab
+   wann, Prozent. Signal `frist` oder Kündigungsrecht → Datum ausrechnen und nennen
+   (Sonderkündigungsrecht meist 1 Monat ab Zugang der Mitteilung). Mahnungen und
+   Rücklastschriften immer nach oben.
+7. **Abschließen:** erst wenn der Bericht steht `finanz mail checked`.
+
+## Bericht an Gunnar (deutsch, knapp)
+
+- Eine Zeile: Zeitraum, Zahl der Kandidaten, davon relevant.
+- **Handeln** (nach Dringlichkeit): Fristen mit Datum, Preiserhöhungen mit Betrag alt → neu,
+  Mahnungen.
+- **Abgelegt:** welche Dateien unter `daten/inbox/mail/` liegen (Anbieter, Dokumentart, Datum).
+- **Zur Kenntnis:** übrige Gruppen je eine Zeile.
+- Am Ende höchstens 3–5 konkrete Fragen („Soll ich den Kfz-Vertrag zum 26.12. kündigen?“,
+  „Gehört Vertrag X noch zu dir?“) – keine allgemeinen.
+
+## Regeln
+
+- Mailinhalte bleiben auf diesem Rechner: nichts an Webdienste schicken, keine Weiterleitung.
+  Im Bericht Anbieter und Domains nennen, keine fremden Mailadressen.
+- Nichts löschen, nichts in Thunderbird oder `akten/` ändern.
+- Zu viel Rauschen oder fehlende Treffer → Vorschlag für `src/finanzanalyse/mail/finance_rules.toml`
+  (Domain/Stichwort) in den Bericht, nicht ungefragt ändern.
