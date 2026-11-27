@@ -1,0 +1,46 @@
+"""Atomic file writes: write to temp_<name> in the target directory, then os.replace onto the
+final name. A reader (or a cloud sync client) never sees a half-written file."""
+from __future__ import annotations
+
+import contextlib
+import os
+from pathlib import Path
+from typing import Iterator
+
+
+class AtomicWriter:
+    PREFIX = "temp_"
+
+    def __init__(self, path: Path | str):
+        self.path = Path(path)
+        self.temp_path = self.path.with_name(self.PREFIX + self.path.name)
+
+    @contextlib.contextmanager
+    def temp_file(self) -> Iterator[Path]:
+        """yields the temp path for a writer that needs a file name (SQLite, pyrage); on success
+        the temp file replaces the target, on an exception it is removed"""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self._remove_temp()
+        try:
+            yield self.temp_path
+            if not self.temp_path.exists():
+                raise FileNotFoundError(f"{self.temp_path}: the writer produced no file")
+            os.replace(self.temp_path, self.path)
+        except BaseException:
+            self._remove_temp()
+            raise
+
+    def write_bytes(self, data: bytes) -> Path:
+        with self.temp_file() as tmp:
+            with open(tmp, "wb") as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
+        return self.path
+
+    def write_text(self, text: str, encoding: str = "utf-8") -> Path:
+        return self.write_bytes(text.encode(encoding))
+
+    def _remove_temp(self) -> None:
+        with contextlib.suppress(FileNotFoundError):
+            self.temp_path.unlink()

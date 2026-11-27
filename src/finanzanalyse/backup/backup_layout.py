@@ -1,0 +1,95 @@
+"""Names and places of every backup file - the single source for writer, rotation, verify and
+restore.
+
+Local (<data dir>/backups, plain):
+    finanz-YYYY-MM-DD.db, settings-YYYY-MM-DD.toml          daily, rotated
+    finanz-before-migration-YYYYMMDD-HHMMSS.db               before a schema migration
+    finanz-before-restore-YYYYMMDD-HHMMSS.db                 before a restore overwrites the DB
+Cloud (<cloud_dir>, only age-encrypted files plus the public key):
+    recipient.txt                                            public age key the files are for
+    db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age   daily, rotated
+    bank/<sha256>.age                                        each raw bank file once, opaque name
+    bank_manifest.json.age                                   relative path -> sha256
+"""
+from __future__ import annotations
+
+import datetime
+import re
+from pathlib import Path
+
+
+class BackupLayout:
+    AGE = ".age"
+    DB_DAILY = re.compile(r"^finanz-(\d{4}-\d{2}-\d{2})\.db(?:\.age)?$")
+    SETTINGS_DAILY = re.compile(r"^settings-(\d{4}-\d{2}-\d{2})\.toml(?:\.age)?$")
+    DAILY_PATTERNS = (DB_DAILY, SETTINGS_DAILY)
+    BEFORE_MIGRATION = re.compile(r"^finanz-before-migration-\d{8}-\d{6}\.db$")
+    BEFORE_RESTORE = re.compile(r"^finanz-before-restore-\d{8}-\d{6}\.db$")
+
+    def __init__(self, local_dir: Path, cloud_dir: Path | None):
+        self.local_dir = Path(local_dir)
+        self.cloud_dir = Path(cloud_dir) if cloud_dir else None
+
+    # --- names -------------------------------------------------------------------------
+    @staticmethod
+    def db_name(day: datetime.date) -> str:
+        return f"finanz-{day:%Y-%m-%d}.db"
+
+    @staticmethod
+    def settings_name(day: datetime.date) -> str:
+        return f"settings-{day:%Y-%m-%d}.toml"
+
+    @staticmethod
+    def stamped_name(kind: str, now: datetime.datetime) -> str:
+        """kind: 'migration' or 'restore'"""
+        return f"finanz-before-{kind}-{now:%Y%m%d-%H%M%S}.db"
+
+    # --- cloud places ------------------------------------------------------------------
+    def _cloud(self) -> Path:
+        if self.cloud_dir is None:
+            raise ValueError("no cloud dir configured")
+        return self.cloud_dir
+
+    @property
+    def cloud_db_dir(self) -> Path:
+        return self._cloud() / "db"
+
+    @property
+    def cloud_bank_dir(self) -> Path:
+        return self._cloud() / "bank"
+
+    @property
+    def cloud_manifest(self) -> Path:
+        return self._cloud() / "bank_manifest.json.age"
+
+    @property
+    def cloud_recipient(self) -> Path:
+        return self._cloud() / "recipient.txt"
+
+    def cloud_bank_blob(self, sha256: str) -> Path:
+        return self.cloud_bank_dir / f"{sha256}{self.AGE}"
+
+    # --- lookup ------------------------------------------------------------------------
+    @classmethod
+    def daily_files(cls, folder: Path, pattern: re.Pattern) -> list[tuple[datetime.date, Path]]:
+        """(day, path) of the daily files in folder matching pattern, newest first"""
+        found = []
+        if not Path(folder).is_dir():
+            return found
+        for p in Path(folder).iterdir():
+            m = pattern.match(p.name)
+            if m:
+                try:
+                    found.append((datetime.date.fromisoformat(m.group(1)), p))
+                except ValueError:
+                    continue  # a name like finanz-2026-02-30.db is not ours
+        found.sort(key=lambda t: (t[0], t[1].name), reverse=True)
+        return found
+
+    def newest_local_db(self) -> Path | None:
+        files = self.daily_files(self.local_dir, self.DB_DAILY)
+        return files[0][1] if files else None
+
+    def newest_cloud_db(self) -> Path | None:
+        files = self.daily_files(self.cloud_db_dir, self.DB_DAILY)
+        return files[0][1] if files else None

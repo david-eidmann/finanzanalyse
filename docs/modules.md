@@ -1,0 +1,118 @@
+# Module anlegen
+
+Wie ein Fachmodul (banking, documents, mail, contracts, analysis, automation) an den Kern andockt,
+**ohne Dateien des Kerns oder anderer Module zu ändern**. Vorgabe: `docs/architecture.md`.
+
+## Aufbau
+
+```
+src/finanzanalyse/<modul>/
+  __init__.py              leicht halten: keine schweren Importe (wird bei jedem Aufruf gelesen)
+  <klasse>.py              eine Klasse pro Datei, englische Bezeichner
+  repository.py            der DB-Zugriff des Moduls (nur eigene Tabellen)
+  cli_commands.py          optional: zusätzliche Kommandos (siehe unten)
+  commands/__init__.py
+  commands/<name>_command.py
+tests/<modul>/__init__.py, test_*.py
+```
+
+Kern-Bausteine (nicht kopieren, benutzen):
+
+| Bedarf | Klasse |
+|---|---|
+| Pfade (`db_path`, `bank`, `inbox`, `backups`, `mail_index_path`, …) | `core.data_dir.DataDir` |
+| Einstellungen des Moduls | `ctx.config.section("<modul>")` → `dict`, das Modul prüft selbst |
+| Datei schreiben | `core.atomic_writer.AtomicWriter(path).write_bytes/write_text/temp_file()` |
+| Beträge | `core.money.Money.parse_cents("1.234,56")`, `Money.format(cents)` |
+| SHA-256 | `core.file_hash.FileHash.sha256(path)` |
+| Fehler für Gunnar | Unterklasse von `core.errors.FinanzError` (deutsche Meldung mit Fallinfo) |
+| Sicherung nach Import | `ctx.backup.run_if_due()` |
+
+## Kommando
+
+Ein Kommando ist eine Unterklasse von `finanzanalyse.cli.command.Command`:
+
+```python
+from finanzanalyse.cli.command import Command
+
+class ImportCommand(Command):
+    requires_init = True                 # False nur, wenn es vor 'finanz init' laufen muss
+
+    def configure(self, parser):         # argparse-Parser nur für dieses Kommando
+        parser.add_argument("files", nargs="*")
+        parser.add_argument("--inbox", action="store_true")
+
+    def run(self, args, ctx) -> int:     # ctx: finanzanalyse.app_context.AppContext
+        db = ctx.database                # migriert, Fremdschlüssel an, Row-Factory
+        ...
+        ctx.output.info("Gunnar, 12 neue Buchungen importiert.")
+        return 0                         # Exit-Code
+```
+
+Vertrag:
+
+1. Konstruktor ohne Argumente; Import des Moduls ohne Seiteneffekte.
+2. Ausgaben für Gunnar nur über `ctx.output` (deutsch, Anrede Gunnar); alles andere über
+   `logging.getLogger("finanzanalyse.<modul>…")`. Kein `print`.
+3. Erwartbare Fehler als `FinanzError`-Unterklasse auslösen → das Gerüst zeigt `Fehler: <Meldung>`,
+   Exit-Code 1, kein Traceback. Andere Exceptions sind Bugs und zeigen einen Traceback.
+4. Exit-Codes: 0 ok, 1 Fehler, 2 Bedienfehler (argparse), 3 noch nicht implementiert.
+
+**Vorab registrierte Kommandos** (`cli/command_table.py`) – die Klasse muss genau dort liegen:
+
+| Aufruf | Klasse |
+|---|---|
+| `import` | `finanzanalyse.banking.commands.import_command:ImportCommand` |
+| `status` | `finanzanalyse.banking.commands.status_command:StatusCommand` |
+| `mail index` / `search` / `extract` | `finanzanalyse.mail.commands.mail_<index/search/extract>_command:Mail<Index/Search/Extract>Command` |
+| `categorize` | `finanzanalyse.analysis.commands.categorize_command:CategorizeCommand` |
+| `report` | `finanzanalyse.analysis.commands.report_command:ReportCommand` |
+| `akten sync` / `list` / `add` | `finanzanalyse.documents.commands.akten_<sync/list/add>_command:Akten<Sync/List/Add>Command` |
+| `akten missing` | `finanzanalyse.contracts.commands.akten_missing_command:AktenMissingCommand` |
+
+Solange Modul oder Klasse fehlen, meldet `finanz <kommando>` „noch nicht implementiert“ (Exit 3).
+
+**Weitere Kommandos** liefert das Modul selbst in `src/finanzanalyse/<modul>/cli_commands.py`:
+
+```python
+COMMANDS = [
+    ("akten show", "finanzanalyse.contracts.commands.akten_show_command:AktenShowCommand",
+     "eine Akte mit Beitragsverlauf anzeigen"),
+]
+```
+
+Die Registry liest diese Dateien beim Start (deshalb klein halten). Ein Eintrag mit demselben Pfad
+ersetzt den vorab registrierten. Ein Pfad darf nicht zugleich Kommando und Gruppe sein
+(`akten` und `akten sync` geht nicht).
+
+## Migration
+
+- Datei `src/finanzanalyse/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
+  0001–0099 Fundament, 0100–0199 banking, 0200–0299 documents, 0300–0399 analysis,
+  0400–0499 contracts (mail, automation: nach Absprache 0500/0600).
+- Reines SQL, **ohne** `BEGIN`/`COMMIT`: der `MigrationRunner` führt jede Datei in einer Transaktion
+  aus (Fremdschlüssel währenddessen aus, vor dem COMMIT per `foreign_key_check` geprüft).
+- Angewandte Dateien nie ändern (Prüfsumme in `schema_migration`) – Korrekturen als neue Datei.
+- Nummern dürfen außer der Reihe ankommen; doppelte Nummern sind ein Fehler.
+- Jede neue Tabelle und Spalte in `docs/data_model.md` beschreiben (deutsch).
+- Vor einer Migration einer bestehenden DB entsteht automatisch `finanz-before-migration-…db`.
+
+## Datenbankzugriff
+
+```python
+with ctx.database.transaction():        # BEGIN IMMEDIATE … COMMIT / ROLLBACK, verschachtelbar
+    db.execute("INSERT OR IGNORE INTO bank_transaction (…) VALUES (?, …)", params)
+```
+
+Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorgänge immer in
+`transaction()`. Fremde Tabellen nur über die Klassen des anderen Moduls lesen (architecture.md, Grundsatz 3).
+
+## Tests
+
+- `unittest`, Ordner `tests/<modul>/` mit `__init__.py`, Dateien `test_*.py`.
+- Lauf: `.venv\Scripts\python -m unittest discover -s tests` (Testhilfen als `from support… import …`).
+- Temporäre Verzeichnisse über `support.temp_dirs.TempDirTestCase` (`self.tmp`); nie `daten/` des
+  Repos, nie `G:\`, nie die echte Anmeldeinformationsverwaltung (`support.fake_keyring.FakeKeyring`
+  an `KeyStore`/`Cli(key_backend=…)` übergeben).
+- Nur erfundene Daten; Beispieldateien in `tests/fixtures/`.
+- CLI-Test: `Cli(Output(io.StringIO(), io.StringIO()), key_backend=FakeKeyring()).run(["--data-dir", tmp, …])`.

@@ -1,0 +1,21 @@
+# Grundsatz 1 (docs/architecture.md): akten/ wird committet, daten/ nie.
+# Kontodaten, Kontoauszüge, Datenbank, Mail-Index, Einstellungen und Schlüssel bleiben draußen.
+# Achtung: kein 'git clean -x' in diesem Repo - es löscht daten/.
+/daten/
+/*.csv
+/*.CSV
+*.db
+*.db-wal
+*.db-shm
+*.eml
+*.age
+temp_*
+
+# Python / Werkzeuge
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.claude/settings.local.json
