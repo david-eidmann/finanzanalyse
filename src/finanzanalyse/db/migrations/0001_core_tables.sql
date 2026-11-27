@@ -2,17 +2,19 @@
 -- Conventions: money as integer cents (*_cents, typeof() checked: a column of type INTEGER would
 -- store 12.5 or 'abc' as they are), dates as ISO text YYYY-MM-DD (checked with date(x) IS x),
 -- timestamps as ISO text in UTC (YYYY-MM-DDTHH:MM:SSZ), booleans as 0/1.
--- Truth tables: account, import_file, bank_transaction, balance_checkpoint, category,
--- category_rule, transaction_category, document_link, contract_transaction.
+-- Truth tables: account, import_file, bank_transaction, transaction_source, balance_checkpoint,
+-- category, category_rule, transaction_category, document_link, contract_transaction.
 -- Index tables (rebuilt from akten/ by 'finanz akten sync', may be emptied at any time):
 -- contract, contract_payee, contract_premium, document. Nothing in a truth table references an
 -- index row by its id; links use stable keys (akte_key, document path + sha256).
+-- Bookings are never deleted by an importer; everything Gunnar assigned by hand references a
+-- booking without ON DELETE, so deleting a booking with manual work attached fails loudly.
 
 -- ===== banking ==================================================================================
 
 CREATE TABLE account (
     id               INTEGER PRIMARY KEY,
-    bank             TEXT NOT NULL,                       -- 'Sparkasse Dieburg', 'Consorsbank'
+    bank             TEXT NOT NULL,                       -- 'Sparkasse', 'Consorsbank'
     account_number   TEXT NOT NULL,                       -- bank's number without leading zeros
     iban             TEXT UNIQUE,                         -- upper case, no spaces; NULL if unknown
     bic              TEXT,
@@ -30,33 +32,56 @@ CREATE TABLE account (
     CHECK (iban IS NULL OR (iban = upper(iban) AND instr(iban, ' ') = 0))
 );
 
+-- Every IBAN an account has been known by (a bank merger changes the IBAN, the account number
+-- stays; old transfers keep naming the old IBAN). account.iban is the current one.
+CREATE TABLE account_iban (
+    iban             TEXT PRIMARY KEY CHECK (iban = upper(iban) AND instr(iban, ' ') = 0 AND length(iban) >= 15),
+    account_id       INTEGER NOT NULL REFERENCES account (id),
+    first_seen       TEXT CHECK (first_seen IS NULL OR date(first_seen) IS first_seen),  -- booking dates
+    last_seen        TEXT CHECK (last_seen IS NULL OR date(last_seen) IS last_seen),     -- of the files naming it
+    CHECK (first_seen IS NULL OR last_seen IS NULL OR first_seen <= last_seen)
+);
+CREATE INDEX ix_account_iban_account ON account_iban (account_id);
+
 CREATE TABLE import_file (
     id               INTEGER PRIMARY KEY,
     sha256           TEXT NOT NULL UNIQUE CHECK (length(sha256) = 64),
     account_id       INTEGER NOT NULL REFERENCES account (id),
-    format           TEXT NOT NULL,                       -- importer id, e.g. 'sparkasse_csv18'
+    format           TEXT NOT NULL,                       -- importer id, e.g. 'sparkasse_camt_csv'
     original_name    TEXT NOT NULL,                       -- file name as delivered
     stored_path      TEXT NOT NULL UNIQUE,                -- relative to the data dir, '/'-separated
     size_bytes       INTEGER NOT NULL CHECK (size_bytes >= 0),
     period_start     TEXT CHECK (period_start IS NULL OR date(period_start) IS period_start),
     period_end       TEXT CHECK (period_end IS NULL OR date(period_end) IS period_end),
-    row_count        INTEGER NOT NULL CHECK (row_count >= 0),       -- bookings found in the file
+    row_count        INTEGER NOT NULL CHECK (row_count >= 0),       -- final bookings in the file
     inserted_count   INTEGER NOT NULL DEFAULT 0 CHECK (inserted_count >= 0),
     skipped_pending  INTEGER NOT NULL DEFAULT 0 CHECK (skipped_pending >= 0),
+    -- 'debits_only': the export was filtered (only Belastungen), its period is not complete
+    content_filter   TEXT NOT NULL DEFAULT 'none' CHECK (content_filter IN ('none', 'debits_only', 'credits_only')),
     exported_at      TEXT,                                -- export time stated in the file, if any
+    statement_year   INTEGER CHECK (statement_year IS NULL OR statement_year BETWEEN 1900 AND 2999),
+    statement_no     INTEGER CHECK (statement_no IS NULL OR statement_no >= 1),  -- 'Auszug 7/2020'
     imported_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    CHECK (period_start IS NULL OR period_end IS NULL OR period_start <= period_end)
+    CHECK (period_start IS NULL OR period_end IS NULL OR period_start <= period_end),
+    CHECK ((statement_year IS NULL) = (statement_no IS NULL))
 );
 CREATE INDEX ix_import_file_account ON import_file (account_id, period_start);
+CREATE INDEX ix_import_file_statement ON import_file (account_id, statement_year, statement_no)
+    WHERE statement_no IS NOT NULL;
 
+-- One row per real booking. Its fields come from the best source (CSV over PDF); every file row
+-- that delivered or confirmed it is in transaction_source. dedup_key is the booking's slot
+-- 'v1:<booking_date>:<amount_cents>:<n>' (n = 1, 2, ... among the bookings of the account with
+-- this day and amount); the matching rule is described in docs/banking.md.
 CREATE TABLE bank_transaction (
     id                    INTEGER PRIMARY KEY,
     account_id            INTEGER NOT NULL REFERENCES account (id),
     booking_date          TEXT NOT NULL CHECK (date(booking_date) IS booking_date),
     value_date            TEXT CHECK (value_date IS NULL OR date(value_date) IS value_date),
+    value_date_raw        TEXT,                           -- delivered value date that is no date ('30.02.26')
     amount_cents          INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer'),  -- negative = debit
     currency              TEXT NOT NULL DEFAULT 'EUR' CHECK (length(currency) = 3),
-    booking_text         TEXT NOT NULL DEFAULT '',       -- Buchungstext, e.g. 'FOLGELASTSCHRIFT'
+    booking_text          TEXT NOT NULL DEFAULT '',       -- Buchungstext, e.g. 'FOLGELASTSCHRIFT'
     purpose               TEXT NOT NULL DEFAULT '',       -- Verwendungszweck, trimmed
     counterparty_name     TEXT,
     counterparty_iban     TEXT,                           -- as delivered; not always an IBAN
@@ -66,18 +91,17 @@ CREATE TABLE bank_transaction (
     end_to_end_reference  TEXT,                           -- Kundenreferenz (End-to-End)
     collector_reference   TEXT,                           -- Sammlerreferenz
     bank_category         TEXT,                           -- the bank's own category, a hint only
-    source                TEXT NOT NULL CHECK (source IN ('csv', 'pdf', 'manual')),
-    import_file_id        INTEGER REFERENCES import_file (id),   -- file that first brought it
-    source_line           INTEGER,                        -- line/block number in that file
-    dedup_key             TEXT NOT NULL CHECK (dedup_key <> ''),  -- see docs/architecture.md "Dedup"
-    raw                   TEXT NOT NULL,                  -- the original row / statement block
+    source                TEXT NOT NULL CHECK (source IN ('csv', 'pdf', 'fints', 'manual')),
+    import_file_id        INTEGER REFERENCES import_file (id),   -- file whose content the fields hold
+    dedup_key             TEXT NOT NULL CHECK (dedup_key <> ''),
     transfer_account_id   INTEGER REFERENCES account (id),    -- set if counterparty is an own account
     created_at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     UNIQUE (account_id, dedup_key),
-    CHECK (source = 'manual' OR import_file_id IS NOT NULL),
-    CHECK (transfer_account_id IS NULL OR transfer_account_id <> account_id)
+    CHECK ((source IN ('manual', 'fints')) OR import_file_id IS NOT NULL),
+    CHECK (transfer_account_id IS NULL OR transfer_account_id <> account_id),
+    CHECK (value_date_raw IS NULL OR value_date IS NULL)
 );
-CREATE INDEX ix_bank_transaction_account_date ON bank_transaction (account_id, booking_date);
+CREATE INDEX ix_bank_transaction_account_date ON bank_transaction (account_id, booking_date, amount_cents);
 CREATE INDEX ix_bank_transaction_date ON bank_transaction (booking_date);
 CREATE INDEX ix_bank_transaction_counterparty_iban ON bank_transaction (counterparty_iban)
     WHERE counterparty_iban IS NOT NULL;
@@ -85,12 +109,25 @@ CREATE INDEX ix_bank_transaction_creditor ON bank_transaction (creditor_id, mand
     WHERE creditor_id IS NOT NULL;
 CREATE INDEX ix_bank_transaction_import_file ON bank_transaction (import_file_id);
 
+-- Provenance: every file row (CSV line, PDF statement block) that delivered or confirmed a booking.
+CREATE TABLE transaction_source (
+    import_file_id   INTEGER NOT NULL REFERENCES import_file (id),
+    source_line      INTEGER NOT NULL CHECK (source_line >= 1),   -- CSV line / PDF block number
+    source_page      INTEGER CHECK (source_page IS NULL OR source_page >= 1),  -- PDF page
+    transaction_id   INTEGER NOT NULL REFERENCES bank_transaction (id),
+    match_kind       TEXT NOT NULL CHECK (match_kind IN ('new', 'same_text', 'same_amount')),
+    raw              TEXT NOT NULL,                       -- the original row / statement block
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    PRIMARY KEY (import_file_id, source_line)
+);
+CREATE INDEX ix_transaction_source_transaction ON transaction_source (transaction_id);
+
 CREATE TABLE balance_checkpoint (
     id               INTEGER PRIMARY KEY,
     account_id       INTEGER NOT NULL REFERENCES account (id),
     balance_date     TEXT NOT NULL CHECK (date(balance_date) IS balance_date),  -- end of this day
     balance_cents    INTEGER NOT NULL CHECK (typeof(balance_cents) = 'integer'),
-    source           TEXT NOT NULL CHECK (source IN ('pdf', 'csv', 'manual')),
+    source           TEXT NOT NULL CHECK (source IN ('pdf', 'csv', 'fints', 'manual')),
     import_file_id   INTEGER REFERENCES import_file (id),
     statement_ref    TEXT,                                -- e.g. 'Auszug 7/2020'
     note             TEXT,
@@ -99,11 +136,11 @@ CREATE TABLE balance_checkpoint (
     -- closing balance of statement n is the opening balance of statement n+1, two exports of
     -- one day): all are kept, and differing values are a finding of the reconciliation.
     UNIQUE (account_id, balance_date, import_file_id),
-    CHECK ((source = 'manual') = (import_file_id IS NULL))
+    CHECK ((source = 'manual') = (import_file_id IS NULL) OR source = 'fints')
 );
 -- NULLs are distinct in a UNIQUE constraint: one manual balance per account and day
 CREATE UNIQUE INDEX ux_balance_checkpoint_manual ON balance_checkpoint (account_id, balance_date)
-    WHERE import_file_id IS NULL;
+    WHERE import_file_id IS NULL AND source = 'manual';
 CREATE INDEX ix_balance_checkpoint_import_file ON balance_checkpoint (import_file_id);
 
 -- ===== categories ===============================================================================
@@ -143,12 +180,15 @@ CREATE TABLE category_rule (
 );
 CREATE INDEX ix_category_rule_priority ON category_rule (active, priority);
 
+-- At most one rule assignment and one manual assignment per booking; the manual one wins.
+-- No ON DELETE on the booking: a manual assignment never vanishes silently.
 CREATE TABLE transaction_category (
-    transaction_id  INTEGER PRIMARY KEY REFERENCES bank_transaction (id) ON DELETE CASCADE,
+    transaction_id  INTEGER NOT NULL REFERENCES bank_transaction (id),
     category_id     INTEGER NOT NULL REFERENCES category (id),
     rule_id         INTEGER REFERENCES category_rule (id) ON DELETE CASCADE,
     assigned_by     TEXT NOT NULL CHECK (assigned_by IN ('rule', 'manual')),
     assigned_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    PRIMARY KEY (transaction_id, assigned_by),
     CHECK ((assigned_by = 'rule') = (rule_id IS NOT NULL))
 );
 CREATE INDEX ix_transaction_category_category ON transaction_category (category_id);
@@ -216,16 +256,20 @@ CREATE INDEX ix_document_sha256 ON document (sha256);
 CREATE INDEX ix_document_akte ON document (akte_key, document_date);
 
 -- ===== links that must survive an index rebuild (no FK to index tables) =========================
+-- No ON DELETE on the booking (a link never vanishes silently). 'rejected' = Gunnar refused an
+-- automatic link; it stays as a row so the next sync does not propose it again.
 
 CREATE TABLE document_link (
     id               INTEGER PRIMARY KEY,
     document_path    TEXT NOT NULL,                       -- as document.path; re-attached via sha256 on rename
     document_sha256  TEXT NOT NULL CHECK (length(document_sha256) = 64),
-    transaction_id   INTEGER NOT NULL REFERENCES bank_transaction (id) ON DELETE CASCADE,
+    transaction_id   INTEGER NOT NULL REFERENCES bank_transaction (id),
     linked_by        TEXT NOT NULL CHECK (linked_by IN ('manual', 'auto')),
+    rejected         INTEGER NOT NULL DEFAULT 0 CHECK (rejected IN (0, 1)),
     note             TEXT,
     created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    UNIQUE (document_path, transaction_id)
+    UNIQUE (document_path, transaction_id),
+    CHECK (rejected = 0 OR linked_by = 'auto')
 );
 CREATE INDEX ix_document_link_transaction ON document_link (transaction_id);
 CREATE INDEX ix_document_link_sha256 ON document_link (document_sha256);
@@ -233,10 +277,12 @@ CREATE INDEX ix_document_link_sha256 ON document_link (document_sha256);
 CREATE TABLE contract_transaction (
     id               INTEGER PRIMARY KEY,
     akte_key         TEXT NOT NULL,                       -- as contract.akte_key
-    transaction_id   INTEGER NOT NULL REFERENCES bank_transaction (id) ON DELETE CASCADE,
+    transaction_id   INTEGER NOT NULL REFERENCES bank_transaction (id),
     linked_by        TEXT NOT NULL CHECK (linked_by IN ('manual', 'auto')),
+    rejected         INTEGER NOT NULL DEFAULT 0 CHECK (rejected IN (0, 1)),
     note             TEXT,
     created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    UNIQUE (akte_key, transaction_id)
+    UNIQUE (akte_key, transaction_id),
+    CHECK (rejected = 0 OR linked_by = 'auto')
 );
 CREATE INDEX ix_contract_transaction_transaction ON contract_transaction (transaction_id);

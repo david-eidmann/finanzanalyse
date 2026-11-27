@@ -35,8 +35,8 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 
 | Art | Tabellen | Eigenschaft |
 |---|---|---|
-| Wahrheitstabellen | `account`, `import_file`, `bank_transaction`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. |
-| Index-Tabellen | `contract`, `contract_payee`, `contract_premium`, `document` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
+| Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. |
+| Index-Tabellen | `contract`, `contract_payee`, `contract_premium`, `contract_note`, `document` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
 
 Damit eine Neuaufbau der Index-Tabellen nichts zerstört, verweist **keine Wahrheitstabelle per Fremdschlüssel
 oder Zeilen-`id` auf eine Index-Zeile**. Die Verknüpfungen `document_link` und `contract_transaction`
@@ -44,6 +44,11 @@ nutzen stabile Schlüssel: `akte_key` (`<bereich>/<akte>`, kommt aus dem Pfad) b
 Dokumentpfad plus SHA-256 (wird ein Dokument umbenannt, hängt der Sync den Link über den Hash wieder an).
 Würden sie per FK auf `contract`/`document` zeigen, löschte `ON DELETE CASCADE` beim Leeren der Index-Tabellen
 die manuellen Verknüpfungen mit.
+
+Buchungen werden von keinem Importer gelöscht. Alles, was an einer Buchung hängt (`transaction_source`,
+`transaction_category`, `document_link`, `contract_transaction`), verweist **ohne `ON DELETE`** auf sie:
+Das Löschen einer Buchung mit Herkunft, Kategorie oder Verknüpfung schlägt fehl, statt die Handarbeit still
+mitzunehmen. Einzige Ausnahme ist die Index-Tabelle `contract_premium` (`ON DELETE SET NULL`).
 
 ## Banking
 
@@ -71,6 +76,24 @@ Ein Bankkonto (Giro, Darlehen, Verrechnungskonto, Depot, ...).
 - `UNIQUE (iban)`, `UNIQUE (storage_key)`, `UNIQUE (bank, account_number)`.
 - `CHECK`: IBAN ist groß geschrieben und ohne Leerzeichen; Datumsfelder ISO.
 - `storage_key` ist die Brücke zum Dateisystem: Importer legen Rohdateien unter `bank/<bank>/<konto>/` ab.
+- Ein Konto wird über `(bank, account_number)` erkannt, nicht über die IBAN: Nach einer Sparkassen-Fusion
+  bekam das Girokonto eine neue IBAN bei gleicher Kontonummer. `iban` ist die aktuelle IBAN (aus der Datei mit
+  dem jüngsten Zeitraum); alle je gesehenen stehen in `account_iban`.
+
+### account_iban
+
+Jede IBAN, unter der ein eigenes Konto je geführt wurde (inklusive der aktuellen). Grundlage der Erkennung
+von Umbuchungen zwischen eigenen Konten (`bank_transaction.transfer_account_id`), auch für alte Buchungen,
+die noch die frühere IBAN nennen.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| iban | TEXT PK | ja | Großbuchstaben, ohne Leerzeichen, mindestens 15 Zeichen. |
+| account_id | INTEGER FK | ja | Konto (`account.id`). |
+| first_seen | TEXT | nein | Frühester Buchungstag einer Datei, die das Konto unter dieser IBAN nennt. |
+| last_seen | TEXT | nein | Spätester Buchungstag einer solchen Datei. |
+
+- `CHECK`: `first_seen <= last_seen`. Index `(account_id)`.
 
 ### import_file
 
@@ -81,32 +104,39 @@ Eine importierte Rohdatei (CSV-Export oder PDF-Auszug); Grundlage der Idempotenz
 | id | INTEGER PK | ja | Technischer Schlüssel. |
 | sha256 | TEXT | ja | Hash des Dateiinhalts, 64 Zeichen. |
 | account_id | INTEGER FK | ja | Konto, zu dem die Datei gehört (`account.id`). |
-| format | TEXT | ja | Importer-Kennung, z. B. `beispiel_csv18`. |
+| format | TEXT | ja | Importer-Kennung, z. B. `sparkasse_camt_csv` (Liste in `docs/banking.md`). |
 | original_name | TEXT | ja | Dateiname wie geliefert. |
 | stored_path | TEXT | ja | Ablageort, relativ zum Datenverzeichnis, mit `/`, unter `bank/<bank>/<konto>/`. |
 | size_bytes | INTEGER | ja | Dateigröße, >= 0. |
 | period_start | TEXT | nein | Erster Tag des abgedeckten Zeitraums. |
 | period_end | TEXT | nein | Letzter Tag des Zeitraums. |
-| row_count | INTEGER | ja | Gefundene Buchungen in der Datei, >= 0. |
+| row_count | INTEGER | ja | Gebuchte Umsätze in der Datei (ohne vorgemerkte), >= 0. |
 | inserted_count | INTEGER | ja | Davon neu eingefügt (Default 0). |
 | skipped_pending | INTEGER | ja | Übersprungene vorgemerkte Umsätze (Default 0). |
+| content_filter | TEXT | ja | `none` (Default), `debits_only` oder `credits_only`: der Export war gefiltert (z. B. nur Belastungen); sein Zeitraum ist dann nicht vollständig abgedeckt. |
 | exported_at | TEXT | nein | Exportzeitpunkt laut Datei, falls angegeben. |
+| statement_year | INTEGER | nein | Bei Kontoauszügen: Jahr der Auszugsnummer (`Auszug 7/2020` -> 2020). |
+| statement_no | INTEGER | nein | Bei Kontoauszügen: laufende Nummer im Jahr (-> 7), >= 1. Grundlage der Lückenprüfung. |
 | imported_at | TEXT | ja | Importzeitpunkt (UTC). |
 
 - `UNIQUE (sha256)`, `UNIQUE (stored_path)`: dieselbe Datei wird nie zweimal importiert.
-- `CHECK`: `period_start <= period_end`, wenn beide gesetzt.
-- Index `ix_import_file_account (account_id, period_start)`: Zeitraumabdeckung und Lücken je Konto.
+- `CHECK`: `period_start <= period_end`, wenn beide gesetzt; `statement_year` und `statement_no` nur gemeinsam.
+- Index `ix_import_file_account (account_id, period_start)`: Zeitraumabdeckung und Lücken je Konto;
+  partiell `ix_import_file_statement (account_id, statement_year, statement_no)` für fehlende Auszugsnummern.
 
 ### bank_transaction
 
-Eine gebuchte Kontobewegung. Vorgemerkte Umsätze werden nicht gespeichert.
+Eine gebuchte Kontobewegung, genau eine Zeile je echter Buchung, gleich aus wie vielen Dateien sie kam.
+Vorgemerkte Umsätze werden nicht gespeichert. Die Felder stammen aus der besten Quelle (CSV vor PDF);
+welche Dateizeilen die Buchung geliefert oder bestätigt haben, steht in `transaction_source`.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | id | INTEGER PK | ja | Technischer Schlüssel. |
 | account_id | INTEGER FK | ja | Konto (`account.id`). |
 | booking_date | TEXT | ja | Buchungstag. |
-| value_date | TEXT | nein | Valuta. |
+| value_date | TEXT | nein | Valuta; `NULL`, wenn nicht geliefert oder kein gültiges Datum. |
+| value_date_raw | TEXT | nein | Gelieferter Valuta-Text, der kein Datum ist (z. B. `30.02.26`, Zinsmonat der Bank); sonst `NULL`. |
 | amount_cents | INTEGER | ja | Betrag in Cent, negativ = Belastung. |
 | currency | TEXT | ja | 3 Zeichen, Default `EUR`. |
 | booking_text | TEXT | ja | Buchungstext, z. B. `FOLGELASTSCHRIFT` (Default leer). |
@@ -119,23 +149,42 @@ Eine gebuchte Kontobewegung. Vorgemerkte Umsätze werden nicht gespeichert.
 | end_to_end_reference | TEXT | nein | Kundenreferenz (End-to-End). |
 | collector_reference | TEXT | nein | Sammlerreferenz. |
 | bank_category | TEXT | nein | Eigene Kategorie der Bank, nur ein Hinweis. |
-| source | TEXT | ja | `csv`, `pdf` oder `manual`. |
-| import_file_id | INTEGER FK | nein | Datei, die die Buchung zuerst lieferte (`import_file.id`). |
-| source_line | INTEGER | nein | Zeilen-/Blocknummer in dieser Datei. |
-| dedup_key | TEXT | ja | Hash-Schlüssel, siehe `architecture.md` "Dedup". |
-| raw | TEXT | ja | Originalzeile beziehungsweise Auszugsblock. |
+| source | TEXT | ja | Art der Quelle, aus der die Felder stammen: `csv`, `pdf`, `fints` oder `manual`. |
+| import_file_id | INTEGER FK | nein | Datei, aus der die Felder stammen (`import_file.id`). Liefert später eine CSV dieselbe Buchung, die bisher nur aus einem PDF kam, übernimmt die Buchung deren Felder und zeigt auf die CSV. |
+| dedup_key | TEXT | ja | Platz der Buchung: `v1:<Buchungstag>:<Betrag in Cent>:<n>`, n = 1, 2, ... unter den Buchungen des Kontos mit diesem Tag und Betrag. Regel in `docs/banking.md`. |
 | transfer_account_id | INTEGER FK | nein | Gesetzt, wenn die Gegenpartei ein eigenes Konto ist (`account.id`). |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
-- `UNIQUE (account_id, dedup_key)`: macht jeden Import idempotent; eingefügt wird nur, was die Datei mehr enthält als die DB.
-- `dedup_key` darf nicht leer sein (`CHECK (dedup_key <> '')`); `amount_cents` ist typeof-geprüft (nur Integer).
-- `CHECK`: `source = 'manual'` oder `import_file_id` gesetzt; `transfer_account_id <> account_id`.
+- `UNIQUE (account_id, dedup_key)`: eine Buchung je Konto, Tag, Betrag und laufender Nummer; ein Import fügt nur ein,
+  was die Datei für einen Tag und Betrag mehr enthält als die DB.
+- `dedup_key` enthält keinen Text: CSV- und PDF-Fassung derselben Buchung (anders formatierter Verwendungszweck) und
+  Exporte mit leicht geändertem Text landen auf demselben Platz. Das Präfix `v1:` versioniert die Regel.
+- `CHECK`: `dedup_key` nicht leer; `amount_cents` typeof-geprüft (nur Integer); `source` in (`manual`, `fints`) oder
+  `import_file_id` gesetzt; `transfer_account_id <> account_id`; `value_date_raw` nur bei `value_date IS NULL`.
 - Umbuchungen zwischen eigenen Konten (z. B. Giro -> Darlehen) tragen `transfer_account_id` und
   sollten in Auswertungen nicht als Ausgabe zählen.
-- Indizes: `(account_id, booking_date)`, `(booking_date)`, `(import_file_id)`; partiell
+- Indizes: `(account_id, booking_date, amount_cents)` (Abgleich beim Import), `(booking_date)`, `(import_file_id)`; partiell
   `(counterparty_iban) WHERE counterparty_iban IS NOT NULL` und
   `(creditor_id, mandate_reference) WHERE creditor_id IS NOT NULL` (Vertragszuordnung, wiederkehrende Zahlungen).
 - Fremdschlüssel ohne `ON DELETE`: Konten und Importdateien lassen sich nicht löschen, solange Buchungen daran hängen.
+
+### transaction_source
+
+Herkunft: jede Dateizeile (CSV-Zeile, Block eines PDF-Auszugs), die eine Buchung geliefert oder bestätigt hat.
+Eine Buchung aus zwei überlappenden Exporten und einem Kontoauszug hat hier drei Zeilen.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| import_file_id | INTEGER FK | ja | Datei (`import_file.id`). |
+| source_line | INTEGER | ja | CSV: Zeilennummer in der Datei (1 = erste Zeile); PDF: laufende Blocknummer im Auszug; >= 1. |
+| source_page | INTEGER | nein | PDF: Seite des Blocks; CSV: `NULL`. |
+| transaction_id | INTEGER FK | ja | Buchung (`bank_transaction.id`). |
+| match_kind | TEXT | ja | `new` (diese Zeile hat die Buchung angelegt), `same_text` (gleicher Inhalt wie die vorhandene Buchung), `same_amount` (gleicher Tag und Betrag, Text abweichend, z. B. PDF gegen CSV). |
+| raw | TEXT | ja | Originalzeile beziehungsweise Auszugsblock, unverändert. |
+| created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
+
+- `PRIMARY KEY (import_file_id, source_line)`: jede Dateizeile bestätigt höchstens eine Buchung. Index `(transaction_id)`.
+- Fremdschlüssel ohne `ON DELETE`.
 
 ### balance_checkpoint
 
@@ -147,16 +196,32 @@ Bekannter Kontostand am Ende eines Tages, Grundlage des Saldenabgleichs.
 | account_id | INTEGER FK | ja | Konto (`account.id`). |
 | balance_date | TEXT | ja | Tag; der Saldo gilt am Ende dieses Tages. |
 | balance_cents | INTEGER | ja | Kontostand in Cent. |
-| source | TEXT | ja | `pdf`, `csv` oder `manual`. |
-| import_file_id | INTEGER FK | nein | Quelldatei (`import_file.id`); `NULL` genau bei `source = 'manual'`. |
+| source | TEXT | ja | `pdf`, `csv`, `fints` oder `manual`. |
+| import_file_id | INTEGER FK | nein | Quelldatei (`import_file.id`); `NULL` bei `manual`, bei `fints` optional. |
 | statement_ref | TEXT | nein | z. B. `Auszug 7/2020`. |
 | note | TEXT | nein | Freitext. |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
 - `UNIQUE (account_id, balance_date, import_file_id)`: ein Saldo je Datei und Tag. Mehrere Dateien dürfen für denselben Tag einen Saldo nennen (Schlusssaldo von Auszug n = Anfangssaldo von Auszug n+1; zwei Exporte desselben Tages); alle bleiben erhalten, abweichende Werte sind ein Befund des Saldenabgleichs, kein Constraint-Verstoß.
-- `CHECK ((source = 'manual') = (import_file_id IS NULL))`.
-- Partieller Unique-Index `ux_balance_checkpoint_manual (account_id, balance_date) WHERE import_file_id IS NULL`: ein manueller Saldo je Konto und Tag. Index `ix_balance_checkpoint_import_file (import_file_id)`.
+- `CHECK`: `manual` genau ohne Datei, `csv`/`pdf` genau mit Datei, `fints` mit oder ohne.
+- Partieller Unique-Index `ux_balance_checkpoint_manual (account_id, balance_date) WHERE import_file_id IS NULL AND source = 'manual'`: ein manueller Saldo je Konto und Tag. Index `ix_balance_checkpoint_import_file (import_file_id)`.
 - Saldenabgleich: Summe der Buchungen zwischen zwei Checkpoints muss der Saldodifferenz entsprechen.
+
+### loan_payment (Migration 0100, banking)
+
+Was ein Darlehenskonto im Verwendungszweck seiner Ratenbuchungen nennt (`Darl.-Leistung ... Für 01.10.2025 -
+30.10.2025 Tilgung 1.489,84`). Aus dem Text abgeleitet, jederzeit neu aufbaubar. Der dort genannte Restsaldo
+(`Saldo: 127.155,39-`) steht nicht hier, sondern als `balance_checkpoint` der Datei.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| transaction_id | INTEGER PK/FK | ja | Ratenbuchung (`bank_transaction.id`), ohne `ON DELETE`. |
+| period_start | TEXT | nein | Beginn des Leistungszeitraums laut Text. |
+| period_end | TEXT | nein | Ende des Leistungszeitraums laut Text. |
+| principal_cents | INTEGER | nein | Tilgungsanteil laut Text. |
+| interest_cents | INTEGER | nein | Zinsanteil laut Text. |
+
+- `CHECK`: Tilgung oder Zinsen gesetzt; Beträge typeof-geprüft.
 
 ## Kategorien
 
@@ -205,18 +270,21 @@ Groß/Klein-Unterscheidung; bei mehreren Treffern gewinnt die kleinste `priority
 
 ### transaction_category
 
-Zuordnung Buchung -> Kategorie, höchstens eine je Buchung.
+Zuordnung Buchung -> Kategorie: höchstens eine Regelzuordnung und eine manuelle Zuordnung je Buchung.
+Beide dürfen nebeneinander bestehen; **die manuelle gewinnt** (die Regelzeile zeigt, was die Regel vorschlagen würde).
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | transaction_id | INTEGER PK/FK | ja | Buchung (`bank_transaction.id`). |
 | category_id | INTEGER FK | ja | Kategorie (`category.id`). |
 | rule_id | INTEGER FK | nein | Auslösende Regel (`category_rule.id`). |
-| assigned_by | TEXT | ja | `rule` oder `manual`. |
+| assigned_by | TEXT PK | ja | `rule` oder `manual`. |
 | assigned_at | TEXT | ja | Zeitpunkt der Zuordnung (UTC). |
 
+- `PRIMARY KEY (transaction_id, assigned_by)`. Wirksame Kategorie: `ORDER BY assigned_by = 'manual' DESC LIMIT 1`.
 - `CHECK ((assigned_by = 'rule') = (rule_id IS NOT NULL))`: Regelzuordnung hat eine Regel, manuelle keine.
-- `ON DELETE CASCADE` auf Buchung und Regel: wird eine Regel gelöscht, fallen ihre Zuordnungen weg und werden beim nächsten Lauf neu bewertet; manuelle Zuordnungen bleiben.
+- Auf die Buchung **ohne `ON DELETE`** (eine manuelle Zuordnung verschwindet nie still); auf die Regel
+  `ON DELETE CASCADE`: wird eine Regel gelöscht, fallen ihre Zuordnungen weg und werden beim nächsten Lauf neu bewertet.
 - Index `(category_id)` für Summen je Kategorie.
 
 ## Akten-Index (aus `akten/` aufgebaut, leerbar)
@@ -242,8 +310,31 @@ Eine Akte (Vertrag oder Thema), gelesen aus `akte.toml`.
 | status | TEXT | ja | `active` (Default), `cancelled`, `ended`, `topic`. |
 | akte_toml_sha256 | TEXT | nein | Hash der `akte.toml`, Änderungserkennung für den Sync. |
 | indexed_at | TEXT | ja | Zeitpunkt der Indizierung (UTC). |
+| first_term_end | TEXT | nein | Letzter Tag der ersten Laufzeit, einschließlich (Migration `0400`). |
+| renewal_kind | TEXT | nein | `verlaengerung`, `unbefristet` oder `keine`; `NULL` = unbekannt (`0400`). |
+| renewal_months | INTEGER | nein | Verlängerung in Monaten bei `verlaengerung`, > 0 (`0400`). |
+| notice_period_days | INTEGER | nein | Kündigungsfrist, wenn in Tagen/Wochen angegeben (Wochen × 7), >= 0; sonst `notice_period_months` (`0400`). |
 
 - `CHECK`: `akte_key` beginnt mit `area || '/'` und hat dahinter einen Akten-Namen.
+- `akte_toml_sha256 IS NULL`: Ordner der Akte ohne `akte.toml` (Titel = Ordnername).
+- `term_months` ist die Länge der ersten Laufzeit, wenn sie ganze Monate ab `start_date` ist.
+  Fristberechnung: `docs/akten.md`, „Fristen“.
+
+### contract_note
+
+Datierte Fristen und Hinweise einer Akte (`[[termin]]` in `akte.toml`), z. B. ein
+Sonderkündigungsrecht nach Beitragserhöhung. Index-Tabelle, Migration `0400`.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| id | INTEGER PK | ja | Technischer Schlüssel. |
+| akte_key | TEXT FK | ja | Akte (`contract.akte_key`). |
+| note_date | TEXT | ja | Datum der Frist bzw. des Hinweises. |
+| kind | TEXT | ja | `sonderkuendigung`, `frist`, `hinweis`. |
+| text | TEXT | ja | Beschreibung, nicht leer. |
+| document_path | TEXT | nein | Beleg, wie `document.path`. |
+
+- `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`. Index `(akte_key, note_date)`.
 
 ### contract_payee
 
@@ -311,10 +402,11 @@ Dokument <-> Buchung, z. B. Rechnung zur Abbuchung. Bewusst ohne FK auf `documen
 | document_sha256 | TEXT | ja | Hash des Dokuments; stellt den Link nach Umbenennung wieder her. |
 | transaction_id | INTEGER FK | ja | Buchung (`bank_transaction.id`). |
 | linked_by | TEXT | ja | `manual` oder `auto`. |
+| rejected | INTEGER | ja | 0/1, Default 0. 1 = Gunnar hat die automatische Verknüpfung abgelehnt; die Zeile bleibt, damit der nächste Lauf sie nicht wieder vorschlägt. |
 | note | TEXT | nein | Freitext. |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
-- `UNIQUE (document_path, transaction_id)`; `ON DELETE CASCADE` auf die Buchung. Indizes `(transaction_id)`, `(document_sha256)`.
+- `UNIQUE (document_path, transaction_id)`; `CHECK (rejected = 0 OR linked_by = 'auto')`; auf die Buchung ohne `ON DELETE`. Indizes `(transaction_id)`, `(document_sha256)`.
 
 ### contract_transaction
 
@@ -326,10 +418,11 @@ Akte <-> Buchung (welche Buchung gehört zu welchem Vertrag). Bewusst ohne FK au
 | akte_key | TEXT | ja | Wie `contract.akte_key`. |
 | transaction_id | INTEGER FK | ja | Buchung (`bank_transaction.id`). |
 | linked_by | TEXT | ja | `manual` oder `auto` (über `contract_payee`). |
+| rejected | INTEGER | ja | 0/1, Default 0. 1 = automatische Verknüpfung abgelehnt (bleibt als Sperre stehen). |
 | note | TEXT | nein | Freitext. |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
-- `UNIQUE (akte_key, transaction_id)`; `ON DELETE CASCADE` auf die Buchung. Index `(transaction_id)`.
+- `UNIQUE (akte_key, transaction_id)`; `CHECK (rejected = 0 OR linked_by = 'auto')`; auf die Buchung ohne `ON DELETE`. Index `(transaction_id)`.
 - Ein `akte_key` ohne passende Akte ist erlaubt (verwaist), wenn die Akte entfernt oder umbenannt wurde; der Sync sollte das melden.
 
 ## Beziehungsübersicht
@@ -337,16 +430,20 @@ Akte <-> Buchung (welche Buchung gehört zu welchem Vertrag). Bewusst ohne FK au
 ```mermaid
 erDiagram
     account ||--o{ import_file : "account_id"
+    account ||--o{ account_iban : "account_id"
     account ||--o{ bank_transaction : "account_id"
     account |o--o{ bank_transaction : "transfer_account_id"
     account ||--o{ balance_checkpoint : "account_id"
     import_file |o--o{ bank_transaction : "import_file_id"
+    import_file ||--o{ transaction_source : "import_file_id"
+    bank_transaction ||--o{ transaction_source : "transaction_id"
+    bank_transaction ||--o| loan_payment : "transaction_id"
     import_file |o--o{ balance_checkpoint : "import_file_id"
     category |o--o{ category : "parent_id"
     category ||--o{ category_rule : "category_id"
     category ||--o{ transaction_category : "category_id"
     category_rule |o--o{ transaction_category : "rule_id"
-    bank_transaction ||--o| transaction_category : "transaction_id"
+    bank_transaction ||--o{ transaction_category : "transaction_id"
     bank_transaction ||--o{ document_link : "transaction_id"
     bank_transaction ||--o{ contract_transaction : "transaction_id"
     bank_transaction |o--o{ contract_premium : "transaction_id (SET NULL)"

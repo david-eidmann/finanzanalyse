@@ -97,7 +97,7 @@ Datei erklärt. Eigene Datei statt dieser: `[mail] finance_rules = "<Pfad>"`.
 gmx 9 415, strato 6 604, your-server.de 4 695, t-online 3 660 + 1 040 (zweites Konto, nur
 Gesendet). Vorfilter: 4 778 finanzrelevant (717 „hoch“), 920 davon mit PDF-Anhang; zuletzt
 rund 45 neue Kandidaten im Monat. Probe: `--fts '"DA-X 1818"'` findet 12 Mails der Generali-Kfz-
-Korrespondenz 2024–2026; alle 13 PDFs in `versicherung/generali_kfz/quellen/` sind als Anhänge
+Korrespondenz 2024–2026; alle 13 PDFs in `akten/versicherung/generali_kfz/dokumente/` sind als Anhänge
 im Index (Suche nach generali/dvag/VSNR mit `--type pdf`).
 
 ## Grenzen
