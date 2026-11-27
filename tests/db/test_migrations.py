@@ -5,7 +5,7 @@ import unittest
 from finanzanalyse.core.errors import MigrationError
 from finanzanalyse.db.database import Database
 from finanzanalyse.db.migration_runner import DEFAULT_DIR, MigrationRunner
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
 class MigrationRunnerTest(TempDirTestCase):
@@ -158,8 +158,8 @@ class CoreSchemaTest(TempDirTestCase):
 
     def tx(self, account_id, file_id, key, booking_date="2026-01-31", amount=-1234):
         return self.db.execute(
-            "INSERT INTO bank_transaction (account_id, booking_date, amount_cents, source, import_file_id, dedup_key, raw)"
-            " VALUES (?, ?, ?, 'csv', ?, ?, 'roh')", (account_id, booking_date, amount, file_id, key)).lastrowid
+            "INSERT INTO bank_transaction (account_id, booking_date, amount_cents, source, import_file_id, dedup_key)"
+            " VALUES (?, ?, ?, 'csv', ?, ?)", (account_id, booking_date, amount, file_id, key)).lastrowid
 
     def test_all_core_tables_exist(self):
         expected = {"account", "import_file", "bank_transaction", "balance_checkpoint", "category",
@@ -177,7 +177,7 @@ class CoreSchemaTest(TempDirTestCase):
             self.tx(a, fa, "k1")
         cursor = self.db.execute(
             "INSERT OR IGNORE INTO bank_transaction (account_id, booking_date, amount_cents, source, "
-            "import_file_id, dedup_key, raw) VALUES (?, '2026-01-31', 1, 'csv', ?, 'k1', 'r')", (a, fa))
+            "import_file_id, dedup_key) VALUES (?, '2026-01-31', 1, 'csv', ?, 'k1')", (a, fa))
         self.assertEqual(cursor.rowcount, 0, "an importer inserts with OR IGNORE: idempotent")
 
     def test_checks(self):
@@ -189,7 +189,7 @@ class CoreSchemaTest(TempDirTestCase):
                     lambda: self.db.execute("INSERT INTO account (bank, account_number, kind, name, storage_key)"
                                             " VALUES ('B', '1', 'girokonto', 'n', 'b/1')"),
                     lambda: self.db.execute("INSERT INTO bank_transaction (account_id, booking_date, amount_cents,"
-                                            " source, dedup_key, raw) VALUES (?, '2026-01-01', 1, 'csv', 'x', 'r')", (a,)),
+                                            " source, dedup_key) VALUES (?, '2026-01-01', 1, 'csv', 'x')", (a,)),
                     lambda: self.db.execute("INSERT INTO contract (akte_key, area, title) VALUES ('bank/x', 'versicherung', 't')"),
                     lambda: self.db.execute("INSERT INTO category_rule (category_id, name) VALUES (1, 'leer')")]:
             with self.assertRaises(sqlite3.IntegrityError):
@@ -276,7 +276,7 @@ class CoreSchemaTest(TempDirTestCase):
             with self.subTest(value_date=bad):
                 with self.assertRaises(sqlite3.IntegrityError):
                     self.db.execute("INSERT INTO bank_transaction (account_id, booking_date, value_date, amount_cents, "
-                                    "source, import_file_id, dedup_key, raw) VALUES (?, '2026-02-28', ?, 1, 'csv', ?, ?, 'r')",
+                                    "source, import_file_id, dedup_key) VALUES (?, '2026-02-28', ?, 1, 'csv', ?, ?)",
                                     (a, bad, f, "v" + bad))
         with self.assertRaises(sqlite3.IntegrityError):
             self.tx(a, f, "")  # an empty dedup key would make every booking a duplicate
@@ -293,18 +293,23 @@ class CoreSchemaTest(TempDirTestCase):
                         "VALUES (?, ?, ?, 'rule')", (by_rule, food, rule))
         self.db.execute("INSERT INTO transaction_category (transaction_id, category_id, assigned_by) "
                         "VALUES (?, ?, 'manual')", (by_hand, car))
-        # the statement a categoriser runs for every booking a rule matches: it must not win over Gunnar
+        # the statement a categoriser runs for every booking a rule matches: a rule row lives next to the
+        # manual one (PK transaction_id, assigned_by) and never touches it
         upsert = ("INSERT INTO transaction_category (transaction_id, category_id, rule_id, assigned_by) "
-                  "VALUES (?, ?, ?, 'rule') ON CONFLICT (transaction_id) DO UPDATE SET category_id = excluded.category_id, "
-                  "rule_id = excluded.rule_id, assigned_at = excluded.assigned_at WHERE assigned_by = 'rule'")
+                  "VALUES (?, ?, ?, 'rule') ON CONFLICT (transaction_id, assigned_by) DO UPDATE SET "
+                  "category_id = excluded.category_id, rule_id = excluded.rule_id, assigned_at = excluded.assigned_at")
         self.db.execute(upsert, (by_hand, food, rule))
         self.db.execute(upsert, (by_rule, food, rule))
-        self.assertEqual(tuple(self.db.query_one("SELECT category_id, assigned_by FROM transaction_category "
-                                                 "WHERE transaction_id = ?", (by_hand,))), (car, "manual"))
+        effective = ("SELECT category_id, assigned_by FROM transaction_category WHERE transaction_id = ? "
+                     "ORDER BY assigned_by = 'manual' DESC LIMIT 1")  # manual wins
+        self.assertEqual(tuple(self.db.query_one(effective, (by_hand,))), (car, "manual"))
         with self.assertRaises(sqlite3.IntegrityError):  # a category in use by hand cannot vanish
             self.db.execute("DELETE FROM category WHERE id = ?", (car,))
+        with self.assertRaises(sqlite3.IntegrityError):  # nor can a booking with manual work attached
+            self.db.execute("DELETE FROM bank_transaction WHERE id = ?", (by_hand,))
         self.db.execute("DELETE FROM category_rule WHERE id = ?", (rule,))  # its assignments go, to be re-evaluated
-        self.assertEqual([r[0] for r in self.db.query("SELECT transaction_id FROM transaction_category")], [by_hand])
+        self.assertEqual([tuple(r) for r in self.db.query("SELECT transaction_id, assigned_by FROM transaction_category")],
+                         [(by_hand, "manual")])
 
     def test_accounts_and_files_with_bookings_cannot_be_deleted(self):
         a = self.account()

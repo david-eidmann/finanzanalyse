@@ -6,7 +6,7 @@ from finanzanalyse.mail.finance_rule_set import FinanceRuleSet
 from finanzanalyse.mail.keyword_matcher import KeywordMatcher
 from finanzanalyse.mail.mail_error import MailError
 from finanzanalyse.mail.tokenized_text import TokenizedText
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 CUSTOM = {
     "min_score": 3, "high_score": 6,

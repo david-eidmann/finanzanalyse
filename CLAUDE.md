@@ -13,3 +13,5 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
 - Python: eine Klasse pro Datei, `FinanzError`-Unterklassen statt Loggen-und-Weitermachen,
   `logging` statt `print`, Benutzertexte über `ctx.output` (deutsch, Anrede Gunnar), Dateien über
   `AtomicWriter`, Schemaänderungen nur als neue Migration im Nummernbereich des Moduls.
+- Quelldateien nie `temp_*` nennen (`.gitignore` sperrt das Präfix der atomaren Zwischendateien).
+- Committete Dokumente nur unter `akten/`; PDFs/CSVs im Repo-Wurzelverzeichnis ignoriert Git.

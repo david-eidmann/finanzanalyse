@@ -53,6 +53,9 @@ class BackupVerifier:
 
     def _verify_cloud(self, report: BackupReport, full: bool) -> None:
         self.service.cloud_root()
+        mismatch = self.service.identity.problem()
+        if mismatch:
+            report.problem(f"Cloud: {mismatch}")
         cipher = self.service.key_store.cipher()
         self.service.check_recipient(cipher)
         with tempfile.TemporaryDirectory(prefix="temp_verify_", dir=self.service.data_dir.root) as tmp:

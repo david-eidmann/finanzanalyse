@@ -5,7 +5,6 @@ import io
 import json
 import os
 import sqlite3
-import string
 import subprocess
 import sys
 import unittest
@@ -30,19 +29,13 @@ from finanzanalyse.core.file_hash import FileHash
 from finanzanalyse.core.log_setup import LogSetup
 from finanzanalyse.db.database import Database
 from support.backup_fixture import BackupFixture, count_accounts
+from support.drives import unused_drive
 from support.fake_keyring import FakeKeyring
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 DAY = datetime.date(2026, 3, 15)
 NEXT_DAY = DAY + datetime.timedelta(days=1)
 GARBAGE = bytes(range(256)) * 20  # 5120 bytes, no SQLite header
-
-
-def unused_drive() -> str | None:
-    for letter in reversed(string.ascii_uppercase):
-        if not Path(f"{letter}:\\").exists():
-            return f"{letter}:\\"
-    return None
 
 
 def table_rows(path, table="t"):

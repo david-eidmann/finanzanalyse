@@ -9,7 +9,7 @@ from finanzanalyse.core.data_dir import DataDir
 from finanzanalyse.db.database import Database
 from finanzanalyse.db.migration_runner import MigrationRunner
 from support.fake_keyring import FakeKeyring
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
 def count_accounts(path):
@@ -31,6 +31,9 @@ class BackupFixture(TempDirTestCase):
         self.config = Config(backup_cloud_dir=str(self.cloud), backup_keyring_service="test-svc")
         self.config.save(self.data_dir.settings_path)
         self.db = Database(self.data_dir.db_path)
+        # registered before migrating: a failing migration must not leave the file locked
+        # (tearDown does not run when setUp fails)
+        self.addCleanup(self.db.close)
         MigrationRunner(self.db).migrate()
         self.add_account("4711")
         self.bank_file = self.data_dir.bank / "testbank" / "4711" / "2026-03_umsatz.csv"

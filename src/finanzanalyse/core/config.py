@@ -8,6 +8,7 @@ the rendering of Config()."""
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -30,6 +31,8 @@ BACKUP_COMMENT = """\
 #   cloud_dir          z. B. "G:\\\\My Drive\\\\backups\\\\finanzanalyse"  ("" = keine Cloud-Sicherung)
 #   keyring_service    Name des Eintrags in der Windows-Anmeldeinformationsverwaltung
 #   auto_after_hours   nach einem Import wird gesichert, wenn die letzte Sicherung älter ist
+#   cloud_id           Kennung des Cloud-Ordners (steht dort in cloud_id.txt; setzt das Programm
+#                      bei der ersten Cloud-Sicherung, nicht geheim, nicht von Hand ändern)
 """
 
 MODULE_COMMENT = """\
@@ -45,9 +48,11 @@ class Config:
     backup_cloud_dir: str = ""
     backup_keyring_service: str = "finanzanalyse"
     backup_auto_after_hours: float = 6.0
+    backup_cloud_id: str = ""        # identity of the cloud folder, see backup/cloud_identity.py
     sections: dict = field(default_factory=dict)  # module tables, raw
 
     CORE_SECTIONS = ("backup",)
+    CLOUD_ID = re.compile(r"[0-9a-f]{32}")
 
     # --- reading -----------------------------------------------------------------------
     @classmethod
@@ -56,7 +61,7 @@ class Config:
         b = data.get("backup", {})
         if not isinstance(b, dict):
             raise ConfigError("[backup] muss eine Tabelle sein")
-        unknown = set(b) - {"keep_days", "cloud_dir", "keyring_service", "auto_after_hours"}
+        unknown = set(b) - {"keep_days", "cloud_dir", "keyring_service", "auto_after_hours", "cloud_id"}
         if unknown:
             raise ConfigError(f"[backup] unbekannte Schlüssel: {', '.join(sorted(unknown))}")
         keep = b.get("keep_days", c.backup_keep_days)
@@ -67,6 +72,10 @@ class Config:
         if c.backup_cloud_dir and not Path(c.backup_cloud_dir).is_absolute():
             raise ConfigError(f"[backup] cloud_dir = {c.backup_cloud_dir!r}: vollständiger Pfad mit "
                               "Laufwerk erwartet (ein relativer hinge vom Aufrufort ab)")
+        c.backup_cloud_id = cls._string(b, "cloud_id", c.backup_cloud_id)
+        if c.backup_cloud_id and not cls.CLOUD_ID.fullmatch(c.backup_cloud_id):
+            raise ConfigError(f"[backup] cloud_id = {c.backup_cloud_id!r}: 32 Hex-Zeichen erwartet "
+                              "(setzt das Programm selbst; im Zweifel löschen)")
         c.backup_keyring_service = cls._string(b, "keyring_service", c.backup_keyring_service)
         if not c.backup_keyring_service:
             raise ConfigError("[backup] keyring_service darf nicht leer sein")
@@ -109,9 +118,14 @@ class Config:
         return self.sections.get(name, {})
 
     def set_cloud_dir(self, value: str) -> None:
-        """cloud folder from the command line: made absolute ('' switches the cloud backup off)"""
+        """cloud folder from the command line: made absolute ('' switches the cloud backup off).
+        Another folder than before is a deliberate new target: its identity is learnt anew on the
+        next backup run (cloud_id cleared)."""
         value = value.strip()
-        self.backup_cloud_dir = os.path.abspath(os.path.expanduser(value)) if value else ""
+        new = os.path.abspath(os.path.expanduser(value)) if value else ""
+        if os.path.normcase(new) != os.path.normcase(self.backup_cloud_dir):
+            self.backup_cloud_id = ""
+        self.backup_cloud_dir = new
 
     # --- writing -----------------------------------------------------------------------
     def to_toml(self) -> str:
@@ -120,6 +134,7 @@ class Config:
                f"cloud_dir = {TomlWriter.value(self.backup_cloud_dir)}",
                f"keyring_service = {TomlWriter.value(self.backup_keyring_service)}",
                f"auto_after_hours = {TomlWriter.value(self.backup_auto_after_hours)}",
+               f"cloud_id = {TomlWriter.value(self.backup_cloud_id)}",
                ""]
         if self.sections:
             for name, data in self.sections.items():

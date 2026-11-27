@@ -57,7 +57,7 @@ Vertrag:
    `logging.getLogger("finanzanalyse.<modul>…")`. Kein `print`.
 3. Erwartbare Fehler als `FinanzError`-Unterklasse auslösen → das Gerüst zeigt `Fehler: <Meldung>`,
    Exit-Code 1, kein Traceback. Andere Exceptions sind Bugs und zeigen einen Traceback.
-4. Exit-Codes: 0 ok, 1 Fehler, 2 Bedienfehler (argparse), 3 noch nicht implementiert.
+4. Exit-Codes: 0 ok, 1 Fehler (auch: Modul lässt sich nicht laden), 2 Bedienfehler (argparse), 3 noch nicht implementiert.
 5. Die globalen Optionen `--data-dir`, `-v/--verbose`, `-h/--help` sind reserviert (sie dürfen an beliebiger Stelle der Zeile stehen); ein Kommando kann keine Optionen mit genau diesen Namen definieren.
 6. Argumentwerte werden ins Log (`finanzanalyse.log`) geschrieben: Geheimnisse nie als Kommandozeilenargument übergeben (mit getpass/stdin einlesen).
 
@@ -86,9 +86,19 @@ COMMANDS = [
 
 Die Registry liest diese Dateien beim Start (deshalb klein halten). Ein Manifest-Eintrag ersetzt nur den
 für dasselbe Modul vorab registrierten Eintrag (Ziel unter `finanzanalyse.<modul>.`); einen Pfad des Kerns
-oder eines anderen Moduls zu beanspruchen ist beim Start ein Fehler (`FinanzError`). Ein Pfad darf nicht
+oder eines anderen Moduls zu beanspruchen ist ein Fehler dieses Moduls (siehe unten). Ein Pfad darf nicht
 zugleich Kommando und Gruppe sein (`akten` und `akten sync` geht nicht). Die obersten Wörter `import` und
 `status` sind Kommandos, daher kann kein Modul Unterkommandos `import <x>` / `status <x>` ergänzen (depot nutzt `depot ...`).
+
+**Ein kaputtes Modul legt nur sich selbst lahm.** Lässt sich das Paket eines Moduls (`__init__.py`) oder
+sein `cli_commands.py` nicht laden – Syntaxfehler, fehlschlagender Import, falscher Eintrag, Anspruch auf ein
+fremdes Kommando –, wird **kein** Eintrag seines Manifests registriert (alles oder nichts). Jeder Aufruf
+meldet das einmal auf stderr (`Achtung: Modul <name> lässt sich nicht laden (<Fehler>) …`) und schreibt den
+Traceback ins Log; die vorab registrierten Kommandos des Moduls antworten mit
+`Fehler: … das Modul <name> lässt sich nicht laden …` (Exit 1), seine Manifest-Kommandos sind unbekannt.
+Alle anderen Kommandos – vor allem `init` und `backup …` – laufen normal. Beanspruchen zwei Module
+denselben Pfad, behält ihn das alphabetisch erste, das zweite gilt als kaputt. Ein Fehler beim Import der
+*Kommandoklasse* selbst (beim Aufruf) betrifft nur dieses Kommando und zeigt einen Traceback (Bug).
 
 ## Migration
 
@@ -118,11 +128,13 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
 
 - `unittest`, Ordner `tests/<modul>/` mit `__init__.py`, Dateien `test_*.py`.
 - Lauf: `.venv\Scripts\python -m unittest discover -s tests` (Testhilfen als `from support… import …`).
-- Temporäre Verzeichnisse über `support.temp_dirs.TempDirTestCase` (`self.tmp`); nie `daten/` des
+- Temporäre Verzeichnisse über `support.scratch_dirs.TempDirTestCase` (`self.tmp`); nie `daten/` des
   Repos, nie `G:\`, nie die echte Anmeldeinformationsverwaltung (`support.fake_keyring.FakeKeyring`
-  an `KeyStore`/`Cli(key_backend=…)` übergeben).
+  an `KeyStore`/`Cli(key_backend=…)` übergeben). Ein fehlendes Laufwerk: `support.drives.unused_drive()`.
 - Nur erfundene Daten; Beispieldateien in `tests/fixtures/`.
 - Tests dürfen nicht behaupten, dass das Kommando eines anderen Moduls „noch nicht implementiert“ ist (Module entstehen parallel); erfundene Namen mit eigener `CommandRegistry` nutzen, siehe `tests/cli/test_cli.py`.
 - Quelldateien nie `temp_*` nennen (`.gitignore` blockt das; `tests/core/test_repo_files.py` prüft es).
 - `tests/support/backup_fixture.py` (`BackupFixture`) liefert ein initialisiertes Datenverzeichnis mit Fake-Keyring und Cloud-Ordner.
-- CLI-Test: `Cli(Output(io.StringIO(), io.StringIO()), key_backend=FakeKeyring()).run(["--data-dir", tmp, …])`.
+- CLI-Test: `support.cli_case.CliCase` – `code, out, err = self.finanz("init")` (Datenverzeichnis
+  `self.data`, Cloud-Ordner `self.cloud`, Fake-Keyring); von Hand:
+  `Cli(Output(io.StringIO(), io.StringIO()), key_backend=FakeKeyring()).run(["--data-dir", tmp, …])`.

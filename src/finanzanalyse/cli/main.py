@@ -1,6 +1,8 @@
 """Entry point of 'finanz'. Global options (--data-dir, -v/--verbose, -h/--help) may stand
 anywhere and are therefore reserved: a command cannot define options with these names. The leading
-words select a command from the registry, which is imported only then and parses the rest."""
+words select a command from the registry, which is imported only then and parses the rest.
+A module that cannot be loaded is announced once per call (stderr) and logged; the other
+commands run normally (see CommandRegistry)."""
 from __future__ import annotations
 
 import argparse
@@ -35,6 +37,9 @@ class Cli:
 
     def run(self, argv: list[str]) -> int:
         gargs, rest = self.global_parser().parse_known_args(argv)
+        for name, reason in self.registry.broken_modules():
+            self.output.alert(f"Modul {name} lässt sich nicht laden ({reason}) - seine Kommandos "
+                              "fehlen, alle anderen funktionieren.")
         spec, remaining = self.registry.match(rest)
         if spec is None:
             return self._overview(rest, gargs.help)
@@ -45,6 +50,9 @@ class Cli:
         except CommandNotImplemented as e:
             self.output.error(str(e))
             return EXIT_NOT_IMPLEMENTED
+        except FinanzError as e:  # ModuleBroken
+            self.output.error(str(e))
+            return EXIT_ERROR
         parser = argparse.ArgumentParser(prog=f"finanz {spec.path}", description=spec.help)
         command.configure(parser)
         args = parser.parse_args(remaining)  # exits with 2 and a usage line on bad input
@@ -55,6 +63,7 @@ class Cli:
         try:
             data_dir = DataDir.resolve(gargs.data_dir)
             LogSetup.configure(data_dir.log_path if data_dir.root.is_dir() else None, gargs.verbose)
+            self._log_broken_modules()
             ctx = AppContext(data_dir, self.output, key_backend=self.key_backend)
         except FinanzError as e:
             self.output.error(str(e))
@@ -73,11 +82,19 @@ class Cli:
             ctx.close()
             LogSetup.reset()
 
+    def _log_broken_modules(self) -> None:
+        for package, error in self.registry.broken.items():
+            log.warning("module %s not loaded, its commands are unavailable: %s", package,
+                        self.registry.reason(error), exc_info=(type(error), error, error.__traceback__))
+
     def _overview(self, tokens: list[str], asked: bool) -> int:
         prefix = tuple(t for t in tokens if not t.startswith("-"))
         children = self.registry.children(prefix)
         if prefix and not children:
-            self.output.error(f"Unbekanntes Kommando 'finanz {' '.join(prefix)}' - 'finanz --help' zeigt alle.")
+            hint = (" (oder es gehört zu einem Modul, das sich gerade nicht laden lässt, siehe oben)"
+                    if self.registry.broken else "")
+            self.output.error(f"Unbekanntes Kommando 'finanz {' '.join(prefix)}' - 'finanz --help' "
+                              f"zeigt alle{hint}.")
             return EXIT_USAGE
         title = f"finanz {' '.join(prefix)}".strip()
         self.output.line(f"{title} - Kommandos:")

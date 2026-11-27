@@ -9,8 +9,9 @@ Code: `src/finanzanalyse/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt �
 | Datenbank `finanz.db` | `finanz-JJJJ-MM-TT.db` | `db\finanz-JJJJ-MM-TT.db.age` |
 | `settings.toml` | `settings-JJJJ-MM-TT.toml` | `db\settings-JJJJ-MM-TT.toml.age` |
 | Rohdateien `daten\bank\…` | – (liegen ja schon in `daten\`) | `bank\<SHA-256>.age`, je Inhalt einmal |
-| Verzeichnis der Rohdateien | – | `bank_manifest.json.age` (Pfad → SHA-256, Größe, Datum) |
+| Verzeichnis der Rohdateien | – | `bank_manifest.json.age` (Pfad → SHA-256, Größe, Datum, `missing_since`, `replaced`) |
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
+| Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `settings.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
 
 Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akten\` sichert Git.
 
@@ -18,6 +19,9 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akt
   `temp_<name>` und atomar umbenannt – ein Sync-Client sieht nie eine halbe Datei. Die Kopie wird mit
   `PRAGMA integrity_check` geprüft, bevor sie die Tagesdatei ersetzt; eine beschädigte Datenbank ergibt einen
   Fehler, die älteren Sicherungen bleiben, die Rotation entfällt.
+- **Ohne Migration:** `finanz backup run` (und `restore`) nimmt die Datenbank in dem Schema-Stand, in dem
+  sie ist – es migriert nicht vorher. Eine fehlschlagende Migration blockiert also nie die Sicherung, die
+  vor ihr schützen soll; die Migration legt ihre eigene Sicherheitskopie an (siehe unten).
 - **Tagesdateien:** ein zweiter Lauf am selben Tag ersetzt den Stand des Tages.
 - **Rotation** (lokal und Cloud getrennt): die neuesten `keep_days` (Standard 10) Tagesstände bleiben,
   von jedem älteren Monat nur der neueste.
@@ -33,6 +37,30 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akt
   `BackupService.run_if_due()` und zeigt fehlgeschlagene Ziele als `Achtung: Sicherung …`).
 - Jedes Ziel wird für sich behandelt: fehlt das Cloud-Laufwerk oder der Schlüssel, entsteht trotzdem
   die lokale Sicherung, und `finanz backup run` endet mit Fehlercode 1 und nennt den Grund.
+
+## Kennung des Cloud-Ordners (falsches Laufwerk)
+
+Zeigt der Cloud-Pfad (z. B. `G:\My Drive\backups\finanzanalyse`) auf ein anderes oder leeres Laufwerk –
+Google Drive nicht gestartet, ein anderes Laufwerk unter demselben Buchstaben –, würde eine Sicherung dort
+still einen neuen, leeren Sicherungsordner beginnen. Deshalb schreibt die erste Cloud-Sicherung eine
+Zufallskennung nach `<cloud_dir>\cloud_id.txt` und als `[backup] cloud_id` in `settings.toml`. Jeder
+weitere Lauf vergleicht beide und **verweigert** das Cloud-Ziel (die lokale Sicherung entsteht trotzdem,
+Exit-Code 1), wenn
+
+- das Laufwerk fehlt (`Laufwerk G:\ fehlt`) – dann wird auch mit `--adopt-cloud` nichts angelegt,
+- der Ordner fehlt, obwohl schon dorthin gesichert wurde,
+- der Ordner keine `cloud_id.txt` hat oder eine andere Kennung,
+- beim ersten Mal der Ordner schon Dateien, aber keine Kennung enthält.
+
+Ist es doch der richtige Ordner (bewusst neu angelegt, umgezogen, Kennung verloren):
+`finanz backup run --adopt-cloud` übernimmt ihn – eine vorhandene Kennung des Ordners wird nach
+`settings.toml` übernommen, sonst wird die eigene in den Ordner geschrieben. Kennt `settings.toml` noch
+keine Kennung (neuer Rechner, Einstellungen von vor der ersten Cloud-Sicherung) und hat der Ordner eine,
+wird sie ohne Rückfrage übernommen (mit Hinweis): der Ordner ist dann sicher ein Sicherungsordner, und
+`recipient.txt` stellt danach sicher, dass er zum selben Schlüssel gehört. `finanz init --cloud-dir` mit
+einem anderen Ordner löscht die Kennung (neues Ziel). `verify` meldet eine fehlende oder fremde Kennung als
+Problem; `restore` prüft sie nicht (er soll gerade auf einem neuen Rechner aus einem gewählten Ordner
+funktionieren).
 
 ## Verschlüsselung
 
@@ -53,8 +81,9 @@ Format **age** (<https://age-encryption.org/v1>), X25519-Schlüssel, erzeugt mit
 
 ```
 finanz init --cloud-dir "G:\My Drive\backups\finanzanalyse"   Cloud-Ziel eintragen
+finanz init --new-db                                         leere DB, obwohl Sicherungen existieren
 finanz backup key create                                     Schlüssel erzeugen (einmal anzeigen)
-finanz backup run                                            jetzt sichern
+finanz backup run [--adopt-cloud]                            jetzt sichern (--adopt-cloud: Cloud-Ordner bewusst übernehmen)
 finanz backup verify [--full]                                prüfen (--full: jede Bankdatei entschlüsseln)
 finanz backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
                       [--settings] [--bank] [--cloud-dir PFAD]
@@ -71,12 +100,27 @@ wird als Problem gemeldet (das Cloud-Ziel schlägt fehl); jeder Teil wird für s
 heiler Stand ersetzt die DB; die bisherige wird vorher als `finanz-before-restore-…db` gesichert. Restore weigert sich, solange ein anderes Programm die Datenbank offen
 hat; eine nicht mehr lesbare Datenbank blockiert ihn nicht (sie bleibt als `finanz-before-damaged-…` erhalten).
 
+## Datenbank verloren
+
+Findet `finanz init` keine `finanz.db`, aber Sicherungen – lokal in `daten\backups` (Tagesstände und
+Sicherheitskopien) oder verschlüsselt im Cloud-Ordner aus `settings.toml` bzw. `--cloud-dir` –, legt es
+**keine** leere Datenbank an. Es zählt die Sicherungen auf, nennt den Weg zurück und endet mit Exit-Code 1:
+
+```text
+finanz backup restore                                     neuester lokaler Stand
+finanz backup restore --source cloud --settings --bank    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
+```
+
+Ist der Cloud-Ordner nicht erreichbar (Laufwerk fehlt), gilt das ebenso – dort könnte die einzige Kopie
+liegen. Nur `finanz init --new-db` legt in diesem Fall bewusst eine leere Datenbank an.
+
 ## Neuer Rechner (mit diesem Code)
 
 ```powershell
 git clone <repo> finanzanalyse; cd finanzanalyse
 py -3 -m venv .venv; .venv\Scripts\pip install -e .
 .venv\Scripts\finanz backup key import          # Schlüssel aus dem Passwortmanager einfügen
+# (nicht zuerst 'finanz init': es fände die Cloud-Sicherungen und verwiese ohnehin auf restore)
 .venv\Scripts\finanz backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank
 .venv\Scripts\finanz backup run                 # erster lokaler Stand
 .venv\Scripts\finanz backup verify

@@ -20,6 +20,7 @@ from .backup_layout import BackupLayout
 from .backup_result import BackupResult
 from .backup_rotation import BackupRotation
 from .bank_manifest import BankManifest
+from .cloud_identity import CloudIdentity
 from .database_snapshot import DatabaseSnapshot
 from .key_store import KeyStore
 from .target_result import TargetResult
@@ -37,6 +38,7 @@ class BackupService:
         cloud = Path(config.backup_cloud_dir) if config.backup_cloud_dir else None
         self.layout = BackupLayout(data_dir.backups, cloud)
         self.rotation = BackupRotation(config.backup_keep_days)
+        self.identity = CloudIdentity(self.layout, config, data_dir.settings_path)
 
     @property
     def key_store(self) -> KeyStore:
@@ -45,7 +47,9 @@ class BackupService:
         return self._key_store
 
     # --- the daily run -----------------------------------------------------------------
-    def run(self, today: datetime.date | None = None) -> BackupResult:
+    def run(self, today: datetime.date | None = None, adopt_cloud: bool = False) -> BackupResult:
+        """works on the database as it is (no migration first); adopt_cloud: take the cloud
+        folder as the target although its identity does not match (see CloudIdentity)"""
         today = today or datetime.date.today()
         result = BackupResult(datetime.datetime.now())
         local = self._target("lokal", self.layout.local_dir, lambda t: self._run_local(t, today))
@@ -56,7 +60,7 @@ class BackupService:
                                                    error="übersprungen, die lokale Sicherung fehlte"))
             else:
                 result.targets.append(self._target("Cloud", self.layout.cloud_dir,
-                                                   lambda t: self._run_cloud(t, today)))
+                                                   lambda t: self._run_cloud(t, today, adopt_cloud)))
         return result
 
     def run_if_due(self, now: datetime.datetime | None = None) -> BackupResult | None:
@@ -116,14 +120,24 @@ class BackupService:
         folder.mkdir(parents=True, exist_ok=True)
         DatabaseSnapshot.create(self.data_dir.db_path, folder / BackupLayout.db_name(today))
         t.files_written += 1
-        if self.data_dir.settings_path.is_file():
-            AtomicWriter(folder / BackupLayout.settings_name(today)).copy_from(self.data_dir.settings_path)
-            t.files_written += 1
+        t.files_written += self._copy_settings(today)
         t.files_removed += len(self.rotation.rotate(folder))
 
-    def _run_cloud(self, t: TargetResult, today: datetime.date) -> None:
+    def _copy_settings(self, today: datetime.date) -> int:
+        if not self.data_dir.settings_path.is_file():
+            return 0
+        AtomicWriter(self.layout.local_dir / BackupLayout.settings_name(today)).copy_from(
+            self.data_dir.settings_path)
+        return 1
+
+    def _run_cloud(self, t: TargetResult, today: datetime.date, adopt: bool) -> None:
         cipher = self.key_store.cipher()  # before touching the cloud folder
-        self.cloud_root(create=True)
+        known = self.config.backup_cloud_id
+        note = self.identity.claim(self.cloud_root(must_exist=False), adopt)
+        if note:
+            t.warnings.append(note)
+        if self.config.backup_cloud_id != known:
+            self._copy_settings(today)  # the day's settings copy carries the new cloud_id
         self.check_recipient(cipher, create=True)
         self.layout.cloud_db_dir.mkdir(exist_ok=True)
         for name in (BackupLayout.db_name(today), BackupLayout.settings_name(today)):
@@ -134,17 +148,17 @@ class BackupService:
         t.files_removed += len(self.rotation.rotate(self.layout.cloud_db_dir))
         t.bank_files_uploaded = self._mirror_bank(cipher, today, t)
 
-    def cloud_root(self, create: bool = False) -> Path:
+    def cloud_root(self, must_exist: bool = True) -> Path:
         """the cloud folder, or BackupError when none is configured or it cannot be reached
-        (drive not connected); with create it is made on first use"""
+        (drive not connected); must_exist=False only checks the drive - CloudIdentity.claim
+        decides whether it may be made"""
         root = self.layout.cloud_dir
         if root is None:
             raise BackupError("Kein Cloud-Ordner bekannt - [backup] cloud_dir setzen oder --cloud-dir angeben")
         if not Path(root.anchor).exists():
-            raise BackupError(f"Cloud-Ordner {root}: Laufwerk {root.anchor} fehlt (nicht verbunden?)")
-        if create:
-            root.mkdir(parents=True, exist_ok=True)
-        elif not root.is_dir():
+            raise BackupError(f"Cloud-Ordner {root}: Laufwerk {root.anchor} fehlt (nicht verbunden?) - "
+                              "es wird nichts angelegt")
+        if must_exist and not root.is_dir():
             raise BackupError(f"Cloud-Ordner {root} gibt es nicht (noch nie gesichert oder nicht verbunden?)")
         return root
 

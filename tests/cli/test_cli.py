@@ -6,28 +6,15 @@ from unittest import mock
 from finanzanalyse.cli.command_registry import CommandRegistry
 from finanzanalyse.cli.command_spec import CommandSpec
 from finanzanalyse.cli.command_table import COMMANDS
-from finanzanalyse.cli.main import EXIT_NOT_IMPLEMENTED, EXIT_USAGE, Cli
-from finanzanalyse.cli.output import Output
+from finanzanalyse.cli.main import EXIT_NOT_IMPLEMENTED, EXIT_USAGE
 from finanzanalyse.core.config import Config
 from finanzanalyse.core.errors import CommandNotImplemented, FinanzError
+from support.cli_case import CliCase
 from support.fake_keyring import FakeKeyring
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
-class CliSmokeTest(TempDirTestCase):
-    def setUp(self):
-        super().setUp()
-        self.keyring = FakeKeyring()
-        self.data = self.tmp / "daten"
-        self.cloud = self.tmp / "cloud" / "fin"
-
-    def finanz(self, *argv, stdin=None, registry=None):
-        out, err = io.StringIO(), io.StringIO()
-        cli = Cli(Output(out, err), key_backend=self.keyring, registry=registry)
-        with mock.patch.object(sys, "stdin", stdin or io.StringIO("")):
-            code = cli.run(["--data-dir", str(self.data), *argv])
-        return code, out.getvalue(), err.getvalue()
-
+class CliSmokeTest(CliCase):
     def test_overview_lists_all_registered_commands(self):
         code, out, _ = self.finanz("--help")
         self.assertEqual(code, 0)

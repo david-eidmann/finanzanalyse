@@ -8,6 +8,7 @@ Local (<data dir>/backups, plain):
     finanz-before-damaged-YYYYMMDD-HHMMSS.db[-wal]           byte copy of an unreadable DB a restore replaced
 Cloud (<cloud_dir>, only age-encrypted files plus the public key):
     recipient.txt                                            public age key the files are for
+    cloud_id.txt                                             identity of the folder ([backup] cloud_id)
     db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age   daily, rotated
     bank/<sha256>.age                                        each raw bank file once, opaque name
     bank_manifest.json.age                                   relative path -> sha256
@@ -66,6 +67,10 @@ class BackupLayout:
     @property
     def cloud_recipient(self) -> Path:
         return self._cloud() / "recipient.txt"
+
+    @property
+    def cloud_marker(self) -> Path:
+        return self._cloud() / "cloud_id.txt"
 
     def cloud_bank_blob(self, sha256: str) -> Path:
         return self.cloud_bank_dir / f"{sha256}{self.AGE}"

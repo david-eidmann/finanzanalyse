@@ -5,7 +5,7 @@ from pathlib import Path
 
 from finanzanalyse.core.config import Config
 from finanzanalyse.core.errors import ConfigError
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
 class ConfigTest(TempDirTestCase):

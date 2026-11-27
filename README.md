@@ -17,6 +17,9 @@ py -3 -m venv .venv
 .venv\Scripts\finanz --help                 # alle Kommandos
 ```
 
+Gibt es schon Sicherungen (neuer Rechner, verlorene Datenbank), legt `init` keine leere Datenbank an,
+sondern zeigt, wie `finanz backup restore` sie zurückholt – siehe `docs/backup.md`.
+
 ## Wo was liegt
 
 - `daten/` (Standard; sonst `--data-dir` oder `FINANZ_DATA_DIR`): `finanz.db`, `settings.toml`,

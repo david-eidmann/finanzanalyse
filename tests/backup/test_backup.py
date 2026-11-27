@@ -19,7 +19,7 @@ from finanzanalyse.db.database import Database
 from finanzanalyse.db.migration_runner import MigrationRunner
 from support.backup_fixture import BackupFixture, count_accounts
 from support.fake_keyring import FakeKeyring
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 DAY = datetime.date(2026, 3, 15)
 
@@ -110,7 +110,7 @@ class BackupRoundTripTest(BackupFixture):
         self.assertTrue((local / "settings-2026-03-15.toml").is_file())
         cloud_files = [p for p in self.cloud.rglob("*") if p.is_file()]
         for p in cloud_files:
-            if p.name != "recipient.txt":
+            if p.name not in ("recipient.txt", "cloud_id.txt"):
                 self.assertTrue(p.name.endswith(".age"), p)
                 self.assertTrue(p.read_bytes().startswith(b"age-encryption.org/v1"), p)
         self.assertNotIn("4711", " ".join(str(p.relative_to(self.cloud)) for p in cloud_files),

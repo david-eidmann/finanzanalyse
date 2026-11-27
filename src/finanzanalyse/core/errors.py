@@ -38,5 +38,9 @@ class CommandNotImplemented(FinanzError):
     """a registered command whose module or class does not exist yet"""
 
 
+class ModuleBroken(FinanzError):
+    """a module exists but cannot be loaded (half-written, syntax error, failing import)"""
+
+
 class BackupKeyError(BackupError):
     """the backup key is missing, invalid or does not match the cloud target"""

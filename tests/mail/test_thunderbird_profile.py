@@ -3,7 +3,7 @@ import unittest
 from finanzanalyse.mail.mail_error import MailError
 from finanzanalyse.mail.thunderbird_profile import ThunderbirdProfile
 from mail.mail_fixtures import FakeProfile, make_message
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
 class ThunderbirdProfileTest(TempDirTestCase):

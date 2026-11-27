@@ -4,7 +4,7 @@ from unittest import mock
 
 from finanzanalyse.core.data_dir import DataDir
 from finanzanalyse.core.errors import DataDirError
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
 class DataDirTest(TempDirTestCase):

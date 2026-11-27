@@ -2,7 +2,7 @@ import unittest
 
 from finanzanalyse.core.atomic_writer import AtomicWriter
 from finanzanalyse.core.file_hash import FileHash
-from support.temp_dirs import TempDirTestCase
+from support.scratch_dirs import TempDirTestCase
 
 
 class AtomicWriterTest(TempDirTestCase):

@@ -27,6 +27,11 @@ class Output:
     def warn(self, text: str) -> None:
         self.line(f"Achtung: {text}")
 
+    def alert(self, text: str) -> None:
+        """a warning that must not mix into the normal output (it may be piped): on stderr"""
+        self.error_stream.write(f"Achtung: {text}\n")
+        self.error_stream.flush()
+
     def error(self, text: str) -> None:
         self.error_stream.write(f"Fehler: {text}\n")
         self.error_stream.flush()

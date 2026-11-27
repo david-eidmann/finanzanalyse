@@ -1,17 +1,19 @@
 # Grundsatz 1 (docs/architecture.md): akten/ wird committet, daten/ nie.
 # Kontodaten, Kontoauszüge, Datenbank, Mail-Index, Einstellungen und Schlüssel bleiben draußen.
 # Achtung: kein 'git clean -x' in diesem Repo - es löscht daten/.
-/daten/
+/daten
 /*.csv
 /*.CSV
+# versehentlich ins Wurzelverzeichnis gelegte Auszüge/Dokumente; committete Dokumente liegen unter akten/
+/*.pdf
+/*.PDF
 *.db
 *.db-wal
 *.db-shm
 *.eml
 *.age
+# Zwischendateien des atomaren Schreibens - Quelldateien daher nie temp_* nennen (tests/core/test_repo_files.py prüft das)
 temp_*
-# ... aber kein Quelltext: temp_* trifft sonst auch Dateien wie diese (tests/core/test_repo_files.py prüft das)
-!/tests/support/temp_dirs.py
 # docs/backup.md, "Von Hand": die Schlüsseldatei für age darf nie ins Repo
 key.txt
 
