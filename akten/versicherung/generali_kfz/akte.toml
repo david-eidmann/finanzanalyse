@@ -1,0 +1,66 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'finanz akten missing'. Alle Werte stammen aus den Dokumenten in dokumente/ (siehe notizen.md).
+titel = "Kfz-Haftpflicht DA-X 1818 (Mercedes A 150)"
+anbieter = "Generali Deutschland Versicherung AG"
+art = "kfz_haftpflicht"
+vertragsnummer = "560-K-984367840"   # Versicherungsnummer; Kennzeichen DA-X 1818
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2021-02-10                  # Antrag 12.02.2021: "Beginn: 10.02.2021 0 Uhr"
+erstes_ende = 2021-12-31             # "Ablauf: 01.01.2022 0 Uhr mit Vertragsverlängerung gem. G.1.2 AKB"
+verlaengerung = "12 Monate"          # Antrag: kündbar "zum Ablauf jeden Verlängerungsjahres"
+kuendigungsfrist = "1 Monat"         # Antrag: "spätestens einen Monat vor dem Ende der Vertragslaufzeit"
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"               # Antrag und Rechnungen: "Sie zahlen jährlich", Lastschrift
+
+[[zahlungsempfaenger]]
+name_muster = "generali"
+iban = "DE89 3707 0060 0119 0784 01"     # Bankverbindung laut Rechnungen 2025-2027
+glaeubiger_id = "DE05ZZZ00000028688"     # SEPA-Mandat im Antrag 2021
+mandatsreferenz = ""
+
+[[beitrag]]
+ab = 2021-02-10
+betrag = "599,16"
+festgesetzt = 2021-02-12
+quelle = "2021-02-12_antrag_da-x-1818.pdf"
+notiz = "Antrag, SF 4 / 49 %, Haftpflicht Optimal ohne Rabattschutz"
+
+[[beitrag]]
+ab = 2025-01-01
+betrag = "1.125,68"
+festgesetzt = 2024-11-28
+quelle = "2024-11-28_rechnung_beitrag-2025.pdf"
+notiz = "SF 3 / 52 %, R5"
+
+[[beitrag]]
+ab = 2025-01-01
+betrag = "1.831,97"
+festgesetzt = 2025-05-23
+quelle = "2025-05-23_police_nachtrag-neueinstufung.pdf"
+notiz = "Neueinstufung mangels Kilometerstand-Rückmeldung, Nachbelastung 706,29 € am 06.06.2025"
+
+[[beitrag]]
+ab = 2026-01-01
+betrag = "1.907,75"
+festgesetzt = 2025-11-28
+quelle = "2025-11-28_rechnung_beitrag-2026.pdf"
+notiz = "SF 4 / 49 %, R6"
+
+[[beitrag]]
+ab = 2027-01-01
+betrag = "2.023,95"
+festgesetzt = 2026-11-26
+quelle = "2026-11-26_rechnung_beitrag-2027.pdf"
+notiz = "SF 5 / 46 %, R7"
+
+[[termin]]
+datum = 2026-12-26
+art = "sonderkuendigung"
+text = "Sonderkündigungsrecht wegen Beitragserhöhung: Kündigung muss bis dahin eingegangen sein (Rechnung S. 3, Eingang per Mail 26.11.2026)"
+quelle = "2026-11-26_rechnung_beitrag-2027.pdf"

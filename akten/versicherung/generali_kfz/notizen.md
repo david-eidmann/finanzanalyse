@@ -1,8 +1,15 @@
 # Übergabe: Generali Kfz-Haftpflicht DA-X 1818 – Beitragsentwicklung
 
 Stand: 27.11.2026. Quelle: Thunderbird-Mails (alle Profile unter `%APPDATA%\Thunderbird\Profiles`,
-~11 GB mbox), gescannt mit [tools/thunderbird_scan.py](tools/thunderbird_scan.py), PDFs per `pdftotext -layout`
-(Git for Windows). Original-PDFs in [quellen/](quellen/) (Präfix = laufende Nr. des Mail-Scans).
+~11 GB mbox), damals gescannt mit einem eigenen Skript `tools/thunderbird_scan.py`, PDFs per `pdftotext -layout`
+(Git for Windows). Die PDFs liegen in [dokumente/](dokumente/); die Nummern in Klammern unten (z. B. 0721)
+sind die laufenden Nummern jenes Mail-Scans, die Zuordnung zu den neuen Dateinamen steht im Abschnitt
+„Dokumente“ am Ende. Stammdaten, Beiträge und Fristen stehen maschinenlesbar in [akte.toml](akte.toml).
+
+Umzug 27.11.2026: Ordner `versicherung/generali_kfz/` → `akten/versicherung/generali_kfz/`, `HANDOVER.md` → diese
+Datei, `quellen/` → `dokumente/` (umbenannt nach `JJJJ-MM-TT_<art>_<kurztitel>.pdf`). `tools/thunderbird_scan.py`
+ist entfernt: das Mail-Modul ersetzt es (`finanz mail index`, `finanz mail search --fts '"DA-X 1818"'`,
+`finanz mail extract`, siehe docs/mail.md); die alte Fassung steht in der Git-Historie (Commit f807fa3).
 
 ## Vertrag
 
@@ -94,3 +101,25 @@ Laut Rechnung kann ich innerhalb eines Monats nach Erhalt kündigen. Die Rechnun
 Viele Grüße,
 
 David Eidmann
+
+## Dokumente (alte → neue Namen)
+
+Umbenannt am 27.11.2026. Datum = Briefdatum, sonst Eingang der Mail. Nicht alle Dokumente gehören zum
+Vertrag DA-X 1818: 0188/0620 betreffen DA-V 200 (Firma), 0704 den früheren Vertrag DA-B 1089 (AachenMünchener);
+sie liegen hier, weil die Analyse oben sie braucht (Rabattschutz-Verwechslung).
+
+| Nr. | alter Name in `quellen/` | neuer Name in `dokumente/` |
+|---|---|---|
+| 0188 | `0188_2025-03-20_Staudengaertnerei Eidmann_ KFZ-Angebot.pdf` | `2025-03-20_angebot_da-v-200-staudengaertnerei.pdf` |
+| 0557 | `0557_2025-05-26_VSNR__DA-X 1818.pdf` | `2025-05-23_police_nachtrag-neueinstufung.pdf` (aktualisierter Versicherungsschein, Brief vom 23.05.2025) |
+| 0620 | `0620_2025-03-27_Staudengaertnerei Eidmann_KFZ-Antrag.pdf` | `2025-03-27_antrag_da-v-200-staudengaertnerei.pdf` |
+| 0658 | `0658_2024-11-28_VSNR__DA-X 1818.pdf` | `2024-11-28_rechnung_beitrag-2025.pdf` |
+| 0704 | `0704_K-Police.pdf` | `2019-08-05_police_da-b-1089-aachenmuenchener.pdf` (Nachtrag, Brief vom 05.08.2019) |
+| 0721 | `0721_2021_02_12 Eidmann_David KFZ-Antrag für Ihre Unterlagen.pdf` | `2021-02-12_antrag_da-x-1818.pdf` |
+| 0800 | `0800_2021-01-18_Eidmann David KFZ Angebot HP.pdf` | `2021-01-18_angebot_haftpflicht.pdf` |
+| 0800 | `0800_2021-01-18_Eidmann_David KFZ Angebot HP+RS_.pdf` | `2021-01-18_angebot_haftpflicht-rabattschutz.pdf` |
+| 0800 | `0800_2021-01-18_Eidmann_David KFZ Angebot TK+RS.pdf` | `2021-01-18_angebot_teilkasko-rabattschutz.pdf` |
+| 0800 | `0800_2021-01-18_Eidmann_David KFZ Angebot TK.pdf` | `2021-01-18_angebot_teilkasko.pdf` |
+| 0800 | `0800_Bausteine Kfz (KPKDE-HI) (1).pdf` | `2021-01-18_sonstiges_bausteine-kfz-produktuebersicht.pdf` (Produktübersicht ohne Datum, Datum der Mail) |
+| 0886 | `0886_2025-11-28_VSNR_984367840_DA-X 1818.pdf` | `2025-11-28_rechnung_beitrag-2026.pdf` |
+| 0945 | `0945_2026-11-26_VSNR_984367840_DA-X 1818.pdf` | `2026-11-26_rechnung_beitrag-2027.pdf` |

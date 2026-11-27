@@ -1,0 +1,86 @@
+"""A file the mail module extracted to <data_dir>/inbox/mail/<id>/ with its JSON sidecar
+'<file>.json' (docs/mail.md: index_id, date, subject, original_name, sha256, ...). Supplies the
+date and a title suggestion for 'finanz akten add --from-inbox'."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from ..core.file_hash import FileHash
+from .documents_error import DocumentsError
+from .title_slug import TitleSlug
+
+
+@dataclass(frozen=True)
+class MailInboxItem:
+    file: Path
+    sidecar: Path
+    date: dt.date | None
+    subject: str | None
+    original_name: str | None
+
+    @classmethod
+    def locate(cls, mail_inbox: Path, ref: str) -> Path:
+        """ref: a path, '<id>/<file>' below inbox/mail, or '<id>' when that folder holds exactly one
+        document besides message.eml"""
+        candidate = Path(ref)
+        if candidate.is_file():
+            return candidate
+        candidate = mail_inbox / ref
+        if candidate.is_file():
+            return candidate
+        if candidate.is_dir():
+            files = [p for p in sorted(candidate.iterdir())
+                     if p.is_file() and p.suffix.lower() not in (".json", ".eml")]
+            if len(files) == 1:
+                return files[0]
+            names = ", ".join(p.name for p in files) or "keine"
+            raise DocumentsError(f"{candidate}: {len(files)} Anhänge ({names}) - '<ID>/<Datei>' angeben")
+        raise DocumentsError(f"{ref}: weder Datei noch Eintrag unter {mail_inbox}")
+
+    @classmethod
+    def load(cls, file: Path) -> "MailInboxItem":
+        sidecar = file.with_name(file.name + ".json")
+        if not sidecar.is_file():
+            raise DocumentsError(f"{file}: keine Begleitdatei {sidecar.name} vom Mail-Modul "
+                                 "(ohne --from-inbox einsortieren und --datum/--titel angeben)")
+        try:
+            data = json.loads(sidecar.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            raise DocumentsError(f"{sidecar}: kein gültiges JSON ({e})") from None
+        if not isinstance(data, dict):
+            raise DocumentsError(f"{sidecar}: JSON-Objekt erwartet")
+        expected = data.get("sha256")
+        if expected and FileHash.sha256(file) != expected:
+            raise DocumentsError(f"{file}: Inhalt passt nicht zum sha256 in {sidecar.name}")
+        return cls(file, sidecar, cls._date(data.get("date"), sidecar), data.get("subject") or None,
+                   data.get("original_name") or None)
+
+    @staticmethod
+    def _date(value, sidecar: Path) -> dt.date | None:
+        if not value:
+            return None
+        try:
+            return dt.date.fromisoformat(str(value)[:10])
+        except ValueError:
+            raise DocumentsError(f"{sidecar}: date {value!r} ist kein Datum") from None
+
+    def title_suggestion(self) -> str | None:
+        """the attachment's own name (without extension) if it says something, else the subject"""
+        for text in (Path(self.original_name).stem if self.original_name else None, self.subject):
+            if text:
+                try:
+                    return TitleSlug.make(text)
+                except ValueError:
+                    continue
+        return None
+
+    def remove(self) -> None:
+        """after the file was moved: drop its sidecar, and the mail folder once it is empty
+        (message.eml stays until Gunnar files or deletes it)"""
+        self.sidecar.unlink(missing_ok=True)
+        folder = self.file.parent
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
