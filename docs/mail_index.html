@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mail-Index</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1c1c1a;--muted:#5d5d58;--line:#d9d8d2;--card:#f0efe9;--accent:#1f5f99;--local:#2f7d4f;--claude:#a8501a;--claude-bg:#fbe9dc;--box:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#171715;--fg:#e8e7e1;--muted:#a3a29b;--line:#3a3a36;--card:#222220;--accent:#6fb1ea;--local:#6cc48f;--claude:#f0a470;--claude-bg:#3d2616;--box:#1e1e1c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:46rem;margin:0 auto;padding:1.5rem 16px 3rem}
+h1{font-size:1.6rem;margin:0 0 1rem}
+h2{font-size:1.15rem;margin:2rem 0 .5rem;border-bottom:1px solid var(--line);padding-bottom:.25rem}
+p,ul{margin:.5rem 0}
+code{font:.9em ui-monospace,Consolas,monospace;background:var(--card);padding:.05em .3em;border-radius:3px}
+.summary{background:var(--card);border-left:4px solid var(--accent);padding:.75rem 1rem;margin:0 0 1rem}
+.summary p{margin:.2rem 0}
+.scroll{overflow-x:auto;margin:.75rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{border:1px solid var(--line);padding:.35rem .6rem;text-align:left;vertical-align:top}
+th{background:var(--card)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.small{font-size:.88rem;color:var(--muted)}
+svg{width:100%;min-width:560px;height:auto;display:block}
+svg text{fill:var(--fg);font:13px system-ui,sans-serif}
+svg .t2{fill:var(--muted);font-size:11.5px}
+.nb{fill:var(--box);stroke:var(--local);stroke-width:1.5}
+.cb{fill:var(--claude-bg);stroke:var(--claude);stroke-width:2}
+.ar{stroke:var(--muted);stroke-width:1.5;fill:none}
+.ah{fill:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Mail-Index</h1>
+<div class="summary">
+<p>Der Index ist reines lokales Python: Aufbau und Auffrischen kosten <strong>0 Claude-Tokens</strong> (35 Postfächer, 54&nbsp;323 Mails, erster Lauf 341&nbsp;s, danach Sekunden).</p>
+<p>Tags kommen aus einer editierbaren Regeldatei, <code>src/finanzanalyse/mail/finance_rules.toml</code>, nicht aus einem Modell.</p>
+<p>Claude-Tokens fallen nur an, wenn ein Agent über <code>/mails</code> Mails liest: Schätzung rund 45&nbsp;000 je Lauf.</p>
+<p>Jev wird nicht benutzt, und es ist kein <code>ANTHROPIC_API_KEY</code> gesetzt, also gibt es auch keine API-Kosten.</p>
+</div>
+
+<h2>1. Was der Index ist und wie er entsteht</h2>
+<p>Eine eigene SQLite-Datei, <code>daten/mail_index.db</code> (320&nbsp;MiB). Sie ist ein <strong>wiederaufbaubarer Cache</strong>: per <code>.gitignore</code> ausgeschlossen, nicht im Backup, jederzeit mit <code>finanz mail index --rebuild</code> neu erzeugt. Quelle ist das Thunderbird-Profil, das nur gelesen wird (Thunderbird darf dabei laufen).</p>
+<div class="scroll"><svg viewBox="0 0 720 330" role="img" aria-labelledby="dt dd">
+<title id="dt">Weg einer Mail</title>
+<desc id="dd">Thunderbird-mbox, Zerlegen und Dekodieren, Index, Finanz-Vorfilter und Suche laufen lokal in Python ohne Tokens; nur der Agent in /mails verbraucht Claude-Tokens.</desc>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" class="ah"/></marker></defs>
+<g class="nb"><rect x="10" y="10" width="210" height="52" rx="6"/><rect x="255" y="10" width="210" height="52" rx="6"/><rect x="500" y="10" width="210" height="100" rx="6"/><rect x="500" y="150" width="210" height="52" rx="6"/><rect x="255" y="150" width="210" height="52" rx="6"/></g>
+<rect class="cb" x="10" y="250" width="210" height="62" rx="6"/>
+<text x="20" y="32">Thunderbird-mbox</text><text class="t2" x="20" y="50">nur lesend</text>
+<text x="265" y="32">Zerlegen und Dekodieren</text><text class="t2" x="265" y="50">mbox-Splitter, Parser</text>
+<text x="510" y="32">Index</text><text class="t2" x="510" y="52">Nachrichten, Anhänge</text><text class="t2" x="510" y="70">Volltext (FTS5)</text><text class="t2" x="510" y="88">Fundstelle im mbox (Datei, Offset)</text>
+<text x="510" y="172">Finanz-Vorfilter</text><text class="t2" x="510" y="190">Regeldatei: Klasse, Stufe, Signale</text>
+<text x="265" y="172">Suche / Extraktion</text><text class="t2" x="265" y="190">nach daten/inbox/mail/</text>
+<text x="20" y="274">/mails</text><text class="t2" x="20" y="292">Agent liest die Kandidaten</text>
+<path class="ar" marker-end="url(#a)" d="M220 36H253"/><path class="ar" marker-end="url(#a)" d="M465 36H498"/>
+<path class="ar" marker-end="url(#a)" d="M605 110V148"/><path class="ar" marker-end="url(#a)" d="M498 176H467"/>
+<path class="ar" marker-end="url(#a)" d="M255 176H115V248"/>
+<text class="t2" x="20" y="108" style="fill:var(--local)">Grün umrandet = lokales Python, 0 Tokens</text>
+<text class="t2" x="20" y="126" style="fill:var(--claude)">Orange = einziger Schritt mit Claude-Tokens</text>
+<text class="t2" x="20" y="144">Auffrischen = die ersten vier Kästen, nur ab der letzten Mail</text>
+</svg></div>
+<ul>
+<li><strong>Zerlegen:</strong> die mbox wird blockweise (8&nbsp;MiB) gelesen, je Mail höchstens 50&nbsp;000 Zeichen Text im Index. Duplikate über Ordner hinweg werden an der Message-ID erkannt (54&nbsp;323 Mails, 55&nbsp;171 Ablageorte).</li>
+<li><strong>Inkrementell:</strong> je Datei merkt sich der Index Größe, Änderungszeit, Offset der letzten Mail und Prüfsummen. Unverändert: übersprungen. Angehängt: nur ab der letzten Mail. Von Thunderbird komprimiert: Datei neu gelesen. Gelöschte Mails bleiben im Index, die Suche blendet sie aus.</li>
+<li><strong>Stand (live, 2026-11-27):</strong> 54&nbsp;323 Mails, 17&nbsp;765 Anhänge, 35 Postfachdateien, 0 unlesbar.</li>
+</ul>
+<div class="scroll"><table>
+<tr><th>Konto (Verzeichnis)</th><th class="n">Mails</th></tr>
+<tr><td>imap.web.de</td><td class="n">29&nbsp;033</td></tr>
+<tr><td>imap.gmx.net</td><td class="n">9&nbsp;415</td></tr>
+<tr><td>imap.strato.de</td><td class="n">6&nbsp;604</td></tr>
+<tr><td>mail.your-server.de</td><td class="n">4&nbsp;695</td></tr>
+<tr><td>secureimap.t-online.de</td><td class="n">3&nbsp;660</td></tr>
+<tr><td>secureimap.t-online-1.de (zweites Konto)</td><td class="n">1&nbsp;040</td></tr>
+<tr><td>Local Folders</td><td class="n">1</td></tr>
+</table></div>
+<p class="small">Grenzen: Volltext nur über Mailtext und Anhangnamen, nicht über PDF-Inhalte; nur mbox-Speicher; nur, was Thunderbird offline hält.</p>
+
+<h2>2. Tags: wie eine Mail als finanzrelevant markiert wird</h2>
+<p>Jede Mail bekommt beim Indexieren eine Bewertung aus Stichwortregeln, ohne Modell. Pro Klasse werden Punkte addiert, die Klasse mit den meisten gewinnt.</p>
+<ul>
+<li><strong>Klassen:</strong> <code>versicherung</code>, <code>bank</code>, <code>depot</code>, <code>energie</code>, <code>telekom</code>, <code>steuer</code>, <code>vertrag</code>. Ohne Treffer bleibt die Klasse leer (kein Finanz-Tag).</li>
+<li><strong>Punkte:</strong> Absender-Domain 4 (bei <code>vertrag</code> nur 2), Stichwort im Betreff 3, im Anhangnamen 2, im Text 1 (je Klasse einmal), Abzug -3 je Ausschluss-Betreffwort.</li>
+<li><strong>Stufen:</strong> ab 3 Punkten <code>mittel</code>, ab 6 <code>hoch</code> (<code>min_score</code> und <code>high_score</code> in der Datei).</li>
+<li><strong>Je Mail gespeichert:</strong> <code>finance_class</code>, <code>finance_level</code>, <code>finance_score</code>, <code>finance_reason</code> (z. B. "Absender generali.de; Betreff: Beitragsanpassung*") und <code>finance_signals</code>.</li>
+<li><strong>Signale</strong> (unabhängig von der Klasse): <code>preis</code> (Beitragsanpassung, Preiserhöhung, "erhöht sich" ...) und <code>frist</code> (Kündigungsfrist, fällig, Mahnung ...). Sie sind Hinweise für den Bericht.</li>
+</ul>
+<p>Beispiele in Worten:</p>
+<ul>
+<li>Absender ist ein Versicherer (Domain in der Klasse <code>versicherung</code>) und der Betreff enthält "Beitragsanpassung": 4 + 3 = 7 Punkte, Stufe <code>hoch</code>, Signal <code>preis</code>.</li>
+<li>Absender ist ein Händler oder eine Plattform (Klasse <code>vertrag</code>): die Domain bringt nur 2 Punkte, relevant wird die Mail erst mit einem Stichwort wie "Rechnung" im Betreff (2 + 3 = 5, <code>mittel</code>).</li>
+<li>Absender ist GitHub oder LinkedIn (Liste <code>[exclude]</code>): zählt nie. Ein "Newsletter" im Betreff zieht 3 Punkte ab.</li>
+</ul>
+<p>Die Datei ist frei editierbar. Nach einer Änderung bewertet der nächste <code>finanz mail index</code> alle Mails neu, ohne die Postfächer zu lesen (laut Doku ca. 20&nbsp;s für 54&nbsp;000 Mails). Eigene Datei: <code>[mail] finance_rules</code> in <code>settings.toml</code>. Die Regel sortiert vor, sie entscheidet nicht: Bank-Newsletter zählen mit, ein Brief ohne Stichwort von unbekanntem Absender fehlt.</p>
+<div class="scroll"><table>
+<tr><th>Live-Stand</th><th class="n">hoch</th><th class="n">mittel</th><th class="n">gesamt</th></tr>
+<tr><td><code>vertrag</code></td><td class="n">608</td><td class="n">3&nbsp;129</td><td class="n">3&nbsp;737</td></tr>
+<tr><td><code>bank</code></td><td class="n">6</td><td class="n">429</td><td class="n">435</td></tr>
+<tr><td><code>versicherung</code></td><td class="n">32</td><td class="n">243</td><td class="n">275</td></tr>
+<tr><td><code>telekom</code></td><td class="n">28</td><td class="n">114</td><td class="n">142</td></tr>
+<tr><td><code>depot</code></td><td class="n">10</td><td class="n">58</td><td class="n">68</td></tr>
+<tr><td><code>steuer</code></td><td class="n">30</td><td class="n">46</td><td class="n">76</td></tr>
+<tr><td><code>energie</code></td><td class="n">3</td><td class="n">42</td><td class="n">45</td></tr>
+<tr><th>Summe</th><th class="n">717</th><th class="n">4&nbsp;061</th><th class="n">4&nbsp;778</th></tr>
+</table></div>
+<p class="small">Davon 692 mit PDF-Anhang. Neue finanz-markierte Mails je Monat (Dez 2025 bis Nov 2026, Nov bis zum 27.): 27, 41, 37, 58, 40, 27, 43, 30, 48, 25, 69, 31, im Schnitt rund 40, Median 38,5.</p>
+
+<h2>3. Kosten: Claude, Rechenzeit, Speicher</h2>
+<div class="scroll"><table>
+<tr><th>Posten</th><th>Claude-Tokens</th><th>Rechenzeit</th><th>Speicher / sonstiges</th></tr>
+<tr><td>Index aufbauen (einmalig)</td><td>0</td><td>341&nbsp;s (gemessen 2026-11-27: 35 Dateien, 10&nbsp;617&nbsp;MiB, 54&nbsp;323 Mails)</td><td>Index 320&nbsp;MiB; Profil nur lesend</td></tr>
+<tr><td>Index auffrischen (laufend)</td><td>0</td><td>unverändert 0,3&nbsp;s (gemessen, zweiter Lauf auf früherem Testindex); sonst nur neue Mails</td><td>wächst mit der Post</td></tr>
+<tr><td><code>/mails</code> (laufend, je Lauf)</td><td>Schätzung: rund 45&nbsp;000</td><td>Auffrischen und Suche Sekunden; der Rest ist Agentenzeit</td><td>läuft in deiner Claude-Code-Sitzung und zählt gegen deren Kontingent; kein API-Schlüssel nötig</td></tr>
+<tr><td>Optional: einmaliger Haiku-Lauf über den Altbestand</td><td>laut <code>docs/mail.md</code> ca. 5,7&nbsp;Mio. Eingabe, 0,7&nbsp;Mio. Ausgabe (4&nbsp;778 Kandidaten, ohne PDF-Inhalt)</td><td>Batch-Lauf, nicht umgesetzt</td><td>laut Doku ca. 0,50&nbsp;$ (Claude Haiku 5.5, Batch); braucht <code>ANTHROPIC_API_KEY</code> (nicht gesetzt) und <code>finanz mail classify</code> (nicht gebaut); Mailtexte gingen an die API</td></tr>
+</table></div>
+<p><strong>Schätzung für <code>/mails</code>:</strong> rund 40 neue Kandidaten im Monat &times; durchschnittlich 3&nbsp;394 Zeichen Text (Median 2&nbsp;446, gemessen an den 4&nbsp;778 markierten Mails; der Skill liest höchstens 4&nbsp;000) &divide; 3,5 Zeichen je Token (Faustregel für deutschen Text) &asymp; 970 Token je Mail, also &asymp; 39&nbsp;000; dazu Trefferliste, Skill-Anweisung und Bericht &asymp; 6&nbsp;000. Ergebnis rund 45&nbsp;000, Größenordnung 40&nbsp;000 bis 60&nbsp;000; der Skill verwirft Rauschen vor dem Lesen (weniger), ein starker Monat wie Okt 2026 mit 69 Mails (mehr). Ein Preis wird bewusst nicht genannt.</p>
+<p class="small">Einmalig bereits ausgegeben: der Bau des Moduls, ein Opus-Agentenlauf mit rund 257&nbsp;000 Token und 23 Minuten.</p>
+
+<h2>4. Jev und Claude API: was benutzt wird und was nicht</h2>
+<ul>
+<li><strong>Jev: nicht benutzt.</strong> Es wurde geprüft und verworfen: Die Schnittstelle liefert nur Ja/Nein- oder Kategorie-Wahrscheinlichkeiten, keine Felder wie Vertragsnummer, Betrag oder Datum, sperrt Texte mit "password" oder "token=" und schickt Daten an einen Dritten. Im Modul gibt es keinen Aufruf.</li>
+<li><strong>Claude API: nicht benutzt.</strong> Es gibt keine <code>anthropic</code>-Abhängigkeit und keinen gesetzten <code>ANTHROPIC_API_KEY</code>. Ein einmaliger Haiku-Batch über den Altbestand ist nur als zweiter Schritt empfohlen, falls das Vertragsmodul strukturierte Felder braucht, und erst nach deiner Freigabe.</li>
+<li><strong>Benutzt wird:</strong> lokales Python (Regeln, SQLite, FTS5) und der Agent in deiner Claude-Code-Sitzung über <code>/mails</code>. Der Skill schickt Mailinhalte an keinen Webdienst.</li>
+</ul>
+
+<h2>5. Die Kommandos</h2>
+<div class="scroll"><table>
+<tr><th>Kommando</th><th>Zweck</th></tr>
+<tr><td><code>finanz mail index [--rebuild] [--reclassify] [--quiet]</code></td><td>Index aktualisieren; <code>--reclassify</code> wendet nur die Regeln neu an</td></tr>
+<tr><td><code>finanz mail search [Wörter] [Filter] [--json]</code></td><td>Suche, neueste zuerst; Filter u. a. <code>--finance</code>, <code>--class</code>, <code>--level</code>, <code>--new</code>, <code>--type pdf</code></td></tr>
+<tr><td><code>finanz mail show &lt;ID&gt; [--max-chars N]</code></td><td>Kopf, Anhänge und Text einer Mail</td></tr>
+<tr><td><code>finanz mail extract &lt;ID&gt;… [--eml] [--attachments]</code></td><td>Mail als <code>.eml</code> und/oder Anhänge nach <code>daten/inbox/mail/&lt;ID&gt;/</code></td></tr>
+<tr><td><code>finanz mail status</code></td><td>Umfang je Konto, letzter Lauf, letzte Prüfung</td></tr>
+<tr><td><code>finanz mail checked [--at …] [--show]</code></td><td>Prüfmarke setzen (für <code>--new</code> und <code>/mails</code>)</td></tr>
+</table></div>
+<p><code>/mails</code> ruft nacheinander <code>index --quiet</code>, <code>search --finance --new --json</code>, <code>show</code> für das Nicht-Rauschen, <code>extract</code> für aufzuhebende PDFs und am Ende <code>checked</code> auf. Nur das Lesen und Bewerten durch den Agenten kostet Tokens. Details: <code>docs/mail.md</code>.</p>
+</main>
+</body>
+</html>
