@@ -322,6 +322,54 @@ Beide dürfen nebeneinander bestehen; **die manuelle gewinnt** (die Regelzeile z
   `ON DELETE CASCADE`: wird eine Regel gelöscht, fallen ihre Zuordnungen weg und werden beim nächsten Lauf neu bewertet.
 - Index `(category_id)` für Summen je Kategorie.
 
+## Analyse (Migration 0300, analysis)
+
+`category` und `category_rule` (oben) sind seit 0300 der Index der Dateien `regeln/kategorien.toml` und
+`regeln/regeln.toml`; jeder Lauf von `finanz categorize` baut sie daraus neu auf (Wahrheit sind die Dateien,
+siehe `docs/analysis.md`). Neu ist außerdem `finding_decision`.
+
+### category (zusätzliche Spalten)
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| path | TEXT | nein | Pfad der Dateikategorie, z. B. `Versicherung/Kfz`; ihre Identität. `NULL` bei Kategorien ohne Datei. |
+| role | TEXT | nein | Maschinenlesbare Bedeutung (`Category.ROLES`), z. B. `versicherung`, `unklar`. |
+| fixed | INTEGER | ja | 0/1, Default 0: Fixkosten (vertraglich, wiederkehrend). |
+| insurance_kind | TEXT | nein | Versicherungsart, nur unterhalb der Rolle `versicherung`. |
+
+- Unique-Index `ux_category_path` auf `path` (nur wo `path` nicht `NULL` ist).
+
+### category_rule (neu aufgebaut)
+
+SQLite kann ein `CHECK` nicht ändern; 0300 legt die Tabelle neu an (anlegen, kopieren, ersetzen, Indizes
+neu). Alle Spalten wie oben, dazu:
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| account_kind | TEXT | nein | Art des Kontos der Buchung (`account.kind`). |
+| own_account_kind | TEXT | nein | Umbuchung von/zu einem eigenen Konto dieser Art, oder `any`. |
+| via_pattern | TEXT | nein | Regex auf den Zwischenhändler (`Counterparty.via`, z. B. Zahlungsdienst). |
+
+- `name` ist jetzt eindeutig (`ux_category_rule_name`); doppelte Namen älterer Regeln behalten ihre Zeile
+  und erhalten ` (#<id>)` angehängt.
+- `CHECK`: mindestens ein Muster/IBAN/Gläubiger-ID/Mandat, `account_kind`, `own_account_kind`, `via_pattern`
+  **oder** eine Betragsgrenze (strukturelle Bedingungen allein genügen jetzt); `amount_min_cents <= amount_max_cents`.
+- Index `ix_category_rule_priority` auf `(active, priority)` bleibt; `priority` ist die Position in `regeln.toml`.
+
+### finding_decision
+
+Gunnars Entscheidung zu einer Auffälligkeit der Analyse (Wahrheit, nicht abgeleitet; überlebt jeden Lauf).
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| finding_key | TEXT PK | ja | Stabiler Schlüssel der Auffälligkeit. |
+| decision | TEXT | ja | `gewollt`, `erledigt` oder `falsch`. |
+| note | TEXT | nein | Notiz zur Entscheidung. |
+| decided_at | TEXT | ja | Zeitpunkt (UTC). |
+
+- Kein Fremdschlüssel: der Schlüssel ist stabil über Neuberechnungen. `finanz findings <Schlüssel> --decide offen`
+  entfernt die Zeile.
+
 ## Akten-Index (aus `akten/` aufgebaut, leerbar)
 
 ### contract
