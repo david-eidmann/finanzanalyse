@@ -58,12 +58,23 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
      `regeln\kategorien.toml`; nach Gunnars Okay dort eintragen und `finanz categorize` erneut laufen
      lassen. Einzelfälle: `--set <Id> "Pfad"` (manuell, wird von Regeln nie überschrieben; `--unset`
      entfernt).
-   - `finanz recurring`: neue, beendete (`--all`) und veränderte Serien (Preisstufen) seit der letzten
-     Prüfung; Jahreskosten nennen. Eine Serie im Detail: `--key <Schlüssel>`.
-   - `finanz findings`: Auffälligkeiten nach Jahreswirkung, **neu seit der letzten Prüfung zuerst**.
-     Belege zu einer: `finanz findings <Schlüssel>`. Gunnars Entscheidung festhalten nur auf sein Wort:
-     `finanz findings <Schlüssel> --decide gewollt|erledigt|falsch [--note …]`.
-   - `finanz report` erzeugt den HTML-Bericht; Pfad nennen. Mit `--json` die Zahlen für den Bericht.
+   - Reihenfolge: `finanz recurring`, `finanz findings` und `finanz report` frischen selbst auf, was sie
+     brauchen (Akten-Index, Kategorien nach den Regeldateien, Verknüpfung Buchung–Akte); `finanz akten sync`
+     und `finanz categorize` müssen dafür nicht vorher laufen. `finanz categorize` braucht es für die
+     Übersicht des unklaren Rests und nach jeder Regeländerung; `finanz akten missing` (Schritt 6) liest den
+     Stand des letzten dieser Läufe, also erst danach aufrufen.
+   - `finanz recurring`: laufende Serien mit Intervall, Betrag, Jahreskosten und Preisstufen (mit Datum);
+     `--all` zeigt auch beendete. Einen Merker „seit der letzten Prüfung“ gibt es nicht: neu ist der Status
+     „neu“ (erste Zahlung in den letzten 100 Tagen der Daten), verändert ist eine Preisstufe mit Datum nach
+     der letzten Prüfung. Eine Serie im Detail: `--key <Schlüssel>`.
+   - `finanz findings`: die **offenen** Auffälligkeiten nach Jahreswirkung × Sicherheit. Was Gunnar
+     entschieden hat, verschwindet aus der Liste (`--all` zeigt es wieder) – offen heißt also: noch nicht
+     mit ihm geklärt; einen eigenen Merker „neu seit der letzten Prüfung“ gibt es nicht. Belege zu einer:
+     `finanz findings <Schlüssel>` (auch Rang oder Schlüsselanfang). Gunnars Entscheidung festhalten nur auf
+     sein Wort: `finanz findings <Schlüssel> --decide gewollt|erledigt|falsch [--note …]`
+     (`--decide offen` nimmt sie zurück).
+   - `finanz report` erzeugt den HTML-Bericht unter `<Datenverzeichnis>\reports\`; Pfad nennen. Mit `--json`
+     die Zahlen für den Bericht.
 6. **Verträge.** `finanz akten list`: Fristen in den nächsten 60 Tagen (Kündigung, Beitragsanpassung,
    Ablauf) mit Datum nennen. `finanz akten missing`: nur die obersten Einträge der Fehlliste (was fehlt,
    wozu, wo es vermutlich liegt).

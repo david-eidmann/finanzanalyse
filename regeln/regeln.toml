@@ -1,0 +1,707 @@
+# Regeln der Kategorisierung (gelesen von 'finanz categorize').
+#
+# Die Reihenfolge ist die Priorität: die ERSTE passende Regel gewinnt. Deshalb oben die strukturellen
+# Regeln (eigene Konten, Darlehen, Wertpapiere, Bank), dann Zahlungsempfänger vom speziellen zum
+# allgemeinen, zuletzt die Auffangregeln (Privatpersonen, Händler unbekannt).
+# 'finanz categorize --explain <ID>' zeigt die gewinnende Regel und spätere, die auch passen würden.
+#
+# Je Eintrag [[regel]] (alle angegebenen Bedingungen müssen passen, mindestens eine außer richtung):
+#   name               eindeutig und stabil (steht bei der Zuordnung)
+#   kategorie          Pfad aus kategorien.toml, z. B. "Versicherung/Kfz"
+#   gegenpartei        regulärer Ausdruck (Groß/Klein egal) auf den erkannten UND den rohen Namen
+#   ueber              regulärer Ausdruck auf den Zahlungsdienst (PayPal, Amazon, Kartenzahlung ...)
+#   zweck              regulärer Ausdruck auf den Verwendungszweck
+#   buchungstext       regulärer Ausdruck auf den Buchungstext der Bank
+#   glaeubiger_id, iban, mandat   exakt (IBAN nur von Firmen)
+#   richtung           soll | haben
+#   konto_art          giro | loan | clearing | savings | credit_card | depot | other
+#   eigenes_gegenkonto Umbuchung mit eigenem Konto dieser Art, "beliebig" = jedes eigene Konto
+#   betrag_min, betrag_max   vorzeichenbehaftet als deutscher Text, z. B. "-50,00"
+#
+# Hinweise zu den Daten: In den alten Kontoauszügen (PDF, bis 2022) steht die Gegenpartei oft nur im
+# Verwendungszweck, deshalb gibt es für manche Empfänger eine zweite Regel auf 'zweck'. Durch
+# Zeilenumbrüche im PDF können Wörter Leerzeichen enthalten ("Gross-Ums tadt"): kurze Wortstämme nutzen.
+
+# ===== Struktur: Darlehen, eigene Konten, Wertpapiere =============================================
+
+[[regel]]
+name = "Darlehen: Auszahlung (Buchungstext)"
+kategorie = "Darlehen/Auszahlung"
+buchungstext = 'darlehensauszahlung|darlehnsvalutierung|valutierung'
+
+[[regel]]
+name = "Darlehen: Auszahlung vom Darlehenskonto"
+kategorie = "Darlehen/Auszahlung"
+konto_art = "loan"
+eigenes_gegenkonto = "beliebig"
+richtung = "soll"
+
+[[regel]]
+name = "Darlehen: Auszahlung auf dem Girokonto"
+kategorie = "Darlehen/Auszahlung"
+eigenes_gegenkonto = "loan"
+richtung = "haben"
+
+[[regel]]
+name = "Darlehen: Rate vom Girokonto"
+kategorie = "Darlehen/Rate"
+eigenes_gegenkonto = "loan"
+richtung = "soll"
+
+[[regel]]
+name = "Darlehen: Rate ohne erkanntes Gegenkonto"
+kategorie = "Darlehen/Rate"
+konto_art = "giro"
+buchungstext = 'rate/annuit'
+
+[[regel]]
+name = "Darlehen: Ratengutschrift auf dem Darlehenskonto"
+kategorie = "Darlehen/Ratengutschrift"
+konto_art = "loan"
+richtung = "haben"
+
+[[regel]]
+name = "Darlehen: Zinsen auf dem Darlehenskonto"
+kategorie = "Darlehen/Zinsen"
+konto_art = "loan"
+buchungstext = 'zins'
+
+[[regel]]
+name = "Darlehen: Bereitstellungszinsen KfW"
+kategorie = "Darlehen/Zinsen"
+konto_art = "giro"
+zweck = 'kfw\W*darlehen'
+
+[[regel]]
+name = "Umbuchung zwischen eigenen Konten"
+kategorie = "Umbuchung/Eigene Konten"
+eigenes_gegenkonto = "beliebig"
+
+[[regel]]
+name = "Wertpapiere: Sparplan"
+kategorie = "Sparen & Investieren/Sparplan"
+konto_art = "clearing"
+zweck = '^\s*sparplan'
+
+[[regel]]
+name = "Wertpapiere: Kauf"
+kategorie = "Sparen & Investieren/Wertpapierkauf"
+konto_art = "clearing"
+zweck = 'wp-abrechnung.*\bkauf\b'
+
+[[regel]]
+name = "Wertpapiere: Verkauf"
+kategorie = "Sparen & Investieren/Wertpapierverkauf"
+konto_art = "clearing"
+zweck = 'wp-abrechnung.*\bverkauf\b'
+
+[[regel]]
+name = "Wertpapiere: Kosten und Steuern"
+kategorie = "Sparen & Investieren/Kosten & Steuern"
+konto_art = "clearing"
+zweck = '\bWKN\b'
+
+# ===== Buchungen der Bank selbst ==================================================================
+
+[[regel]]
+name = "Bank: Entgeltabschluss und Abrechnung"
+kategorie = "Bank/Kontoführung"
+buchungstext = '^\s*(entgeltabschluss|entgeltinformation|abrechnung\b)'
+
+[[regel]]
+name = "Bank: Rechnung Auslandszahlungsverkehr"
+kategorie = "Bank/Karten- & Auslandsentgelt"
+buchungstext = '^\s*rechnung\s*$'
+zweck = 'auslandszahlung'
+
+[[regel]]
+name = "Bank: Rechnung Grundbuchauszüge"
+kategorie = "Hausbau & Sanierung/Gebühren (Gericht, Notar)"
+buchungstext = '^\s*rechnung\s*$'
+zweck = 'grundbuch'
+
+[[regel]]
+name = "Bank: Bargeld am Automaten"
+kategorie = "Bargeld"
+buchungstext = 'bargeld|bargaus|barausz|geldautomat'
+
+[[regel]]
+name = "Bank: Sollzinsen"
+kategorie = "Bank/Sollzinsen"
+konto_art = "giro"
+buchungstext = 'sollzins|ueberziehungszins|überziehungszins'
+
+[[regel]]
+name = "Kreditkarte: Abrechnung Landesbank Berlin"
+kategorie = "Bank/Kreditkartenabrechnung"
+gegenpartei = 'landesbank\s*berlin'
+
+# ===== Einkommen ==================================================================================
+
+[[regel]]
+name = "Arbeitgeber: Erstattung (Kilometergeld, Reisekosten)"
+kategorie = "Einkommen/Erstattung Arbeitgeber"
+zweck = 'km-?geld|kilometergeld|reisekosten|fahrtkosten|auslagen'
+richtung = "haben"
+
+[[regel]]
+name = "Gehalt (Buchungstext)"
+kategorie = "Einkommen/Gehalt"
+buchungstext = 'lohn|gehalt'
+richtung = "haben"
+
+[[regel]]
+name = "Gehalt (Verwendungszweck)"
+kategorie = "Einkommen/Gehalt"
+zweck = 'lohn\s*/\s*gehalt|gehalt\s+\w+\s+20\d\d|bezuegestelle|bezügestelle'
+richtung = "haben"
+
+[[regel]]
+name = "Arbeitgeber Coramaps"
+kategorie = "Einkommen/Gehalt"
+gegenpartei = 'coramaps'
+richtung = "haben"
+
+[[regel]]
+name = "Stipendium Studienstiftung"
+kategorie = "Einkommen/Sonstiges"
+zweck = 'studienstiftung'
+richtung = "haben"
+
+[[regel]]
+name = "Stipendium Studienstiftung (Name)"
+kategorie = "Einkommen/Sonstiges"
+gegenpartei = 'studienstiftung'
+richtung = "haben"
+
+[[regel]]
+name = "Kindergeld Familienkasse"
+kategorie = "Einkommen/Kindergeld"
+gegenpartei = 'familienkasse'
+
+[[regel]]
+name = "Kindergeld (Verwendungszweck)"
+kategorie = "Einkommen/Kindergeld"
+zweck = 'familienkasse|kindergeld'
+richtung = "haben"
+
+[[regel]]
+name = "Einspeisevergütung Netzbetreiber"
+kategorie = "Einkommen/Einspeisevergütung"
+gegenpartei = 'e-?netz\s*s(ue|ü|u)dhessen'
+richtung = "haben"
+
+[[regel]]
+name = "Finanzamt Erstattung"
+kategorie = "Steuern & Abgaben/Finanzamt"
+zweck = '^\s*(fa|finanzamt)\s'
+
+# ===== Eigene Konten außerhalb, Familie ===========================================================
+
+[[regel]]
+name = "Eigenes Konto außerhalb (Name des Kontoinhabers)"
+kategorie = "Umbuchung/Eigenes Konto außerhalb"
+gegenpartei = 'david\W*eidmann|eidmann\W*david'
+
+[[regel]]
+name = "Familie: Eingang"
+kategorie = "Privat/Zahlung von Privatperson"
+gegenpartei = 'eidmann'
+richtung = "haben"
+
+[[regel]]
+name = "Familie: Ausgang"
+kategorie = "Privat/Überweisung an Privatperson"
+gegenpartei = 'eidmann'
+richtung = "soll"
+
+# ===== Wohnen, Energie, Telekommunikation =========================================================
+
+[[regel]]
+name = "Müll: Zweckverband Abfallwirtschaft"
+kategorie = "Wohnen/Müll"
+gegenpartei = '^zaw\b|abfallwirtschaft'
+
+[[regel]]
+name = "Müll (Verwendungszweck)"
+kategorie = "Wohnen/Müll"
+zweck = 'muellgeb|müllgeb|abfallgeb'
+
+[[regel]]
+name = "Wasser und Abwasser"
+kategorie = "Wohnen/Wasser & Abwasser"
+zweck = 'wasser.?geld|abwasser|wasserversorg|wasserverband'
+
+[[regel]]
+name = "Schornsteinfeger"
+kategorie = "Wohnen/Schornsteinfeger"
+gegenpartei = 'schornstein|kaminkehr'
+
+[[regel]]
+name = "Strom und Gas: Entega / HEAG"
+kategorie = "Energie/Strom & Gas"
+gegenpartei = 'entega|\bheag\b'
+
+[[regel]]
+name = "Netzbetreiber: Rechnung"
+kategorie = "Energie/Strom & Gas"
+gegenpartei = 'e-?netz\s*s(ue|ü|u)dhessen'
+richtung = "soll"
+
+[[regel]]
+name = "Strom und Gas: Entega (Verwendungszweck)"
+kategorie = "Energie/Strom & Gas"
+zweck = 'entega|\bheag\b'
+
+[[regel]]
+name = "Strom und Gas: weitere Versorger"
+kategorie = "Energie/Strom & Gas"
+gegenpartei = 'maingau|stadtwerke|e\.?on\b|vattenfall|lichtblick|naturstrom|ews schoenau|polarstern|tibber|ostrom'
+
+[[regel]]
+name = "Brennstoffe: Holz und Heizöl"
+kategorie = "Energie/Brennstoffe"
+gegenpartei = 'forstbw|forstamt|brennholz|pellets?\b|heizoel|heizöl'
+
+[[regel]]
+name = "Rundfunkbeitrag"
+kategorie = "Telekommunikation/Rundfunkbeitrag"
+gegenpartei = 'beitragsservice|rundfunk'
+
+[[regel]]
+name = "Rundfunkbeitrag (Verwendungszweck)"
+kategorie = "Telekommunikation/Rundfunkbeitrag"
+zweck = 'beitragsservice|rundfunkbeitrag'
+
+[[regel]]
+name = "Mobilfunk"
+kategorie = "Telekommunikation/Mobilfunk"
+gegenpartei = 'e-?plus|klarmobil|congstar|\bo2\b|telefonica|aldi\s*talk|fraenk|vodafone|freenet|mobilcom|winsim|drillisch|blau\.de'
+
+[[regel]]
+name = "Internet und Festnetz"
+kategorie = "Telekommunikation/Internet & Festnetz"
+gegenpartei = 'glasfaser|telekom|1\s*&\s*1|1und1|unitymedia|kabel deutschland|netcologne|htp\b'
+
+# ===== Versicherungen =============================================================================
+
+[[regel]]
+name = "Generali Kfz"
+kategorie = "Versicherung/Kfz"
+gegenpartei = 'generali'
+zweck = '\bkfz\b'
+
+[[regel]]
+name = "Generali Lebensversicherung"
+kategorie = "Versicherung/Leben & Rente"
+gegenpartei = 'generali.*leben'
+
+[[regel]]
+name = "Lebensversicherung (Name)"
+kategorie = "Versicherung/Leben & Rente"
+gegenpartei = 'lebensvers|aachenm(ue|ü|u)nchener'
+
+[[regel]]
+name = "Lebensversicherung (Verwendungszweck)"
+kategorie = "Versicherung/Leben & Rente"
+zweck = 'lebensvers|aachenm(ue|ü|u)nchener'
+
+[[regel]]
+name = "HanseMerkur"
+kategorie = "Versicherung/Reise"
+gegenpartei = 'hanse\s*merkur'
+
+[[regel]]
+name = "Schutzbrief (Pannenhilfe)"
+kategorie = "Versicherung/Kfz"
+zweck = '^\s*schutzbrief'
+
+[[regel]]
+name = "Auslandsreisekrankenversicherung"
+kategorie = "Versicherung/Reise"
+zweck = 'auslandsreise|reisekranken|reiser(ue|ü)cktritt'
+
+[[regel]]
+name = "Kfz-Versicherer"
+kategorie = "Versicherung/Kfz"
+gegenpartei = 'huk-?coburg|huk24|allsecur|verti\b|da direkt|cosmos\s*direkt'
+
+[[regel]]
+name = "Haftpflicht, Hausrat, Wohngebäude, Rechtsschutz"
+kategorie = "Versicherung/Sonstige"
+gegenpartei = 'versicherung|versich\b|allianz|ergo\b|axa\b|debeka|signal iduna|r\+v|arag\b|roland rechtsschutz|gothaer|zurich|wgv\b|ammerl(ae|ä)nder|barmenia|devk\b|lvm\b|provinzial|vhv\b|interrisk|adcuram|getsafe|neodigital'
+
+# ===== Steuern, Ämter ==============================================================================
+
+[[regel]]
+name = "Stadtkasse: Grundsteuer und Gebühren"
+kategorie = "Steuern & Abgaben/Grundsteuer & Kommunalabgaben"
+gegenpartei = 'stadtkasse|gemeindekasse|stadt\s*gro(ss|ß)-?\s*umstadt'
+
+[[regel]]
+name = "Kfz-Steuer"
+kategorie = "Steuern & Abgaben/Kfz-Steuer"
+zweck = 'kraftfahrzeugsteuer|kfz-?steuer|kraftst\b'
+
+[[regel]]
+name = "Finanzamt"
+kategorie = "Steuern & Abgaben/Finanzamt"
+gegenpartei = 'finanzamt|^fa\s|steuerverwaltung'
+
+[[regel]]
+name = "Gericht und Notar"
+kategorie = "Hausbau & Sanierung/Gebühren (Gericht, Notar)"
+gegenpartei = 'gerichtskasse|amtsgericht|notar|landesjustizkasse|justizkasse'
+
+[[regel]]
+name = "Behörden und Ämter"
+kategorie = "Steuern & Abgaben/Behördengebühren"
+gegenpartei = 'polizei|pr(ae|ä)sidium|bu(ss|ß)geld|b(ue|ü|u)rgerservice|standesamt|regierungspr|landkreis|kreisverwaltung|landratsamt|zollamt|hauptzollamt|bundeskasse|bundesamt|stadtverwaltung|gemeindeverwaltung|einwohnermelde|kfz-?zulassung|zulassungsstelle|technische universit'
+
+# ===== Hausbau und Sanierung ======================================================================
+
+[[regel]]
+name = "Hausbau: Planung, Vermessung, Gutachten"
+kategorie = "Hausbau & Sanierung/Planung & Gutachten"
+gegenpartei = 'ingenieurb|vermessung|sachverst|gutacht|architekt|statik|impruf|energieberat|baubiolog'
+
+[[regel]]
+name = "Hausbau: Handwerksbetriebe"
+kategorie = "Hausbau & Sanierung/Handwerker"
+gegenpartei = '(oe|ö)kotec|fensterbau|kranverleih|elektrotechnik|elektro-service|zimmerei|bautischlerei|dachdecker(?!versand)|schreinerei|tischlerei|sanit(ae|ä)r|heizung(?!sdiscount)|installat|maler|fliesenleger|estrich|trockenbau|bauunternehm|elektro reich'
+
+# Firmen, die in der Bauzeit per Rechnung bezahlt wurden, deren Gewerk aber aus den Buchungen nicht
+# hervorgeht: Oberkategorie, bis Gunnar das Gewerk nennt
+[[regel]]
+name = "Hausbau: Firmen mit Rechnung (Gewerk unklar)"
+kategorie = "Hausbau & Sanierung"
+gegenpartei = 'hassenzahl|weiss u\.? schnuerer|keusen|abz landau'
+
+[[regel]]
+name = "Hausbau: Baustoffe und Baumarkt"
+kategorie = "Hausbau & Sanierung/Baustoffe & Baumarkt"
+gegenpartei = 'hellweg|hornbach|bauhaus|\btoom\b|\bobi\b|baustoff|bauzentrum|baumarkt|holzlautenschl|holzwerk|holzhandel|kalkwerk|cuny|fritsch eisen|eisenh|mobau|baywa|raiffeisen|w(ue|ü|u)rth|megabad|badfabrik|sanitino|heizungsdiscount|heima24|dachdeckerversand|fliesen|profilzuschnitt|glas centro|meine t(ue|ü|u)r|selfio|alurit|kabelscheune|marmor|starwood|dreamline|baunativ|intra-tec|jalousiescout|einhell|delp\b|entratek|sanos\b|homebleve|kamody|reuter europe|metalldesign|solago|eisenwaren'
+
+# ===== Lebensmittel ===============================================================================
+
+[[regel]]
+name = "Supermarkt"
+kategorie = "Lebensmittel/Supermarkt"
+gegenpartei = 'edeka|\brewe\b|tegut|alnatura|gr(ue|ü)nmeier|denns|\blidl\b|\baldi\b|kaufland(?!-marktplatz)|\bnetto\b|\bpenny\b|eurospar|\bspar\b|billa|supermerc|\bhofer\b|\bbasic\b|globus|bio\s*markt|vollcorner|\bnorma\b|\bcoop\b|mpreis|interspar|carrefour|conad|rema 1000|bunnpris|\bcasino\b|\bmarkt\b|unimarkt|wasgau'
+
+[[regel]]
+name = "Bäcker und Hofladen"
+kategorie = "Lebensmittel/Bäcker & Hofladen"
+gegenpartei = 'b(ae|ä|a)cke(r|rei)|baecke|backhaus|backstube|brotmacher|\bbrot\b|crobag|ditsch|biokaiser|hofladen|erdbeerhof|herrnm(ue|ü)hle|metzger|fleischerei|hofgut|landprodukte|crowdfarming'
+
+[[regel]]
+name = "Bäcker (Verwendungszweck)"
+kategorie = "Lebensmittel/Bäcker & Hofladen"
+zweck = 'b(ae|ä)cker|backhaus|metzger'
+
+[[regel]]
+name = "Getränke"
+kategorie = "Lebensmittel/Getränke"
+gegenpartei = 'getr(ae|ä)nke|flaschenland|weingut|brauerei'
+
+[[regel]]
+name = "Kantine und Mensa"
+kategorie = "Lebensmittel/Kantine"
+gegenpartei = 'sodexo|mensa|kantine|studierendenwerk|studentenwerk'
+
+# ===== Mobilität ==================================================================================
+
+[[regel]]
+name = "Bahn und ÖPNV"
+kategorie = "Mobilität/ÖPNV & Bahn"
+gegenpartei = 'db vertrieb|deutsche bahn|^db\b|\brmv\b|rms gmbh|rhein-main-verkehr|verkehrsverbund|flixbus|flixtrain|dadina|heagmobilo|\bsbb\b|\b(oe|ö)bb\b|trenitalia|transdev'
+
+[[regel]]
+name = "Bahn und ÖPNV (Verwendungszweck)"
+kategorie = "Mobilität/ÖPNV & Bahn"
+zweck = 'db vertrieb|deutsche bahn|fahrschein|\brmv\b|handyticket'
+
+[[regel]]
+name = "Tankstelle"
+kategorie = "Mobilität/Tanken"
+gegenpartei = '\baral\b|\bshell\b|\bjet\b|\bagip\b|\beni\b|\besso\b|\btotal\b|\bavia\b|tankstelle|\boil\b|\bhem\b|metanauto|\bomv\b|\bq8\b|circle k|\bpreem\b|\bst1\b|tamoil|qstar|tank'
+
+[[regel]]
+name = "Werkstatt und Autoteile"
+kategorie = "Mobilität/Werkstatt & Teile"
+gegenpartei = 'autoteile|\batu\b|werkstatt|autohaus|reifen|kfz-?service|t(ue|ü)v\b|dekra|autoglas|flexparts|vansprint|carglass'
+
+[[regel]]
+name = "Parken und Maut"
+kategorie = "Mobilität/Parken & Maut"
+gegenpartei = 'parken|parkhaus|parking|maut|asfinag|(oe|ö)resundsbro|storebaelt|brobizz|vignette|apcoa|contipark|easypark|parkservice'
+
+[[regel]]
+name = "Fahrrad"
+kategorie = "Mobilität/Fahrrad"
+gegenpartei = 'zweirad|fahrrad|bike|radsport|rose bikes'
+
+# ===== Freizeit ===================================================================================
+
+[[regel]]
+name = "Restaurant und Lieferdienst"
+kategorie = "Freizeit/Restaurant & Lieferdienst"
+gegenpartei = 'restaurant|pizzeria|pizza|burger|\bcaf(e|é)\b|gastst|gasthaus|gasthof|wirtshaus|bistro|imbiss|d(oe|ö)ner|kebap|kebab|sushi|trattoria|ristorante|osteria|taverne|lieferando|takeaway|eiscaf|mcdonald|vapiano|frankfurter ho|h(ue|ü)tte\b|gaudeamus|cuisine|\bcaf\b|gastro|grill|\balm\b|eis\s*boutique|valora|lagardere|travelshop'
+
+[[regel]]
+name = "Restaurant (Verwendungszweck)"
+kategorie = "Freizeit/Restaurant & Lieferdienst"
+zweck = 'restaurant|pizzeria|burger|gastst|gasthaus|lieferando'
+
+[[regel]]
+name = "Urlaub und Reise"
+kategorie = "Freizeit/Urlaub & Reise"
+gegenpartei = 'hotel|hostel|booking\.com|airbnb|ferienw|camping|jugendherberge|\bdjh\b|scandlines|f(ae|ä)hre|ferry|color line|stena|lufthansa|ryanair|eurowings|easyjet|condor|alpenzoo|bergbahn|seilbahn|skipass|fl(ue|ü)ge|flug'
+
+[[regel]]
+name = "Sport und Hobby"
+kategorie = "Freizeit/Sport & Hobby"
+gegenpartei = 'horizonte|sport|bergfreunde|bergzeit|outdoor|climbing|kletter|boulder|alpinverlag|globetrotter|decathlon|hardloop|revolutionrace|outzeit|imkerei|bienen|kanuladen|musik|music|thomann|steampowered|nintendo|schwimmbad|freibad|hallenbad|therme'
+
+[[regel]]
+name = "Sport und Hobby (Verwendungszweck, alt)"
+kategorie = "Freizeit/Sport & Hobby"
+zweck = 'horizonte|imkerei'
+
+[[regel]]
+name = "Kultur"
+kategorie = "Freizeit/Kultur"
+gegenpartei = 'kino|theater|museum|konzert|eventim|buchhandl|thalia|hugendubel|b(ue|ü)cherei|bibliothek|festival'
+
+# ===== Abos und Mitgliedschaften ==================================================================
+
+[[regel]]
+name = "Streaming und Medien"
+kategorie = "Abos & Mitgliedschaften/Streaming & Medien"
+gegenpartei = 'amazon prime|prime video|amazon instant video|audible|netflix|spotify|disney|dazn|sky deutschland|itunes|deezer|paramount'
+
+[[regel]]
+name = "Software und Cloud"
+kategorie = "Abos & Mitgliedschaften/Software & Cloud"
+gegenpartei = 'google|microsoft|adobe|dropbox|icloud|github|openai|anthropic|jetbrains|strato|ionos|hetzner|all-inkl|mailbox\.org|posteo|proton'
+
+[[regel]]
+name = "Vereine und Verbände"
+kategorie = "Abos & Mitgliedschaften/Vereine & Verbände"
+gegenpartei = 'verein|\be\.\s?v\.?$|alpenverein|\bdav\b|sektion|\bnaju\b|\bnabu\b|\badfc\b|gewerkschaft|ver\.di|verband'
+
+[[regel]]
+name = "Zeitung und Zeitschrift"
+kategorie = "Abos & Mitgliedschaften/Zeitung & Zeitschrift"
+gegenpartei = 'zeitung|zeitverlag|spiegel-?verlag|der spiegel|abo-?service|s(ue|ü)ddeutsche|\bzeit\b'
+
+# ===== Konsum =====================================================================================
+
+[[regel]]
+name = "Drogerie"
+kategorie = "Konsum/Drogerie"
+gegenpartei = '^dm\b|dm-drogerie|rossmann|^m(ue|ü)ller\b|budnikowsky|drogerie'
+
+[[regel]]
+name = "Drogerie (Verwendungszweck)"
+kategorie = "Konsum/Drogerie"
+zweck = '\bdm\s+(fil|drogerie)|dm-drogerie|rossmann'
+
+[[regel]]
+name = "Kleidung"
+kategorie = "Konsum/Kleidung"
+gegenpartei = '\bnkd\b|\bh\s*&\s*m\b|zalando|primark|deichmann|schuh|tchibo|jack wolfskin|vaude|hessnatur|engelhorn|about you|takko|ernstings'
+
+[[regel]]
+name = "Möbel und Haushalt"
+kategorie = "Konsum/Möbel & Haushalt"
+gegenpartei = 'ikea|xxxlutz|home24|tikamoon|allnatura|wohnkultur|m(oe|ö)bel|lampenwelt|briloner|cookinglife|miele|woolworth|\btedi\b|nanu-?nana|butlers|jysk|bettenlager|manomano'
+
+[[regel]]
+name = "Elektronik"
+kategorie = "Konsum/Elektronik"
+gegenpartei = '^expert|saturn|media\s*markt|computeruniverse|lenovo|refurbed|notebooksbilliger|alternate|cyberport|conrad|reichelt|pollin|mindfactory|\bpearl\b|cewe|dukapc|aktobis'
+
+[[regel]]
+name = "Elektronik (Verwendungszweck, alt)"
+kategorie = "Konsum/Elektronik"
+zweck = '^\s*(conrad|dukapc|aktobis|saturn|media\s*markt)'
+
+[[regel]]
+name = "Post und Versand"
+kategorie = "Konsum/Sonstiges"
+gegenpartei = 'deutsche post|postagentur|\bdhl\b|hermes|\bdpd\b|\bgls\b|epass24|retouren'
+
+[[regel]]
+name = "Tierbedarf"
+kategorie = "Konsum/Sonstiges"
+gegenpartei = '\bzoo\b|zoo-|fressnapf|futterhaus'
+
+[[regel]]
+name = "Garten"
+kategorie = "Konsum/Garten"
+gegenpartei = 'garten|baumschule|dehner|blumen|floristik|biolan|jorkisch'
+
+[[regel]]
+name = "Kinder"
+kategorie = "Kinder"
+gegenpartei = 'wunderwiege|hoppediz|stoffwindel|windel|baby|kinder|spielwaren|mytoys|jako-o|smyths|\bkita\b|kindergarten|hebamme|tagesmutter'
+
+[[regel]]
+name = "Onlinehandel: Amazon"
+kategorie = "Konsum/Onlinehandel"
+ueber = 'amazon'
+
+[[regel]]
+name = "Onlinehandel: Amazon (Name)"
+kategorie = "Konsum/Onlinehandel"
+gegenpartei = 'amazon|amzn'
+
+[[regel]]
+name = "Onlinehandel: Marktplätze und Versandhändler"
+kategorie = "Konsum/Onlinehandel"
+gegenpartei = 'ebay|kleinanzeigen|etsy|\botto\b|kaufland-marktplatz|momox|galaxus|temu|aliexpress|versandhandel'
+
+[[regel]]
+name = "Onlinehandel: eBay und Otto (Verwendungszweck)"
+kategorie = "Konsum/Onlinehandel"
+zweck = 'ebay|\botto\b'
+
+# ===== Gesundheit =================================================================================
+
+[[regel]]
+name = "Apotheke"
+kategorie = "Gesundheit/Apotheke"
+gegenpartei = 'apotheke|docmorris|medpex'
+
+[[regel]]
+name = "Apotheke (Verwendungszweck)"
+kategorie = "Gesundheit/Apotheke"
+zweck = 'apotheke'
+
+[[regel]]
+name = "Arzt, Klinik, Therapie"
+kategorie = "Gesundheit/Arzt"
+gegenpartei = '^dr\.?\s(?!.*(gmbh|technik))|\bdr\.?\s?med|praxis|klinik|krankenhaus|zahnarzt|zahn(ae|ä)rzt|physio|logop(ae|ä)d|ergotherap|heilpraktik|(ae|ä)rztl|osteopath|psychotherap'
+
+[[regel]]
+name = "Arzt (Verwendungszweck)"
+kategorie = "Gesundheit/Arzt"
+zweck = '^\s*(dr\.?\s|praxis|logop|physio)|aufnahme-nr'
+
+[[regel]]
+name = "Optiker und Hilfsmittel"
+kategorie = "Gesundheit/Optiker & Hilfsmittel"
+gegenpartei = 'optik|optiker|fielmann|brille|kontaktlinsen|lensbest|h(oe|ö)rger(ae|ä)t|sanit(ae|ä)tshaus'
+
+[[regel]]
+name = "Krankenkasse"
+kategorie = "Gesundheit/Krankenkasse"
+gegenpartei = '\baok\b|barmer|techniker krankenkasse|\bdak\b|\bikk\b|\bbkk\b|\bhkk\b'
+
+# ===== Geschäftlich? (Staudengärtnerei: markiert, nicht bewertet) =================================
+
+[[regel]]
+name = "Geschäftlich?: Landwirtschaftliche Sozialversicherung (Abgang)"
+kategorie = "Geschäftlich?/Ausgabe"
+gegenpartei = 'svlfg|sozialversicherung f(ue|ü)r landwirtschaft'
+richtung = "soll"
+
+[[regel]]
+name = "Geschäftlich?: Landwirtschaftliche Sozialversicherung (Eingang)"
+kategorie = "Geschäftlich?/Einnahme"
+gegenpartei = 'svlfg|sozialversicherung f(ue|ü)r landwirtschaft'
+richtung = "haben"
+
+[[regel]]
+name = "Geschäftlich?: Gärtnereibedarf und Staudengärtnerei (Abgang)"
+kategorie = "Geschäftlich?/Ausgabe"
+gegenpartei = 'stauden|saatgut|jungpflanzen|gartenbaubedarf|g(ae|ä)rtnerbedarf|g(ae|ä)rtnereibedarf|substrat|landwirtschaftskammer|gartenbauverband|zentralverband gartenbau'
+richtung = "soll"
+
+[[regel]]
+name = "Geschäftlich?: Staudengärtnerei (Eingang)"
+kategorie = "Geschäftlich?/Einnahme"
+gegenpartei = 'stauden|g(ae|ä)rtnerei'
+richtung = "haben"
+
+# ===== Spenden, Inkasso ===========================================================================
+
+[[regel]]
+name = "Spenden"
+kategorie = "Spenden"
+gegenpartei = 'spende|wikimedia|unicef|greenpeace|campact|(ae|ä)rzte ohne grenzen|brot f(ue|ü)r die welt|misereor|caritas|diakonie|amnesty|sea-?watch|\bwwf\b|foodwatch|lobbycontrol|abgeordnetenwatch'
+
+[[regel]]
+name = "Spenden (Verwendungszweck)"
+kategorie = "Spenden"
+zweck = '\bspende\b|spendenquittung'
+
+[[regel]]
+name = "Inkasso und Mahnung"
+kategorie = "Inkasso & Mahnung"
+gegenpartei = 'inkasso|creditreform|pair finance|\beos\b|riverty|infoscore|coeo|intrum|bfs finance'
+
+[[regel]]
+name = "Mahngebühren und Rücklastschrift"
+kategorie = "Inkasso & Mahnung"
+zweck = 'mahngeb|mahnung|r(ue|ü)cklastschrift(entgelt|geb)'
+
+# ===== Auffangregeln ==============================================================================
+
+[[regel]]
+name = "Lastschrift zurückgegeben"
+kategorie = "Einkommen/Erstattungen & Gutschriften"
+buchungstext = 'wiedergutschrift|r(ue|ü)ckgabe'
+
+[[regel]]
+name = "Privat: Überweisung an Privatperson"
+kategorie = "Privat/Überweisung an Privatperson"
+buchungstext = 'berweisung|dauerauftrag'
+richtung = "soll"
+gegenpartei = '^(?!.*\b(mollie|sumup|adyen|klarna|paypal|stripe|eisenwaren|pr(ae|ä)sidium|polizei|gmbh|mbh|ag|kg|ohg|ug|gbr|gdbr|e\.?\s?k|e\.?\s?v|se|ltd|inc|bv|eg|co|bank|kasse|amt|stadt|verein|versicherung|service|handel|shop|markt|stiftung|institut|universit\w*|hochschule|schule|verlag|zentrum|center)\b)(?-i:[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?(\s[A-ZÄÖÜ][a-zäöüß]+){0,2}\s[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?)$'
+zweck = '^(?!\s*[\d./-]{5,})(?!.*(re\W{0,2}nr|rechn|kd\W{0,2}nr|kunden|bestell|auftrag|vertrag|aktnr|akt\.?\s?z|bvs-nr))'
+
+[[regel]]
+name = "Privat: Überweisung an Privatperson (alt, Name im Verwendungszweck)"
+kategorie = "Privat/Überweisung an Privatperson"
+buchungstext = '^(überweisung|dauerauftrag)'
+richtung = "soll"
+zweck = '^(?!.{0,50}\b(gmbh|ag|kg|ug|se|e\.?\s?v|gbr|gdbr|universit\w*|bank|kasse|payments|stadt|versicherung|europe|amt)\b)(?!.*(rechn|re\.?\s?nr|kd\.?\s?nr|kunden|bestell|auftrag))\s*(?-i:[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?,?(\s(und|[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?)){1,4}|[A-ZÄÖÜ]{2,}(-[A-ZÄÖÜ]{2,})?,\s[A-ZÄÖÜ]{2,}|[A-ZÄÖÜ]{2,}(\s(UND|[A-ZÄÖÜ]{2,}(-[A-ZÄÖÜ]{2,})?)){1,4})\b'
+
+[[regel]]
+name = "Privat: Zahlung von Privatperson"
+kategorie = "Privat/Zahlung von Privatperson"
+buchungstext = 'gutschr|berweisung|dauerauftr'
+richtung = "haben"
+gegenpartei = '^(?!.*\b(mollie|sumup|adyen|klarna|paypal|stripe|eisenwaren|pr(ae|ä)sidium|polizei|gmbh|mbh|ag|kg|ohg|ug|gbr|gdbr|e\.?\s?k|e\.?\s?v|se|ltd|inc|bv|eg|co|bank|kasse|amt|stadt|verein|versicherung|service|handel|shop|markt|stiftung|institut|universit\w*|hochschule|schule|verlag|zentrum|center)\b)(?-i:[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?(\s[A-ZÄÖÜ][a-zäöüß]+){0,2}\s[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?)$'
+
+[[regel]]
+name = "Privat: Zahlung von Privatperson (alt, Name im Verwendungszweck)"
+kategorie = "Privat/Zahlung von Privatperson"
+buchungstext = '^gutschrift'
+richtung = "haben"
+zweck = '^(?!.{0,50}\b(gmbh|ag|kg|ug|se|e\.?\s?v|gbr|gdbr|universit\w*|bank|kasse|payments|stadt|versicherung|europe|amt)\b)\s*(?-i:([A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?|Hr|Fr)\.?,?(\s(und|[A-ZÄÖÜ]\.?|[A-ZÄÖÜ][a-zäöüß]+(-[A-ZÄÖÜ][a-zäöüß]+)?)){1,4}|[A-ZÄÖÜ]{2,}(-[A-ZÄÖÜ]{2,})?,\s[A-ZÄÖÜ]{2,}|[A-ZÄÖÜ]{2,}(\s(UND|[A-ZÄÖÜ]{2,}(-[A-ZÄÖÜ]{2,})?)){1,4})\b'
+
+[[regel]]
+name = "Händler unbekannt: Kartenzahlung"
+kategorie = "Händler unbekannt/Kartenzahlung"
+ueber = 'kartenzahlung'
+gegenpartei = 'h(ae|ä)ndler unbekannt'
+
+[[regel]]
+name = "Händler unbekannt: PayPal"
+kategorie = "Händler unbekannt/PayPal"
+ueber = 'paypal'
+gegenpartei = 'h(ae|ä)ndler unbekannt'
+
+[[regel]]
+name = "Händler unbekannt: PayPal (Verwendungszweck, alt)"
+kategorie = "Händler unbekannt/PayPal"
+zweck = '^\s*paypal'
+
+# nach den Regeln für unbekannte Händler: der Händler ist bekannt, aber keine Regel oben nennt ihn
+[[regel]]
+name = "Onlinehandel: sonstiger Händler über PayPal, Klarna, Mollie"
+kategorie = "Konsum/Onlinehandel"
+ueber = 'paypal|klarna|mollie|adyen'

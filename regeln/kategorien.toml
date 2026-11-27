@@ -1,0 +1,361 @@
+# Kategorien der Finanzanalyse (gelesen von 'finanz categorize'; die Datenbank ist nur ein Index davon).
+#
+# Je Eintrag [[kategorie]]:
+#   name             'Oberkategorie' oder 'Oberkategorie/Unterkategorie' (höchstens zwei Ebenen);
+#                    die Oberkategorie muss vorher stehen. Der Name ist die Identität: umbenennen heißt
+#                    löschen und neu anlegen (mit manuellen Zuordnungen wird das verweigert).
+#   art              ausgabe | einnahme | umbuchung | neutral
+#   rolle            feste Bedeutung für Auswertungen (Liste: Category.ROLES), Namen sind frei wählbar
+#   fix              true = Fixkosten (vertraglich, wiederkehrend); Standard false
+#   versicherungsart nur unter rolle 'versicherung': kfz, haftpflicht, hausrat, wohngebaeude,
+#                    rechtsschutz, bu, risikoleben, leben, kranken, unfall, reise, tier
+# Eine Unterkategorie erbt art, rolle und fix von der Oberkategorie, wenn sie sie nicht selbst setzt.
+# Genau eine Kategorie hat rolle 'unklar': dort landet alles, worauf keine Regel passt.
+
+# ----- Einnahmen -----------------------------------------------------------------------------------
+
+[[kategorie]]
+name = "Einkommen"
+art = "einnahme"
+rolle = "einkommen"
+[[kategorie]]
+name = "Einkommen/Gehalt"
+[[kategorie]]
+name = "Einkommen/Kindergeld"
+[[kategorie]]
+name = "Einkommen/Einspeisevergütung"
+[[kategorie]]
+name = "Einkommen/Erstattung Arbeitgeber"
+[[kategorie]]
+name = "Einkommen/Erstattungen & Gutschriften"
+[[kategorie]]
+name = "Einkommen/Sonstiges"
+
+[[kategorie]]
+name = "Kapitalerträge"
+art = "einnahme"
+rolle = "kapitalertrag"
+
+[[kategorie]]
+name = "Privat"
+art = "ausgabe"
+rolle = "privat"
+[[kategorie]]
+name = "Privat/Überweisung an Privatperson"
+art = "ausgabe"
+[[kategorie]]
+name = "Privat/Zahlung von Privatperson"
+art = "einnahme"
+
+# ----- Wohnen, Haus, Darlehen ----------------------------------------------------------------------
+
+[[kategorie]]
+name = "Wohnen"
+art = "ausgabe"
+rolle = "wohnen"
+fix = true
+[[kategorie]]
+name = "Wohnen/Müll"
+[[kategorie]]
+name = "Wohnen/Wasser & Abwasser"
+[[kategorie]]
+name = "Wohnen/Schornsteinfeger"
+[[kategorie]]
+name = "Wohnen/Instandhaltung"
+fix = false
+
+[[kategorie]]
+name = "Darlehen"
+art = "umbuchung"
+rolle = "umbuchung"
+[[kategorie]]
+name = "Darlehen/Rate"
+art = "umbuchung"
+rolle = "darlehen_rate"
+fix = true
+[[kategorie]]
+name = "Darlehen/Zinsen"
+art = "ausgabe"
+rolle = "darlehen_zins"
+fix = true
+[[kategorie]]
+name = "Darlehen/Ratengutschrift"
+[[kategorie]]
+name = "Darlehen/Auszahlung"
+
+[[kategorie]]
+name = "Hausbau & Sanierung"
+art = "ausgabe"
+rolle = "hausbau"
+[[kategorie]]
+name = "Hausbau & Sanierung/Handwerker"
+[[kategorie]]
+name = "Hausbau & Sanierung/Baustoffe & Baumarkt"
+[[kategorie]]
+name = "Hausbau & Sanierung/Planung & Gutachten"
+[[kategorie]]
+name = "Hausbau & Sanierung/Gebühren (Gericht, Notar)"
+
+[[kategorie]]
+name = "Energie"
+art = "ausgabe"
+rolle = "energie"
+fix = true
+[[kategorie]]
+name = "Energie/Strom & Gas"
+[[kategorie]]
+name = "Energie/Brennstoffe"
+fix = false
+
+# ----- Verträge ------------------------------------------------------------------------------------
+
+[[kategorie]]
+name = "Telekommunikation"
+art = "ausgabe"
+rolle = "telekom"
+fix = true
+[[kategorie]]
+name = "Telekommunikation/Mobilfunk"
+[[kategorie]]
+name = "Telekommunikation/Internet & Festnetz"
+[[kategorie]]
+name = "Telekommunikation/Rundfunkbeitrag"
+
+[[kategorie]]
+name = "Versicherung"
+art = "ausgabe"
+rolle = "versicherung"
+fix = true
+[[kategorie]]
+name = "Versicherung/Kfz"
+versicherungsart = "kfz"
+[[kategorie]]
+name = "Versicherung/Privathaftpflicht"
+versicherungsart = "haftpflicht"
+[[kategorie]]
+name = "Versicherung/Hausrat"
+versicherungsart = "hausrat"
+[[kategorie]]
+name = "Versicherung/Wohngebäude"
+versicherungsart = "wohngebaeude"
+[[kategorie]]
+name = "Versicherung/Rechtsschutz"
+versicherungsart = "rechtsschutz"
+[[kategorie]]
+name = "Versicherung/Berufsunfähigkeit"
+versicherungsart = "bu"
+[[kategorie]]
+name = "Versicherung/Risikoleben"
+versicherungsart = "risikoleben"
+[[kategorie]]
+name = "Versicherung/Leben & Rente"
+versicherungsart = "leben"
+[[kategorie]]
+name = "Versicherung/Kranken & Zusatz"
+versicherungsart = "kranken"
+[[kategorie]]
+name = "Versicherung/Unfall"
+versicherungsart = "unfall"
+[[kategorie]]
+name = "Versicherung/Reise"
+versicherungsart = "reise"
+[[kategorie]]
+name = "Versicherung/Tier"
+versicherungsart = "tier"
+[[kategorie]]
+name = "Versicherung/Sonstige"
+
+[[kategorie]]
+name = "Abos & Mitgliedschaften"
+art = "ausgabe"
+rolle = "abo"
+fix = true
+[[kategorie]]
+name = "Abos & Mitgliedschaften/Streaming & Medien"
+[[kategorie]]
+name = "Abos & Mitgliedschaften/Software & Cloud"
+[[kategorie]]
+name = "Abos & Mitgliedschaften/Vereine & Verbände"
+[[kategorie]]
+name = "Abos & Mitgliedschaften/Zeitung & Zeitschrift"
+[[kategorie]]
+name = "Abos & Mitgliedschaften/Sonstige"
+
+# ----- Alltag --------------------------------------------------------------------------------------
+
+[[kategorie]]
+name = "Mobilität"
+art = "ausgabe"
+rolle = "mobilitaet"
+[[kategorie]]
+name = "Mobilität/ÖPNV & Bahn"
+[[kategorie]]
+name = "Mobilität/Tanken"
+[[kategorie]]
+name = "Mobilität/Werkstatt & Teile"
+[[kategorie]]
+name = "Mobilität/Parken & Maut"
+[[kategorie]]
+name = "Mobilität/Fahrrad"
+
+[[kategorie]]
+name = "Lebensmittel"
+art = "ausgabe"
+rolle = "lebensmittel"
+[[kategorie]]
+name = "Lebensmittel/Supermarkt"
+[[kategorie]]
+name = "Lebensmittel/Bäcker & Hofladen"
+[[kategorie]]
+name = "Lebensmittel/Getränke"
+[[kategorie]]
+name = "Lebensmittel/Kantine"
+
+[[kategorie]]
+name = "Freizeit"
+art = "ausgabe"
+rolle = "freizeit"
+[[kategorie]]
+name = "Freizeit/Restaurant & Lieferdienst"
+[[kategorie]]
+name = "Freizeit/Urlaub & Reise"
+[[kategorie]]
+name = "Freizeit/Sport & Hobby"
+[[kategorie]]
+name = "Freizeit/Kultur"
+
+[[kategorie]]
+name = "Konsum"
+art = "ausgabe"
+rolle = "konsum"
+[[kategorie]]
+name = "Konsum/Onlinehandel"
+[[kategorie]]
+name = "Konsum/Drogerie"
+[[kategorie]]
+name = "Konsum/Kleidung"
+[[kategorie]]
+name = "Konsum/Möbel & Haushalt"
+[[kategorie]]
+name = "Konsum/Elektronik"
+[[kategorie]]
+name = "Konsum/Garten"
+[[kategorie]]
+name = "Konsum/Sonstiges"
+
+[[kategorie]]
+name = "Gesundheit"
+art = "ausgabe"
+rolle = "gesundheit"
+[[kategorie]]
+name = "Gesundheit/Apotheke"
+[[kategorie]]
+name = "Gesundheit/Arzt"
+[[kategorie]]
+name = "Gesundheit/Optiker & Hilfsmittel"
+[[kategorie]]
+name = "Gesundheit/Krankenkasse"
+
+[[kategorie]]
+name = "Kinder"
+art = "ausgabe"
+rolle = "kinder"
+
+# ----- Staat, Bank, Geld ---------------------------------------------------------------------------
+
+[[kategorie]]
+name = "Steuern & Abgaben"
+art = "ausgabe"
+rolle = "steuern"
+[[kategorie]]
+name = "Steuern & Abgaben/Finanzamt"
+[[kategorie]]
+name = "Steuern & Abgaben/Grundsteuer & Kommunalabgaben"
+fix = true
+[[kategorie]]
+name = "Steuern & Abgaben/Kfz-Steuer"
+fix = true
+[[kategorie]]
+name = "Steuern & Abgaben/Behördengebühren"
+
+[[kategorie]]
+name = "Bank"
+art = "ausgabe"
+rolle = "bankgebuehr"
+[[kategorie]]
+name = "Bank/Kontoführung"
+fix = true
+[[kategorie]]
+name = "Bank/Karten- & Auslandsentgelt"
+[[kategorie]]
+name = "Bank/Sollzinsen"
+rolle = "sollzins"
+[[kategorie]]
+name = "Bank/Kreditkartenabrechnung"
+rolle = "kreditkarte"
+
+[[kategorie]]
+name = "Bargeld"
+art = "ausgabe"
+rolle = "bargeld"
+
+[[kategorie]]
+name = "Inkasso & Mahnung"
+art = "ausgabe"
+rolle = "inkasso"
+
+[[kategorie]]
+name = "Sparen & Investieren"
+art = "umbuchung"
+rolle = "sparen"
+[[kategorie]]
+name = "Sparen & Investieren/Sparplan"
+[[kategorie]]
+name = "Sparen & Investieren/Wertpapierkauf"
+[[kategorie]]
+name = "Sparen & Investieren/Wertpapierverkauf"
+[[kategorie]]
+name = "Sparen & Investieren/Kosten & Steuern"
+art = "ausgabe"
+rolle = "bankgebuehr"
+
+[[kategorie]]
+name = "Umbuchung"
+art = "umbuchung"
+rolle = "umbuchung"
+[[kategorie]]
+name = "Umbuchung/Eigene Konten"
+[[kategorie]]
+name = "Umbuchung/Eigenes Konto außerhalb"
+
+# ----- Markierungen --------------------------------------------------------------------------------
+
+[[kategorie]]
+name = "Geschäftlich?"
+art = "ausgabe"
+rolle = "geschaeft"
+[[kategorie]]
+name = "Geschäftlich?/Ausgabe"
+art = "ausgabe"
+[[kategorie]]
+name = "Geschäftlich?/Einnahme"
+art = "einnahme"
+
+[[kategorie]]
+name = "Spenden"
+art = "ausgabe"
+rolle = "spenden"
+
+[[kategorie]]
+name = "Händler unbekannt"
+art = "ausgabe"
+rolle = "haendler_unbekannt"
+[[kategorie]]
+name = "Händler unbekannt/Kartenzahlung"
+[[kategorie]]
+name = "Händler unbekannt/PayPal"
+
+[[kategorie]]
+name = "Unklar"
+art = "neutral"
+rolle = "unklar"

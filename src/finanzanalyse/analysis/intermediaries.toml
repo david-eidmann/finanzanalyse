@@ -1,0 +1,101 @@
+# Zahlungsdienste und Zwischenhändler, hinter denen der eigentliche Händler steht.
+# Allgemeines Wissen, keine persönlichen Daten. Geladen von IntermediaryCatalog (streng: unbekannte
+# Schlüssel oder ungültige reguläre Ausdrücke sind ein Fehler).
+#
+# Je Eintrag [[intermediary]]:
+#   key              Kurzname im Schlüssel: via:<key>:<händler>, int:<key> (Kleinbuchstaben, a-z0-9_)
+#   label            Anzeige 'über ...' (Counterparty.via)
+#   name             regulärer Ausdruck auf den Namen der Gegenpartei (Groß-/Kleinschreibung egal)
+#   creditor_ids     Gläubiger-IDs, an denen der Dienst ebenfalls erkannt wird
+#   booking_text     nur wenn auch der Buchungstext hierauf passt (z. B. nur Kartenzahlungen)
+#   name_merchant    Ausdrücke mit Gruppe (?P<merchant>...), die den Händler aus dem Namen lesen
+#   purpose_merchant Ausdrücke mit Gruppe (?P<merchant>...), die den Händler aus dem Verwendungszweck lesen
+#   services         feste Dienste je Ausdruck auf den Verwendungszweck: {pattern, merchant, name}
+#   fallback         Händler, wenn nichts davon passt: {merchant, name}; fehlt er, bleibt der Händler offen
+#   unresolved_name  Anzeigename, wenn der Händler offen bleibt
+# Reihenfolge der Händlersuche: services, name_merchant, purpose_merchant, fallback.
+# Die Einträge werden der Reihe nach geprüft, der erste passende gilt.
+
+[[intermediary]]
+key = "paypal"
+label = "PayPal"
+name = '\bpaypal\b'
+creditor_ids = ["LU96ZZZ0000000000000000058"]
+name_merchant = ['^paypal\s*\*\s*(?P<merchant>.+)$']
+# Kontoauszüge als PDF (bis 2022-08): Zeilenumbrüche setzen Leerzeichen in Wörter ('Ihr Einka uf bei'),
+# danach folgt 'AWV-MELDEPFLICHT ...'; der Händler steht dort auch zwischen 'PP.<Nr>.PP . ' und dem Komma.
+purpose_merchant = ['Ihr Einkauf bei\s+(?!AWV-)(?P<merchant>.+?)\s*(?:,\s*Artikel.*|/ABBUCHUNG.*|\s+AWV-MELDEPFLICHT.*)?$',
+                    '\bPP\.\s?\d+\.\s?PP\s+\.\s+(?P<merchant>[^,]+?)\s*,']
+unresolved_name = "PayPal (Händler unbekannt)"
+
+[[intermediary]]
+key = "klarna"
+label = "Klarna"
+name = '\bklarna\b'
+name_merchant = ['^klarna\s*\*\s*(?P<merchant>.+)$']
+purpose_merchant = ['Ihr Einkauf bei\s+(?P<merchant>.+?)\s*(?:,.*)?$']
+unresolved_name = "Klarna (Händler unbekannt)"
+
+[[intermediary]]
+key = "amazon"
+label = "Amazon"
+name = '^(amazon\s+(payments|eu\b|digital|media|services|retail|europe)|amazon\.de\b|amzn\b)'
+services = [
+    { pattern = 'prime\s*video\s*channels', merchant = "Prime Video Channels", name = "Amazon Prime Video Channels" },
+    { pattern = 'prime\s*video', merchant = "Prime Video", name = "Amazon Prime Video" },
+    { pattern = 'amzn\s*prime|amazon\s*prime', merchant = "Prime", name = "Amazon Prime" },
+    { pattern = 'audible', merchant = "Audible", name = "Audible (über Amazon)" },
+    { pattern = 'kindle', merchant = "Kindle", name = "Amazon Kindle" },
+    { pattern = 'amazon\s*music|amzn\s*digital', merchant = "Digital", name = "Amazon Digital" },
+]
+purpose_merchant = ['\bAMZ\s+(?P<merchant>[A-Za-z][\w.\-]*)']
+fallback = { merchant = "Marketplace", name = "Amazon Marketplace" }
+unresolved_name = "Amazon"
+
+[[intermediary]]
+key = "sumup"
+label = "SumUp"
+name = '^sumup\b'
+name_merchant = ['^sumup\s*[.*]\s*(?P<merchant>[^/]+)']
+unresolved_name = "SumUp (Händler unbekannt)"
+
+[[intermediary]]
+key = "mollie"
+label = "Mollie"
+name = '\bmollie\b'
+name_merchant = ['^mollie\s*[.*]\s*(?P<merchant>[^/]+)']
+unresolved_name = "Mollie (Händler unbekannt)"
+
+[[intermediary]]
+key = "adyen"
+label = "Adyen"
+name = '^(online payments (foundation|stichting)|stichting (adyen|online payments)|adyen)\b'
+purpose_merchant = [
+    'Online Payments Foundation\s*-\s*(?P<merchant>.+?)(?:\s+Versand)?\s*-\s*Anzeigennr',
+    '^(?P<merchant>Kleinanzeigen)\s*-\s*Anzeigennr',
+]
+unresolved_name = "Adyen (Händler unbekannt)"
+
+[[intermediary]]
+key = "worldline"
+label = "Worldline"
+name = '^worldline\b.*\bfu(e|ü)?r\s+\S'
+name_merchant = ['\bfu(?:e|ü)?r\s+(?P<merchant>.+)$']
+unresolved_name = "Worldline (Händler unbekannt)"
+
+[[intermediary]]
+key = "visa"
+label = "Visa"
+name = '^visa\s+\S'
+booking_text = 'KARTENZAHL'
+name_merchant = ['^visa\s+(?P<merchant>.+)$']
+unresolved_name = "Visa (Händler unbekannt)"
+
+# Kartenzahlungen, bei denen die Bank nur den Zahlungsabwickler (Acquirer) oder die abrechnende
+# Landesbank nennt: der Händler ist nicht lesbar.
+[[intermediary]]
+key = "kartenzahlung"
+label = "Kartenzahlung (Händler unbekannt)"
+name = '^(landesbank hessen.?th(u|ü|ue)ringen|helaba\b|sg.?vr payment|lastschrift aus kartenzahlung|first data|elavon|concardis|nexi\b|payone|worldline|global payments|telecash|b\s*\+\s*s card|intercard|ingenico|adyen|card\s*complete)'
+booking_text = 'KARTENZAHL'
+unresolved_name = "Kartenzahlung (Händler unbekannt)"
