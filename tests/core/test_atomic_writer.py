@@ -29,6 +29,16 @@ class AtomicWriterTest(TempDirTestCase):
             with AtomicWriter(self.tmp / "b.bin").temp_file():
                 pass
 
+    def test_copy_from(self):
+        source = self.tmp / "quelle.bin"
+        source.write_bytes(b"x" * (AtomicWriter.CHUNK + 5))
+        target = AtomicWriter(self.tmp / "ziel" / "kopie.bin").copy_from(source)
+        self.assertEqual(FileHash.sha256(target), FileHash.sha256(source))
+        with self.assertRaises(FileNotFoundError):
+            AtomicWriter(target).copy_from(self.tmp / "fehlt.bin")
+        self.assertEqual(FileHash.sha256(target), FileHash.sha256(source), "the old copy stays")
+        self.assertEqual([p.name for p in target.parent.iterdir()], ["kopie.bin"])
+
     def test_sha256(self):
         p = AtomicWriter(self.tmp / "h.bin").write_bytes(b"abc")
         self.assertEqual(FileHash.sha256(p),

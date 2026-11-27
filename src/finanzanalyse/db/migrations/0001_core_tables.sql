@@ -1,6 +1,7 @@
 -- 0001: core tables (docs/data_model.md describes every column in German).
--- Conventions: money as integer cents (*_cents), dates as ISO text YYYY-MM-DD (checked with
--- date(x) IS x), timestamps as ISO text in UTC (YYYY-MM-DDTHH:MM:SSZ), booleans as 0/1.
+-- Conventions: money as integer cents (*_cents, typeof() checked: a column of type INTEGER would
+-- store 12.5 or 'abc' as they are), dates as ISO text YYYY-MM-DD (checked with date(x) IS x),
+-- timestamps as ISO text in UTC (YYYY-MM-DDTHH:MM:SSZ), booleans as 0/1.
 -- Truth tables: account, import_file, bank_transaction, balance_checkpoint, category,
 -- category_rule, transaction_category, document_link, contract_transaction.
 -- Index tables (rebuilt from akten/ by 'finanz akten sync', may be emptied at any time):
@@ -53,9 +54,9 @@ CREATE TABLE bank_transaction (
     account_id            INTEGER NOT NULL REFERENCES account (id),
     booking_date          TEXT NOT NULL CHECK (date(booking_date) IS booking_date),
     value_date            TEXT CHECK (value_date IS NULL OR date(value_date) IS value_date),
-    amount_cents          INTEGER NOT NULL,               -- negative = debit
+    amount_cents          INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer'),  -- negative = debit
     currency              TEXT NOT NULL DEFAULT 'EUR' CHECK (length(currency) = 3),
-    booking_text          TEXT NOT NULL DEFAULT '',       -- Buchungstext, e.g. 'FOLGELASTSCHRIFT'
+    booking_text         TEXT NOT NULL DEFAULT '',       -- Buchungstext, e.g. 'FOLGELASTSCHRIFT'
     purpose               TEXT NOT NULL DEFAULT '',       -- Verwendungszweck, trimmed
     counterparty_name     TEXT,
     counterparty_iban     TEXT,                           -- as delivered; not always an IBAN
@@ -68,7 +69,7 @@ CREATE TABLE bank_transaction (
     source                TEXT NOT NULL CHECK (source IN ('csv', 'pdf', 'manual')),
     import_file_id        INTEGER REFERENCES import_file (id),   -- file that first brought it
     source_line           INTEGER,                        -- line/block number in that file
-    dedup_key             TEXT NOT NULL,                  -- see docs/architecture.md "Dedup"
+    dedup_key             TEXT NOT NULL CHECK (dedup_key <> ''),  -- see docs/architecture.md "Dedup"
     raw                   TEXT NOT NULL,                  -- the original row / statement block
     transfer_account_id   INTEGER REFERENCES account (id),    -- set if counterparty is an own account
     created_at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
@@ -88,15 +89,22 @@ CREATE TABLE balance_checkpoint (
     id               INTEGER PRIMARY KEY,
     account_id       INTEGER NOT NULL REFERENCES account (id),
     balance_date     TEXT NOT NULL CHECK (date(balance_date) IS balance_date),  -- end of this day
-    balance_cents    INTEGER NOT NULL,
+    balance_cents    INTEGER NOT NULL CHECK (typeof(balance_cents) = 'integer'),
     source           TEXT NOT NULL CHECK (source IN ('pdf', 'csv', 'manual')),
     import_file_id   INTEGER REFERENCES import_file (id),
     statement_ref    TEXT,                                -- e.g. 'Auszug 7/2020'
     note             TEXT,
     created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
-    UNIQUE (account_id, balance_date, source),
-    CHECK (source = 'manual' OR import_file_id IS NOT NULL)
+    -- One balance per file and day. Several files may state a balance for the same day (the
+    -- closing balance of statement n is the opening balance of statement n+1, two exports of
+    -- one day): all are kept, and differing values are a finding of the reconciliation.
+    UNIQUE (account_id, balance_date, import_file_id),
+    CHECK ((source = 'manual') = (import_file_id IS NULL))
 );
+-- NULLs are distinct in a UNIQUE constraint: one manual balance per account and day
+CREATE UNIQUE INDEX ux_balance_checkpoint_manual ON balance_checkpoint (account_id, balance_date)
+    WHERE import_file_id IS NULL;
+CREATE INDEX ix_balance_checkpoint_import_file ON balance_checkpoint (import_file_id);
 
 -- ===== categories ===============================================================================
 
@@ -125,8 +133,8 @@ CREATE TABLE category_rule (
     counterparty_iban     TEXT,
     creditor_id           TEXT,
     mandate_reference     TEXT,
-    amount_min_cents      INTEGER,                        -- on the signed amount
-    amount_max_cents      INTEGER,
+    amount_min_cents      INTEGER CHECK (typeof(amount_min_cents) IN ('integer', 'null')),  -- on the signed amount
+    amount_max_cents      INTEGER CHECK (typeof(amount_max_cents) IN ('integer', 'null')),
     created_at            TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     CHECK (coalesce(counterparty_pattern, purpose_pattern, booking_text_pattern, counterparty_iban,
                     creditor_id, mandate_reference) IS NOT NULL
@@ -184,7 +192,7 @@ CREATE TABLE contract_premium (
     akte_key           TEXT NOT NULL REFERENCES contract (akte_key) ON DELETE CASCADE ON UPDATE CASCADE,
     valid_from         TEXT NOT NULL CHECK (date(valid_from) IS valid_from),
     valid_to           TEXT CHECK (valid_to IS NULL OR date(valid_to) IS valid_to),
-    amount_cents       INTEGER NOT NULL,                  -- per payment interval, positive
+    amount_cents       INTEGER NOT NULL CHECK (typeof(amount_cents) = 'integer'),  -- per payment interval, positive
     interval_months    INTEGER NOT NULL CHECK (interval_months IN (1, 2, 3, 6, 12)),
     source             TEXT NOT NULL CHECK (source IN ('akte', 'buchung')),
     document_path      TEXT,                              -- evidence for source 'akte'

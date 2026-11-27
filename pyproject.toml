@@ -19,4 +19,6 @@ finanz = "finanzanalyse.cli.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
+# alles, was kein Python ist und zur Laufzeit gelesen wird (sonst fehlt es außerhalb von 'pip install -e')
 "finanzanalyse.db" = ["migrations/*.sql"]
+"*" = ["*.toml"]                 # z. B. mail/finance_rules.toml

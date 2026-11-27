@@ -1,6 +1,7 @@
 """backup restore: puts a snapshot back as daten/finanz.db, optionally settings.toml and the raw
 bank files from the cloud. The chosen snapshot is staged as temp_restore_finanz.db and checked
-first; an existing database is saved as finanz-before-restore-*.db, its WAL folded in and
+first; an existing database is saved as finanz-before-restore-*.db (a damaged one that can no
+longer be read is kept byte for byte as finanz-before-damaged-*.db), its WAL folded in and
 removed, and only then replaced. Works on a fresh machine (empty data dir) - see docs/backup.md."""
 from __future__ import annotations
 
@@ -36,18 +37,30 @@ class BackupRestorer:
         if source not in self.SOURCES:
             raise BackupError(f"Quelle {source!r}: erlaubt sind {', '.join(self.SOURCES)}")
         report = BackupReport()
-        self.data_dir.create()
+        # everything that can be refused is checked before the first file is touched
         snapshot = Path(file) if file else self._pick(source, day)
-        self._restore_db(snapshot, report)
-        if with_settings:
-            self._restore_settings(snapshot, report)
+        if not snapshot.is_file():
+            raise BackupError(f"Sicherung {snapshot} fehlt")
+        settings = self._settings_source(snapshot) if with_settings else None
         if with_bank:
-            self._restore_bank(report)
+            self.service.cloud_root()
+        self.data_dir.create()
+        self._restore_db(snapshot, report)
+        if settings is not None:
+            self._restore_settings(settings, report)
+        if with_bank:
+            try:
+                self._restore_bank(report)
+            except BackupError as e:  # the database is back already - report, do not hide that
+                report.problem(f"Bankdateien nicht wiederhergestellt: {e}")
         return report
 
     # --- choosing ----------------------------------------------------------------------
     def _pick(self, source: str, day: datetime.date | None) -> Path:
-        folder = self.layout.local_dir if source == "local" else self._cloud_db_dir()
+        folder = self.layout.local_dir
+        if source == "cloud":
+            self.service.cloud_root()
+            folder = self.layout.cloud_db_dir
         files = BackupLayout.daily_files(folder, BackupLayout.DB_DAILY)
         if source == "cloud":
             files = [(d, p) for d, p in files if p.name.endswith(BackupLayout.AGE)]
@@ -58,11 +71,6 @@ class BackupRestorer:
             raise BackupError(f"Keine Sicherung {what} in {folder}")
         return files[0][1]
 
-    def _cloud_db_dir(self) -> Path:
-        if self.layout.cloud_dir is None:
-            raise BackupError("Kein Cloud-Ordner bekannt - [backup] cloud_dir setzen oder --cloud-dir angeben")
-        return self.layout.cloud_db_dir
-
     def _plain_copy(self, source: Path, target: Path) -> Path:
         """decrypt (.age) or copy source to target, atomically"""
         if source.name.endswith(BackupLayout.AGE):
@@ -70,12 +78,10 @@ class BackupRestorer:
             if self.layout.cloud_dir is not None and self.layout.cloud_recipient.is_file():
                 self.service.check_recipient(cipher)
             return cipher.decrypt_file(source, target)
-        return AtomicWriter(target).write_bytes(source.read_bytes())
+        return AtomicWriter(target).copy_from(source)
 
     # --- database ----------------------------------------------------------------------
     def _restore_db(self, snapshot: Path, report: BackupReport) -> None:
-        if not snapshot.is_file():
-            raise BackupError(f"Sicherung {snapshot} fehlt")
         db_path = self.data_dir.db_path
         staged = db_path.with_name("temp_restore_" + db_path.name)
         try:
@@ -84,9 +90,7 @@ class BackupRestorer:
             if problems:
                 raise BackupError(f"{snapshot.name} ist beschädigt, nichts wiederhergestellt: {problems[0]}")
             if db_path.exists():
-                saved = self.service.safety_snapshot("restore")
-                report.note(f"Bisherige Datenbank gesichert als {saved.name}.")
-                self._release_wal(db_path)
+                self._set_aside(db_path, report)
             os.replace(staged, db_path)
         finally:
             with contextlib.suppress(FileNotFoundError):
@@ -94,36 +98,63 @@ class BackupRestorer:
         log.info("restored %s from %s", db_path, snapshot)
         report.note(f"Datenbank aus {snapshot.name} wiederhergestellt.")
 
-    @staticmethod
-    def _release_wal(db_path: Path) -> None:
-        """fold the WAL into the old file and drop -wal/-shm, so they cannot be replayed
-        onto the restored file"""
-        con = sqlite3.connect(str(db_path))
+    def _set_aside(self, db_path: Path, report: BackupReport) -> None:
+        """save the database that is about to be replaced and release its -wal/-shm. A damaged
+        database - the main reason for a restore - must not block it: it is kept as it is."""
         try:
-            con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-            con.execute("PRAGMA journal_mode = DELETE")
-        finally:
-            con.close()
+            saved = self.service.safety_snapshot("restore")
+            report.note(f"Bisherige Datenbank gesichert als {saved.name}.")
+            readable = True
+        except BackupError as e:
+            saved = self.service.keep_damaged()
+            report.note(f"Bisherige Datenbank war nicht mehr lesbar ({e}); "
+                        f"unverändert aufgehoben als {saved.name}.")
+            readable = False
+        self._release_wal(db_path, readable)
+
+    @staticmethod
+    def _release_wal(db_path: Path, readable: bool) -> None:
+        """fold the WAL into the old file and drop -wal/-shm, so they cannot be replayed onto
+        the restored file; refuses when another program still has the database open"""
+        if readable:
+            in_use = BackupError(f"{db_path.name} ist noch in einem anderen Programm geöffnet - bitte "
+                                 "schließen und die Wiederherstellung wiederholen (nichts wurde ersetzt)")
+            try:
+                con = sqlite3.connect(str(db_path), timeout=1)
+                try:
+                    busy = con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+                    mode = con.execute("PRAGMA journal_mode = DELETE").fetchone()[0]
+                finally:
+                    con.close()
+            except sqlite3.OperationalError as e:  # 'database is locked': somebody else holds it
+                raise in_use from e
+            if busy or str(mode).lower() == "wal":
+                raise in_use
         for suffix in ("-wal", "-shm"):
             with contextlib.suppress(FileNotFoundError):
                 Path(str(db_path) + suffix).unlink()
 
     # --- settings and bank files -------------------------------------------------------
-    def _restore_settings(self, snapshot: Path, report: BackupReport) -> None:
+    @staticmethod
+    def _settings_source(snapshot: Path) -> Path:
+        """the settings file saved together with a daily snapshot"""
         m = BackupLayout.DB_DAILY.match(snapshot.name)
         if not m:
-            raise BackupError(f"{snapshot.name}: zu dieser Datei gibt es keine Einstellungs-Sicherung")
+            raise BackupError(f"{snapshot.name}: zu dieser Datei gibt es keine Einstellungs-Sicherung "
+                              "(--settings geht nur mit einem Tagesstand)")
         day = datetime.date.fromisoformat(m.group(1))
-        name = BackupLayout.settings_name(day) + (BackupLayout.AGE if snapshot.name.endswith(BackupLayout.AGE) else "")
-        source = snapshot.with_name(name)
+        age = BackupLayout.AGE if snapshot.name.endswith(BackupLayout.AGE) else ""
+        return snapshot.with_name(BackupLayout.settings_name(day) + age)
+
+    def _restore_settings(self, source: Path, report: BackupReport) -> None:
         if not source.is_file():
-            report.problem(f"Einstellungen {name} fehlen in der Sicherung")
+            report.problem(f"Einstellungen {source.name} fehlen in der Sicherung")
             return
         self._plain_copy(source, self.data_dir.settings_path)
-        report.note(f"Einstellungen aus {name} wiederhergestellt.")
+        report.note(f"Einstellungen aus {source.name} wiederhergestellt.")
 
     def _restore_bank(self, report: BackupReport) -> None:
-        self._cloud_db_dir()
+        self.service.cloud_root()
         cipher = self.service.key_store.cipher()
         self.service.check_recipient(cipher)
         manifest = self.service.load_manifest(cipher)
@@ -139,7 +170,11 @@ class BackupRestorer:
             if not blob.is_file():
                 report.problem(f"Verschlüsselte Kopie von {rel} fehlt im Cloud-Ordner")
                 continue
-            cipher.decrypt_file(blob, target)
+            try:
+                cipher.decrypt_file(blob, target)
+            except BackupError as e:  # one bad copy must not keep the others from coming back
+                report.problem(f"Bankdatei {rel}: {e}")
+                continue
             if FileHash.sha256(target) != entry.sha256:
                 target.unlink()
                 report.problem(f"Kopie von {rel} passt nicht zu ihrem SHA-256 - entfernt")

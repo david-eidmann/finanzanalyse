@@ -23,7 +23,7 @@ class InitCommand(Command):
         LogSetup.configure(data_dir.log_path)
         config = Config.load_or_create(data_dir.settings_path)
         if args.cloud_dir is not None:
-            config.backup_cloud_dir = args.cloud_dir.strip()
+            config.set_cloud_dir(args.cloud_dir)
             config.save(data_dir.settings_path)
         ctx.reload_config()
         ctx.open_database()

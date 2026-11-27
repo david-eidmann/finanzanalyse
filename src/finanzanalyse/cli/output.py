@@ -13,7 +13,9 @@ class Output:
         for s in (self.stream, self.error_stream):
             reconfigure = getattr(s, "reconfigure", None)
             if reconfigure is not None:
-                reconfigure(errors="replace")  # a cp1252 console must not crash on a character
+                # UTF-8 also when piped: Windows would use cp1252 there and Git Bash, files and
+                # other tools show the umlauts garbled; a real console gets Unicode either way
+                reconfigure(encoding="utf-8", errors="replace")
 
     def line(self, text: str = "") -> None:
         self.stream.write(text + "\n")

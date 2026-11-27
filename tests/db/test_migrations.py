@@ -92,6 +92,47 @@ class MigrationRunnerTest(TempDirTestCase):
         self.db.execute("INSERT INTO t (x) VALUES (1)")
         self.assertEqual(self.db.query_one("SELECT n FROM t")[0], 1)
 
+    def test_checksum_survives_crlf_checkout_and_bom(self):
+        cr, lf, bom = chr(13), chr(10), bytes([0xEF, 0xBB, 0xBF])
+        sql = lf.join(["CREATE TABLE a (x INTEGER);", "-- Kommentar mit Umlaut: ä", "CREATE TABLE b (y INTEGER);", ""])
+        (self.mdir / "0001_a.sql").write_bytes(sql.encode("utf-8"))
+        self.runner().migrate()
+        recorded = self.db.query_one("SELECT checksum FROM schema_migration")[0]
+        # what 'git checkout' with core.autocrlf=true or an editor makes of the same file
+        for data in (sql.replace(lf, cr + lf).encode("utf-8"), bom + sql.encode("utf-8"),
+                     sql.replace(lf, cr).encode("utf-8")):
+            with self.subTest(data=data[:12]):
+                (self.mdir / "0001_a.sql").write_bytes(data)
+                self.assertEqual(self.runner().migrate(), [], "an applied migration stays accepted")
+                self.assertEqual(self.runner().available()[0].checksum, recorded)
+        (self.mdir / "0001_a.sql").write_bytes(sql.replace("INTEGER", "TEXT").encode("utf-8"))
+        with self.assertRaisesRegex(MigrationError, "geändert"):
+            self.runner().migrate()
+
+    def test_migration_with_bom_and_crlf_runs(self):
+        crlf = chr(13) + chr(10)
+        text = "CREATE TABLE a (x INTEGER);" + crlf + "CREATE TABLE b (y);" + crlf
+        (self.mdir / "0001_a.sql").write_bytes(bytes([0xEF, 0xBB, 0xBF]) + text.encode("utf-8"))
+        self.runner().migrate()
+        self.assertLessEqual({"a", "b"}, self.db.table_names())
+
+    def test_migration_that_breaks_a_foreign_key_is_rolled_back(self):
+        self.write("0001_a.sql", "CREATE TABLE p (id INTEGER PRIMARY KEY); "
+                                 "CREATE TABLE c (p_id INTEGER NOT NULL REFERENCES p (id)); "
+                                 "INSERT INTO p VALUES (1); INSERT INTO c VALUES (1);")
+        self.runner().migrate()
+        self.write("0002_drop.sql", "DELETE FROM p;")  # foreign keys are off inside a migration
+        with self.assertRaisesRegex(MigrationError, "Fremdschlüssel"):
+            self.runner().migrate()
+        self.assertEqual(self.db.query_one("SELECT count(*) FROM p")[0], 1)
+        self.assertEqual(self.applied(), ["0001_a.sql"])
+
+    def test_applied_at_is_utc_like_every_timestamp(self):
+        self.write("0001_a.sql", "CREATE TABLE a (x INTEGER);")
+        self.runner().migrate()
+        self.assertRegex(self.db.query_one("SELECT applied_at FROM schema_migration")[0],
+                         "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$")
+
 
 class CoreSchemaTest(TempDirTestCase):
     """migration 0001 of the real migrations folder"""
@@ -183,6 +224,97 @@ class CoreSchemaTest(TempDirTestCase):
         with self.assertRaises(sqlite3.IntegrityError):  # same name on the top level twice
             self.db.execute("INSERT INTO category (name, kind) VALUES ('Lebensmittel', 'expense')")
 
+    def test_money_columns_hold_whole_cents_only(self):
+        a = self.account()
+        f = self.import_file(a)
+        for amount in (12.5, "12,50", "abc", b"1"):
+            with self.subTest(amount=amount):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.tx(a, f, f"m{amount!r}", amount=amount)
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute("INSERT INTO balance_checkpoint (account_id, balance_date, balance_cents, source)"
+                                    " VALUES (?, '2026-01-31', ?, 'manual')", (a, amount))
+        self.tx(a, f, "ok", amount=-1234)
+        self.assertEqual(tuple(self.db.query_one("SELECT typeof(amount_cents), sum(amount_cents) FROM bank_transaction")),
+                         ("integer", -1234))
+        cat = self.db.execute("INSERT INTO category (name, kind) VALUES ('K', 'expense')").lastrowid
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT INTO category_rule (category_id, name, amount_min_cents) VALUES (?, 'r', 0.5)", (cat,))
+        self.db.execute("INSERT INTO category_rule (category_id, name, amount_max_cents) VALUES (?, 'r', -100)", (cat,))
+
+    def checkpoint(self, account_id, file_id, cents, day="2020-07-31", source="pdf"):
+        return self.db.execute("INSERT INTO balance_checkpoint (account_id, balance_date, balance_cents, source, "
+                               "import_file_id, statement_ref) VALUES (?, ?, ?, ?, ?, 'Auszug')",
+                               (account_id, day, cents, source, file_id))
+
+    def test_balances_of_several_files_for_one_day_are_all_kept(self):
+        a = self.account()
+        statement_7, statement_8 = self.import_file(a, "7" * 64), self.import_file(a, "8" * 64)
+        self.checkpoint(a, statement_7, 351211)   # closing balance of statement 7 ...
+        self.checkpoint(a, statement_8, 351211)   # ... is the opening balance of statement 8
+        export_1, export_2 = self.import_file(a, "1" * 64), self.import_file(a, "2" * 64)
+        self.checkpoint(a, export_1, 37178, "2026-11-27", "csv")  # two exports of the same day
+        self.checkpoint(a, export_2, 37100, "2026-11-27", "csv")  # a differing value must be storable
+        self.assertEqual(self.db.query_one("SELECT count(*) FROM balance_checkpoint")[0], 4)
+        differing = self.db.query("SELECT balance_date FROM balance_checkpoint GROUP BY account_id, balance_date "
+                                  "HAVING count(DISTINCT balance_cents) > 1")
+        self.assertEqual([r[0] for r in differing], ["2026-11-27"], "the reconciliation can find the conflict")
+        with self.assertRaises(sqlite3.IntegrityError):  # the same file twice for one day
+            self.checkpoint(a, statement_8, 1)
+        self.checkpoint(a, None, 5, source="manual")
+        for file_id, source in ((None, "manual"), (statement_7, "manual"), (None, "pdf")):
+            with self.subTest(file_id=file_id, source=source):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.checkpoint(a, file_id, 6, source=source)
+
+    def test_value_date_may_be_missing_but_never_invalid(self):
+        a = self.account()
+        f = self.import_file(a)
+        t = self.tx(a, f, "ohne valuta")
+        self.assertIsNone(self.db.query_one("SELECT value_date FROM bank_transaction WHERE id = ?", (t,))[0])
+        for bad in ("2026-02-30", "30.02.26", ""):
+            with self.subTest(value_date=bad):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute("INSERT INTO bank_transaction (account_id, booking_date, value_date, amount_cents, "
+                                    "source, import_file_id, dedup_key, raw) VALUES (?, '2026-02-28', ?, 1, 'csv', ?, ?, 'r')",
+                                    (a, bad, f, "v" + bad))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.tx(a, f, "")  # an empty dedup key would make every booking a duplicate
+
+    def test_recategorising_by_rule_keeps_manual_assignments(self):
+        a = self.account()
+        f = self.import_file(a)
+        by_rule, by_hand = self.tx(a, f, "k1"), self.tx(a, f, "k2")
+        food = self.db.execute("INSERT INTO category (name, kind) VALUES ('Lebensmittel', 'expense')").lastrowid
+        car = self.db.execute("INSERT INTO category (name, kind) VALUES ('Auto', 'expense')").lastrowid
+        rule = self.db.execute("INSERT INTO category_rule (category_id, name, counterparty_pattern) "
+                               "VALUES (?, 'Supermarkt', 'markt')", (food,)).lastrowid
+        self.db.execute("INSERT INTO transaction_category (transaction_id, category_id, rule_id, assigned_by) "
+                        "VALUES (?, ?, ?, 'rule')", (by_rule, food, rule))
+        self.db.execute("INSERT INTO transaction_category (transaction_id, category_id, assigned_by) "
+                        "VALUES (?, ?, 'manual')", (by_hand, car))
+        # the statement a categoriser runs for every booking a rule matches: it must not win over Gunnar
+        upsert = ("INSERT INTO transaction_category (transaction_id, category_id, rule_id, assigned_by) "
+                  "VALUES (?, ?, ?, 'rule') ON CONFLICT (transaction_id) DO UPDATE SET category_id = excluded.category_id, "
+                  "rule_id = excluded.rule_id, assigned_at = excluded.assigned_at WHERE assigned_by = 'rule'")
+        self.db.execute(upsert, (by_hand, food, rule))
+        self.db.execute(upsert, (by_rule, food, rule))
+        self.assertEqual(tuple(self.db.query_one("SELECT category_id, assigned_by FROM transaction_category "
+                                                 "WHERE transaction_id = ?", (by_hand,))), (car, "manual"))
+        with self.assertRaises(sqlite3.IntegrityError):  # a category in use by hand cannot vanish
+            self.db.execute("DELETE FROM category WHERE id = ?", (car,))
+        self.db.execute("DELETE FROM category_rule WHERE id = ?", (rule,))  # its assignments go, to be re-evaluated
+        self.assertEqual([r[0] for r in self.db.query("SELECT transaction_id FROM transaction_category")], [by_hand])
+
+    def test_accounts_and_files_with_bookings_cannot_be_deleted(self):
+        a = self.account()
+        f = self.import_file(a)
+        self.tx(a, f, "k")
+        for table, row_id in (("account", a), ("import_file", f)):
+            with self.subTest(table=table):
+                with self.assertRaises(sqlite3.IntegrityError):
+                    self.db.execute(f"DELETE FROM {table} WHERE id = ?", (row_id,))
+
 
 class DatabaseTest(TempDirTestCase):
     def test_pragmas_and_transactions(self):
@@ -201,6 +333,20 @@ class DatabaseTest(TempDirTestCase):
                         db.execute("INSERT INTO t VALUES (3)")
                         raise RuntimeError
             self.assertEqual([r["x"] for r in db.query("SELECT x FROM t")], [2])
+            self.assertEqual(db.query_one("PRAGMA synchronous")[0], 2, "FULL: a commit is on disk")
+
+    def test_failed_commit_leaves_no_transaction_open(self):
+        with Database(self.tmp / "x.db") as db, Database(self.tmp / "x.db") as other:
+            db.execute("CREATE TABLE p (id INTEGER PRIMARY KEY)")
+            db.execute("CREATE TABLE c (p_id INTEGER REFERENCES p (id) DEFERRABLE INITIALLY DEFERRED)")
+            with self.assertRaises(sqlite3.IntegrityError):
+                with db.transaction():
+                    db.execute("INSERT INTO c VALUES (99)")  # checked at COMMIT, which fails
+            self.assertFalse(db.connection.in_transaction)
+            with db.transaction():
+                db.execute("INSERT INTO p VALUES (1)")
+            self.assertEqual(other.query_one("SELECT count(*) FROM p")[0], 1, "the next transaction is committed")
+            self.assertEqual(other.query_one("SELECT count(*) FROM c")[0], 0)
 
     def test_real_migrations_folder_is_consistent(self):
         shutil.copytree(DEFAULT_DIR, self.tmp / "m")

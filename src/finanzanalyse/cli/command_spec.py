@@ -9,7 +9,8 @@ class CommandSpec:
     path: str        # 'backup run' - words separated by single spaces
     target: str      # 'finanzanalyse.backup.commands.backup_run_command:BackupRunCommand'
     help: str        # one German line for the overview
-    origin: str = "core"
+    origin: str = "core"             # 'core' (cli/command_table.py) or the module whose manifest named it
+    package: str = "finanzanalyse"   # top-level package of that module
 
     @property
     def words(self) -> tuple[str, ...]:

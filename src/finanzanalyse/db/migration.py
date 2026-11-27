@@ -22,14 +22,20 @@ class Migration:
     def checksum(self) -> str:
         return hashlib.sha256(self.sql.encode("utf-8")).hexdigest()
 
+    @staticmethod
+    def normalise(data: bytes) -> str:
+        """the SQL text that is executed and checksummed: no BOM, LF line endings - so neither a
+        git autocrlf checkout (CRLF) nor an editor that adds a BOM changes the checksum of an
+        applied migration (.gitattributes additionally pins *.sql to LF)"""
+        return data.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
+
     @classmethod
     def from_file(cls, path: Path) -> "Migration":
         m = cls.FILE_NAME.match(path.name)
         if not m:
             raise MigrationError(f"Migrationsdatei {path.name}: Name muss NNNN_name.sql sein "
                                  "(vier Ziffern, Kleinbuchstaben/Ziffern/_)")
-        # normalise line endings so a git autocrlf checkout does not change the checksum
-        sql = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+        sql = cls.normalise(path.read_bytes())
         if re.search(r"^\s*(BEGIN|COMMIT|ROLLBACK)\b\s*(TRANSACTION)?\s*;", sql,
                      re.IGNORECASE | re.MULTILINE):
             raise MigrationError(f"{path.name}: keine eigenen BEGIN/COMMIT - der MigrationRunner "

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import logging
 
+from .backup.backup_result import BackupResult
 from .backup.backup_service import BackupService
 from .backup.key_store import KeyStore
 from .cli.output import Output
@@ -74,6 +75,16 @@ class AppContext:
         if self._backup is None:
             self._backup = BackupService(self.data_dir, self.config, self.key_store)
         return self._backup
+
+    def backup_if_due(self) -> BackupResult | None:
+        """for importers, after the import is committed: runs the backup when the last one is
+        older than [backup] auto_after_hours and tells Gunnar about every target that failed
+        (offline cloud drive, missing key) - the import itself stays successful"""
+        result = self.backup.run_if_due()
+        if result is not None:
+            for line in result.complaints():
+                self.output.warn(f"Sicherung {line}")
+        return result
 
     def close(self) -> None:
         if self._database is not None:

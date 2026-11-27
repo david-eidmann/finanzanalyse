@@ -1,7 +1,7 @@
 """Command lookup. Entries come from cli/command_table.py and from every module that ships a
 <module>/cli_commands.py with COMMANDS = [(path, "module:Class", help), ...]; a module entry
-with the same path replaces the pre-registered one. Command classes are imported only when
-called; a module that does not exist yet yields CommandNotImplemented, not a traceback."""
+with the same path replaces the entry pre-registered for that module (never a command of the
+core or of another module). Command classes are imported only when called; a module that does not exist yet yields CommandNotImplemented, not a traceback."""
 from __future__ import annotations
 
 import importlib
@@ -40,21 +40,28 @@ class CommandRegistry:
             if other != words and (other[:len(words)] == words or words[:len(other)] == other):
                 raise FinanzError(f"Kommando '{spec.path}' kollidiert mit '{' '.join(other)}' "
                                   "(ein Kommando kann nicht zugleich Gruppe sein)")
+        existing = self.specs.get(words)
+        if (existing is not None and spec.origin != "core"
+                and not existing.module.startswith(f"{spec.package}.{spec.origin}.")):
+            # a module manifest replaces its own pre-registered entry - never the command of
+            # the core or of another module (the order of discovery would decide who wins)
+            raise FinanzError(f"Kommando '{spec.path}' gehört schon {existing.module} - das Modul "
+                              f"{spec.origin} darf nur eigene Kommandos ersetzen")
         self.specs[words] = spec
 
-    def discover(self) -> None:
+    def discover(self, package_name: str = PACKAGE) -> None:
         """read <module>/cli_commands.py of every subpackage (small files, imported eagerly)"""
-        package = importlib.import_module(PACKAGE)
+        package = importlib.import_module(package_name)
         for info in pkgutil.iter_modules(package.__path__):
             if not info.ispkg:
                 continue
-            name = f"{PACKAGE}.{info.name}.{MANIFEST}"
+            name = f"{package_name}.{info.name}.{MANIFEST}"
             if importlib.util.find_spec(name) is None:
                 continue
             manifest = importlib.import_module(name)
             for entry in getattr(manifest, "COMMANDS", []):
                 path, target, help_text = entry
-                self.add(CommandSpec(path, target, help_text, origin=info.name))
+                self.add(CommandSpec(path, target, help_text, origin=info.name, package=package_name))
 
     # --- lookup ------------------------------------------------------------------------
     def match(self, tokens: list[str]) -> tuple[CommandSpec | None, list[str]]:

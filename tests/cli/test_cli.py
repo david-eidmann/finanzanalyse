@@ -21,9 +21,9 @@ class CliSmokeTest(TempDirTestCase):
         self.data = self.tmp / "daten"
         self.cloud = self.tmp / "cloud" / "fin"
 
-    def finanz(self, *argv, stdin=None):
+    def finanz(self, *argv, stdin=None, registry=None):
         out, err = io.StringIO(), io.StringIO()
-        cli = Cli(Output(out, err), key_backend=self.keyring)
+        cli = Cli(Output(out, err), key_backend=self.keyring, registry=registry)
         with mock.patch.object(sys, "stdin", stdin or io.StringIO("")):
             code = cli.run(["--data-dir", str(self.data), *argv])
         return code, out.getvalue(), err.getvalue()
@@ -42,9 +42,14 @@ class CliSmokeTest(TempDirTestCase):
         code, _, err = self.finanz("gibtsnicht")
         self.assertEqual(code, EXIT_USAGE)
         self.assertIn("Unbekanntes Kommando", err)
-        for argv in (["import", "x.csv"], ["status"], ["mail", "search", "foo"], ["akten", "missing"]):
+        # pre-registered commands whose module or class is not written yet - with invented names,
+        # so the test does not depend on which modules exist (they arrive in parallel)
+        registry = CommandRegistry([
+            CommandSpec("kommt noch", "finanzanalyse.gibtsnicht.commands.x_command:XCommand", "h"),
+            CommandSpec("halb", "finanzanalyse.cli.output:GibtsNichtCommand", "h")])
+        for argv in (["kommt", "noch", "x.csv"], ["halb"]):
             with self.subTest(argv=argv):
-                code, _, err = self.finanz(*argv)
+                code, _, err = self.finanz(*argv, registry=registry)
                 self.assertEqual(code, EXIT_NOT_IMPLEMENTED)
                 self.assertIn("noch nicht implementiert", err)
                 self.assertNotIn("Traceback", err)

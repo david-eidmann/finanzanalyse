@@ -1,5 +1,7 @@
 """SQLite access: one connection in autocommit mode (isolation_level=None), so transactions are
-always explicit via transaction(). Foreign keys on, WAL, rows as sqlite3.Row."""
+always explicit via transaction(). Foreign keys on, WAL, rows as sqlite3.Row. synchronous is FULL:
+a commit is on disk before a command goes on to move raw files or to report success (in WAL
+mode NORMAL may lose the last commits on a power failure; the write volume here is tiny)."""
 from __future__ import annotations
 
 import contextlib
@@ -23,7 +25,7 @@ class Database:
         self.connection.execute(f"PRAGMA busy_timeout = {self.BUSY_TIMEOUT_MS}")
         self.connection.execute("PRAGMA foreign_keys = ON")
         self.connection.execute("PRAGMA journal_mode = WAL")
-        self.connection.execute("PRAGMA synchronous = NORMAL")
+        self.connection.execute("PRAGMA synchronous = FULL")
 
     # --- statements --------------------------------------------------------------------
     def execute(self, sql: str, params: Sequence | dict = ()) -> sqlite3.Cursor:
@@ -48,18 +50,23 @@ class Database:
             try:
                 yield self
             except BaseException:
-                con.execute(f"ROLLBACK TO {name}")
-                con.execute(f"RELEASE {name}")
+                if con.in_transaction:  # SQLite may have rolled back everything already
+                    con.execute(f"ROLLBACK TO {name}")
+                    con.execute(f"RELEASE {name}")
                 raise
             con.execute(f"RELEASE {name}")
             return
         con.execute("BEGIN IMMEDIATE")
         try:
             yield self
+            con.execute("COMMIT")
         except BaseException:
-            con.execute("ROLLBACK")
+            # also after a failed COMMIT: never leave a transaction open, the next transaction()
+            # would nest into it as a savepoint and its work would never be committed. SQLite
+            # has already rolled back after some errors (disk full), hence the check.
+            if con.in_transaction:
+                con.execute("ROLLBACK")
             raise
-        con.execute("COMMIT")
 
     # --- checks ------------------------------------------------------------------------
     def table_names(self) -> set[str]:

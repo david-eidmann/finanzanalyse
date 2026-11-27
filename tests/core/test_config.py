@@ -1,6 +1,7 @@
 import datetime
 import tomllib
 import unittest
+from pathlib import Path
 
 from finanzanalyse.core.config import Config
 from finanzanalyse.core.errors import ConfigError
@@ -42,11 +43,23 @@ class ConfigTest(TempDirTestCase):
         bad = [{"backup": {"keep_days": 0}}, {"backup": {"keep_days": True}},
                {"backup": {"cloud_dir": 5}}, {"backup": {"keyring_service": ""}},
                {"backup": {"auto_after_hours": -1}}, {"backup": {"typo": 1}},
-               {"backup": []}, {"toplevel_scalar": 1}]
+               {"backup": []}, {"toplevel_scalar": 1},
+               {"backup": {"cloud_dir": "backups/fin"}}, {"backup": {"cloud_dir": "G:fin"}}]
         for data in bad:
             with self.subTest(data=data):
                 with self.assertRaises(ConfigError):
                     Config.from_dict(data)
+
+    def test_cloud_dir_from_the_command_line_becomes_absolute(self):
+        c = Config()
+        c.set_cloud_dir("  cloud/fin ")
+        self.assertTrue(Path(c.backup_cloud_dir).is_absolute())
+        self.assertEqual(Path(c.backup_cloud_dir), Path.cwd() / "cloud" / "fin")
+        path = self.tmp / "s.toml"
+        c.save(path)
+        self.assertEqual(Config.load(path), c, "what init writes can be read again")
+        c.set_cloud_dir("")
+        self.assertEqual(c.backup_cloud_dir, "")
 
     def test_broken_toml_and_missing_file(self):
         path = self.tmp / "settings.toml"

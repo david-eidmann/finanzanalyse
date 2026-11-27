@@ -1,8 +1,8 @@
 """Applies the numbered SQL files of db/migrations/ that the database has not seen yet.
 
 Parallel modules add files in reserved number ranges (0001-0099 foundation, 0100 banking,
-0200 documents, 0300 analysis, 0400 contracts), so a file can arrive with a number lower than
-one already applied: the runner applies every file not recorded in schema_migration, in number
+0200 documents, 0300 analysis, 0400 contracts, 0500 depot, 0600 mail, 0700 automation), so a
+file can arrive with a number lower than one already applied: the runner applies every file not recorded in schema_migration, in number
 order, and does not insist on a gap-free sequence. Inconsistencies raise MigrationError:
 two files with the same number, an applied file that changed (checksum) or disappeared.
 
@@ -96,7 +96,8 @@ class MigrationRunner:
                 raise MigrationError(f"{m.filename}: verletzt Fremdschlüssel in {bad[0][0]} "
                                      f"({len(bad)} Zeile(n))")
             con.execute("INSERT INTO schema_migration (filename, applied_at, checksum) VALUES (?, ?, ?)",
-                        (m.filename, datetime.datetime.now().isoformat(timespec="seconds"), m.checksum))
+                        (m.filename, datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                         m.checksum))
             con.execute("COMMIT")
         except Exception as e:
             if con.in_transaction:

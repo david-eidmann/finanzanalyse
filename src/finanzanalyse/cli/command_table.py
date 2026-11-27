@@ -32,7 +32,7 @@ COMMANDS: list[tuple[str, str, str]] = [
     ("mail search", f"{C}.mail.commands.mail_search_command:MailSearchCommand",
      "Mails durchsuchen"),
     ("mail extract", f"{C}.mail.commands.mail_extract_command:MailExtractCommand",
-     "Anhänge in die Akten übernehmen"),
+     "Mails und Anhänge nach inbox/mail/ herausschreiben"),
     # analysis
     ("categorize", f"{C}.analysis.commands.categorize_command:CategorizeCommand",
      "Buchungen Kategorien zuordnen"),

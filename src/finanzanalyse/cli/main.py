@@ -1,5 +1,6 @@
-"""Entry point of 'finanz'. Global options (--data-dir, -v) may stand anywhere; the leading words
-select a command from the registry, which is imported only then and parses the rest."""
+"""Entry point of 'finanz'. Global options (--data-dir, -v/--verbose, -h/--help) may stand
+anywhere and are therefore reserved: a command cannot define options with these names. The leading
+words select a command from the registry, which is imported only then and parses the rest."""
 from __future__ import annotations
 
 import argparse
@@ -25,7 +26,8 @@ class Cli:
         self.registry = registry or CommandRegistry.default()
 
     def global_parser(self) -> argparse.ArgumentParser:
-        p = argparse.ArgumentParser(prog="finanz", add_help=False)
+        # no abbreviations: '--data' or '--verb' of a command must not be eaten as a global option
+        p = argparse.ArgumentParser(prog="finanz", add_help=False, allow_abbrev=False)
         p.add_argument("--data-dir", help=f"Datenverzeichnis (sonst {DataDir.ENV_VAR} oder <Repo>/daten)")
         p.add_argument("-v", "--verbose", action="store_true", help="mehr Meldungen auf der Konsole")
         p.add_argument("-h", "--help", action="store_true")

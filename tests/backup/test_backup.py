@@ -17,48 +17,11 @@ from finanzanalyse.core.data_dir import DataDir
 from finanzanalyse.core.errors import BackupError, BackupKeyError
 from finanzanalyse.db.database import Database
 from finanzanalyse.db.migration_runner import MigrationRunner
+from support.backup_fixture import BackupFixture, count_accounts
 from support.fake_keyring import FakeKeyring
 from support.temp_dirs import TempDirTestCase
 
 DAY = datetime.date(2026, 3, 15)
-
-
-def count_accounts(path):
-    con = sqlite3.connect(path)
-    try:
-        return con.execute("SELECT count(*) FROM account").fetchone()[0]
-    finally:
-        con.close()
-
-
-class BackupFixture(TempDirTestCase):
-    """an initialised data dir with one invented account and one invented bank file"""
-
-    def setUp(self):
-        super().setUp()
-        self.data_dir = DataDir(self.tmp / "daten")
-        self.data_dir.create()
-        self.cloud = self.tmp / "cloud" / "finanzanalyse"
-        self.config = Config(backup_cloud_dir=str(self.cloud), backup_keyring_service="test-svc")
-        self.config.save(self.data_dir.settings_path)
-        self.db = Database(self.data_dir.db_path)
-        MigrationRunner(self.db).migrate()
-        self.add_account("4711")
-        self.bank_file = self.data_dir.bank / "testbank" / "4711" / "2026-03_umsatz.csv"
-        self.bank_file.parent.mkdir(parents=True)
-        self.bank_file.write_text("Buchung;Betrag\n01.03.2026;-12,34\n", encoding="utf-8")
-        self.keyring = FakeKeyring()
-        self.keys = KeyStore("test-svc", backend=self.keyring)
-        self.keys.create()
-        self.service = BackupService(self.data_dir, self.config, self.keys)
-
-    def tearDown(self):
-        self.db.close()
-        super().tearDown()
-
-    def add_account(self, number):
-        self.db.execute("INSERT INTO account (bank, account_number, kind, name, storage_key) "
-                        "VALUES ('Testbank', ?, 'giro', 'Erfunden', ?)", (number, f"testbank/{number}"))
 
 
 class SnapshotAndRotationTest(TempDirTestCase):

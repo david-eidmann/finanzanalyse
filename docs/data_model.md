@@ -5,7 +5,7 @@ das SQL in `src/finanzanalyse/db/migrations/`; Layout und Hintergründe stehen i
 
 ## Konventionen
 
-- **Geld:** ganze Cent als `INTEGER` (`*_cents`). Negativ = Belastung, positiv = Gutschrift.
+- **Geld:** ganze Cent als `INTEGER` (`*_cents`). Negativ = Belastung, positiv = Gutschrift. Jede `*_cents`-Spalte hat `CHECK (typeof(x) = 'integer')` (bei `min`/`max`: Integer oder NULL), weil eine INTEGER-Spalte in SQLite sonst `12.5` oder `'abc'` unverändert speichern würde.
 - **Daten:** ISO-Text `YYYY-MM-DD`, per `CHECK (date(x) IS x)` erzwungen (`IS` statt `=`, weil `date()` bei Unsinn NULL liefert und ein NULL-CHECK sonst durchginge).
 - **Zeitstempel:** ISO-Text in UTC, `YYYY-MM-DDTHH:MM:SSZ` (Default `strftime(...,'now')`).
 - **Booleans:** `INTEGER` 0/1 mit `CHECK (x IN (0, 1))`.
@@ -22,9 +22,14 @@ Schemaänderungen nur über `src/finanzanalyse/db/migrations/NNNN_name.sql`. Num
 | 0200 | documents |
 | 0300 | analysis |
 | 0400 | contracts |
+| 0500 | depot |
+| 0600 | mail |
+| 0700 | automation |
 
 Die Tabelle `schema_migration` (`filename`, `applied_at`, `checksum`) führt der MigrationRunner selbst
-(sie steht nicht in `0001`). Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Datei.
+(sie steht nicht in `0001`). `applied_at` ist UTC im Format `YYYY-MM-DDTHH:MM:SSZ`. Die Prüfsumme wird über den
+Text ohne BOM und mit LF-Zeilenenden gebildet (ein CRLF-Checkout ändert sie nicht; `.gitattributes` setzt `*.sql` auf LF).
+Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Datei.
 
 ## Wahrheitstabellen und Index-Tabellen
 
@@ -123,6 +128,7 @@ Eine gebuchte Kontobewegung. Vorgemerkte Umsätze werden nicht gespeichert.
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
 - `UNIQUE (account_id, dedup_key)`: macht jeden Import idempotent; eingefügt wird nur, was die Datei mehr enthält als die DB.
+- `dedup_key` darf nicht leer sein (`CHECK (dedup_key <> '')`); `amount_cents` ist typeof-geprüft (nur Integer).
 - `CHECK`: `source = 'manual'` oder `import_file_id` gesetzt; `transfer_account_id <> account_id`.
 - Umbuchungen zwischen eigenen Konten (z. B. Giro -> Darlehen) tragen `transfer_account_id` und
   sollten in Auswertungen nicht als Ausgabe zählen.
@@ -142,12 +148,14 @@ Bekannter Kontostand am Ende eines Tages, Grundlage des Saldenabgleichs.
 | balance_date | TEXT | ja | Tag; der Saldo gilt am Ende dieses Tages. |
 | balance_cents | INTEGER | ja | Kontostand in Cent. |
 | source | TEXT | ja | `pdf`, `csv` oder `manual`. |
-| import_file_id | INTEGER FK | nein | Quelldatei (`import_file.id`). |
+| import_file_id | INTEGER FK | nein | Quelldatei (`import_file.id`); `NULL` genau bei `source = 'manual'`. |
 | statement_ref | TEXT | nein | z. B. `Auszug 7/2020`. |
 | note | TEXT | nein | Freitext. |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
-- `UNIQUE (account_id, balance_date, source)`; `CHECK`: `source = 'manual'` oder `import_file_id` gesetzt.
+- `UNIQUE (account_id, balance_date, import_file_id)`: ein Saldo je Datei und Tag. Mehrere Dateien dürfen für denselben Tag einen Saldo nennen (Schlusssaldo von Auszug n = Anfangssaldo von Auszug n+1; zwei Exporte desselben Tages); alle bleiben erhalten, abweichende Werte sind ein Befund des Saldenabgleichs, kein Constraint-Verstoß.
+- `CHECK ((source = 'manual') = (import_file_id IS NULL))`.
+- Partieller Unique-Index `ux_balance_checkpoint_manual (account_id, balance_date) WHERE import_file_id IS NULL`: ein manueller Saldo je Konto und Tag. Index `ix_balance_checkpoint_import_file (import_file_id)`.
 - Saldenabgleich: Summe der Buchungen zwischen zwei Checkpoints muss der Saldodifferenz entsprechen.
 
 ## Kategorien

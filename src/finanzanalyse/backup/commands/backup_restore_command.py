@@ -35,7 +35,7 @@ class BackupRestoreCommand(Command):
                 raise BackupError(f"--date {args.date!r}: Datum als JJJJ-MM-TT angeben") from None
         config = ctx.config
         if args.cloud_dir:
-            config.backup_cloud_dir = args.cloud_dir
+            config.set_cloud_dir(args.cloud_dir)
         service = BackupService(ctx.data_dir, config, ctx.key_store)
         report = BackupRestorer(service).restore(
             source=args.source, day=day, file=Path(args.file) if args.file else None,

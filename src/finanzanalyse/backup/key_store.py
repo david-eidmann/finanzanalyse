@@ -5,6 +5,7 @@ the keyring functions get_password / set_password / delete_password."""
 from __future__ import annotations
 
 import logging
+import re
 
 from ..core.errors import BackupKeyError
 from .age_cipher import AgeCipher
@@ -14,6 +15,7 @@ log = logging.getLogger("finanzanalyse.backup.key")
 
 class KeyStore:
     USERNAME = "backup-age-identity"
+    _IDENTITY = re.compile(r"AGE-SECRET-KEY-1[0-9A-Z]+")
 
     def __init__(self, service: str, backend=None):
         if backend is None:
@@ -45,8 +47,13 @@ class KeyStore:
         log.info("backup key created in keyring service %s", self.service)
         return identity
 
-    def import_identity(self, identity: str, replace: bool = False) -> str:
-        identity = identity.strip()
+    def import_identity(self, text: str, replace: bool = False) -> str:
+        """text: the key as pasted or piped - surrounding blanks, quotes or a byte order mark
+        (PowerShell 5.1 puts one in front of piped text) are ignored"""
+        found = self._IDENTITY.search(text)
+        if not found:
+            raise BackupKeyError("Das ist kein age-Schlüssel (AGE-SECRET-KEY-1...)")
+        identity = found.group(0)
         AgeCipher(identity)  # validates
         existing = self.get()
         if existing and existing != identity and not replace:

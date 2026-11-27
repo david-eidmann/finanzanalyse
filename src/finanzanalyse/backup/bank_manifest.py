@@ -1,10 +1,16 @@
 """The manifest of the raw bank files in the cloud: relative path (below daten/bank, '/'-separated)
 -> sha256, size, first backed up. It only grows: a file deleted locally keeps its entry (marked
-with missing_since), so a restore can still bring it back. Stored encrypted as JSON."""
+with missing_since), so a restore can still bring it back, and a file whose content changed keeps
+the SHA-256 of its earlier contents (replaced) - raw files are meant to stay unchanged, so the
+backup run reports that. Stored encrypted as JSON.
+
+age encrypts to a public key, so whoever can write to the cloud folder can forge a manifest:
+paths and hashes are validated when it is read (relative, no '..', no drive, hashes are hex)."""
 from __future__ import annotations
 
 import datetime
 import json
+import re
 from dataclasses import asdict
 
 from ..core.errors import BackupError
@@ -13,6 +19,8 @@ from .manifest_entry import ManifestEntry
 
 class BankManifest:
     VERSION = 1
+    _SHA256 = re.compile(r"^[0-9a-f]{64}$")
+    _FORBIDDEN = re.compile(r'[\\:*?"<>|\x00-\x1f]')
 
     def __init__(self, entries: dict[str, ManifestEntry] | None = None):
         self.entries: dict[str, ManifestEntry] = dict(entries or {})
@@ -23,23 +31,44 @@ class BankManifest:
             doc = json.loads(data.decode("utf-8"))
             if doc.get("version") != cls.VERSION:
                 raise ValueError(f"unknown version {doc.get('version')!r}")
-            return cls({path: ManifestEntry(**e) for path, e in doc["files"].items()})
-        except (ValueError, KeyError, TypeError) as e:
+            entries = {path: ManifestEntry(**e) for path, e in doc["files"].items()}
+            for path, entry in entries.items():
+                cls._check(path, entry)
+            return cls(entries)
+        except (ValueError, KeyError, TypeError, AttributeError) as e:
             raise BackupError(f"Bank-Manifest der Cloud-Sicherung ist unlesbar: {e}") from e
+
+    @classmethod
+    def _check(cls, path: str, entry: ManifestEntry) -> None:
+        if (not path or cls._FORBIDDEN.search(path)
+                or any(part in ("", ".", "..") for part in path.split("/"))):
+            raise ValueError(f"unsafe path {path!r}")
+        if not isinstance(entry.replaced, list):
+            raise ValueError(f"{path}: replaced is no list")
+        for sha in [entry.sha256, *entry.replaced]:
+            if not isinstance(sha, str) or not cls._SHA256.match(sha):
+                raise ValueError(f"{path}: {sha!r} is no SHA-256")
 
     def to_json(self) -> bytes:
         doc = {"version": self.VERSION,
                "files": {p: asdict(e) for p, e in sorted(self.entries.items())}}
         return json.dumps(doc, indent=1, ensure_ascii=False).encode("utf-8")
 
-    def update(self, current: dict[str, tuple[str, int]], today: datetime.date) -> None:
-        """current: relative path -> (sha256, size) of the files present now"""
+    def update(self, current: dict[str, tuple[str, int]], today: datetime.date) -> list[str]:
+        """current: relative path -> (sha256, size) of the files present now; returns the paths
+        whose content differs from the one backed up before"""
+        changed = []
         for path, (sha, size) in current.items():
             old = self.entries.get(path)
-            if old is None or old.sha256 != sha:
+            if old is None:
                 self.entries[path] = ManifestEntry(sha, size, today.isoformat())
+            elif old.sha256 != sha:
+                history = [s for s in [*old.replaced, old.sha256] if s != sha]
+                self.entries[path] = ManifestEntry(sha, size, today.isoformat(), replaced=history)
+                changed.append(path)
             else:
                 old.missing_since = None
         for path, entry in self.entries.items():
             if path not in current and entry.missing_since is None:
                 entry.missing_since = today.isoformat()
+        return changed

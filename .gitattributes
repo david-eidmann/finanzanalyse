@@ -1,0 +1,4 @@
+# Migrationen immer mit LF auschecken (Git für Windows wandelt sonst nach CRLF). Die Prüfsumme in
+# schema_migration ist zusätzlich zeilenenden-neutral (db/migration.py), das hier hält die Dateien
+# aber auch für andere Werkzeuge (sqlite3-CLI, Diff) stabil.
+*.sql text eol=lf

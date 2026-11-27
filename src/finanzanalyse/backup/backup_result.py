@@ -19,3 +19,11 @@ class BackupResult:
     @property
     def errors(self) -> list[TargetResult]:
         return [t for t in self.targets if t.error]
+
+    @property
+    def warnings(self) -> list[str]:
+        return [f"{t.target}: {w}" for t in self.targets for w in t.warnings]
+
+    def complaints(self) -> list[str]:
+        """German lines for everything Gunnar has to know about: failed targets and warnings"""
+        return [t.describe() for t in self.errors] + self.warnings

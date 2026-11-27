@@ -5,6 +5,7 @@ Local (<data dir>/backups, plain):
     finanz-YYYY-MM-DD.db, settings-YYYY-MM-DD.toml          daily, rotated
     finanz-before-migration-YYYYMMDD-HHMMSS.db               before a schema migration
     finanz-before-restore-YYYYMMDD-HHMMSS.db                 before a restore overwrites the DB
+    finanz-before-damaged-YYYYMMDD-HHMMSS.db[-wal]           byte copy of an unreadable DB a restore replaced
 Cloud (<cloud_dir>, only age-encrypted files plus the public key):
     recipient.txt                                            public age key the files are for
     db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age   daily, rotated

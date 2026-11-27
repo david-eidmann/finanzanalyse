@@ -4,12 +4,19 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+from .read_only_database import ReadOnlyDatabase
+
 
 class DatabaseCheck:
     @staticmethod
-    def connection_problems(con: sqlite3.Connection) -> list[str]:
+    def corruption(con: sqlite3.Connection) -> list[str]:
+        """[] when PRAGMA integrity_check finds the file structurally sound"""
+        return [r[0] for r in con.execute("PRAGMA integrity_check").fetchall() if r[0] != "ok"]
+
+    @classmethod
+    def connection_problems(cls, con: sqlite3.Connection) -> list[str]:
         """[] when PRAGMA integrity_check and foreign_key_check find nothing"""
-        problems = [r[0] for r in con.execute("PRAGMA integrity_check").fetchall() if r[0] != "ok"]
+        problems = cls.corruption(con)
         problems += [f"Fremdschlüssel verletzt: {r[0]} rowid {r[1]} -> {r[2]}"
                      for r in con.execute("PRAGMA foreign_key_check").fetchall()]
         return problems
@@ -22,7 +29,7 @@ class DatabaseCheck:
         if not path.is_file():
             return [f"{path} fehlt"]
         try:
-            con = sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True)
+            con = ReadOnlyDatabase.connect(path)
         except sqlite3.Error as e:
             return [f"{path.name}: {e}"]
         try:

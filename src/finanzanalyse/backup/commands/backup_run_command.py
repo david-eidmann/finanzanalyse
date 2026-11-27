@@ -9,13 +9,9 @@ class BackupRunCommand(Command):
         ctx.database  # opens and migrates, so the snapshot has the current schema
         result = ctx.backup.run()
         out = ctx.output
-        for t in result.targets:
-            if t.error:
-                out.line(f"  {t.target}: FEHLER {t.error}")
-            else:
-                extra = f", {t.bank_files_uploaded} neue Bankdatei(en)" if t.target == "Cloud" else ""
-                out.line(f"  {t.target}: {t.files_written} Datei(en) geschrieben, "
-                         f"{t.files_removed} alte entfernt{extra} ({t.folder})")
+        out.lines(t.describe() for t in result.targets)
+        for warning in result.warnings:
+            out.warn(warning)
         if result.ok:
             out.info(f"Gunnar, die Sicherung vom {result.when:%d.%m.%Y %H:%M} ist fertig.")
             return 0

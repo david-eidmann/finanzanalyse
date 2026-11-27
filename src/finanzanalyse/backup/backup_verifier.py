@@ -1,6 +1,8 @@
 """backup verify: the newest local snapshot is checked, the newest cloud snapshot is decrypted
 into a temp folder inside the data dir and checked, the cloud settings parse, and every raw bank
-file has its encrypted copy (with full=True every copy is decrypted and its SHA-256 compared)."""
+file has its encrypted copy (with full=True every copy is decrypted and its SHA-256 compared).
+A cloud snapshot older than the newest local one is a problem too: the cloud target has been
+failing. Each part is checked on its own, one unreadable file does not hide the others."""
 from __future__ import annotations
 
 import logging
@@ -8,9 +10,10 @@ import tempfile
 import tomllib
 from pathlib import Path
 
-from ..core.errors import FinanzError
+from ..core.errors import BackupError, FinanzError
 from ..core.file_hash import FileHash
 from ..db.database_check import DatabaseCheck
+from .age_cipher import AgeCipher
 from .backup_layout import BackupLayout
 from .backup_report import BackupReport
 from .backup_service import BackupService
@@ -49,30 +52,49 @@ class BackupVerifier:
             report.note(f"Lokal: {newest.name} ist in Ordnung.")
 
     def _verify_cloud(self, report: BackupReport, full: bool) -> None:
+        self.service.cloud_root()
         cipher = self.service.key_store.cipher()
         self.service.check_recipient(cipher)
-        newest = self.layout.newest_cloud_db()
-        if newest is None:
-            report.problem(f"Cloud: keine DB-Sicherung in {self.layout.cloud_db_dir}")
         with tempfile.TemporaryDirectory(prefix="temp_verify_", dir=self.service.data_dir.root) as tmp:
-            if newest is not None:
-                plain = cipher.decrypt_file(newest, Path(tmp) / "check.db")
-                problems = DatabaseCheck.file_problems(plain)
-                for p in problems:
-                    report.problem(f"Cloud {newest.name}: {p}")
-                if not problems:
-                    report.note(f"Cloud: {newest.name} lässt sich entschlüsseln und ist in Ordnung.")
-            settings = BackupLayout.daily_files(self.layout.cloud_db_dir, BackupLayout.SETTINGS_DAILY)
-            if settings:
-                name = settings[0][1].name
+            for part in (self._verify_cloud_db, self._verify_cloud_settings):
                 try:
-                    tomllib.loads(cipher.decrypt_bytes(settings[0][1].read_bytes(), name).decode("utf-8"))
-                    report.note(f"Cloud: {name} lässt sich entschlüsseln.")
-                except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
-                    report.problem(f"Cloud {name}: kein gültiges TOML ({e})")
-            self._verify_bank(report, cipher, Path(tmp), full)
+                    part(report, cipher, Path(tmp))
+                except BackupError as e:
+                    report.problem(f"Cloud: {e}")
+            try:
+                self._verify_bank(report, cipher, Path(tmp), full)
+            except BackupError as e:
+                report.problem(f"Cloud: {e}")
 
-    def _verify_bank(self, report: BackupReport, cipher, tmp: Path, full: bool) -> None:
+    def _verify_cloud_db(self, report: BackupReport, cipher: AgeCipher, tmp: Path) -> None:
+        cloud = BackupLayout.daily_files(self.layout.cloud_db_dir, BackupLayout.DB_DAILY)
+        if not cloud:
+            report.problem(f"Cloud: keine DB-Sicherung in {self.layout.cloud_db_dir}")
+            return
+        day, newest = cloud[0]
+        local = BackupLayout.daily_files(self.layout.local_dir, BackupLayout.DB_DAILY)
+        if local and local[0][0] > day:
+            report.problem(f"Cloud: der neueste Stand ist vom {day:%d.%m.%Y}, lokal gibt es schon den vom "
+                           f"{local[0][0]:%d.%m.%Y} - die Cloud-Sicherung ist zuletzt fehlgeschlagen")
+        plain = cipher.decrypt_file(newest, tmp / "check.db")
+        problems = DatabaseCheck.file_problems(plain)
+        for p in problems:
+            report.problem(f"Cloud {newest.name}: {p}")
+        if not problems:
+            report.note(f"Cloud: {newest.name} lässt sich entschlüsseln und ist in Ordnung.")
+
+    def _verify_cloud_settings(self, report: BackupReport, cipher: AgeCipher, tmp: Path) -> None:
+        settings = BackupLayout.daily_files(self.layout.cloud_db_dir, BackupLayout.SETTINGS_DAILY)
+        if not settings:
+            return
+        newest = settings[0][1]
+        try:
+            tomllib.loads(cipher.decrypt_bytes(newest.read_bytes(), newest.name).decode("utf-8"))
+            report.note(f"Cloud: {newest.name} lässt sich entschlüsseln.")
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+            report.problem(f"Cloud {newest.name}: kein gültiges TOML ({e})")
+
+    def _verify_bank(self, report: BackupReport, cipher: AgeCipher, tmp: Path, full: bool) -> None:
         current = self.service.bank_files()
         manifest = self.service.load_manifest(cipher)
         missing = []
@@ -89,7 +111,11 @@ class BackupVerifier:
                 if not blob.is_file():
                     report.problem(f"Cloud: verschlüsselte Kopie von {rel} fehlt")
                     continue
-                plain = cipher.decrypt_file(blob, tmp / "bank.bin")
+                try:
+                    plain = cipher.decrypt_file(blob, tmp / "bank.bin")
+                except BackupError as e:
+                    report.problem(f"Cloud: Kopie von {rel}: {e}")
+                    continue
                 if FileHash.sha256(plain) != entry.sha256:
                     report.problem(f"Cloud: Kopie von {rel} passt nicht zu ihrem SHA-256")
                 plain.unlink()

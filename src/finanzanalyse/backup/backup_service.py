@@ -2,7 +2,8 @@
 and, if [backup] cloud_dir is set, the same files age-encrypted into the cloud folder together
 with every raw bank file below daten/bank (each once, opaque name, encrypted manifest).
 Each target is handled on its own, so a missing cloud drive does not stop the local copy;
-the result lists the failures. See docs/backup.md."""
+the result lists the failures - whoever calls run() or run_if_due() has to show them to Gunnar
+(commands use AppContext.backup_if_due, which does). See docs/backup.md."""
 from __future__ import annotations
 
 import datetime
@@ -59,8 +60,9 @@ class BackupService:
         return result
 
     def run_if_due(self, now: datetime.datetime | None = None) -> BackupResult | None:
-        """run when the newest local snapshot is older than [backup] auto_after_hours
-        (called by the importers after each import); None when not due"""
+        """run when the newest local snapshot is older than [backup] auto_after_hours; None when
+        not due. Call it after the import is committed (a snapshot does not see an open
+        transaction) and show result.complaints() - or use AppContext.backup_if_due()."""
         now = now or datetime.datetime.now()
         last = self.last_backup_time()
         due = datetime.timedelta(hours=self.config.backup_auto_after_hours)
@@ -75,12 +77,25 @@ class BackupService:
 
     def safety_snapshot(self, kind: str) -> Path:
         """a timestamped plain copy before a migration ('migration') or restore ('restore');
-        the newest SAFETY_COPIES_KEPT of each kind stay"""
+        the newest SAFETY_COPIES_KEPT of each kind stay. Raises BackupError for a damaged
+        database (see keep_damaged)."""
         target = self.layout.local_dir / BackupLayout.stamped_name(kind, datetime.datetime.now())
         DatabaseSnapshot.create(self.data_dir.db_path, target)
         pattern = {"migration": BackupLayout.BEFORE_MIGRATION, "restore": BackupLayout.BEFORE_RESTORE}[kind]
         BackupRotation.prune_newest(self.layout.local_dir, pattern, self.SAFETY_COPIES_KEPT)
         log.info("safety snapshot %s", target)
+        return target
+
+    def keep_damaged(self) -> Path:
+        """a byte copy of a database that can no longer be snapshotted (and of its -wal), put
+        aside before a restore replaces it; never rotated away"""
+        db_path = self.data_dir.db_path
+        target = self.layout.local_dir / BackupLayout.stamped_name("damaged", datetime.datetime.now())
+        AtomicWriter(target).copy_from(db_path)
+        wal = Path(str(db_path) + "-wal")
+        if wal.is_file():
+            AtomicWriter(Path(str(target) + "-wal")).copy_from(wal)
+        log.warning("damaged database kept as %s", target)
         return target
 
     # --- targets -----------------------------------------------------------------------
@@ -102,17 +117,13 @@ class BackupService:
         DatabaseSnapshot.create(self.data_dir.db_path, folder / BackupLayout.db_name(today))
         t.files_written += 1
         if self.data_dir.settings_path.is_file():
-            AtomicWriter(folder / BackupLayout.settings_name(today)).write_bytes(
-                self.data_dir.settings_path.read_bytes())
+            AtomicWriter(folder / BackupLayout.settings_name(today)).copy_from(self.data_dir.settings_path)
             t.files_written += 1
         t.files_removed += len(self.rotation.rotate(folder))
 
     def _run_cloud(self, t: TargetResult, today: datetime.date) -> None:
         cipher = self.key_store.cipher()  # before touching the cloud folder
-        root = self.layout.cloud_dir
-        if not Path(root.anchor).exists():
-            raise BackupError(f"Cloud-Ordner {root}: Laufwerk {root.anchor} fehlt (nicht verbunden?)")
-        root.mkdir(parents=True, exist_ok=True)
+        self.cloud_root(create=True)
         self.check_recipient(cipher, create=True)
         self.layout.cloud_db_dir.mkdir(exist_ok=True)
         for name in (BackupLayout.db_name(today), BackupLayout.settings_name(today)):
@@ -121,7 +132,21 @@ class BackupService:
                 cipher.encrypt_file(source, self.layout.cloud_db_dir / (name + BackupLayout.AGE))
                 t.files_written += 1
         t.files_removed += len(self.rotation.rotate(self.layout.cloud_db_dir))
-        t.bank_files_uploaded = self._mirror_bank(cipher, today)
+        t.bank_files_uploaded = self._mirror_bank(cipher, today, t)
+
+    def cloud_root(self, create: bool = False) -> Path:
+        """the cloud folder, or BackupError when none is configured or it cannot be reached
+        (drive not connected); with create it is made on first use"""
+        root = self.layout.cloud_dir
+        if root is None:
+            raise BackupError("Kein Cloud-Ordner bekannt - [backup] cloud_dir setzen oder --cloud-dir angeben")
+        if not Path(root.anchor).exists():
+            raise BackupError(f"Cloud-Ordner {root}: Laufwerk {root.anchor} fehlt (nicht verbunden?)")
+        if create:
+            root.mkdir(parents=True, exist_ok=True)
+        elif not root.is_dir():
+            raise BackupError(f"Cloud-Ordner {root} gibt es nicht (noch nie gesichert oder nicht verbunden?)")
+        return root
 
     def check_recipient(self, cipher: AgeCipher, create: bool = False) -> None:
         """the cloud folder belongs to one key; refuse to mix keys in it"""
@@ -154,7 +179,7 @@ class BackupService:
             return BankManifest()
         return BankManifest.from_json(cipher.decrypt_bytes(path.read_bytes(), path.name))
 
-    def _mirror_bank(self, cipher: AgeCipher, today: datetime.date) -> int:
+    def _mirror_bank(self, cipher: AgeCipher, today: datetime.date, t: TargetResult) -> int:
         current = self.bank_files()
         manifest = self.load_manifest(cipher)
         self.layout.cloud_bank_dir.mkdir(exist_ok=True)
@@ -164,6 +189,11 @@ class BackupService:
             if not blob.is_file():
                 cipher.encrypt_file(self.data_dir.bank / rel, blob)
                 uploaded += 1
-        manifest.update(current, today)
+        for rel in manifest.update(current, today):
+            before = manifest.entries[rel].replaced[-1]
+            log.warning("bank file %s changed, earlier content %s stays in the cloud", rel, before)
+            t.warnings.append(f"Bankdatei {rel} hat einen anderen Inhalt als bei der letzten Sicherung "
+                              f"(Rohdateien sollen unverändert bleiben); der frühere Stand bleibt "
+                              f"als bank\\{before}.age erhalten")
         AtomicWriter(self.layout.cloud_manifest).write_bytes(cipher.encrypt_bytes(manifest.to_json()))
         return uploaded

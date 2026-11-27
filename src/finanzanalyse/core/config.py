@@ -7,6 +7,7 @@ here. to_toml() writes the file back (with the comments below); the default temp
 the rendering of Config()."""
 from __future__ import annotations
 
+import os
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -63,6 +64,9 @@ class Config:
             raise ConfigError(f"[backup] keep_days = {keep!r}: ganze Zahl >= 1 erwartet")
         c.backup_keep_days = keep
         c.backup_cloud_dir = cls._string(b, "cloud_dir", c.backup_cloud_dir)
+        if c.backup_cloud_dir and not Path(c.backup_cloud_dir).is_absolute():
+            raise ConfigError(f"[backup] cloud_dir = {c.backup_cloud_dir!r}: vollständiger Pfad mit "
+                              "Laufwerk erwartet (ein relativer hinge vom Aufrufort ab)")
         c.backup_keyring_service = cls._string(b, "keyring_service", c.backup_keyring_service)
         if not c.backup_keyring_service:
             raise ConfigError("[backup] keyring_service darf nicht leer sein")
@@ -103,6 +107,11 @@ class Config:
         if name in self.CORE_SECTIONS:
             raise ConfigError(f"[{name}] gehört dem Kern und ist über die Felder von Config erreichbar")
         return self.sections.get(name, {})
+
+    def set_cloud_dir(self, value: str) -> None:
+        """cloud folder from the command line: made absolute ('' switches the cloud backup off)"""
+        value = value.strip()
+        self.backup_cloud_dir = os.path.abspath(os.path.expanduser(value)) if value else ""
 
     # --- writing -----------------------------------------------------------------------
     def to_toml(self) -> str:

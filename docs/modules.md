@@ -1,6 +1,6 @@
 # Module anlegen
 
-Wie ein Fachmodul (banking, documents, mail, contracts, analysis, automation) an den Kern andockt,
+Wie ein Fachmodul (banking, documents, mail, contracts, analysis, depot, automation) an den Kern andockt,
 **ohne Dateien des Kerns oder anderer Module zu ändern**. Vorgabe: `docs/architecture.md`.
 
 ## Aufbau
@@ -23,10 +23,11 @@ Kern-Bausteine (nicht kopieren, benutzen):
 | Pfade (`db_path`, `bank`, `inbox`, `backups`, `mail_index_path`, …) | `core.data_dir.DataDir` |
 | Einstellungen des Moduls | `ctx.config.section("<modul>")` → `dict`, das Modul prüft selbst |
 | Datei schreiben | `core.atomic_writer.AtomicWriter(path).write_bytes/write_text/temp_file()` |
+| Datei gestreamt kopieren | `AtomicWriter(path).copy_from(source)` |
 | Beträge | `core.money.Money.parse_cents("1.234,56")`, `Money.format(cents)` |
 | SHA-256 | `core.file_hash.FileHash.sha256(path)` |
 | Fehler für Gunnar | Unterklasse von `core.errors.FinanzError` (deutsche Meldung mit Fallinfo) |
-| Sicherung nach Import | `ctx.backup.run_if_due()` |
+| Sicherung nach Import | `ctx.backup_if_due()`: erst aufrufen, wenn die Import-Transaktion committed ist; zeigt fehlgeschlagene Ziele (Cloud-Laufwerk offline, Schlüssel fehlt) selbst an Gunnar |
 
 ## Kommando
 
@@ -57,6 +58,8 @@ Vertrag:
 3. Erwartbare Fehler als `FinanzError`-Unterklasse auslösen → das Gerüst zeigt `Fehler: <Meldung>`,
    Exit-Code 1, kein Traceback. Andere Exceptions sind Bugs und zeigen einen Traceback.
 4. Exit-Codes: 0 ok, 1 Fehler, 2 Bedienfehler (argparse), 3 noch nicht implementiert.
+5. Die globalen Optionen `--data-dir`, `-v/--verbose`, `-h/--help` sind reserviert (sie dürfen an beliebiger Stelle der Zeile stehen); ein Kommando kann keine Optionen mit genau diesen Namen definieren.
+6. Argumentwerte werden ins Log (`finanzanalyse.log`) geschrieben: Geheimnisse nie als Kommandozeilenargument übergeben (mit getpass/stdin einlesen).
 
 **Vorab registrierte Kommandos** (`cli/command_table.py`) – die Klasse muss genau dort liegen:
 
@@ -81,15 +84,19 @@ COMMANDS = [
 ]
 ```
 
-Die Registry liest diese Dateien beim Start (deshalb klein halten). Ein Eintrag mit demselben Pfad
-ersetzt den vorab registrierten. Ein Pfad darf nicht zugleich Kommando und Gruppe sein
-(`akten` und `akten sync` geht nicht).
+Die Registry liest diese Dateien beim Start (deshalb klein halten). Ein Manifest-Eintrag ersetzt nur den
+für dasselbe Modul vorab registrierten Eintrag (Ziel unter `finanzanalyse.<modul>.`); einen Pfad des Kerns
+oder eines anderen Moduls zu beanspruchen ist beim Start ein Fehler (`FinanzError`). Ein Pfad darf nicht
+zugleich Kommando und Gruppe sein (`akten` und `akten sync` geht nicht). Die obersten Wörter `import` und
+`status` sind Kommandos, daher kann kein Modul Unterkommandos `import <x>` / `status <x>` ergänzen (depot nutzt `depot ...`).
 
 ## Migration
 
 - Datei `src/finanzanalyse/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
   0001–0099 Fundament, 0100–0199 banking, 0200–0299 documents, 0300–0399 analysis,
-  0400–0499 contracts (mail, automation: nach Absprache 0500/0600).
+  0400–0499 contracts, 0500–0599 depot, 0600–0699 mail, 0700–0799 automation.
+- Migrationen sind reines SQL: eine Änderung, die Python braucht (z. B. `dedup_key`-Hashes neu berechnen), kann keine Migration sein; dafür braucht das Modul ein eigenes Wartungskommando.
+- Tabellen eines Moduls dürfen nur auf Kerntabellen aus `0001` verweisen, nicht auf Tabellen aus dem Bereich eines anderen Moduls (Dateien können außer der Reihe ankommen).
 - Reines SQL, **ohne** `BEGIN`/`COMMIT`: der `MigrationRunner` führt jede Datei in einer Transaktion
   aus (Fremdschlüssel währenddessen aus, vor dem COMMIT per `foreign_key_check` geprüft).
 - Angewandte Dateien nie ändern (Prüfsumme in `schema_migration`) – Korrekturen als neue Datei.
@@ -115,4 +122,7 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
   Repos, nie `G:\`, nie die echte Anmeldeinformationsverwaltung (`support.fake_keyring.FakeKeyring`
   an `KeyStore`/`Cli(key_backend=…)` übergeben).
 - Nur erfundene Daten; Beispieldateien in `tests/fixtures/`.
+- Tests dürfen nicht behaupten, dass das Kommando eines anderen Moduls „noch nicht implementiert“ ist (Module entstehen parallel); erfundene Namen mit eigener `CommandRegistry` nutzen, siehe `tests/cli/test_cli.py`.
+- Quelldateien nie `temp_*` nennen (`.gitignore` blockt das; `tests/core/test_repo_files.py` prüft es).
+- `tests/support/backup_fixture.py` (`BackupFixture`) liefert ein initialisiertes Datenverzeichnis mit Fake-Keyring und Cloud-Ordner.
 - CLI-Test: `Cli(Output(io.StringIO(), io.StringIO()), key_backend=FakeKeyring()).run(["--data-dir", tmp, …])`.
