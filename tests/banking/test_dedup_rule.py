@@ -256,7 +256,8 @@ class OrderIndependenceTest(DedupCase):
 
     def test_loan_figures_follow_the_booking_content_in_every_order(self):
         """two exports state different figures for one installment (the bank rewrote the purpose):
-        the figures of the export whose text the booking carries are stored, whatever came first"""
+        the figures of the export whose text the booking carries are stored, whatever came first;
+        the interest is the debit of the same day (the newer file's debit lies on another day)"""
         def loan_file(name, last_day, figures):
             return write_sparkasse(self.files / name, CAMT_HEADER, [
                 camt_row(last_day, "-20,00", text="DARLEHENSZINSEN", purpose="Darlehenszins", account=LOAN, iban="0000926903"),
@@ -264,8 +265,9 @@ class OrderIndependenceTest(DedupCase):
                          purpose=f"ReNr. 1 Darl.-Leistung 990011 Für 01.09.2026 - 30.09.2026 {figures}")])
         files = [loan_file("alt.CSV", "30.09.26", "Tilgung 980,00"), loan_file("neu.CSV", "30.10.26", "Tilgung 975,00")]
         for order in self.in_every_order(files):
-            self.assertEqual([tuple(r) for r in self.db.query("SELECT principal_cents, interest_cents FROM loan_payment")],
-                             [(97500, None)], order)
+            self.assertEqual([tuple(r) for r in self.db.query(
+                "SELECT principal_cents, interest_cents, principal_source, interest_source FROM loan_payment")],
+                [(97500, 2000, "text", "interest_booking")], order)
 
 
 class SlotTest(DedupCase):

@@ -99,7 +99,7 @@ class AdoptCloudCommandTest(CliCase):
         shutil.rmtree(self.cloud)
         code, out, err = self.finanz("backup", "run")
         self.assertEqual(code, 1)
-        self.assertIn("lokal: 2 Datei(en)", out)
+        self.assertIn("lokal: 3 Datei(en)", out)
         self.assertIn("--adopt-cloud", out)
         self.assertFalse(self.cloud.exists())
         code, out, err = self.finanz("backup", "run", "--adopt-cloud")

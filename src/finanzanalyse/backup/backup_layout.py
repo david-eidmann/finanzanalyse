@@ -2,14 +2,15 @@
 restore.
 
 Local (<data dir>/backups, plain):
-    finanz-YYYY-MM-DD.db, settings-YYYY-MM-DD.toml          daily, rotated
+    finanz-YYYY-MM-DD.db, settings-YYYY-MM-DD.toml,
+    state-YYYY-MM-DD.toml                                    daily, rotated (older backups have no state)
     finanz-before-migration-YYYYMMDD-HHMMSS.db               before a schema migration
     finanz-before-restore-YYYYMMDD-HHMMSS.db                 before a restore overwrites the DB
     finanz-before-damaged-YYYYMMDD-HHMMSS.db[-wal]           byte copy of an unreadable DB a restore replaced
 Cloud (<cloud_dir>, only age-encrypted files plus the public key):
     recipient.txt                                            public age key the files are for
-    cloud_id.txt                                             identity of the folder ([backup] cloud_id)
-    db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age   daily, rotated
+    cloud_id.txt                                             identity of the folder (state.toml [backup] cloud_id)
+    db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age, db/state-…toml.age   daily, rotated
     bank/<sha256>.age                                        each raw bank file once, opaque name
     bank_manifest.json.age                                   relative path -> sha256
 """
@@ -24,7 +25,8 @@ class BackupLayout:
     AGE = ".age"
     DB_DAILY = re.compile(r"^finanz-(\d{4}-\d{2}-\d{2})\.db(?:\.age)?$")
     SETTINGS_DAILY = re.compile(r"^settings-(\d{4}-\d{2}-\d{2})\.toml(?:\.age)?$")
-    DAILY_PATTERNS = (DB_DAILY, SETTINGS_DAILY)
+    STATE_DAILY = re.compile(r"^state-(\d{4}-\d{2}-\d{2})\.toml(?:\.age)?$")
+    DAILY_PATTERNS = (DB_DAILY, SETTINGS_DAILY, STATE_DAILY)
     BEFORE_MIGRATION = re.compile(r"^finanz-before-migration-\d{8}-\d{6}\.db$")
     BEFORE_RESTORE = re.compile(r"^finanz-before-restore-\d{8}-\d{6}\.db$")
 
@@ -40,6 +42,10 @@ class BackupLayout:
     @staticmethod
     def settings_name(day: datetime.date) -> str:
         return f"settings-{day:%Y-%m-%d}.toml"
+
+    @staticmethod
+    def state_name(day: datetime.date) -> str:
+        return f"state-{day:%Y-%m-%d}.toml"
 
     @staticmethod
     def stamped_name(kind: str, now: datetime.datetime) -> str:

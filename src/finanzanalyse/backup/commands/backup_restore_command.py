@@ -21,7 +21,7 @@ class BackupRestoreCommand(Command):
         which = parser.add_mutually_exclusive_group()
         which.add_argument("--date", help="Stand dieses Tages (JJJJ-MM-TT), sonst der neueste")
         which.add_argument("--file", help="genau diese Sicherungsdatei (.db oder .db.age)")
-        parser.add_argument("--settings", action="store_true", help="auch settings.toml zurückholen")
+        parser.add_argument("--settings", action="store_true", help="auch settings.toml und state.toml zurückholen")
         parser.add_argument("--bank", action="store_true",
                             help="fehlende Bankdateien aus der Cloud zurückholen")
         parser.add_argument("--cloud-dir", help="Cloud-Ordner, falls settings.toml ihn (noch) nicht nennt")

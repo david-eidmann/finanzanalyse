@@ -351,6 +351,24 @@ class ImportCliTest(CliCase):
         self.assertIn("Saldenabgleich: NICHT GEPRÜFT", out)
         self.assertIn("Bei 1 Konto/Konten ist kein Saldenabgleich möglich", out)
 
+    def test_status_tells_documents_from_bank_files_in_the_inbox(self):
+        """a letter PDF waits for the Akten module, not for 'finanz import --inbox'"""
+        inbox = self.data / "inbox"
+        (inbox / "Information.pdf").write_bytes(self.letter.read_bytes())
+        (inbox / "wartet.CSV").write_bytes(self.legacy.read_bytes())
+        code, out, err = self.finanz("status", "--json")
+        self.assertEqual(code, 0, err)
+        data = json.loads(out)
+        self.assertEqual((data["inbox_bank_files"], data["inbox_documents"]), (["wartet.CSV"], ["Information.pdf"]))
+        self.assertEqual(sorted(data["inbox"]), ["Information.pdf", "wartet.CSV"])
+        code, out, err = self.finanz("status")
+        self.assertIn("Im Eingang warten 1 Datei(en): wartet.CSV", out)
+        self.assertIn("1 Dokument(e) im Eingang, keine Bankdateien (Information.pdf)", out)
+        (inbox / "wartet.CSV").unlink()
+        code, out, err = self.finanz("status")
+        self.assertNotIn("Im Eingang warten", out)
+        self.assertIn("Dokument(e) im Eingang", out)
+
 
 if __name__ == "__main__":
     unittest.main()

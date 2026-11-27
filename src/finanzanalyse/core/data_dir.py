@@ -54,6 +54,12 @@ class DataDir:
         return self.root / "settings.toml"
 
     @property
+    def state_path(self) -> Path:
+        """state.toml: what the program itself remembers (docs/backup.md); settings.toml is Gunnar's
+        and never written by the program after the first init"""
+        return self.root / "state.toml"
+
+    @property
     def log_path(self) -> Path:
         return self.root / "finanzanalyse.log"
 

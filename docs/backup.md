@@ -8,10 +8,11 @@ Code: `src/finanzanalyse/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt �
 |---|---|---|
 | Datenbank `finanz.db` | `finanz-JJJJ-MM-TT.db` | `db\finanz-JJJJ-MM-TT.db.age` |
 | `settings.toml` | `settings-JJJJ-MM-TT.toml` | `db\settings-JJJJ-MM-TT.toml.age` |
+| `state.toml` (was das Programm sich merkt: Kennung des Cloud-Ordners; ältere Sicherungen haben sie nicht) | `state-JJJJ-MM-TT.toml` | `db\state-JJJJ-MM-TT.toml.age` |
 | Rohdateien `daten\bank\…` | – (liegen ja schon in `daten\`) | `bank\<SHA-256>.age`, je Inhalt einmal |
 | Verzeichnis der Rohdateien | – | `bank_manifest.json.age` (Pfad → SHA-256, Größe, Datum, `missing_since`, `replaced`) |
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
-| Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `settings.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
+| Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `state.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
 
 Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akten\` sichert Git.
 
@@ -43,7 +44,10 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akt
 Zeigt der Cloud-Pfad (z. B. `G:\My Drive\backups\finanzanalyse`) auf ein anderes oder leeres Laufwerk –
 Google Drive nicht gestartet, ein anderes Laufwerk unter demselben Buchstaben –, würde eine Sicherung dort
 still einen neuen, leeren Sicherungsordner beginnen. Deshalb schreibt die erste Cloud-Sicherung eine
-Zufallskennung nach `<cloud_dir>\cloud_id.txt` und als `[backup] cloud_id` in `settings.toml`. Jeder
+Zufallskennung nach `<cloud_dir>\cloud_id.txt` und als `[backup] cloud_id` in `state.toml` (zusammen mit dem
+`cloud_dir`, zu dem sie gehört). `settings.toml` gehört Gunnar: das Programm legt sie nur beim ersten
+`finanz init` aus der Vorlage an und schreibt sie danach nie wieder (eigene Kommentare bleiben); alles, was
+das Programm sich merkt, steht in `state.toml`. Jeder
 weitere Lauf vergleicht beide und **verweigert** das Cloud-Ziel (die lokale Sicherung entsteht trotzdem,
 Exit-Code 1), wenn
 
@@ -54,13 +58,29 @@ Exit-Code 1), wenn
 
 Ist es doch der richtige Ordner (bewusst neu angelegt, umgezogen, Kennung verloren):
 `finanz backup run --adopt-cloud` übernimmt ihn – eine vorhandene Kennung des Ordners wird nach
-`settings.toml` übernommen, sonst wird die eigene in den Ordner geschrieben. Kennt `settings.toml` noch
+`state.toml` übernommen, sonst wird die eigene in den Ordner geschrieben. Kennt `state.toml` noch
 keine Kennung (neuer Rechner, Einstellungen von vor der ersten Cloud-Sicherung) und hat der Ordner eine,
 wird sie ohne Rückfrage übernommen (mit Hinweis): der Ordner ist dann sicher ein Sicherungsordner, und
-`recipient.txt` stellt danach sicher, dass er zum selben Schlüssel gehört. `finanz init --cloud-dir` mit
-einem anderen Ordner löscht die Kennung (neues Ziel). `verify` meldet eine fehlende oder fremde Kennung als
+`recipient.txt` stellt danach sicher, dass er zum selben Schlüssel gehört. Trägt Gunnar in `settings.toml`
+einen anderen `cloud_dir` ein als den, zu dem die gespeicherte Kennung gehört, ist das ein neues Ziel: die
+Kennung wird neu gelernt (der alte Ordner bleibt unberührt). `finanz init --cloud-dir X` ändert eine
+vorhandene `settings.toml` nicht, sondern nennt die Zeile `cloud_dir = "X"`, die Gunnar im Abschnitt `[backup]`
+einträgt (Exit-Code 1, nichts geändert); bei der ersten Einrichtung steht X gleich in der Vorlage.
+`verify` meldet eine fehlende oder fremde Kennung als
 Problem; `restore` prüft sie nicht (er soll gerade auf einem neuen Rechner aus einem gewählten Ordner
 funktionieren).
+
+### Übergang: `cloud_id` in älteren `settings.toml`
+
+Frühere Versionen schrieben die Kennung als `[backup] cloud_id` in `settings.toml`. Die Zeile wird weiter
+akzeptiert: Hat `state.toml` noch keine Kennung, die `settings.toml` aber eine, wird sie einmal in
+`state.toml` übernommen (zusammen mit dem aktuellen `cloud_dir`) und benutzt. Das geschieht an einer Stelle
+(`CloudIdentity.settle`, aufgerufen von `AppContext` bei jedem Kommando, das die Datenbank öffnet, und bei
+`backup run`/`verify`, auch wenn eine Migration fehlschlägt). Dabei steht einmal:
+`Gunnar, die Kennung des Cloud-Ordners steht jetzt in state.toml; die Zeile cloud_id in settings.toml wird
+nicht mehr gelesen - du kannst sie löschen (das Programm ändert die Datei nicht).`
+Haben beide Dateien verschiedene Kennungen, bricht das Kommando mit einem Fehler ab, der beide Dateien
+nennt. Eine bereits übernommene Zeile bleibt danach harmlos, auch wenn sich die Kennung später ändert.
 
 ## Verschlüsselung
 
@@ -80,7 +100,7 @@ Format **age** (<https://age-encryption.org/v1>), X25519-Schlüssel, erzeugt mit
 ## Kommandos
 
 ```
-finanz init --cloud-dir "G:\My Drive\backups\finanzanalyse"   Cloud-Ziel eintragen
+finanz init --cloud-dir "G:\My Drive\backups\finanzanalyse"   Cloud-Ziel eintragen (erste Einrichtung; sonst nennt es die Zeile für settings.toml)
 finanz init --new-db                                         leere DB, obwohl Sicherungen existieren
 finanz backup key create                                     Schlüssel erzeugen (einmal anzeigen)
 finanz backup run [--adopt-cloud]                            jetzt sichern (--adopt-cloud: Cloud-Ordner bewusst übernehmen)
@@ -134,7 +154,8 @@ Werkzeug: `age` (<https://github.com/FiloSottile/age/releases>, eine einzelne `a
    `AGE-SECRET-KEY-1…`). Die Datei **außerhalb** des Repo-Ordners anlegen (in `.gitignore` steht sie nur als Sicherheitsnetz) und nach Gebrauch löschen.
 2. Datenbank: `age -d -i key.txt -o finanz.db "G:\My Drive\backups\finanzanalyse\db\finanz-JJJJ-MM-TT.db.age"`
    – das Ergebnis ist eine normale SQLite-Datei (z. B. mit `sqlite3` oder DB Browser öffnen).
-3. Einstellungen genauso: `age -d -i key.txt -o settings.toml …\db\settings-JJJJ-MM-TT.toml.age`.
+3. Einstellungen genauso: `age -d -i key.txt -o settings.toml …\db\settings-JJJJ-MM-TT.toml.age`
+   (und `state.toml` aus `…\db\state-JJJJ-MM-TT.toml.age`, falls vorhanden; `restore --settings` holt beide).
 4. Rohdateien: `age -d -i key.txt -o manifest.json …\bank_manifest.json.age`. Das JSON hat die Form
    `{"version": 1, "files": {"<bank>/<konto>/<datei>": {"sha256": "…", "size": …, "added": "…",
    "missing_since": null, "replaced": []}}}`. Für jeden Eintrag:

@@ -54,12 +54,15 @@ class BackupVerifier:
     def _verify_cloud(self, report: BackupReport, full: bool) -> None:
         self.service.cloud_root()
         mismatch = self.service.identity.problem()
+        for note in self.service.identity.notes:
+            report.note(note)
+        self.service.identity.notes.clear()
         if mismatch:
             report.problem(f"Cloud: {mismatch}")
         cipher = self.service.key_store.cipher()
         self.service.check_recipient(cipher)
         with tempfile.TemporaryDirectory(prefix="temp_verify_", dir=self.service.data_dir.root) as tmp:
-            for part in (self._verify_cloud_db, self._verify_cloud_settings):
+            for part in (self._verify_cloud_db, self._verify_cloud_settings, self._verify_cloud_state):
                 try:
                     part(report, cipher, Path(tmp))
                 except BackupError as e:
@@ -87,10 +90,17 @@ class BackupVerifier:
             report.note(f"Cloud: {newest.name} lässt sich entschlüsseln und ist in Ordnung.")
 
     def _verify_cloud_settings(self, report: BackupReport, cipher: AgeCipher, tmp: Path) -> None:
-        settings = BackupLayout.daily_files(self.layout.cloud_db_dir, BackupLayout.SETTINGS_DAILY)
-        if not settings:
+        self._verify_cloud_toml(report, cipher, BackupLayout.SETTINGS_DAILY)
+
+    def _verify_cloud_state(self, report: BackupReport, cipher: AgeCipher, tmp: Path) -> None:
+        """older backups have no state copy: none found is fine"""
+        self._verify_cloud_toml(report, cipher, BackupLayout.STATE_DAILY)
+
+    def _verify_cloud_toml(self, report: BackupReport, cipher: AgeCipher, pattern) -> None:
+        found = BackupLayout.daily_files(self.layout.cloud_db_dir, pattern)
+        if not found:
             return
-        newest = settings[0][1]
+        newest = found[0][1]
         try:
             tomllib.loads(cipher.decrypt_bytes(newest.read_bytes(), newest.name).decode("utf-8"))
             report.note(f"Cloud: {newest.name} lässt sich entschlüsseln.")

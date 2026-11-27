@@ -3,8 +3,9 @@
 The core owns the [backup] section and parses it into typed fields. Every other top-level
 table belongs to a module and is kept as a raw dict: a module reads it with
 config.section("mail") and validates it itself, so adding module settings never needs an edit
-here. to_toml() writes the file back (with the comments below); the default template is simply
-the rendering of Config()."""
+here. The file belongs to Gunnar: to_toml()/save() only create the commented default template
+on the first 'finanz init' (save refuses to overwrite); nothing in the program rewrites it later.
+What the program has to remember lives in state.toml (core/machine_state.py)."""
 from __future__ import annotations
 
 import os
@@ -19,8 +20,8 @@ from .toml_writer import TomlWriter
 
 HEADER = """\
 # Einstellungen der Finanzanalyse (docs/architecture.md). 'finanz' liest die Datei bei jedem Aufruf.
-# Kommentare in diesem Kopf und im [backup]-Block schreibt das Programm selbst; eigene Kommentare
-# gehen verloren, wenn ein Kommando die Datei neu schreibt (z. B. 'finanz init --cloud-dir').
+# Diese Datei gehört dir: das Programm legt sie nur beim ersten 'finanz init' an und ändert sie nie
+# wieder - eigene Kommentare und Einträge bleiben. Was das Programm sich merkt, steht in state.toml.
 """
 
 BACKUP_COMMENT = """\
@@ -31,8 +32,6 @@ BACKUP_COMMENT = """\
 #   cloud_dir          z. B. "G:\\\\My Drive\\\\backups\\\\finanzanalyse"  ("" = keine Cloud-Sicherung)
 #   keyring_service    Name des Eintrags in der Windows-Anmeldeinformationsverwaltung
 #   auto_after_hours   nach einem Import wird gesichert, wenn die letzte Sicherung älter ist
-#   cloud_id           Kennung des Cloud-Ordners (steht dort in cloud_id.txt; setzt das Programm
-#                      bei der ersten Cloud-Sicherung, nicht geheim, nicht von Hand ändern)
 """
 
 MODULE_COMMENT = """\
@@ -48,7 +47,8 @@ class Config:
     backup_cloud_dir: str = ""
     backup_keyring_service: str = "finanzanalyse"
     backup_auto_after_hours: float = 6.0
-    backup_cloud_id: str = ""        # identity of the cloud folder, see backup/cloud_identity.py
+    backup_legacy_cloud_id: str = ""  # [backup] cloud_id of an older settings.toml: read once into
+    #                                   state.toml (backup/cloud_identity.py), then ignored
     sections: dict = field(default_factory=dict)  # module tables, raw
 
     CORE_SECTIONS = ("backup",)
@@ -72,10 +72,10 @@ class Config:
         if c.backup_cloud_dir and not Path(c.backup_cloud_dir).is_absolute():
             raise ConfigError(f"[backup] cloud_dir = {c.backup_cloud_dir!r}: vollständiger Pfad mit "
                               "Laufwerk erwartet (ein relativer hinge vom Aufrufort ab)")
-        c.backup_cloud_id = cls._string(b, "cloud_id", c.backup_cloud_id)
-        if c.backup_cloud_id and not cls.CLOUD_ID.fullmatch(c.backup_cloud_id):
-            raise ConfigError(f"[backup] cloud_id = {c.backup_cloud_id!r}: 32 Hex-Zeichen erwartet "
-                              "(setzt das Programm selbst; im Zweifel löschen)")
+        c.backup_legacy_cloud_id = cls._string(b, "cloud_id", c.backup_legacy_cloud_id)
+        if c.backup_legacy_cloud_id and not cls.CLOUD_ID.fullmatch(c.backup_legacy_cloud_id):
+            raise ConfigError(f"[backup] cloud_id = {c.backup_legacy_cloud_id!r}: 32 Hex-Zeichen erwartet "
+                              "(die Zeile wird nicht mehr gebraucht - löschen)")
         c.backup_keyring_service = cls._string(b, "keyring_service", c.backup_keyring_service)
         if not c.backup_keyring_service:
             raise ConfigError("[backup] keyring_service darf nicht leer sein")
@@ -105,7 +105,8 @@ class Config:
 
     @classmethod
     def load_or_create(cls, path: Path) -> "Config":
-        """parse the settings file, writing the default template first if it does not exist"""
+        """parse the settings file, writing the default template first if it does not exist (the
+        only moment the program writes it)"""
         path = Path(path)
         if not path.exists():
             cls().save(path)
@@ -117,15 +118,15 @@ class Config:
             raise ConfigError(f"[{name}] gehört dem Kern und ist über die Felder von Config erreichbar")
         return self.sections.get(name, {})
 
-    def set_cloud_dir(self, value: str) -> None:
-        """cloud folder from the command line: made absolute ('' switches the cloud backup off).
-        Another folder than before is a deliberate new target: its identity is learnt anew on the
-        next backup run (cloud_id cleared)."""
+    @staticmethod
+    def absolute_cloud_dir(value: str) -> str:
+        """a cloud folder from the command line, made absolute ('' = no cloud backup)"""
         value = value.strip()
-        new = os.path.abspath(os.path.expanduser(value)) if value else ""
-        if os.path.normcase(new) != os.path.normcase(self.backup_cloud_dir):
-            self.backup_cloud_id = ""
-        self.backup_cloud_dir = new
+        return os.path.abspath(os.path.expanduser(value)) if value else ""
+
+    def set_cloud_dir(self, value: str) -> None:
+        """in memory only (a new settings.toml template, the inventory of 'finanz init')"""
+        self.backup_cloud_dir = self.absolute_cloud_dir(value)
 
     # --- writing -----------------------------------------------------------------------
     def to_toml(self) -> str:
@@ -134,7 +135,6 @@ class Config:
                f"cloud_dir = {TomlWriter.value(self.backup_cloud_dir)}",
                f"keyring_service = {TomlWriter.value(self.backup_keyring_service)}",
                f"auto_after_hours = {TomlWriter.value(self.backup_auto_after_hours)}",
-               f"cloud_id = {TomlWriter.value(self.backup_cloud_id)}",
                ""]
         if self.sections:
             for name, data in self.sections.items():
@@ -144,6 +144,11 @@ class Config:
         return "\n".join(out) + "\n"
 
     def save(self, path: Path) -> Path:
+        """create the settings file from the template; an existing one is never overwritten"""
+        path = Path(path)
+        if path.exists():
+            raise ConfigError(f"{path} gibt es schon - das Programm schreibt diese Datei nicht um "
+                              "(Änderungen von Hand)")
         return AtomicWriter(path).write_text(self.to_toml())
 
     @staticmethod

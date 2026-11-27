@@ -1,7 +1,7 @@
 # Banking
 
 Das Modul `banking` liest Kontoexporte der Banken ein und legt daraus Buchungen (`bank_transaction`) ab.
-Tabellen: siehe `docs/data_model.md`. Befehle: `finanz import`, `finanz status`.
+Tabellen: siehe `docs/data_model.md`. Befehle: `finanz import`, `finanz status`, `finanz booking cases|merge|confirm|derive`.
 
 ## Formate
 
@@ -92,10 +92,22 @@ Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später 
   - `clearing`: Consorsbank-Verrechnungskonto. Die IBAN wird aus Bankleitzahl und Kontonummer berechnet, weil die
     Datei keine nennt.
   Passt die Art einer neuen Datei nicht zum angelegten Konto, wird sie abgelehnt.
-- **Darlehen**: Aus dem Verwendungszweck der Ratenbuchung werden gelesen: "Saldo" (wird ein
-  `balance_checkpoint`), "Tilgung" und "Zinsen" sowie der Leistungszeitraum (`loan_payment`, Migration 0100).
-  Die Zinsbuchungen (`DARLEHENSZINSEN`) laufen zu einem Bank-Zinskonto und werden nicht als Umbuchung verknüpft.
-  Weichen Zinsen laut Text vom Betrag ab, warnt der Import.
+- **Darlehen**: Aus dem Verwendungszweck der Ratenbuchung wird "Saldo" gelesen (wird ein `balance_checkpoint`).
+  Zinsen und Tilgung jeder Rate stehen in `loan_payment` (Migrationen 0100/0101, `LoanPaymentDeriver`): eine Zeile
+  für **jede** Rate, die sich aufteilen lässt. Eine Rate ist eine Gutschrift auf dem Darlehenskonto, deren
+  Verwendungszweck "Darl.-Leistung" nennt (CSV) bzw. deren Buchungstext "Darlehensleistung" lautet (PDF).
+  Reihenfolge der Quellen je Zahl:
+  - Zinsen: "Zinsen x" im Verwendungszweck (`text`), sonst die eine Zinsbuchung (`DARLEHENSZINS...`) desselben Tages
+    (`interest_booking`, mit `interest_transaction_id`), sonst Rate minus "Tilgung x" (`difference`).
+  - Tilgung: "Tilgung x" im Verwendungszweck (`text`), sonst Rate minus Zinsen (`difference`).
+  Die Herkunft jeder Zahl steht in `principal_source`/`interest_source`. Nennen Text und Zinsbuchung verschiedene
+  Zinsen, gilt der Text; der Widerspruch wird gemeldet (ebenso Tilgung + Zinsen ungleich Rate oder Zinsen größer
+  als die Rate). Nicht aufteilbar ist eine Rate ohne Zahlen im Text und mit keiner oder mehreren Zinsbuchungen am
+  selben Tag: dann gibt es keine Zeile, und der Fall wird gemeldet. Die Tabelle wird je Darlehenskonto nach jeder
+  importierten Datei und durch `finanz booking derive` (für eine vorhandene Datenbank, ohne Neuimport) komplett
+  neu berechnet. Die Zinsbuchungen laufen zu einem Bank-Zinskonto und werden nicht als Umbuchung verknüpft.
+  Auf den realen Daten sind alle Raten aufteilbar; wo beide Quellen vorliegen, ist der Zins gleich der Zinsbuchung
+  desselben Tages.
 
 ## Dedup-Regel und Herkunft
 
@@ -147,11 +159,7 @@ Art `new`/`same_text`/`same_amount`). So bleibt die Herkunft nachvollziehbar.
 *ob*. Auf den realen Daten sind zwei verschiedene Buchungen eines Tages oft einander ähnlicher als zwei Exporte
 derselben Buchung; deshalb gibt es keine Ähnlichkeitsschwelle.
 
-**Grenzen**:
-- Zwei Teilexporte (nach Text gefiltert), die je eine andere Zahlung desselben Tages und Betrags zeigen, werden zu
-  einer Buchung verschmolzen. Deshalb keine nach Text gefilterten Exporte importieren.
-- Eine Buchung, die die Bank zwischen zwei Exporten umdatiert, wird unter beiden Tagen gespeichert und gemeldet
-  (siehe `finanz status`, "Nicht bestätigte Buchungen"); es wird nichts automatisch gelöscht oder zusammengeführt.
+**Grenzen**: siehe Abschnitt "Grenzen" unten.
 
 **Rang und Vorrang** (`ContentRank`): Welche Datei die Feldwerte einer Buchung liefert, entscheidet ein Rang aus
 (1) Quellenart: manuell vor CSV-CAMT/Consorsbank (30) vor Sparkasse kurz (20) vor PDF (10), dann (2) **neuere
@@ -172,6 +180,62 @@ trägt.
 - Sonst füllt sie nur leere Felder (**Lückenfüllen**).
 - Dieselbe Datei (gleicher SHA-256) erneut importieren ändert nichts; fehlt nur die Archivkopie, wird sie
   wiederhergestellt.
+
+## Grenzen
+
+- **Keine gefilterten Exporte importieren** (weder nach Text noch nach Umsatzart gefiltert). Zwei Teilexporte, die je
+  eine *andere* Zahlung desselben Tages und Betrags zeigen, werden zu einer Buchung verschmolzen, weil der Text
+  sie nicht unterscheiden kann (zwei Exporte derselben Buchung sind einander oft unähnlicher als zwei verschiedene
+  Buchungen eines Tages). Ein vollständiger Export dieses Tages repariert das: Er zeigt beide, die Anzahl steigt auf 2.
+- **Festgehaltene Grenze (Reihenfolge)**: In einer Gruppe mehrerer Buchungen mit gleichem Tag und Betrag und drei
+  oder mehr unterschiedlich formulierten Quellen (z. B. zwei CSV-Formate plus PDF) kann davon, mit welcher Buchung
+  eine Zeile einer schwächeren oder älteren Datei gepaart wird, von der Import-Reihenfolge abhängen. Das betrifft
+  nur die per Lückenfüllen ergänzten Nebenfelder (z. B. eine Referenz, die nur die alte Datei hat) und den Platz im
+  `dedup_key`. Hauptfelder, Anzahlen, Tage, Beträge und Summen sind unabhängig. Auf den realen Daten trat das nicht
+  auf (identische Ergebnisse in allen getesteten Reihenfolgen). Einzelheiten: "Rang und Vorrang".
+- Eine Buchung, die die Bank zwischen zwei Exporten umdatiert, wird unter beiden Tagen gespeichert und gemeldet
+  (siehe `finanz status`, "Nicht bestätigte Buchungen"); es wird nichts automatisch gelöscht oder zusammengeführt.
+  Gunnar klärt solche Fälle mit `finanz booking` (nächster Abschnitt).
+
+## Gemeldete Buchungen klären
+
+Zwei Arten von Fällen warten auf eine Entscheidung (`finanz booking cases [--json]`, `BookingCases`):
+- **unconfirmed**: eine Buchung, die ein Export nicht aufführt, obwohl er ihren Tag abdeckt (umdatiert, storniert
+  oder gefilterter Export). Dazu Zusammenführ-Kandidaten: Buchungen desselben Kontos und Betrags binnen 10 Tagen,
+  die keine Datei zusammen mit ihr aufführt.
+- **undecided**: zwei Buchungen desselben Kontos, Tages und Betrags, die keine einzelne Datei zusammen aufführt;
+  dass es zwei sind, beruht nur auf der Regel "Kontoauszüge addieren sich" (ein Auszug endet mitten am Tag).
+
+Je Fall zeigt der Befehl die Felder beider Seiten und jede Dateizeile (Datei, Format, Zeitraum, Zeile, Rohtext).
+Ein Fall verschwindet, sobald er entschieden ist.
+
+- `finanz booking merge <id> <id>`: dieselbe Zahlung, zusammenführen. Überlebende ist die Buchung der besseren
+  Quelle (`ContentRank`); die andere füllt nur leere Felder, der Tag ist der der überlebenden Buchung. Die
+  schwächere wird **gelöscht**, nachdem Dateizeilen (`transaction_source`), Kategorien, Dokument- und
+  Aktenverknüpfungen und `contract_premium`-Verweise auf die überlebende gewandert sind. Eine Regelkategorie, die
+  beide haben, entfällt für die schwächere; eine gleiche Verknüpfung bleibt einmal. Danach werden die Plätze
+  (`dedup_key`) neu vergeben und `loan_payment` neu berechnet. Abgelehnt (nichts wird geschrieben) wird, wenn
+  eine Datei beide Buchungen aufführt (zwei Zeilen einer Datei sind nie dieselbe Buchung), Konto oder Betrag
+  verschieden sind, beide verschiedene manuelle Kategorien oder verschieden verknüpfte Dokumente/Akten haben, oder
+  eine dem Code unbekannte Tabelle Einträge der zu löschenden Buchung hält.
+- `finanz booking confirm <id>`: die Buchung ist **echt**, obwohl ein Export sie nicht aufführt; `status` und
+  `cases` melden sie für diese Exporte nicht mehr. `finanz booking confirm <id> <id>`: **verschiedene Zahlungen**;
+  das Paar ist kein Kandidat und kein offener Fall mehr. Beide Ids müssen zu demselben Konto und Betrag gehören.
+- `--json` liefert das Ergebnis maschinenlesbar (für Agenten); `merge` und `confirm` melden dabei auch Probleme
+  älterer Entscheidungen, die sich nicht mehr anwenden ließen.
+
+**Entscheidungen** stehen in `state.toml` als `[[banking.decisions]]` (`BookingDecision`, mit Notiz und Zeitpunkt
+zum Lesen), nicht über Buchungs-Ids, sondern über Dateizeilen `<sha256 der Datei>:<Zeile>`, die die Buchung
+aufführen. Dadurch überstehen sie einen Neuaufbau der Datenbank aus den Rohdateien. Der `DecisionApplier` wendet
+sie nach jeder importierten Datei und durch `finanz booking derive` erneut an; `booking_acknowledgement` wird dabei
+als Ganzes neu aufgebaut. Eine Zusammenführung, deren Datei noch nicht importiert ist, wartet und greift beim Import
+dieser Datei. Eine Zusammenführung, die jetzt abgelehnt würde (z. B. widersprüchliche manuelle Kategorien), bleibt
+ungetan und wird als Problem gemeldet; der Import läuft weiter. Entscheidung und Änderung der Datenbank erfolgen in
+einer Transaktion; `state.toml` wird zuletzt geschrieben.
+
+`finanz booking derive [--json]` berechnet die abgeleiteten Tabellen der vorhandenen Datenbank neu (Darlehensraten,
+Umbuchungsverknüpfungen, Entscheidungen), z. B. nach einem Update ohne Neuimport, und meldet nicht aufteilbare
+Raten und Widersprüche.
 
 ## Umbuchungen eigener Konten
 
@@ -231,7 +295,8 @@ der Raten.
 ## Was `finanz status` meldet
 
 Je Konto (Depots gehören zum Depot-Modul und fehlen hier); `--json` liefert dieselben Angaben maschinenlesbar,
-zusätzlich die Liste der Dateien im Eingang.
+zusätzlich die Dateien im Eingang (`inbox`, alle; `inbox_bank_files` = noch zu importieren, `inbox_documents` =
+PDFs, die kein Kontoauszug sind).
 
 - **Buchungen**: Zeitraum (erste bis letzte Buchung), Anzahl, Zahl der Dateien, Zeitpunkt des letzten Imports,
   frühere IBANs.
@@ -262,8 +327,12 @@ zusätzlich die Liste der Dateien im Eingang.
   ein Export nicht aufführt, obwohl ihr Tag echt innerhalb seines Zeitraums liegt (erster und letzter Tag zählen
   nicht; ein gefilterter Export zählt nur für seine Seite). Die Bank hat sie umdatiert oder entfernt, oder ein
   Export ist gefiltert. Gezeigt je Buchung mit Id, Tag, Betrag und Datei; nach jedem Import erscheint dazu auch
-  eine Warnzeile.
-- **Eingang**: Dateien, die in `daten/inbox/` warten, mit Hinweis auf `finanz import --inbox`.
+  eine Warnzeile. Bestätigte (`finanz booking confirm`) Paare aus Buchung und Export werden ausgelassen; der
+  ACHTUNG-Hinweis verweist auf `finanz booking cases`.
+- **Eingang**: Bankdateien, die in `daten/inbox/` warten, mit Hinweis auf `finanz import --inbox`. PDFs, die kein
+  Kontoauszug sind (Schreiben, Informationen), stehen in einer eigenen Zeile als Dokumente, keine Importe, mit
+  dem Hinweis `finanz akten add <Datei> --akte … --art … --verschieben`. Ein unlesbares PDF oder eines mit
+  unbekanntem Layout zählt weiter als Bankdatei (der Import nennt den Grund).
 
 Am Ende des Befehls steht eine Zeile für Konten ohne Saldenabgleich sowie Warnungen bei Abweichungen und bei nicht
 bestätigten Buchungen (Rückgabewert bleibt 0).

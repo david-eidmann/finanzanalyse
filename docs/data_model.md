@@ -18,13 +18,13 @@ Schemaänderungen nur über `src/finanzanalyse/db/migrations/NNNN_name.sql`. Num
 | Bereich | Modul |
 |---|---|
 | 0001-0099 | Fundament (Kerntabellen) |
-| 0100 | banking |
-| 0200 | documents |
-| 0300 | analysis |
-| 0400 | contracts |
-| 0500 | depot |
-| 0600 | mail |
-| 0700 | automation |
+| 0100-0199 | banking |
+| 0200-0299 | documents |
+| 0300-0399 | analysis |
+| 0400-0499 | contracts |
+| 0500-0599 | depot |
+| 0600-0699 | mail |
+| 0700-0799 | automation |
 
 Die Tabelle `schema_migration` (`filename`, `applied_at`, `checksum`) führt der MigrationRunner selbst
 (sie steht nicht in `0001`). `applied_at` ist UTC im Format `YYYY-MM-DDTHH:MM:SSZ`. Die Prüfsumme wird über den
@@ -35,8 +35,9 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 
 | Art | Tabellen | Eigenschaft |
 |---|---|---|
-| Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. |
+| Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. |
 | Index-Tabellen | `contract`, `contract_payee`, `contract_premium`, `contract_note`, `document` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
+| Index-Tabelle (banking) | `booking_acknowledgement` | Angewandte Form der Entscheidungen aus `state.toml` (`[[banking.decisions]]`); wird bei jedem Import und von `finanz booking derive` komplett neu aufgebaut. |
 
 Damit eine Neuaufbau der Index-Tabellen nichts zerstört, verweist **keine Wahrheitstabelle per Fremdschlüssel
 oder Zeilen-`id` auf eine Index-Zeile**. Die Verknüpfungen `document_link` und `contract_transaction`
@@ -210,23 +211,52 @@ Bekannter Kontostand am Ende eines Tages, Grundlage des Saldenabgleichs.
 - Partieller Unique-Index `ux_balance_checkpoint_manual (account_id, balance_date) WHERE import_file_id IS NULL AND source = 'manual'`: ein manueller Saldo je Konto und Tag. Index `ix_balance_checkpoint_import_file (import_file_id)`.
 - Saldenabgleich: Summe der Buchungen zwischen zwei Checkpoints muss der Saldodifferenz entsprechen.
 
-### loan_payment (Migration 0100, banking)
+### loan_payment (Migrationen 0100 und 0101, banking)
 
-Was ein Darlehenskonto im Verwendungszweck seiner Ratenbuchungen nennt (`Darl.-Leistung ... Für 01.10.2025 -
-30.10.2025 Tilgung 1.489,84`). Aus dem Text abgeleitet, jederzeit neu aufbaubar. Der dort genannte Restsaldo
-(`Saldo: 127.155,39-`) steht nicht hier, sondern als `balance_checkpoint` der Datei.
+Zins- und Tilgungsanteil der Ratenbuchungen eines Darlehenskontos. Abgeleitet (`LoanPaymentDeriver`), jederzeit neu
+aufbaubar (`finanz booking derive`); Regeln und Reihenfolge der Quellen in `docs/banking.md`, "Darlehen". Der im
+Verwendungszweck genannte Restsaldo (`Saldo: 127.155,39-`) steht nicht hier, sondern als `balance_checkpoint`
+der Datei. Migration 0101 baut die Tabelle neu auf (Name und alte Spalten bleiben); vorhandene Zeilen gelten
+als `text`, bis `finanz booking derive` läuft.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | transaction_id | INTEGER PK/FK | ja | Ratenbuchung (`bank_transaction.id`), ohne `ON DELETE`. |
-| period_start | TEXT | nein | Beginn des Leistungszeitraums laut Text. |
+| period_start | TEXT | nein | Beginn des Leistungszeitraums laut Text (nur wenn der Text ihn nennt). |
 | period_end | TEXT | nein | Ende des Leistungszeitraums laut Text. |
-| principal_cents | INTEGER | nein | Tilgungsanteil laut Text. |
-| interest_cents | INTEGER | nein | Zinsanteil laut Text. |
+| principal_cents | INTEGER | nein | Tilgungsanteil. |
+| interest_cents | INTEGER | nein | Zinsanteil. |
+| principal_source | TEXT | nein | Herkunft der Tilgung: `text` (Verwendungszweck der Rate) oder `difference` (Rate minus Zinsen). |
+| interest_source | TEXT | nein | Herkunft der Zinsen: `text`, `interest_booking` (Zinsbuchung desselben Tages) oder `difference` (Rate minus Tilgung laut Text). |
+| interest_transaction_id | INTEGER FK | nein | Die Zinsbuchung (`bank_transaction.id`), wenn `interest_source = 'interest_booking'`; sonst `NULL`. |
 
-- `CHECK`: Tilgung oder Zinsen gesetzt; Beträge typeof-geprüft. Nur Raten, deren Verwendungszweck "Tilgung" oder
-  "Zinsen" nennt, bekommen eine Zeile. Die Werte folgen der Datei, deren Inhalt die Buchung trägt (nicht der zuerst
-  importierten).
+- Eine Zeile je **aufteilbarer** Rate (auf den realen Daten alle); eine Rate, die weder Text noch genau eine
+  Zinsbuchung am selben Tag aufteilt, bekommt keine Zeile und wird gemeldet.
+- `CHECK`: Tilgung oder Zinsen gesetzt; Beträge typeof-geprüft; `principal_source` genau dann gesetzt, wenn
+  `principal_cents` gesetzt ist, ebenso `interest_source`/`interest_cents`; `interest_transaction_id` genau dann
+  gesetzt, wenn `interest_source = 'interest_booking'`. Partieller Index `ix_loan_payment_interest
+  (interest_transaction_id)`.
+- Die Werte folgen der Buchung und ihren Quellen, nicht der Import-Reihenfolge.
+
+### booking_acknowledgement (Migration 0101, banking)
+
+Angewandte Entscheidungen von `finanz booking confirm`. **Index-Tabelle**: die Entscheidungen selbst stehen in
+`state.toml` (`[[banking.decisions]]`), geschlüsselt auf Dateizeilen `<sha256>:<Zeile>`, und werden nach jedem Import
+und von `finanz booking derive` angewandt; die Tabelle wird dabei komplett neu aufgebaut. Sie enthält nur die Arten
+`real` und `distinct` (eine Zusammenführung wirkt direkt auf `bank_transaction`).
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| id | INTEGER PK | ja | Technischer Schlüssel. |
+| kind | TEXT | ja | `real`: die Buchung ist echt, obwohl der Export `import_file_id` sie nicht aufführt. `distinct`: zwei verschiedene Zahlungen. |
+| transaction_id | INTEGER FK | ja | Buchung (`bank_transaction.id`); bei `distinct` die mit der kleineren Id. |
+| other_transaction_id | INTEGER FK | nein | Bei `distinct` die zweite Buchung (größere Id), sonst `NULL`. |
+| import_file_id | INTEGER FK | nein | Bei `real` der Export (`import_file.id`), sonst `NULL`. |
+
+- `CHECK`: `real` genau mit `import_file_id` und ohne zweite Buchung, `distinct` genau umgekehrt;
+  `other_transaction_id > transaction_id`. Unique-Index `ux_booking_acknowledgement` über (Art, Buchung, zweite
+  Buchung, Datei); partieller Index auf `other_transaction_id`.
+- Fremdschlüssel ohne `ON DELETE`. `BankingRepository.unconfirmed` lässt bestätigte (Buchung, Export)-Paare aus.
 
 ## Kategorien
 
@@ -430,6 +460,75 @@ Akte <-> Buchung (welche Buchung gehört zu welchem Vertrag). Bewusst ohne FK au
 - `UNIQUE (akte_key, transaction_id)`; `CHECK (rejected = 0 OR linked_by = 'auto')`; auf die Buchung ohne `ON DELETE`. Index `(transaction_id)`.
 - Ein `akte_key` ohne passende Akte ist erlaubt (verwaist), wenn die Akte entfernt oder umbenannt wurde; der Sync sollte das melden.
 
+## Depot
+
+Modul `depot` (Migration `0500`, Beschreibung in `docs/depot.md`). Das Depot selbst ist eine Zeile in `account`
+(`kind = 'depot'`), jeder Export eine Zeile in `import_file` (`format = consorsbank_depot_kompakt`). Der Export ist
+eine Momentaufnahme des Bestands; die Werte stehen so, wie die Bank sie nennt (Prozentwerte werden nicht
+gespeichert). Stückpreise stehen exakt als Integer in Millionstel Euro (`*_micro`), Stückzahlen als exakter
+Dezimaltext. Zeiten (`exported_at`, `price_at`) sind Ortszeit aus der Datei, `YYYY-MM-DDTHH:MM:SS` ohne Zone
+(`created_at` ist dagegen UTC).
+
+### security
+
+Ein Wertpapier, über die WKN erkannt.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| id | INTEGER PK | ja | Technischer Schlüssel. |
+| wkn | TEXT | ja | Wertpapierkennnummer, nicht leer. |
+| isin | TEXT | nein | ISIN, 12 Zeichen, Großbuchstaben; `NULL`, weil der Export keine liefert. |
+| name | TEXT | ja | Name wie zuerst geliefert, nicht leer. |
+| kind | TEXT | ja | Gattung wie geliefert (`Aktie`, `ETF`, `Zertifikat`, ...), nicht leer. |
+| created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
+
+- `UNIQUE (wkn)`, `UNIQUE (isin)`.
+
+### depot_snapshot
+
+Ein Stand des Depots, genau einer je Export.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| id | INTEGER PK | ja | Technischer Schlüssel. |
+| account_id | INTEGER FK | ja | Depot (`account.id`). |
+| import_file_id | INTEGER FK | ja | Exportdatei (`import_file.id`). |
+| exported_at | TEXT | ja | Exportzeit laut Datei (Ortszeit, 19 Zeichen). |
+| total_value_cents | INTEGER | ja | Gesamtwert des Depots in Cent. |
+| total_gain_cents | INTEGER | ja | Entwicklung seit Kauf in Cent, wie genannt. |
+| total_today_cents | INTEGER | ja | Entwicklung heute in Cent, wie genannt. |
+| created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
+
+- `UNIQUE (import_file_id)`, `UNIQUE (account_id, exported_at)`: eine andere Datei mit gleicher Depotnummer und
+  Exportzeit wird abgelehnt.
+- `CHECK`: `exported_at` ist ein gültiger Zeitstempel mit 19 Zeichen; die `*_cents`-Spalten sind typeof-geprüft.
+- Fremdschlüssel ohne `ON DELETE`.
+
+### depot_position
+
+Eine Position eines Standes: ein Wertpapier in einem Snapshot.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| id | INTEGER PK | ja | Technischer Schlüssel. |
+| snapshot_id | INTEGER FK | ja | Stand (`depot_snapshot.id`), `ON DELETE CASCADE`. |
+| security_id | INTEGER FK | ja | Wertpapier (`security.id`). |
+| quantity | TEXT | ja | Stück bzw. Nominal als exakter Dezimaltext mit Punkt (`"102.38333"`), nicht leer. |
+| cost_price_micro | INTEGER | ja | Einstandskurs je Stück inklusive Nebenkosten, in Millionstel Euro. |
+| cost_value_cents | INTEGER | ja | Einstandswert in Cent. |
+| price_micro | INTEGER | ja | Kurs je Stück in Millionstel Euro. |
+| price_at | TEXT | ja | Zeitpunkt des Kurses (Ortszeit, 19 Zeichen). |
+| venue | TEXT | ja | Handelsplatz des Kurses. |
+| value_cents | INTEGER | ja | Gesamtwert der Position in Cent. |
+| today_change_cents | INTEGER | ja | Entwicklung heute in Cent. |
+| gain_cents | INTEGER | ja | Entwicklung seit Kauf in Cent, wie genannt. |
+
+- `UNIQUE (snapshot_id, security_id)`; Index `ix_depot_position_security (security_id, snapshot_id)` (Verlauf eines
+  Wertpapiers über die Stände).
+- `CHECK`: `quantity` ist Text, `price_at` ein gültiger Zeitstempel mit 19 Zeichen; `*_cents` und `*_micro`
+  typeof-geprüft.
+- `security_id` ohne `ON DELETE`: ein Wertpapier mit Positionen lässt sich nicht löschen.
+
 ## Beziehungsübersicht
 
 ```mermaid
@@ -443,6 +542,10 @@ erDiagram
     import_file ||--o{ transaction_source : "import_file_id"
     bank_transaction ||--o{ transaction_source : "transaction_id"
     bank_transaction ||--o| loan_payment : "transaction_id"
+    bank_transaction |o--o{ loan_payment : "interest_transaction_id"
+    bank_transaction ||--o{ booking_acknowledgement : "transaction_id"
+    bank_transaction |o--o{ booking_acknowledgement : "other_transaction_id"
+    import_file |o--o{ booking_acknowledgement : "import_file_id"
     import_file |o--o{ balance_checkpoint : "import_file_id"
     category |o--o{ category : "parent_id"
     category ||--o{ category_rule : "category_id"
@@ -455,6 +558,10 @@ erDiagram
     contract ||--o{ contract_payee : "akte_key"
     contract ||--o{ contract_premium : "akte_key"
     contract |o--o{ document : "akte_key (SET NULL)"
+    account ||--o{ depot_snapshot : "account_id"
+    import_file ||--o| depot_snapshot : "import_file_id"
+    depot_snapshot ||--o{ depot_position : "snapshot_id (CASCADE)"
+    security ||--o{ depot_position : "security_id"
 ```
 
 Nicht als FK, sondern über stabile Schlüssel (gestrichelt gedacht):

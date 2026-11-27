@@ -4,6 +4,7 @@ touches an existing database a safety snapshot is taken (BackupService.safety_sn
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 
 from .backup.backup_result import BackupResult
 from .backup.backup_service import BackupService
@@ -11,20 +12,24 @@ from .backup.key_store import KeyStore
 from .cli.output import Output
 from .core.config import Config
 from .core.data_dir import DataDir
+from .core.errors import MigrationError
 from .db.database import Database
-from .db.migration_runner import MigrationRunner
+from .db.migration_runner import DEFAULT_DIR, MigrationRunner
 
 log = logging.getLogger("finanzanalyse.context")
 
 
 class AppContext:
-    def __init__(self, data_dir: DataDir, output: Output | None = None, key_backend=None):
+    def __init__(self, data_dir: DataDir, output: Output | None = None, key_backend=None,
+                 migrations_dir: Path = DEFAULT_DIR):
         self.data_dir = data_dir
+        self.migrations_dir = Path(migrations_dir)  # tests point it at their own files
         self.output = output or Output()
         self._key_backend = key_backend  # tests pass a fake keyring
         self._config: Config | None = None
         self._database: Database | None = None
         self._backup: BackupService | None = None
+        self._safety_copy: str | None = None  # name of the copy taken before the pending migrations
 
     @property
     def config(self) -> Config:
@@ -51,18 +56,25 @@ class AppContext:
         """open (or create) finanz.db and apply pending migrations"""
         db = Database(self.data_dir.db_path)
         try:
-            runner = MigrationRunner(db, before_apply=self._before_migration)
+            runner = MigrationRunner(db, self.migrations_dir, before_apply=self._before_migration)
             applied = runner.migrate()
             if applied:
                 log.info("applied migrations: %s", ", ".join(m.filename for m in applied))
+        except MigrationError as e:
+            db.close()
+            if self._safety_copy:
+                raise MigrationError(f"{e} Sicherheitskopie vor dem Versuch: {self._safety_copy}") from e
+            raise
         except BaseException:
             db.close()
             raise
         self._database = db
+        self.settle_cloud_identity()
         return db
 
     def _before_migration(self, pending) -> None:
         saved = self.backup.safety_snapshot("migration")
+        self._safety_copy = saved.name
         self.output.info(f"Gunnar, vor {len(pending)} Schema-Änderung(en) wurde die Datenbank "
                          f"gesichert: {saved.name}")
 
@@ -75,6 +87,12 @@ class AppContext:
         if self._backup is None:
             self._backup = BackupService(self.data_dir, self.config, self.key_store)
         return self._backup
+
+    def settle_cloud_identity(self) -> None:
+        """the one place of the transition from the cloud_id line in settings.toml to state.toml
+        (docs/backup.md): runs for every command that opens the database"""
+        for note in self.backup.identity.settle():
+            self.output.info(note)
 
     def backup_if_due(self) -> BackupResult | None:
         """for importers, after the import is committed: runs the backup when the last one is

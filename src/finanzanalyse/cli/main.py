@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from pathlib import Path
 
 from ..core.data_dir import DataDir
 from ..core.errors import CommandNotImplemented, FinanzError
@@ -22,10 +23,11 @@ EXIT_OK, EXIT_ERROR, EXIT_USAGE, EXIT_NOT_IMPLEMENTED = 0, 1, 2, 3
 
 class Cli:
     def __init__(self, output: Output | None = None, key_backend=None,
-                 registry: CommandRegistry | None = None):
+                 registry: CommandRegistry | None = None, migrations_dir: Path | None = None):
         self.output = output or Output()
         self.key_backend = key_backend
         self.registry = registry or CommandRegistry.default()
+        self.migrations_dir = migrations_dir  # None = the shipped db/migrations (tests inject their own)
 
     def global_parser(self) -> argparse.ArgumentParser:
         # no abbreviations: '--data' or '--verb' of a command must not be eaten as a global option
@@ -64,7 +66,8 @@ class Cli:
             data_dir = DataDir.resolve(gargs.data_dir)
             LogSetup.configure(data_dir.log_path if data_dir.root.is_dir() else None, gargs.verbose)
             self._log_broken_modules()
-            ctx = AppContext(data_dir, self.output, key_backend=self.key_backend)
+            extra = {} if self.migrations_dir is None else {"migrations_dir": self.migrations_dir}
+            ctx = AppContext(data_dir, self.output, key_backend=self.key_backend, **extra)
         except FinanzError as e:
             self.output.error(str(e))
             return EXIT_ERROR

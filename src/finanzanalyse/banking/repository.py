@@ -7,7 +7,7 @@ import sqlite3
 
 from ..db.database import Database
 from .account_identity import AccountIdentity
-from .loan_details import LoanDetails
+from .loan_split import LoanSplit
 from .parsed_balance import ParsedBalance
 from .parsed_booking import ParsedBooking
 
@@ -69,15 +69,81 @@ class BankingRepository:
         return self.db.query("SELECT * FROM import_file WHERE account_id = ? ORDER BY period_start, id", (account_id,))
 
     # --- bookings ------------------------------------------------------------------------
-    _GROUP_SQL = (
+    _RANKED_SQL = (
         "SELECT t.*, f.format AS file_format, f.period_end AS file_period_end, "
-        "f.exported_at AS file_exported_at, f.sha256 AS file_sha256 "
-        "FROM bank_transaction t LEFT JOIN import_file f ON f.id = t.import_file_id "
-        "WHERE t.account_id = ? AND t.booking_date = ? AND t.amount_cents = ? ORDER BY t.id")
+        "f.exported_at AS file_exported_at, f.sha256 AS file_sha256, f.original_name AS file_name "
+        "FROM bank_transaction t LEFT JOIN import_file f ON f.id = t.import_file_id ")
 
     def group(self, account_id: int, booking_date: str, amount_cents: int) -> list[sqlite3.Row]:
         """the bookings of one account, day and amount, with the rank data of their content file"""
-        return self.db.query(self._GROUP_SQL, (account_id, booking_date, amount_cents))
+        return self.db.query(self._RANKED_SQL + "WHERE t.account_id = ? AND t.booking_date = ? "
+                             "AND t.amount_cents = ? ORDER BY t.id", (account_id, booking_date, amount_cents))
+
+    def booking_with_rank(self, transaction_id: int) -> sqlite3.Row | None:
+        return self.db.query_one(self._RANKED_SQL + "WHERE t.id = ?", (transaction_id,))
+
+    def booking_rows(self, transaction_id: int) -> list[sqlite3.Row]:
+        """the file rows of a booking: sha256, original_name, format, period, source_line, page, match_kind, raw"""
+        return self.db.query(
+            "SELECT f.id AS import_file_id, f.sha256, f.original_name, f.format, f.period_start, f.period_end, "
+            "s.source_line, s.source_page, s.match_kind, s.raw FROM transaction_source s "
+            "JOIN import_file f ON f.id = s.import_file_id WHERE s.transaction_id = ? "
+            "ORDER BY f.period_start, f.id, s.source_line", (transaction_id,))
+
+    def bookings_of_rows(self, rows: list[tuple[str, int]]) -> set[int]:
+        """the bookings that the given file rows ((sha256, line)) belong to"""
+        found = set()
+        for sha256, line in rows:
+            r = self.db.query_one("SELECT s.transaction_id FROM transaction_source s JOIN import_file f "
+                                  "ON f.id = s.import_file_id WHERE f.sha256 = ? AND s.source_line = ?", (sha256, line))
+            if r is not None:
+                found.add(r["transaction_id"])
+        return found
+
+    def booking_references(self) -> list[tuple[str, str]]:
+        """every (table, column) with a foreign key to bank_transaction, from the live schema"""
+        found = []
+        for t in self.db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"):
+            for fk in self.db.query(f'PRAGMA foreign_key_list("{t["name"]}")'):
+                if fk["table"] == "bank_transaction":
+                    found.append((t["name"], fk["from"]))
+        return found
+
+    def merge_candidates(self, transaction_id: int, max_days: int) -> list[sqlite3.Row]:
+        """bookings of the same account and amount within max_days that no file lists together with
+        the given one and that Gunnar did not mark as distinct from it"""
+        return self.db.query(
+            self._RANKED_SQL + "JOIN bank_transaction x ON x.id = ?1 "
+            "WHERE t.account_id = x.account_id AND t.amount_cents = x.amount_cents AND t.id <> x.id "
+            "AND abs(julianday(t.booking_date) - julianday(x.booking_date)) <= ?2 "
+            "AND NOT EXISTS (SELECT 1 FROM transaction_source a JOIN transaction_source b "
+            "    ON a.import_file_id = b.import_file_id WHERE a.transaction_id = t.id AND b.transaction_id = x.id) "
+            "AND NOT EXISTS (SELECT 1 FROM booking_acknowledgement k WHERE k.kind = 'distinct' "
+            "    AND k.transaction_id = min(t.id, x.id) AND k.other_transaction_id = max(t.id, x.id)) "
+            "ORDER BY abs(julianday(t.booking_date) - julianday(x.booking_date)), t.id", (transaction_id, max_days))
+
+    def undecided_pairs(self) -> list[sqlite3.Row]:
+        """two bookings of one account, day and amount that no file lists together (their count rests on
+        the rule 'statements add up', not on one file showing both), unless marked distinct"""
+        return self.db.query(
+            "SELECT a.id AS first, b.id AS second FROM bank_transaction a JOIN bank_transaction b "
+            "ON b.account_id = a.account_id AND b.booking_date = a.booking_date AND b.amount_cents = a.amount_cents "
+            "AND b.id > a.id WHERE NOT EXISTS (SELECT 1 FROM transaction_source x JOIN transaction_source y "
+            "    ON x.import_file_id = y.import_file_id WHERE x.transaction_id = a.id AND y.transaction_id = b.id) "
+            "AND NOT EXISTS (SELECT 1 FROM booking_acknowledgement k WHERE k.kind = 'distinct' "
+            "    AND k.transaction_id = a.id AND k.other_transaction_id = b.id) ORDER BY a.booking_date, a.id")
+
+    def import_file_ids(self, sha256s: list[str]) -> dict[str, int]:
+        return {sha: r["id"] for sha in sha256s
+                if (r := self.db.query_one("SELECT id FROM import_file WHERE sha256 = ?", (sha,))) is not None}
+
+    def replace_acknowledgements(self, rows: list[tuple[str, int, int | None, int | None]]) -> None:
+        """the applied form of the decisions 'real' and 'distinct' as a whole: (kind, transaction_id,
+        other_transaction_id, import_file_id); call inside a transaction"""
+        self.db.execute("DELETE FROM booking_acknowledgement")
+        for row in sorted(set(rows), key=lambda r: (r[0], r[1], r[2] or 0, r[3] or 0)):
+            self.db.execute("INSERT INTO booking_acknowledgement (kind, transaction_id, other_transaction_id, "
+                            "import_file_id) VALUES (?, ?, ?, ?)", row)
 
     def group_sources(self, account_id: int, booking_date: str, amount_cents: int) -> dict[int, list[tuple[str, int]]]:
         """the file rows linked to the bookings of one group: transaction id -> [(file sha256, source line)]"""
@@ -121,6 +187,8 @@ class BankingRepository:
             "     OR (f.content_filter = 'credits_only' AND t.amount_cents > 0)) "
             "WHERE t.account_id = ? AND NOT EXISTS (SELECT 1 FROM transaction_source s "
             "    WHERE s.transaction_id = t.id AND s.import_file_id = f.id) "
+            "AND NOT EXISTS (SELECT 1 FROM booking_acknowledgement k WHERE k.kind = 'real' "
+            "    AND k.transaction_id = t.id AND k.import_file_id = f.id) "
             "ORDER BY t.booking_date, t.id, f.id", (account_id,))
 
     def insert_booking(self, account_id: int, booking: ParsedBooking, source: str, file_id: int,
@@ -143,15 +211,20 @@ class BankingRepository:
                         "match_kind, raw) VALUES (?, ?, ?, ?, ?, ?)",
                         (file_id, booking.line, booking.page, transaction_id, match_kind, booking.raw))
 
-    def save_loan_payment(self, transaction_id: int, details: LoanDetails, replace: bool) -> None:
-        """the figures follow the booking's content: the file whose fields the booking carries
-        replaces them, any other file only adds them where there are none yet"""
-        verb = "INSERT OR REPLACE" if replace else "INSERT OR IGNORE"
-        self.db.execute(
-            f"{verb} INTO loan_payment (transaction_id, period_start, period_end, principal_cents, "
-            "interest_cents) VALUES (?, ?, ?, ?, ?)",
-            (transaction_id, details.period_start and details.period_start.isoformat(),
-             details.period_end and details.period_end.isoformat(), details.principal_cents, details.interest_cents))
+    def account_bookings(self, account_id: int) -> list[sqlite3.Row]:
+        return self.db.query("SELECT * FROM bank_transaction WHERE account_id = ? ORDER BY booking_date, id",
+                             (account_id,))
+
+    def replace_loan_payments(self, account_id: int, splits: list[LoanSplit]) -> None:
+        """loan_payment of one account is derived as a whole (LoanPaymentDeriver); call inside a transaction"""
+        self.db.execute("DELETE FROM loan_payment WHERE transaction_id IN "
+                        "(SELECT id FROM bank_transaction WHERE account_id = ?)", (account_id,))
+        for s in splits:
+            self.db.execute(
+                "INSERT INTO loan_payment (transaction_id, period_start, period_end, principal_cents, interest_cents, "
+                "principal_source, interest_source, interest_transaction_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (s.transaction_id, s.period_start, s.period_end, s.principal_cents, s.interest_cents,
+                 s.principal_source, s.interest_source, s.interest_transaction_id))
 
     # --- balances ------------------------------------------------------------------------
     def insert_balance(self, account_id: int, balance: ParsedBalance, source: str, file_id: int) -> None:

@@ -9,12 +9,14 @@ from __future__ import annotations
 import datetime
 import logging
 from pathlib import Path
+from typing import Callable
 
 from ..core.atomic_writer import AtomicWriter
 from ..core.config import Config
 from ..core.data_dir import DataDir
 from ..core.errors import BackupError, BackupKeyError, FinanzError
 from ..core.file_hash import FileHash
+from ..core.machine_state import MachineState
 from .age_cipher import AgeCipher
 from .backup_layout import BackupLayout
 from .backup_result import BackupResult
@@ -38,7 +40,8 @@ class BackupService:
         cloud = Path(config.backup_cloud_dir) if config.backup_cloud_dir else None
         self.layout = BackupLayout(data_dir.backups, cloud)
         self.rotation = BackupRotation(config.backup_keep_days)
-        self.identity = CloudIdentity(self.layout, config, data_dir.settings_path)
+        self.identity = CloudIdentity(self.layout, config, MachineState(data_dir.state_path),
+                                      data_dir.settings_path)
 
     @property
     def key_store(self) -> KeyStore:
@@ -120,27 +123,37 @@ class BackupService:
         folder.mkdir(parents=True, exist_ok=True)
         DatabaseSnapshot.create(self.data_dir.db_path, folder / BackupLayout.db_name(today))
         t.files_written += 1
-        t.files_written += self._copy_settings(today)
+        t.files_written += self._copy_config_files(today)
         t.files_removed += len(self.rotation.rotate(folder))
 
-    def _copy_settings(self, today: datetime.date) -> int:
-        if not self.data_dir.settings_path.is_file():
-            return 0
-        AtomicWriter(self.layout.local_dir / BackupLayout.settings_name(today)).copy_from(
-            self.data_dir.settings_path)
-        return 1
+    def _config_files(self) -> list[tuple[Path, Callable[[datetime.date], str]]]:
+        """(source, day -> backup file name) of the files saved next to the database"""
+        return [(self.data_dir.settings_path, BackupLayout.settings_name),
+                (self.data_dir.state_path, BackupLayout.state_name)]
+
+    def _copy_config_files(self, today: datetime.date) -> int:
+        """settings.toml and state.toml (when they exist) as the day's plain copies"""
+        copied = 0
+        for source, name in self._config_files():
+            if source.is_file():
+                AtomicWriter(self.layout.local_dir / name(today)).copy_from(source)
+                copied += 1
+        return copied
 
     def _run_cloud(self, t: TargetResult, today: datetime.date, adopt: bool) -> None:
         cipher = self.key_store.cipher()  # before touching the cloud folder
-        known = self.config.backup_cloud_id
+        self.identity.cloud_id  # settles the one-time takeover from settings.toml before the copy below
         note = self.identity.claim(self.cloud_root(must_exist=False), adopt)
         if note:
             t.warnings.append(note)
-        if self.config.backup_cloud_id != known:
-            self._copy_settings(today)  # the day's settings copy carries the new cloud_id
+        t.warnings.extend(self.identity.notes)
+        self.identity.notes.clear()
+        if self.identity.changed:
+            self._copy_config_files(today)  # the day's state copy carries the new cloud_id
         self.check_recipient(cipher, create=True)
         self.layout.cloud_db_dir.mkdir(exist_ok=True)
-        for name in (BackupLayout.db_name(today), BackupLayout.settings_name(today)):
+        for name in (BackupLayout.db_name(today), BackupLayout.settings_name(today),
+                     BackupLayout.state_name(today)):
             source = self.layout.local_dir / name
             if source.is_file():
                 cipher.encrypt_file(source, self.layout.cloud_db_dir / (name + BackupLayout.AGE))

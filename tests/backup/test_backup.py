@@ -108,6 +108,8 @@ class BackupRoundTripTest(BackupFixture):
         local = self.data_dir.backups
         self.assertTrue((local / "finanz-2026-03-15.db").is_file())
         self.assertTrue((local / "settings-2026-03-15.toml").is_file())
+        self.assertTrue((local / "state-2026-03-15.toml").is_file())
+        self.assertTrue((self.cloud / "db" / "state-2026-03-15.toml.age").is_file())
         cloud_files = [p for p in self.cloud.rglob("*") if p.is_file()]
         for p in cloud_files:
             if p.name not in ("recipient.txt", "cloud_id.txt"):
@@ -174,6 +176,34 @@ class BackupRoundTripTest(BackupFixture):
         self.assertEqual(Config.load(fresh.settings_path), self.config)
         restored = fresh.bank / "testbank" / "4711" / "2026-03_umsatz.csv"
         self.assertEqual(restored.read_bytes(), self.bank_file.read_bytes())
+
+    def test_restore_settings_brings_state_back_too(self):
+        self.service.run(DAY)
+        state = self.data_dir.state_path.read_bytes()
+        fresh = DataDir(self.tmp / "neuer_rechner" / "daten")
+        config = Config(backup_cloud_dir=str(self.cloud), backup_keyring_service="test-svc")
+        report = BackupRestorer(BackupService(fresh, config, self.keys)).restore(
+            "cloud", day=DAY, with_settings=True)
+        self.assertTrue(report.ok, report.problems)
+        self.assertEqual(fresh.state_path.read_bytes(), state)
+
+    def test_backup_without_state_copy_is_still_restorable_and_verifiable(self):
+        """backups from before state.toml existed"""
+        self.service.run(DAY)
+        for p in [*self.data_dir.backups.glob("state-*"), *(self.cloud / "db").glob("state-*")]:
+            p.unlink()
+        self.assertTrue(BackupVerifier(self.service).verify().ok)
+        fresh = DataDir(self.tmp / "neuer_rechner" / "daten")
+        config = Config(backup_cloud_dir=str(self.cloud), backup_keyring_service="test-svc")
+        report = BackupRestorer(BackupService(fresh, config, self.keys)).restore(
+            "cloud", day=DAY, with_settings=True)
+        self.assertTrue(report.ok, report.problems)
+        self.assertFalse(fresh.state_path.exists())
+
+    def test_verify_finds_a_damaged_state_copy_in_the_cloud(self):
+        self.service.run(DAY)
+        (self.cloud / "db" / "state-2026-03-15.toml.age").write_bytes(b"kaputt")
+        self.assertFalse(BackupVerifier(self.service).verify().ok)
 
     def test_restore_errors(self):
         restorer = BackupRestorer(self.service)

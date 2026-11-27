@@ -6,6 +6,7 @@ import argparse
 import json
 
 from ...cli.command import Command
+from ..inbox_contents import InboxContents
 from ..inbox_import import InboxImport
 from ..status_service import StatusService
 
@@ -16,9 +17,13 @@ class StatusCommand(Command):
 
     def run(self, args: argparse.Namespace, ctx) -> int:
         statuses = StatusService(ctx.database).accounts()
-        waiting = [p.name for p in InboxImport(ctx.data_dir).waiting()]
+        waiting = InboxImport(ctx.data_dir).waiting()
+        inbox = InboxContents.of(waiting)
         if args.json:
-            ctx.output.line(json.dumps({"accounts": [s.to_dict() for s in statuses], "inbox": waiting},
+            ctx.output.line(json.dumps({"accounts": [s.to_dict() for s in statuses],
+                                        "inbox": [p.name for p in waiting],
+                                        "inbox_bank_files": list(inbox.bank_files),
+                                        "inbox_documents": list(inbox.documents)},
                                        ensure_ascii=False, indent=2))
             return 0
         if not statuses:
@@ -26,10 +31,14 @@ class StatusCommand(Command):
         for status in statuses:
             ctx.output.lines(status.lines(), prefix="")
             ctx.output.line()
-        if waiting:
-            ctx.output.info(f"Im Eingang warten {len(waiting)} Datei(en): {', '.join(waiting)} "
+        if inbox.bank_files:
+            ctx.output.info(f"Im Eingang warten {len(inbox.bank_files)} Datei(en): {', '.join(inbox.bank_files)} "
                             "- 'finanz import --inbox'")
-        else:
+        if inbox.documents:
+            ctx.output.info(f"{len(inbox.documents)} Dokument(e) im Eingang, keine Bankdateien "
+                            f"({', '.join(inbox.documents)}) - in eine Akte ablegen: 'finanz akten add "
+                            "<Datei> --akte <bereich>/<akte> --art <art> --verschieben'")
+        if not waiting:
             ctx.output.info("Der Eingang (daten/inbox) ist leer.")
         unchecked = [s for s in statuses if s.reconciliation.state == s.reconciliation.UNCHECKED]
         if unchecked:
@@ -41,5 +50,6 @@ class StatusCommand(Command):
         unconfirmed = sum(len(s.unconfirmed) for s in statuses)
         if unconfirmed:
             ctx.output.warn(f"Gunnar, {unconfirmed} Buchung(en) fehlen in einem Export, der ihren Tag abdeckt "
-                            "(siehe ACHTUNG oben) - bitte prüfen, sie zählen sonst doppelt.")
+                            "(siehe ACHTUNG oben) - bitte prüfen, sie zählen sonst doppelt: 'finanz booking cases' "
+                            "zeigt die Belege und wie du entscheidest (zusammenführen oder als echt bestätigen).")
         return 0

@@ -41,13 +41,14 @@ class BackupRestorer:
         snapshot = Path(file) if file else self._pick(source, day)
         if not snapshot.is_file():
             raise BackupError(f"Sicherung {snapshot} fehlt")
-        settings = self._settings_source(snapshot) if with_settings else None
+        settings = self._sibling_source(snapshot, BackupLayout.settings_name) if with_settings else None
         if with_bank:
             self.service.cloud_root()
         self.data_dir.create()
         self._restore_db(snapshot, report)
         if settings is not None:
             self._restore_settings(settings, report)
+            self._restore_state(self._sibling_source(snapshot, BackupLayout.state_name), report)
         if with_bank:
             try:
                 self._restore_bank(report)
@@ -136,15 +137,15 @@ class BackupRestorer:
 
     # --- settings and bank files -------------------------------------------------------
     @staticmethod
-    def _settings_source(snapshot: Path) -> Path:
-        """the settings file saved together with a daily snapshot"""
+    def _sibling_source(snapshot: Path, name_for_day) -> Path:
+        """the settings or state file saved together with a daily snapshot"""
         m = BackupLayout.DB_DAILY.match(snapshot.name)
         if not m:
             raise BackupError(f"{snapshot.name}: zu dieser Datei gibt es keine Einstellungs-Sicherung "
                               "(--settings geht nur mit einem Tagesstand)")
         day = datetime.date.fromisoformat(m.group(1))
         age = BackupLayout.AGE if snapshot.name.endswith(BackupLayout.AGE) else ""
-        return snapshot.with_name(BackupLayout.settings_name(day) + age)
+        return snapshot.with_name(name_for_day(day) + age)
 
     def _restore_settings(self, source: Path, report: BackupReport) -> None:
         if not source.is_file():
@@ -152,6 +153,15 @@ class BackupRestorer:
             return
         self._plain_copy(source, self.data_dir.settings_path)
         report.note(f"Einstellungen aus {source.name} wiederhergestellt.")
+
+    def _restore_state(self, source: Path, report: BackupReport) -> None:
+        """state.toml belongs to the settings; backups from before it existed have none (no error)"""
+        if not source.is_file():
+            report.note(f"{source.name} gibt es in dieser Sicherung nicht (ältere Sicherung) - "
+                        "state.toml unverändert.")
+            return
+        self._plain_copy(source, self.data_dir.state_path)
+        report.note(f"Zustand aus {source.name} wiederhergestellt.")
 
     def _restore_bank(self, report: BackupReport) -> None:
         self.service.cloud_root()
