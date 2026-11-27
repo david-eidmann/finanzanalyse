@@ -159,10 +159,12 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `init` | core | Datenverzeichnis, Einstellungen und DB anlegen |
 | `import <Dateien>` / `import --inbox` | banking | Bankdateien importieren und archivieren |
 | `status` | banking | Konten, abgedeckte Zeiträume, Lücken, Saldenabgleich |
-| `backup run|verify|restore|key` | backup | Sicherungen |
-| `mail index|search|extract` | mail | Thunderbird durchsuchen, Anhänge in die Akten |
+| `booking cases`, `merge`, `confirm`, `derive` | banking | gemeldete Dublettenfälle auflösen, abgeleitete Tabellen neu berechnen |
+| `depot import`, `depot status` | depot | Depotübersicht importieren, Bestand und Entwicklung |
+| `backup run`, `verify`, `restore`, `key` | backup | Sicherungen |
+| `mail index`, `search`, `show`, `extract`, `status`, `checked` | mail | Thunderbird durchsuchen, Anhänge nach `daten/inbox/mail/` |
 | `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen |
-| `akten sync|list|missing|add` | documents, contracts | Akten indexieren, Dokument einsortieren, Fehlliste |
+| `akten sync`, `list`, `new`, `add`, `missing` | documents, contracts | Akten indexieren, Dokument einsortieren, Fehlliste |
 
 Die Registry in `cli/` nennt Kommandos als Zeichenkette `modul:Klasse` und lädt sie erst beim
 Aufruf. Ein Modul liefert seine Kommandos mit, ohne dass andere Module angefasst werden.
