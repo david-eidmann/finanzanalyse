@@ -1,0 +1,31 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'finanz akten missing'. Nach jeder Änderung: 'finanz akten sync'.
+# Quelle: Nachtrag zum Versicherungsschein vom 05.08.2019 (6c9b5101) im Archiv; Ende aus dem Antrag DA-V 200
+# (bbfd1b60, Akte versicherung/generali_kfz_staudengaertnerei).
+titel = "Kfz-Haftpflicht und Vollkasko DA-B 1089 (Ford Transit)"
+anbieter = "AachenMünchener Versicherung AG"   # "Ein Unternehmen der Generali"; Antrag 2025: "Generali (inkl. ehem. AMV)"
+art = "kfz_haftpflicht_vollkasko"
+vertragsnummer = "560-K-144480637"   # Versicherungsnummer laut Nachtrag 2019; Antrag 2025 nennt für DA-B 1089 Vertrag 228708280
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""                          # nicht im Nachtrag (Zulassung auf VN 24.02.2010 ist kein Vertragsbeginn)
+erstes_ende = ""                     # Nachtrag nennt nur "Vertragsablauf: 01.01.2020 (0 Uhr)" der laufenden Periode
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = 2025-02-14                    # Antrag DA-V 200: "von ausgeschiedenem Fahrzeug DA-B 1089; Fortfall zum 14.02.2025"
+
+[zahlung]
+intervall = "jährlich"               # Nachtrag: "jährlich (Nachlass 5%)/01.01.2020", Einzugsermächtigung liegt vor
+
+# Kein [[zahlungsempfaenger]]-Block: die IBAN im Nachtrag (DE89 3707 0060 0119 0784 01) ist dieselbe wie bei
+# versicherung/generali_kfz; Gläubiger-ID und Mandatsreferenz stehen nicht im Nachtrag.
+
+[[beitrag]]
+ab = 2019-08-06
+betrag = "746,65"
+festgesetzt = 2019-08-05
+quelle = "2019-08-05_aachenmuenchener-kfz-nachtrag-da-b-1089_6c9b5101.pdf"
+notiz = "Nachtrag (Fahrerkreis ab 06.08.2019), kein Beitrag erhoben: Haftpflicht 385,35 (R5, TK 21, 22 %, 27 SF-Jahre) + Vollkasko 361,30 (R2, TK 17, 23 %, 27 SF-Jahre), je mit Rabattschutz"

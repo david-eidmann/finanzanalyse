@@ -1,0 +1,31 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'finanz akten missing'. Nach jeder Änderung: 'finanz akten sync'.
+# Quellen: Angebot 20.03.2025 (f9be0dc3) und Antrag 27.03.2025 (bbfd1b60) im Archiv; ein Versicherungsschein fehlt.
+titel = "Kfz-Haftpflicht und Vollkasko DA-V 200 (Opel Vivaro, Staudengärtnerei)"
+anbieter = "Generali Deutschland Versicherung AG"
+art = "kfz_haftpflicht_vollkasko"
+vertragsnummer = ""                  # im Antrag keine Versicherungsnummer, nur Vorschlags-Nr. UI8095CT3 / Vorgang UI8095CT30
+status = "aktiv"                     # laut Unterlagen kein Ende bekannt (siehe notizen.md)
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2025-02-17                  # Antrag: "Beginn: 17.02.2025 0 Uhr"
+erstes_ende = 2025-12-31             # Antrag: "Ablauf: 01.01.2026 0 Uhr mit Vertragsverlängerung gem. G.1.2 AKB"
+verlaengerung = ""                   # Antrag nennt nur "Vertragsverlängerung gem. G.1.2 AKB", keine Dauer
+kuendigungsfrist = ""                # im Antrag nicht abgedruckt
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"               # Antrag: "Zahlweise: jährlich", Inkassoart Lastschrifteinzugsverfahren
+
+# Kein [[zahlungsempfaenger]]-Block: Name "generali" und Gläubiger-ID DE05ZZZ00000028688 (SEPA-Mandat im
+# Antrag) sind dieselben wie bei versicherung/generali_kfz; ein gleicher Block würde die Buchungen beider
+# Verträge nicht unterscheiden. Unterscheiden würde die Mandatsreferenz (laut Mandat "vor der ersten Abbuchung").
+
+[[beitrag]]
+ab = 2025-02-17
+betrag = "1.355,91"
+festgesetzt = 2025-03-27
+quelle = "2025-03-27_generali-antrag-kfz-da-v-200_bbfd1b60.pdf"
+notiz = "Antrag: Haftpflicht 497,53 (SF 32 / 21 %, R6, TK 19) + Vollkasko 858,38 (SF 33 / 21 %, R3, TK 24), beide mit Rabattschutz"

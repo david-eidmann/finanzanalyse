@@ -52,10 +52,10 @@ Ohne Aufschlag läge 2027 bei ≈ 2.024 / 1,63 ≈ **1.240 €**. Marktvergleich
 
 ## Zweites Fahrzeug / Rabattschutz-Verwechslung
 
-- **DA-V 200** (Opel, Staudengärtnerei, Antrag 27.03.2025, 0620/0188): Haftpflicht + Vollkasko **mit Rabattschutz**,
-  SF 32/33 übernommen aus Vertrag 228708280 (vermutlich Vorgänger DA-B 1089, Police 2019 mit FAHRER PLUS + RABATTSCHUTZ, 0704).
-- Die Erinnerung "wurde wegen Zusatzleistung nicht hochgestuft" betrifft also diesen Vertrag, **nicht** DA-X 1818.
-- Beide Fahrzeuge hatten einen Unfall der Mutter; unklar, was gemeldet wurde.
+- Die Erinnerung "wurde wegen Zusatzleistung nicht hochgestuft" betrifft **DA-V 200** (Staudengärtnerei, mit
+  Rabattschutz), **nicht** DA-X 1818. Einzelheiten seit 29.11.2026 in den eigenen Akten
+  [versicherung/generali_kfz_staudengaertnerei](../generali_kfz_staudengaertnerei/notizen.md) (DA-V 200) und
+  [versicherung/aachenmuenchener_kfz](../aachenmuenchener_kfz/notizen.md) (Vorgänger DA-B 1089).
 
 ## Offene Punkte
 
@@ -105,8 +105,9 @@ David Eidmann
 ## Dokumente (alte → neue Namen)
 
 Umbenannt am 27.11.2026. Datum = Briefdatum, sonst Eingang der Mail. Nicht alle Dokumente gehören zum
-Vertrag DA-X 1818: 0188/0620 betreffen DA-V 200 (Firma), 0704 den früheren Vertrag DA-B 1089 (AachenMünchener);
-sie liegen hier, weil die Analyse oben sie braucht (Rabattschutz-Verwechslung).
+Vertrag DA-X 1818: 0188/0620 betreffen DA-V 200 (Firma), 0704 den Vertrag DA-B 1089 (AachenMünchener); seit
+29.11.2026 sind sie im Archiv den Akten `versicherung/generali_kfz_staudengaertnerei` bzw.
+`versicherung/aachenmuenchener_kfz` zugeordnet, nicht mehr dieser.
 
 | Nr. | alter Name in `quellen/` | neuer Name in `dokumente/` |
 |---|---|---|
