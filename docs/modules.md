@@ -1,6 +1,6 @@
 # Module anlegen
 
-Wie ein Fachmodul (banking, documents, mail, contracts, analysis, depot, automation) an den Kern andockt,
+Wie ein Fachmodul (banking, documents, mail, contracts, analysis, depot, automation, ui) an den Kern andockt,
 **ohne Dateien des Kerns oder anderer Module zu ändern**. Vorgabe: `docs/architecture.md`.
 
 ## Aufbau
@@ -28,6 +28,20 @@ Kern-Bausteine (nicht kopieren, benutzen):
 | SHA-256 | `core.file_hash.FileHash.sha256(path)` |
 | Fehler für Gunnar | Unterklasse von `core.errors.FinanzError` (deutsche Meldung mit Fallinfo) |
 | Sicherung nach Import | `ctx.backup_if_due()`: erst aufrufen, wenn die Import-Transaktion committed ist; zeigt fehlgeschlagene Ziele (Cloud-Laufwerk offline, Schlüssel fehlt) selbst an Gunnar |
+
+Lesende Bausteine des Archivs (`documents`), die andere Module benutzen dürfen (Ansicht und Abfrage, nichts wird
+geschrieben; sie arbeiten auf einem `ArchiveRepository` über jede Verbindung mit `query`/`query_one`, auch eine nur lesende):
+
+| Bedarf | Klasse |
+|---|---|
+| Kriterien einer Papierliste (Schlagwortgruppen, Akte, Absenderschlüssel, Zeitraum, Herkunft, Frist, Handlungsbedarf) | `documents.archive.paper_filter.PaperFilter` |
+| Papiere mit Filtern, Status, Sortierung und Seite; jedes Papier einmal, Fassungen auf das Hauptdokument gefaltet | `documents.archive.paper_query.PaperQuery.run` → `PaperPage` (Gesamtzahl, Treffer mit Ausschnitt, Suchstufe, Hinweise); `snippet_budget=SnippetBudget(Sekunden)` begrenzt die Zeit der Ausschnitte (`SnippetCost` die Kosten je Ausschnitt) |
+| Fristzustand eines Papiers und Statusfilter (`offen` schließt Überfälliges ein) | `documents.archive.paper_deadline.PaperDeadline` (entscheidet `DeadlineList`, keine eigene Regel) |
+| Zahlen und Auswahlwerte (Papiere, Jahre, Schlagwörter, Absender, Akten, Herkunft, neueste) | `documents.archive.archive_statistics.ArchiveStatistics` → `ArchiveTotals`, `FacetCount` |
+| Fassungsgruppen, ungültige Verknüpfungen, Paare des Abgleichs mit Fortschritt und Abbruch | `documents.versions.version_listing.VersionListing` (`groups`, `invalid`, `report(progress)`) |
+| Läuft ein Archivlauf? (nur lesen, nimmt nichts weg) | `documents.intake.archive_run_lock.ArchiveRunLock.holder(data_dir)` |
+| Original eines Dokuments als Datei, geprüft innerhalb des Archivs, nie eine Begleitdatei | `documents.archive.document_store.DocumentStore.original_file` |
+| Index-Stand (ändert sich, wenn der Index sich ändert) | `ArchiveRepository.index_stamp` |
 
 ## Kommando
 
@@ -75,6 +89,9 @@ Vertrag:
 
 Solange Modul oder Klasse fehlen, meldet `finanz <kommando>` „noch nicht implementiert“ (Exit 3).
 
+Das Modul `ui` liefert über `ui/cli_commands.py` das Kommando `ui` (Unterlagen im Browser, nur lesen; `--port`,
+`--kein-browser`, `--verknuepfung`, `--verknuepfung-ordner`, `docs/ui.md`) und braucht nichts vorab Registriertes.
+
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
 `dokumente` (`intake`, `mails`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
 `fristen`, `tag`, `tags`, `akte`, `reindex`). `dubletten` ist ein Kommando mit Unterwort als Argument
@@ -111,6 +128,7 @@ denselben Pfad, behält ihn das alphabetisch erste, das zweite gilt als kaputt. 
 - Datei `src/finanzanalyse/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
   0001–0099 Fundament, 0100–0199 banking, 0200–0299 documents, 0300–0399 analysis,
   0400–0499 contracts, 0500–0599 depot, 0600–0699 mail, 0700–0799 automation.
+- `ui` hat keinen Bereich: es hat keine Tabellen und liest nur über Klassen von `documents`.
 - Das Dokumentenarchiv (`0200_documents_archive.sql`) ist die erste Migration des Bereichs 0200–0299, danach kam
   `0201_documents_origin.sql` (Herkunft, Textabdruck, Fassungen; muss nach `0200` laufen); ihre Tabellen stehen
   in `docs/data_model.md`.
@@ -150,6 +168,9 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
   setzen die Pausen der Wiederholung (`RetryingTranscriber.wait`/`now`) auf eine falsche Uhr; `tests/documents/
   mailsource/` (`mails_case.py`: kleiner Mail-Index mit echten kleinen PDFs in `<data>/mail_index.db`) und
   `tests/documents/versions/` (`versions_case.py`) haben eigene Fälle.
+- `tests/ui/` (`ui_case.py`: echter Server auf Port 0 mit rohem HTTP-Client) und `tests/ui/demo_archive.py`
+  (`DemoArchive(data_dir).build()`: erfundenes Archiv mit etwa 40 Papieren über die echte Pipeline des Eingangs, mit
+  Fake-Transkribierer, ohne Netz; nur in temporäre Ordner).
 - `tests/support/backup_fixture.py` (`BackupFixture`) liefert ein initialisiertes Datenverzeichnis mit Fake-Keyring und Cloud-Ordner.
 - CLI-Test: `support.cli_case.CliCase` – `code, out, err = self.finanz("init")` (Datenverzeichnis
   `self.data`, Cloud-Ordner `self.cloud`, Fake-Keyring); von Hand:

@@ -1,0 +1,1547 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Unterlagen</title>
+<style nonce="{{NONCE}}">
+/* One set of tokens for both themes: light-dark() picks the value by the computed color-scheme,
+   which follows prefers-color-scheme unless the toggle pins data-theme on <html>. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f5f5f2, #121212);
+  --surface: light-dark(#ffffff, #1b1b1b);
+  --surface-2: light-dark(#efeee9, #252525);
+  --border: light-dark(#dcdad2, #383838);
+  --text: light-dark(#191919, #ececec);
+  --text-2: light-dark(#575757, #a8a8a8);
+  --accent: light-dark(#1b64be, #7cb4f4);
+  --accent-bg: light-dark(#e7effa, #1c293a);
+  --bar: light-dark(#257de0, #338ced);
+  --track: light-dark(#ecebe5, #2a2a2a);
+  --danger: light-dark(#b3261e, #ff8f88);
+  --danger-bg: light-dark(#fcebea, #3b201e);
+  --warn: light-dark(#8a5300, #f2b84b);
+  --warn-bg: light-dark(#fcf2df, #342a10);
+  --ok: light-dark(#1d6b2a, #7fd38d);
+  --ok-bg: light-dark(#e7f3e9, #1b2e1f);
+  --mark: light-dark(#ffe58a, #6a5500);
+  --focus: light-dark(#1b64be, #8cc0ff);
+  --radius: 6px;
+  --font: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+html { background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 var(--font); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+h1 { font-size: 1.45rem; margin: 0 0 4px; font-weight: 600; }
+h2 { font-size: 1.05rem; margin: 0 0 10px; font-weight: 600; }
+h3 { font-size: .95rem; margin: 14px 0 6px; font-weight: 600; }
+p { margin: 0 0 8px; }
+code, .mono { font-family: var(--mono); font-size: .92em; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.muted { color: var(--text-2); }
+.small { font-size: .88em; }
+.nowrap { white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+button, select, input { font: inherit; color: inherit; }
+button, .button {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 4px 10px; cursor: pointer; color: var(--text); line-height: 1.4;
+}
+button:hover:not(:disabled) { background: var(--surface-2); }
+button:disabled { cursor: not-allowed; color: var(--text-2); background: var(--surface-2); border-style: dashed; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.1); }
+button.primary:disabled { background: var(--surface-2); border-color: var(--border); color: var(--text-2); }
+button[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+select, input[type="search"], input[type="date"], input[type="text"] {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 4px 8px;
+  max-width: 100%;
+}
+label { color: var(--text-2); }
+
+/* ---------- shell */
+.topbar {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+  padding: 8px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 700; font-size: 1.05rem; color: var(--text); letter-spacing: .01em; }
+.nav { display: flex; flex-wrap: wrap; gap: 2px; }
+.nav a { padding: 5px 10px; border-radius: var(--radius); color: var(--text); }
+.nav a:hover { background: var(--surface-2); text-decoration: none; }
+.nav a[aria-current="page"] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+.nav .count { display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 9px; font-size: .8em;
+  background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+.searchbox { display: flex; gap: 6px; margin-left: auto; flex: 0 1 380px; }
+.searchbox input { flex: 1; min-width: 120px; }
+.kbd { font-family: var(--mono); font-size: .8em; border: 1px solid var(--border); border-radius: 3px; padding: 0 4px; color: var(--text-2); }
+body.ended .nav, body.ended .searchbox { display: none; }
+
+.banner { padding: 8px 20px; background: var(--warn-bg); color: var(--warn); border-bottom: 1px solid var(--border); }
+.banner p { margin: 0; }
+main { max-width: 1440px; margin: 0 auto; padding: 18px 20px 40px; }
+footer { max-width: 1440px; margin: 0 auto; padding: 0 20px 24px; color: var(--text-2); font-size: .85em; }
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 14px; }
+.page-head .muted { font-size: .95em; }
+
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; min-width: 0; }
+.card + .card, .stack { margin-top: 14px; }
+.stack > * + * { margin-top: 14px; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.state { padding: 14px 16px; border-radius: 8px; border: 1px dashed var(--border); color: var(--text-2); background: var(--surface); }
+.state.error { border: 1px solid var(--danger); color: var(--danger); background: var(--danger-bg); }
+.state.error button { margin-left: 10px; }
+.state.ended { border: 1px solid var(--warn); color: var(--text); background: var(--warn-bg); font-size: 1.05rem; }
+.notice { padding: 8px 12px; border-radius: var(--radius); background: var(--warn-bg); color: var(--warn); margin: 0 0 12px; }
+.notice.info { background: var(--accent-bg); color: var(--accent); }
+
+.badge { display: inline-block; padding: 0 7px; border-radius: 9px; font-size: .82em; font-weight: 600;
+  background: var(--surface-2); color: var(--text-2); white-space: nowrap; vertical-align: 1px; }
+.badge.offen { background: var(--warn-bg); color: var(--warn); }
+.badge.ueberfaellig { background: var(--danger-bg); color: var(--danger); }
+.badge.erledigt { background: var(--ok-bg); color: var(--ok); }
+.badge.sicher { background: var(--ok-bg); color: var(--ok); }
+.badge.moeglich { background: var(--warn-bg); color: var(--warn); }
+.badge.versteckt { background: var(--danger-bg); color: var(--danger); }
+.tags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.tag { padding: 0 7px; border-radius: 9px; background: var(--surface-2); color: var(--text-2); font-size: .85em; }
+.tag.akte { background: var(--accent-bg); color: var(--accent); }
+
+/* ---------- copyable CLI command (placeholder for a later write action) */
+.action-slot { display: grid; grid-template-columns: minmax(110px, max-content) 1fr; gap: 4px 10px; align-items: center; margin: 4px 0; }
+.action-label { color: var(--text-2); font-size: .9em; }
+.cmd { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cmd code { background: var(--surface-2); padding: 2px 6px; border-radius: 4px; overflow-x: auto; white-space: nowrap; min-width: 0; }
+.cmd button { padding: 1px 8px; font-size: .85em; flex: none; }
+
+/* ---------- overview */
+.tiles { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.tile { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; color: var(--text); }
+a.button { display: inline-block; color: var(--text); }
+a.button:hover { background: var(--surface-2); text-decoration: none; }
+a.button[aria-current="true"] { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+a.tile:hover { border-color: var(--accent); text-decoration: none; }
+.tile .value { font-size: 1.7rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.tile .label { color: var(--text-2); font-size: .9em; }
+.tile.alert .value { color: var(--danger); }
+.ov-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; margin-bottom: 14px; align-items: start; }
+.charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; align-items: start; }
+.ov-grid > .card, .charts > .card { margin-top: 0; }
+
+.bars { list-style: none; margin: 0; padding: 0; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 38%) 1fr; align-items: center; gap: 10px;
+  padding: 2px 4px; margin: 0 -4px; border-radius: 4px; color: var(--text); }
+.bar-row:hover, .bar-row:focus-visible { background: var(--surface-2); text-decoration: none; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* Thin mark, square at the baseline, 4px rounded data end. */
+.bar-fill { height: 10px; min-width: 2px; background: var(--bar); border-radius: 0 4px 4px 0; flex: none; }
+.bar-value { font-variant-numeric: tabular-nums; color: var(--text-2); font-size: .9em; white-space: nowrap; }
+.chart-note { margin: 8px 0 0; color: var(--text-2); font-size: .88em; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; }
+.kv dt { color: var(--text-2); }
+.kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- lists of papers and deadlines */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { padding: 8px 0; border-top: 1px solid var(--border); }
+.rows > li:first-child { border-top: 0; }
+.row-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.row-title { font-weight: 600; }
+.row-date { color: var(--text-2); font-variant-numeric: tabular-nums; min-width: 78px; }
+.row-amount { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-meta { color: var(--text-2); font-size: .9em; }
+.snippet { margin: 3px 0 2px; color: var(--text-2); }
+mark { background: var(--mark); color: var(--text); border-radius: 2px; padding: 0 1px; }
+.rows > li.over { box-shadow: inset 3px 0 0 var(--danger); padding-left: 10px; }
+
+/* ---------- search */
+.search-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; align-items: start; }
+.filters summary { cursor: pointer; font-weight: 600; }
+.filters .field { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.filters .field select, .filters .field input { width: 100%; }
+.filters .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; color: var(--text); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.toolbar .spacer { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.chip { border-radius: 14px; padding: 1px 10px; background: var(--accent-bg); color: var(--accent); border-color: var(--accent); }
+.chip::after { content: " \2715"; font-size: .85em; }
+.chip.clear { background: var(--surface); color: var(--text-2); border-color: var(--border); }
+.chip.clear::after { content: ""; }
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+.pager .disabled { color: var(--text-2); }
+
+/* ---------- document */
+.back { margin-bottom: 8px; }
+.doc-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.doc-side { position: sticky; top: 64px; }
+.viewer { width: 100%; height: calc(100vh - 140px); min-height: 420px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); display: block; }
+.viewer-img { max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 8px; background: #fff; display: block; }
+.viewer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.reader { height: calc(100vh - 140px); min-height: 420px; overflow: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; }
+.reader > pre.raw { margin: 0; }
+.summary { font-size: 1.02rem; margin: 6px 0 12px; max-width: 75ch; }
+.doc-sub { color: var(--text-2); }
+.id-full { font-family: var(--mono); font-size: .85em; overflow-wrap: anywhere; }
+
+/* ---------- transcript (output of the safe Markdown renderer) */
+.transcript { max-width: 80ch; overflow-wrap: anywhere; }
+.transcript p { margin: 0 0 10px; }
+.transcript h3, .transcript h4, .transcript h5 { margin: 14px 0 6px; }
+.transcript ul, .transcript ol { margin: 0 0 10px; padding-left: 22px; }
+.transcript blockquote { margin: 0 0 10px; padding-left: 10px; border-left: 3px solid var(--border); color: var(--text-2); }
+.transcript hr { border: 0; border-top: 1px solid var(--border); margin: 12px 0; }
+.transcript pre, pre.raw { background: var(--surface-2); padding: 10px; border-radius: var(--radius); overflow-x: auto;
+  font-family: var(--mono); font-size: .88em; white-space: pre-wrap; overflow-wrap: anywhere; }
+.page-sep { display: flex; align-items: center; gap: 10px; margin: 18px 0 10px; color: var(--text-2); font-size: .85em; font-weight: 600; }
+.page-sep::before, .page-sep::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.page-sep:first-child { margin-top: 0; }
+.illegible { color: var(--warn); font-style: italic; }
+.table-wrap { overflow-x: auto; margin: 0 0 10px; }
+table { border-collapse: collapse; }
+.transcript table, table.data { font-size: .93em; }
+.transcript th, .transcript td, table.data th, table.data td { border: 1px solid var(--border); padding: 3px 8px; vertical-align: top; text-align: left; }
+.transcript th, table.data th { background: var(--surface-2); font-weight: 600; }
+.transcript .al-right { text-align: right; }
+.transcript .al-center { text-align: center; }
+table.data { width: 100%; }
+table.data tr.over td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
+
+/* ---------- duplicates */
+.progress { height: 8px; background: var(--track); border-radius: 4px; overflow: hidden; margin: 8px 0 4px; max-width: 480px; }
+.progress-fill { height: 100%; width: 0; background: var(--bar); border-radius: 0 4px 4px 0; }
+.pair { padding: 0; overflow: hidden; }
+.pair-head { padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+.pair-head .row-line { gap: 4px 14px; }
+.pair-body { padding: 10px 16px 14px; }
+table.compare { width: 100%; table-layout: fixed; font-size: .93em; }
+table.compare th, table.compare td { border-top: 1px solid var(--border); padding: 4px 8px; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+table.compare thead th { border-top: 0; }
+table.compare th[scope="row"] { color: var(--text-2); font-weight: normal; }
+table.compare col.field { width: 130px; }
+table.compare col.marker { width: 26px; }
+table.compare tr.diff > * { background: var(--warn-bg); }
+table.compare td.marker { color: var(--warn); font-weight: 700; text-align: center; }
+.side-by-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 10px; }
+.side-by-side > div { max-height: 480px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; }
+.actions-later { margin-top: 12px; padding: 10px 12px; border: 1px dashed var(--border); border-radius: var(--radius); }
+.buttons { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+.actions-later .buttons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 6px; }
+
+@media (max-width: 1180px) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ov-grid, .doc-layout { grid-template-columns: minmax(0, 1fr); }
+  .doc-side { position: static; }
+  .viewer, .reader { height: 75vh; }
+}
+@media (max-width: 980px) {
+  .search-layout { grid-template-columns: minmax(0, 1fr); }
+  .searchbox { flex: 1 1 300px; margin-left: 0; }
+  .topbar { padding: 8px 14px; }
+  main { padding: 14px 14px 32px; }
+}
+@media (max-width: 700px) {
+  .side-by-side { grid-template-columns: minmax(0, 1fr); }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (forced-colors: active) {
+  .bar-fill, .progress-fill { background: CanvasText; }
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#/">Unterlagen</a>
+  <nav class="nav" id="nav" aria-label="Bereiche"></nav>
+  <form class="searchbox" id="searchbox" role="search">
+    <label class="vh" for="q">Suchwörter</label>
+    <input id="q" type="search" autocomplete="off" placeholder="Suchen … (Taste /)">
+    <button type="submit">Suchen</button>
+  </form>
+  <button type="button" id="theme" title="Hell, dunkel oder wie das System">Design: automatisch</button>
+</header>
+<div id="banner" hidden></div>
+<main id="main" tabindex="-1"><p class="state">Lädt …</p></main>
+<footer id="footer"></footer>
+<noscript><p class="state">Diese Seite braucht JavaScript.</p></noscript>
+<script nonce="{{NONCE}}">
+(function () {
+  'use strict';
+
+  // ======================================================================= constants and formatting
+  const ID_RE = /^[0-9a-f]{64}$/;
+  const TOKEN = new URLSearchParams(location.search).get('t') || '';
+  // Name of the command line tool, the only place it appears (the product will be renamed).
+  const CLI = 'finanz';
+  const NUM = new Intl.NumberFormat('de-DE');
+  const PCT = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 0 });
+  const POLL_MS = 1500;
+
+  const LABELS = {
+    herkunft: { mail: 'Mail', datei: 'Datei/Ordner', eingang: 'Eingang', ohne: 'ohne Angabe' },
+    status: { offen: 'offen', ueberfaellig: 'überfällig', erledigt: 'erledigt',
+      bei_eingang_verstrichen: 'bei Eingang verstrichen' },
+    // /api/fristen sends the German display text as status; map it back to the key for styling.
+    statusKey: { 'offen': 'offen', 'überfällig': 'ueberfaellig', 'erledigt': 'erledigt',
+      'bei Eingang verstrichen': 'bei_eingang_verstrichen' },
+    sort: { relevanz: 'Relevanz', datum_ab: 'Datum, neueste zuerst', datum_auf: 'Datum, älteste zuerst',
+      eingang_ab: 'Eingang, neueste zuerst' },
+  };
+
+  const fmt = {
+    date(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+      return m ? m[3] + '.' + m[2] + '.' + m[1] : '';
+    },
+    dateTime(iso) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(iso || '');
+      return m ? m[3] + '.' + m[2] + '.' + m[1] + ', ' + m[4] + ':' + m[5] + ' Uhr' : fmt.date(iso);
+    },
+    num(n) { return typeof n === 'number' ? NUM.format(n) : ''; },
+    count(n, one, many) { return fmt.num(n) + ' ' + (n === 1 ? one : many); },
+    pct(x) { return typeof x === 'number' ? PCT.format(x) : '–'; },
+    bytes(n) {
+      if (typeof n !== 'number') return '';
+      if (n < 1024) return fmt.num(n) + ' Byte';
+      const units = ['KB', 'MB', 'GB'];
+      let v = n / 1024, i = 0;
+      while (v >= 1024 && i < units.length - 1) { v /= 1024; i += 1; }
+      return new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(v) + ' ' + units[i];
+    },
+    id8(id) { return String(id || '').slice(0, 8); },
+    usd(s) { return String(s || '0').replace('.', ',') + ' USD'; },
+    herkunft(list) { return (list || []).map((k) => LABELS.herkunft[k] || k).join(', '); },
+  };
+
+  // ======================================================================= DOM helpers
+  // Every node is built with createElement/textContent; attributes pass a whitelist and URLs a pattern,
+  // so no server value can ever become markup, a script or an event handler.
+  const SAFE_ATTRS = new Set(['class', 'id', 'href', 'src', 'alt', 'title', 'type', 'for', 'name', 'value',
+    'placeholder', 'role', 'tabindex', 'colspan', 'scope', 'start', 'target', 'rel', 'disabled', 'checked',
+    'selected', 'hidden', 'min', 'max', 'autocomplete', 'loading', 'span', 'open']);
+  const SAFE_URL = /^(#[^\s]*|\/original\/[0-9a-f]{64}\?t=[A-Za-z0-9_%-]*)$/;
+
+  function h(tag, attrs, ...children) {
+    const node = document.createElement(tag);
+    if (attrs) {
+      for (const [key, val] of Object.entries(attrs)) {
+        if (val === null || val === undefined || val === false) continue;
+        if (key.startsWith('on')) { node.addEventListener(key.slice(2), val); continue; }
+        if (!(SAFE_ATTRS.has(key) || key.startsWith('aria-'))) throw new Error('Attribut nicht erlaubt: ' + key);
+        if ((key === 'href' || key === 'src') && !SAFE_URL.test(String(val))) throw new Error('Adresse nicht erlaubt');
+        node.setAttribute(key, val === true ? '' : String(val));
+      }
+    }
+    append(node, children);
+    return node;
+  }
+
+  function append(node, children) {
+    for (const child of children) {
+      if (child === null || child === undefined || child === false || child === '') continue;
+      if (Array.isArray(child)) append(node, child);
+      else if (child instanceof Node) node.appendChild(child);
+      else node.appendChild(document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  function join(items, sep) {
+    const out = [];
+    items.filter((x) => x !== null && x !== undefined && x !== '').forEach((x, i) => { if (i) out.push(sep); out.push(x); });
+    return out;
+  }
+
+  function stateBox(text, cls) { return h('p', { class: 'state ' + (cls || ''), role: cls === 'error' ? 'alert' : 'status' }, text); }
+
+  function badge(text, cls) { return h('span', { class: 'badge ' + (cls || '') }, text); }
+
+  function statusBadge(key) {
+    if (!key) return null;
+    return badge(LABELS.status[key] || key, key);
+  }
+
+  function tagList(tags, akten) {
+    if (!(tags && tags.length) && !(akten && akten.length)) return null;
+    return h('span', { class: 'tags' },
+      (tags || []).map((t) => h('span', { class: 'tag' }, t)),
+      (akten || []).map((a) => h('span', { class: 'tag akte', title: 'Akte' }, a)));
+  }
+
+  // ======================================================================= URLs (only from validated ids)
+  const urls = {
+    original(id) {
+      if (!ID_RE.test(id)) throw new Error('Ungültige Dokument-ID');
+      return '/original/' + id + '?t=' + encodeURIComponent(TOKEN);
+    },
+    doc(id) {
+      if (!ID_RE.test(id)) throw new Error('Ungültige Dokument-ID');
+      return '#/dokument/' + id;
+    },
+  };
+
+  // ======================================================================= session and API client
+  class SessionEnded extends Error {}
+  class ApiError extends Error {}
+
+  const session = {
+    ended: false,
+    end() {
+      if (this.ended) return;
+      this.ended = true;
+      router.abort();
+      document.body.classList.add('ended');
+      document.getElementById('banner').hidden = true;
+      const main = document.getElementById('main');
+      main.replaceChildren(h('div', { class: 'state ended', role: 'alert' },
+        h('p', null, 'Diese Seite gehört zu einer beendeten Sitzung - bitte ', h('code', null, CLI + ' ui'), ' neu starten.'),
+        h('p', { class: 'muted small' }, 'Gunnar, der Server wurde neu gestartet oder beendet. Der neue Start öffnet die Seite mit einem frischen Zugang.')));
+      document.title = 'Unterlagen - Sitzung beendet';
+    },
+  };
+
+  const api = {
+    url(path, params) {
+      const query = new URLSearchParams();
+      if (params) {
+        for (const [key, val] of params instanceof URLSearchParams ? params.entries() : Object.entries(params)) {
+          if (val !== null && val !== undefined && val !== '') query.append(key, String(val));
+        }
+      }
+      query.set('t', TOKEN);
+      return path + '?' + query.toString();
+    },
+    async get(path, params, signal) {
+      if (session.ended) throw new SessionEnded();
+      let res;
+      try {
+        res = await fetch(api.url(path, params), { signal, cache: 'no-store', credentials: 'same-origin',
+          headers: { Accept: 'application/json' } });
+      } catch (err) {
+        if (err.name === 'AbortError') throw err;
+        throw new ApiError('Keine Verbindung zum Server. Läuft ' + CLI + ' ui noch, Gunnar?');
+      }
+      if (res.status === 403) { session.end(); throw new SessionEnded(); }
+      let body = null;
+      try { body = await res.json(); } catch (err) { body = null; }
+      if (!res.ok) {
+        throw new ApiError(body && typeof body.fehler === 'string' ? body.fehler : 'Der Server antwortet mit Fehler ' + res.status + '.');
+      }
+      if (body === null || typeof body !== 'object') throw new ApiError('Die Antwort des Servers ist kein gültiges JSON.');
+      return body;
+    },
+    document(id, signal) {
+      if (!ID_RE.test(id)) return Promise.reject(new ApiError('Ungültige Dokument-ID.'));
+      return api.get('/api/dokument/' + id, null, signal);
+    },
+  };
+
+  function isQuiet(err) { return err instanceof SessionEnded || (err && err.name === 'AbortError'); }
+
+  // Shows a loading state, then either draws the data or an error box with a retry button.
+  async function withData(container, signal, fetcher, draw) {
+    container.replaceChildren(stateBox('Lädt …'));
+    try {
+      const data = await fetcher();
+      if (signal.aborted) return;
+      container.replaceChildren();
+      draw(data);
+    } catch (err) {
+      if (isQuiet(err) || signal.aborted) return;
+      if (!(err instanceof ApiError)) console.error(err);
+      const msg = err instanceof ApiError ? err.message : 'Die Antwort ließ sich nicht darstellen (' + err.message + ').';
+      container.replaceChildren(h('div', { class: 'state error', role: 'alert' }, msg,
+        h('button', { type: 'button', onclick: () => withData(container, signal, fetcher, draw) }, 'Nochmal versuchen')));
+    }
+  }
+
+  // ======================================================================= copyable commands
+  function copyButton(text, codeNode) {
+    const btn = h('button', { type: 'button', title: 'In die Zwischenablage kopieren' }, 'Kopieren');
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Kopiert';
+      } catch (err) {
+        // Clipboard API refused: select the text so Ctrl+C works.
+        const range = document.createRange();
+        range.selectNodeContents(codeNode);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        btn.textContent = 'Markiert - Strg+C';
+      }
+      setTimeout(() => { btn.textContent = 'Kopieren'; }, 2000);
+    });
+    return btn;
+  }
+
+  // The place where a write action will live. Today it shows the CLI command that does the job;
+  // a later step replaces the .cmd block by a button posting to the server, the slot stays.
+  function actionSlot(label, command) {
+    const code = h('code', null, command);
+    return h('div', { class: 'action-slot' }, h('span', { class: 'action-label' }, label),
+      h('div', { class: 'cmd' }, code, copyButton(command, code)));
+  }
+
+  const commands = {
+    tagAdd: (id, tag) => CLI + ' dokumente tag add ' + fmt.id8(id) + ' ' + tag,
+    akte: (id) => CLI + ' dokumente akte ' + fmt.id8(id) + ' <bereich/akte>',
+    // A deadline entry is closed by "bezahlt" for a payment, otherwise by "erledigt".
+    closeEntry: (entry) => commands.tagAdd(entry.id, entry.art === 'faellig' ? 'bezahlt' : 'erledigt'),
+  };
+
+  // ======================================================================= safe Markdown renderer
+  // Covers what transcripts contain: headings, paragraphs (line breaks kept), lists, pipe tables,
+  // page markers, rules, quotes, code fences, **bold** and *italic*. Everything is created as text nodes,
+  // so raw HTML in a transcript is shown literally.
+  const markdown = {
+    PAGE: /^\s*<!--\s*Seite\s+(\d+)\s*-->\s*$/,
+    HEADING: /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/,
+    BULLET: /^\s*[-*+]\s+(.*)$/,
+    ORDERED: /^\s*(\d{1,9})[.)]\s+(.*)$/,
+    RULE: /^\s{0,3}([-*_])(\s*\1){2,}\s*$/,
+    FENCE: /^\s*```/,
+    QUOTE: /^\s*>\s?(.*)$/,
+    INLINE: /\*\*(?=\S)([^*\n]*?\S)\*\*|\*(?=[^\s*])([^*\n]*?[^\s*])\*|\[unleserlich\]/g,
+
+    render(text) {
+      const out = document.createDocumentFragment();
+      const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+      let i = 0;
+      while (i < lines.length) {
+        const line = lines[i];
+        let m;
+        if (!line.trim()) { i += 1; continue; }
+        if ((m = markdown.PAGE.exec(line))) {
+          out.appendChild(h('div', { class: 'page-sep', role: 'separator' }, 'Seite ' + m[1]));
+          i += 1;
+        } else if (markdown.FENCE.test(line)) {
+          const body = [];
+          i += 1;
+          while (i < lines.length && !markdown.FENCE.test(lines[i])) { body.push(lines[i]); i += 1; }
+          i += 1;
+          out.appendChild(h('pre', null, body.join('\n')));
+        } else if ((m = markdown.HEADING.exec(line))) {
+          const level = Math.min(m[1].length + 2, 5);
+          out.appendChild(markdown.inline(h('h' + level), m[2]));
+          i += 1;
+        } else if (markdown.RULE.test(line)) {
+          out.appendChild(h('hr'));
+          i += 1;
+        } else if (markdown.isTableStart(lines, i)) {
+          i = markdown.table(lines, i, out);
+        } else if (markdown.BULLET.test(line) || markdown.ORDERED.test(line)) {
+          i = markdown.list(lines, i, out);
+        } else if (markdown.QUOTE.test(line)) {
+          const quote = [];
+          while (i < lines.length && (m = markdown.QUOTE.exec(lines[i])) && lines[i].trim()) { quote.push(m[1]); i += 1; }
+          out.appendChild(h('blockquote', null, markdown.lines(h('p'), quote)));
+        } else {
+          const para = [];
+          while (i < lines.length && lines[i].trim() && (para.length === 0 || !markdown.startsBlock(lines, i))) {
+            para.push(lines[i]);
+            i += 1;
+          }
+          out.appendChild(markdown.lines(h('p'), para));
+        }
+      }
+      return out;
+    },
+
+    startsBlock(lines, i) {
+      const line = lines[i];
+      return markdown.PAGE.test(line) || markdown.FENCE.test(line) || markdown.HEADING.test(line) ||
+        markdown.RULE.test(line) || markdown.BULLET.test(line) || markdown.ORDERED.test(line) ||
+        markdown.QUOTE.test(line) || markdown.isTableStart(lines, i);
+    },
+
+    // Paragraph lines joined with <br>, so the line structure of the paper survives.
+    lines(parent, list) {
+      list.forEach((line, n) => {
+        if (n) parent.appendChild(h('br'));
+        markdown.inline(parent, line.trim());
+      });
+      return parent;
+    },
+
+    isSeparator(line) { return /^[\s|:-]+$/.test(line || '') && line.includes('-') && line.includes('|'); },
+    isTableStart(lines, i) { return lines[i].includes('|') && markdown.isSeparator(lines[i + 1]); },
+
+    splitRow(line) {
+      let s = line.trim();
+      if (s.startsWith('|')) s = s.slice(1);
+      if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1);
+      return s.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+    },
+
+    table(lines, i, out) {
+      const head = markdown.splitRow(lines[i]);
+      const aligns = markdown.splitRow(lines[i + 1]).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'al-center' : c.endsWith(':') ? 'al-right' : null));
+      i += 2;
+      const tbody = h('tbody');
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|') && !markdown.PAGE.test(lines[i])) {
+        const cells = markdown.splitRow(lines[i]);
+        const tr = h('tr');
+        for (let c = 0; c < Math.max(cells.length, head.length); c += 1) {
+          tr.appendChild(markdown.inline(h('td', { class: aligns[c] }), cells[c] || ''));
+        }
+        tbody.appendChild(tr);
+        i += 1;
+      }
+      const thead = h('thead', null, h('tr', null, head.map((c, n) => markdown.inline(h('th', { class: aligns[n], scope: 'col' }), c))));
+      out.appendChild(h('div', { class: 'table-wrap' }, h('table', null, thead, tbody)));
+      return i;
+    },
+
+    list(lines, i, out) {
+      const ordered = !markdown.BULLET.test(lines[i]);
+      const first = ordered ? markdown.ORDERED.exec(lines[i]) : null;
+      const list = ordered ? h('ol', { start: first[1] !== '1' ? first[1] : null }) : h('ul');
+      const re = ordered ? markdown.ORDERED : markdown.BULLET;
+      let m;
+      while (i < lines.length && (m = re.exec(lines[i])) && !markdown.RULE.test(lines[i])) {
+        list.appendChild(markdown.inline(h('li'), ordered ? m[2] : m[1]));
+        i += 1;
+      }
+      out.appendChild(list);
+      return i;
+    },
+
+    unescape(s) { return s.replace(/\\([\\`*_{}[\]()#+\-.!|>~])/g, '$1'); },
+
+    inline(parent, text) {
+      const re = new RegExp(markdown.INLINE.source, 'g');
+      let last = 0, m;
+      while ((m = re.exec(text))) {
+        if (m.index > last) parent.appendChild(document.createTextNode(markdown.unescape(text.slice(last, m.index))));
+        if (m[1] !== undefined) parent.appendChild(h('strong', null, markdown.unescape(m[1])));
+        else if (m[2] !== undefined) parent.appendChild(h('em', null, markdown.unescape(m[2])));
+        else parent.appendChild(h('span', { class: 'illegible' }, m[0]));
+        last = re.lastIndex;
+      }
+      if (last < text.length) parent.appendChild(document.createTextNode(markdown.unescape(text.slice(last))));
+      return parent;
+    },
+  };
+
+  // The transcript readable (Markdown rendered) or raw (pre-formatted, exactly as stored).
+  function transcriptView(text, raw) {
+    if (!String(text || '').trim()) {
+      return stateBox('Keine Abschrift vorhanden. Ein Scan ohne Textebene, der lokal abgelegt wurde, hat eine leere Abschrift.');
+    }
+    return raw ? h('pre', { class: 'raw' }, text) : h('div', { class: 'transcript' }, markdown.render(text));
+  }
+
+  // A row of mutually exclusive buttons (aria-pressed) that shows one of several lazily built panels.
+  // choices: [{key, text, build: () => Node}]; onChange(key) is called after a switch by the user.
+  function switcher(label, choices, initial, onChange) {
+    const panels = new Map();
+    const body = h('div');
+    const buttons = choices.map((c) => h('button', { type: 'button', 'aria-pressed': 'false' }, c.text));
+    function show(key) {
+      choices.forEach((c, n) => {
+        buttons[n].setAttribute('aria-pressed', String(c.key === key));
+        if (c.key === key && !panels.has(key)) {
+          panels.set(key, h('div', null, c.build()));
+          body.appendChild(panels.get(key));
+        }
+        if (panels.has(c.key)) panels.get(c.key).hidden = c.key !== key;
+      });
+    }
+    choices.forEach((c, n) => buttons[n].addEventListener('click', () => { show(c.key); if (onChange) onChange(c.key); }));
+    show(initial);
+    return { bar: h('div', { class: 'buttons', role: 'group', 'aria-label': label }, buttons), body };
+  }
+
+  // Transcript with a "Lesbar / Rohtext" switch; used in the duplicates view.
+  function transcriptBlock(text) {
+    if (!String(text || '').trim()) return transcriptView(text, false);
+    const sw = switcher('Darstellung der Abschrift', [
+      { key: 'lesbar', text: 'Lesbar', build: () => transcriptView(text, false) },
+      { key: 'roh', text: 'Rohtext', build: () => transcriptView(text, true) },
+    ], 'lesbar');
+    return h('div', null, sw.bar, sw.body);
+  }
+
+  // ======================================================================= shared rows
+  function snippet(parts) {
+    if (!Array.isArray(parts) || !parts.length) return null;
+    return h('p', { class: 'snippet' }, parts.map((p) => (p.treffer ? h('mark', null, p.text) : String(p.text))));
+  }
+
+  function paperTitle(p) { return p.titel || p.absender || '(ohne Titel)'; }
+
+  function paperLink(p) {
+    return ID_RE.test(p.id) ? h('a', { href: urls.doc(p.id) }, paperTitle(p)) : h('span', null, paperTitle(p));
+  }
+
+  // One paper as lists show it (search results, newest arrivals).
+  function paperRow(p, opts) {
+    const o = opts || {};
+    const versions = p.anzahl_fassungen > 1 ? '(+' + fmt.count(p.anzahl_fassungen - 1, 'Fassung', 'Fassungen') + ')' : null;
+    const li = h('li', { class: p.status === 'ueberfaellig' ? 'over' : null },
+      h('div', { class: 'row-line' },
+        h('span', { class: 'row-date', title: o.byArrival ? 'Eingang' : 'Datum des Papiers' }, fmt.date(o.byArrival ? p.eingang : (p.datum || p.eingang))),
+        h('span', { class: 'row-title' }, paperLink(p)),
+        versions && h('span', { class: 'muted small' }, versions),
+        statusBadge(p.status),
+        p.naechste_frist && h('span', { class: 'small' + (p.status === 'ueberfaellig' ? '' : ' muted') }, 'bis ' + fmt.date(p.naechste_frist)),
+        p.betrag && h('span', { class: 'row-amount' }, p.betrag)),
+      h('div', { class: 'row-line row-meta' }, join([
+        p.absender,
+        p.datum ? null : 'ohne Datum (Eingang)',
+        p.herkunft && p.herkunft.length ? 'aus ' + fmt.herkunft(p.herkunft) : null,
+        p.seiten ? fmt.count(p.seiten, 'Seite', 'Seiten') : null,
+        p.endung ? p.endung.toUpperCase() : null,
+      ], ' · ')),
+      o.withSummary && p.zusammenfassung ? h('p', { class: 'snippet' }, p.zusammenfassung) : null,
+      snippet(p.ausschnitt),
+      p.gefunden_in_fassung && ID_RE.test(p.gefunden_in_fassung)
+        ? h('p', { class: 'small muted' }, 'Gefunden in einer ', h('a', { href: urls.doc(p.gefunden_in_fassung) }, 'Fassung dieses Papiers'), '.')
+        : null,
+      p.handlungsbedarf ? h('p', { class: 'small' }, 'Zu tun: ', p.handlungsbedarf) : null,
+      tagList(p.tags, p.akten));
+    return li;
+  }
+
+  function entryStatusKey(e) { return e.ueberfaellig ? 'ueberfaellig' : (LABELS.statusKey[e.status] || 'offen'); }
+
+  // One deadline entry ("frist-eintrag"), as on the overview and in the document
+  // (there without the paper's title, but with the command that closes the entry).
+  function entryRow(e, inDocument) {
+    const key = entryStatusKey(e);
+    return h('li', { class: key === 'ueberfaellig' ? 'over' : null },
+      h('div', { class: 'row-line' },
+        h('span', { class: 'row-date' }, e.datum ? fmt.date(e.datum) : 'ohne Datum'),
+        h('span', { class: 'badge' }, e.art_text || e.art),
+        badge(e.status, key),
+        !inDocument && ID_RE.test(e.id) ? h('a', { class: 'row-title', href: urls.doc(e.id) }, e.titel || e.absender || fmt.id8(e.id)) : null,
+        e.betrag && h('span', { class: 'row-amount' }, e.betrag)),
+      inDocument ? null : h('div', { class: 'row-meta' }, join([e.absender, e.fassungen_hinweis], ' · ')),
+      e.text ? h('p', { class: 'snippet' }, e.text) : null,
+      inDocument && key !== 'erledigt' && key !== 'bei_eingang_verstrichen' && ID_RE.test(e.id)
+        ? actionSlot(e.art === 'faellig' ? 'Als bezahlt abhaken' : 'Als erledigt abhaken', commands.closeEntry(e)) : null);
+  }
+
+  // ======================================================================= horizontal bars (overview)
+  // Single series, one hue; each row is a link into the search with that filter set.
+  function barChart(title, rows, note) {
+    const card = h('section', { class: 'card', 'aria-label': title }, h('h2', null, title));
+    if (!rows.length) {
+      card.appendChild(h('p', { class: 'muted' }, 'Noch nichts.'));
+    } else {
+      const max = Math.max(...rows.map((r) => r.value), 1);
+      const list = h('ul', { class: 'bars' });
+      for (const r of rows) {
+        const fill = h('span', { class: 'bar-fill' });
+        fill.style.width = 'calc((100% - 4em) * ' + (r.value / max).toFixed(4) + ')'; // CSSOM, allowed by the CSP
+        const hint = r.label + ': ' + fmt.count(r.value, 'Papier', 'Papiere') + (r.description ? ' - ' + r.description : '') + '. In der Suche zeigen.';
+        list.appendChild(h('li', null, h('a', { class: 'bar-row', href: r.href, title: hint, 'aria-label': hint },
+          h('span', { class: 'bar-label' }, r.label),
+          h('span', { class: 'bar-track' }, fill, h('span', { class: 'bar-value' }, fmt.num(r.value))))));
+      }
+      card.appendChild(list);
+    }
+    if (note) card.appendChild(h('p', { class: 'chart-note' }, note));
+    return card;
+  }
+
+  function searchHref(key, value) {
+    const p = new URLSearchParams();
+    p.set(key, value);
+    return router.href('suche', p);
+  }
+
+  // ======================================================================= views
+  const OverviewView = {
+    title: 'Übersicht',
+    render(main, params, ctx) {
+      withData(main, ctx.signal, () => api.get('/api/uebersicht', null, ctx.signal), (d) => OverviewView.draw(main, d));
+    },
+    draw(main, d) {
+      const z = d.zahlen || {};
+      const tile = (value, label, href, alert) => h(href ? 'a' : 'div', { class: 'tile' + (alert ? ' alert' : ''), href },
+        h('div', { class: 'value' }, fmt.num(value)), h('div', { class: 'label' }, label));
+      main.append(
+        h('div', { class: 'page-head' }, h('h1', null, 'Übersicht'),
+          h('span', { class: 'muted' }, app.info && app.info.heute ? 'Heute ist der ' + fmt.date(app.info.heute) + '.' : '')),
+        h('div', { class: 'tiles' },
+          tile(z.papiere, 'Papiere', '#/suche'),
+          tile(z.dateien, 'Dateien'),
+          tile(z.fassungen, 'weitere Fassungen'),
+          tile(z.seiten, 'Seiten'),
+          tile(z.offen, 'offene Einträge', '#/fristen'),
+          tile(z.ueberfaellig, 'davon überfällig', '#/fristen', z.ueberfaellig > 0)),
+        h('div', { class: 'ov-grid' }, OverviewView.todo(d), OverviewView.newest(d)),
+        h('div', { class: 'charts' },
+          barChart('Nach Jahr', (d.nach_jahr || []).map((r) => ({ label: String(r.jahr), value: r.anzahl, href: searchHref('jahr', r.jahr) })),
+            'Jahr des Papierdatums (ohne Datum: Eingang).'),
+          barChart('Nach Schlagwort', (d.nach_tag || []).map((r) => ({ label: r.tag, value: r.anzahl, description: r.beschreibung, href: searchHref('tag', r.key) })),
+            (d.nach_tag || []).length >= 30 ? 'Die 30 häufigsten Schlagwörter.' : null),
+          barChart('Nach Absender', (d.nach_absender || []).map((r) => ({ label: r.absender || '(ohne Absender)', value: r.anzahl, href: searchHref('absender', r.key) })),
+            typeof d.absender_gesamt === 'number' && d.absender_gesamt > (d.nach_absender || []).length
+              ? 'Die ' + (d.nach_absender || []).length + ' häufigsten von ' + fmt.num(d.absender_gesamt) + ' Absendern.' : null),
+          barChart('Nach Akte', (d.nach_akte || []).map((r) => ({ label: r.akte, value: r.anzahl, href: searchHref('akte', r.akte) })),
+            typeof d.ohne_akte === 'number' ? fmt.count(d.ohne_akte, 'Papier', 'Papiere') + ' ohne Akte.' : null),
+          barChart('Nach Herkunft', (d.nach_herkunft || []).map((r) => ({ label: r.titel || LABELS.herkunft[r.art] || r.art, value: r.anzahl, href: searchHref('herkunft', r.art) })),
+            'Ein Papier aus Mail und Ordner zählt bei beiden.'),
+          OverviewView.costs(d.kosten)));
+    },
+    todo(d) {
+      const list = d.zu_tun || [];
+      const card = h('section', { class: 'card', 'aria-label': 'Zu tun' },
+        h('div', { class: 'card-head' }, h('h2', null, 'Zu tun'),
+          h('a', { href: '#/fristen' }, 'Alle ' + fmt.num(d.zu_tun_gesamt || 0) + ' offenen Einträge')));
+      if (!list.length) card.appendChild(h('p', { class: 'muted' }, 'Nichts offen, Gunnar. Keine Frist, keine Zahlung, kein Handlungsbedarf.'));
+      else card.appendChild(h('ul', { class: 'rows' }, list.map((e) => entryRow(e, false))));
+      return card;
+    },
+    newest(d) {
+      const list = d.neueste || [];
+      return h('section', { class: 'card', 'aria-label': 'Neu eingegangen' },
+        h('div', { class: 'card-head' }, h('h2', null, 'Neu eingegangen'),
+          h('a', { href: router.href('suche', new URLSearchParams('sort=eingang_ab')) }, 'Alle nach Eingang')),
+        list.length ? h('ul', { class: 'rows' }, list.map((p) => paperRow(p, { byArrival: true })))
+          : h('p', { class: 'muted' }, 'Das Archiv ist noch leer. Neue Unterlagen kommen mit ', h('code', null, CLI + ' dokumente intake'), ' hinein.'));
+    },
+    costs(k) {
+      const card = h('section', { class: 'card', 'aria-label': 'Abschriften und Kosten' }, h('h2', null, 'Abschriften und Kosten'));
+      if (!k) { card.appendChild(h('p', { class: 'muted' }, 'Keine Angaben.')); return card; }
+      card.appendChild(h('dl', { class: 'kv' },
+        h('dt', null, 'Kosten bisher'), h('dd', null, h('strong', null, fmt.usd(k.usd))),
+        h('dt', null, 'über die API'), h('dd', null, fmt.count(k.api_dateien, 'Datei', 'Dateien')),
+        h('dt', null, 'lokal'), h('dd', null, fmt.count(k.lokal_dateien, 'Datei', 'Dateien')),
+        h('dt', null, 'Tokens'), h('dd', null, fmt.num(k.input_tokens) + ' Eingabe, ' + fmt.num(k.output_tokens) + ' Ausgabe'),
+        k.ohne_preis && k.ohne_preis.length ? [h('dt', null, 'ohne Preis'), h('dd', null, k.ohne_preis.join(', '))] : null));
+      if (k.hinweis) card.appendChild(h('p', { class: 'chart-note' }, k.hinweis));
+      return card;
+    },
+  };
+
+  // ----------------------------------------------------------------------- search
+  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
+  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'status', 'frist', 'zu_tun'];
+
+  // The facet lists change only when the index changes; load them once per page load.
+  let filterPromise = null;
+  function loadFilters() {
+    if (!filterPromise) {
+      filterPromise = api.get('/api/filter', null, undefined);
+      filterPromise.catch(() => { filterPromise = null; });
+    }
+    return filterPromise;
+  }
+
+  const SearchView = {
+    title: 'Suche',
+    // Only known keys go to the server (it answers 400 on unknown ones).
+    apiParams(params) {
+      const p = new URLSearchParams();
+      for (const key of SEARCH_KEYS) for (const v of params.getAll(key)) if (v !== '') p.append(key, v);
+      return p;
+    },
+    // Changes the search state in the hash; any filter change starts at page 1 again.
+    update(mutate) {
+      const p = SearchView.apiParams(router.current().params);
+      mutate(p);
+      p.delete('seite');
+      location.hash = router.href('suche', p);
+    },
+    render(main, params, ctx) {
+      const p = SearchView.apiParams(params);
+      ui.searchField.value = p.get('q') || '';
+      const head = h('div', { class: 'page-head' }, h('h1', null, 'Suche'));
+      const chips = h('div', { class: 'chips', 'aria-label': 'Aktive Filter' });
+      const filterBox = h('div');
+      const results = h('div');
+      const filters = h('details', { class: 'card filters', open: !window.matchMedia('(max-width: 980px)').matches },
+        h('summary', null, 'Filter'), filterBox);
+      main.append(head, chips, h('div', { class: 'search-layout' }, h('aside', null, filters), results));
+
+      loadFilters().then((f) => {
+        if (ctx.signal.aborted) return;
+        SearchView.drawChips(chips, p, f);
+        filterBox.replaceChildren(SearchView.filterForm(p, f));
+      }, (err) => {
+        if (isQuiet(err)) return;
+        SearchView.drawChips(chips, p, null);
+        filterBox.replaceChildren(h('p', { class: 'state error small' }, 'Filterlisten fehlen: ' + err.message));
+      });
+      withData(results, ctx.signal, () => api.get('/api/dokumente', p, ctx.signal), (d) => SearchView.drawResults(results, d, p));
+    },
+
+    drawChips(box, p, f) {
+      const name = (list, keyField, value, labelField) => {
+        const hit = (f && f[list] || []).find((x) => String(x[keyField]) === value);
+        return hit ? hit[labelField] : value;
+      };
+      const label = {
+        q: (v) => 'Suchwörter: ' + v,
+        tag: (v) => 'Schlagwort: ' + name('tags', 'key', v, 'tag'),
+        akte: (v) => 'Akte: ' + v,
+        absender: (v) => 'Absender: ' + name('absender', 'key', v, 'absender'),
+        jahr: (v) => 'Jahr: ' + v,
+        von: (v) => 'ab ' + fmt.date(v),
+        bis: (v) => 'bis ' + fmt.date(v),
+        herkunft: (v) => 'Herkunft: ' + (LABELS.herkunft[v] || v),
+        status: (v) => 'Zustand: ' + (LABELS.status[v] || v),
+        frist: () => 'mit Frist oder Fälligkeit',
+        zu_tun: () => 'mit Handlungsbedarf',
+      };
+      const found = [];
+      for (const key of ['q'].concat(FILTER_KEYS)) {
+        for (const v of p.getAll(key)) {
+          const text = label[key](v);
+          found.push(h('button', { type: 'button', class: 'chip', 'aria-label': text + ' - Filter entfernen', title: 'Filter entfernen' }, text));
+          found[found.length - 1].addEventListener('click', () => SearchView.update((q) => {
+            const rest = q.getAll(key).filter((x) => x !== v);
+            q.delete(key);
+            rest.forEach((x) => q.append(key, x));
+            if (key === 'q') q.delete('sort');
+          }));
+        }
+      }
+      if (found.length > 1) {
+        found.push(h('button', { type: 'button', class: 'chip clear', onclick: () => { location.hash = router.href('suche', null); } }, 'Alle Filter entfernen'));
+      }
+      box.replaceChildren(...found);
+      box.hidden = !found.length;
+    },
+
+    filterForm(p, f) {
+      const set = (key) => (ev) => SearchView.update((q) => {
+        const v = ev.target.type === 'checkbox' ? (ev.target.checked ? '1' : '') : ev.target.value;
+        q.delete(key);
+        if (v) q.set(key, v);
+      });
+      const field = (id, text, control) => h('div', { class: 'field' }, h('label', { for: id }, text), control);
+      const select = (id, key, emptyText, options) => {
+        const current = p.get(key) || '';
+        const sel = h('select', { id, onchange: set(key) }, h('option', { value: '' }, emptyText),
+          options.map((o) => h('option', { value: o.value, selected: String(o.value) === current }, o.text)));
+        return sel;
+      };
+      const chosenTags = p.getAll('tag');
+      const tagSelect = h('select', { id: 'f-tag' }, h('option', { value: '' }, 'Schlagwort hinzufügen …'),
+        (f.tags || []).filter((t) => !chosenTags.includes(t.key)).map((t) => h('option', { value: t.key, title: t.beschreibung || null }, t.tag + ' (' + fmt.num(t.anzahl) + ')')));
+      tagSelect.addEventListener('change', () => {
+        if (tagSelect.value) SearchView.update((q) => q.append('tag', tagSelect.value));
+      });
+      const date = (id, key) => h('input', { id, type: 'date', value: p.get(key) || '', onchange: set(key) });
+      const check = (id, key, text) => h('label', { class: 'check', for: id },
+        h('input', { id, type: 'checkbox', checked: p.get(key) === '1', onchange: set(key) }), text);
+      return h('div', null,
+        field('f-tag', 'Schlagwörter (alle müssen passen)', tagSelect),
+        field('f-akte', 'Akte', select('f-akte', 'akte', 'alle Akten', (f.akten || []).map((a) => ({ value: a.akte, text: a.akte + ' (' + fmt.num(a.anzahl) + ')' })))),
+        field('f-absender', 'Absender', select('f-absender', 'absender', 'alle Absender', (f.absender || []).map((a) => ({ value: a.key, text: (a.absender || '(ohne)') + ' (' + fmt.num(a.anzahl) + ')' })))),
+        field('f-jahr', 'Jahr', select('f-jahr', 'jahr', 'alle Jahre', (f.jahre || []).map((j) => ({ value: j.jahr, text: j.jahr + ' (' + fmt.num(j.anzahl) + ')' })))),
+        field('f-von', 'Datum ab', date('f-von', 'von')),
+        field('f-bis', 'Datum bis', date('f-bis', 'bis')),
+        field('f-herkunft', 'Herkunft', select('f-herkunft', 'herkunft', 'jede Herkunft', (f.herkunft || []).map((x) => ({ value: x.art, text: (x.titel || x.art) + ' (' + fmt.num(x.anzahl) + ')' })))),
+        field('f-status', 'Zustand der Fristen', select('f-status', 'status', 'egal', ['offen', 'ueberfaellig', 'erledigt'].map((s) => ({ value: s, text: LABELS.status[s] })))),
+        check('f-frist', 'frist', 'mit Frist oder Fälligkeit'),
+        check('f-zutun', 'zu_tun', 'mit Handlungsbedarf'));
+    },
+
+    drawResults(box, d, p) {
+      const hasQuery = !!p.get('q');
+      const sortSel = h('select', { id: 's-sort' },
+        Object.keys(LABELS.sort).filter((k) => hasQuery || k !== 'relevanz')
+          .map((k) => h('option', { value: k, selected: k === d.sort }, LABELS.sort[k])));
+      sortSel.addEventListener('change', () => SearchView.update((q) => q.set('sort', sortSel.value)));
+      const sizeSel = h('select', { id: 's-size' }, [25, 50, 100].map((n) => h('option', { value: n, selected: n === d.groesse }, String(n))));
+      sizeSel.addEventListener('change', () => SearchView.update((q) => q.set('groesse', sizeSel.value)));
+      const info = d.suche;
+      box.append(h('div', { class: 'toolbar' },
+        h('strong', null, fmt.count(d.gesamt, 'Papier', 'Papiere')),
+        info && info.stufe_text ? h('span', { class: 'muted' }, info.stufe_text) : null,
+        info && info.filter && info.filter.length ? h('span', { class: 'muted small' }, 'Schlagwörter: ' + info.filter.join(', ')) : null,
+        h('span', { class: 'spacer' }),
+        h('label', { for: 's-sort' }, 'Sortierung'), sortSel,
+        h('label', { for: 's-size' }, 'je Seite'), sizeSel));
+      const hits = d.treffer || [];
+      if (!hits.length) {
+        const anyFilter = SEARCH_KEYS.some((k) => k !== 'sort' && k !== 'seite' && k !== 'groesse' && p.has(k));
+        box.appendChild(stateBox(anyFilter
+          ? 'Nichts gefunden, Gunnar. Entferne einen Filter oben oder versuch ein kürzeres Suchwort (ein * am Wortende sucht den Wortanfang).'
+          : 'Das Archiv ist noch leer. Neue Unterlagen kommen mit ' + CLI + ' dokumente intake hinein.'));
+        return;
+      }
+      box.appendChild(h('section', { class: 'card', 'aria-label': 'Treffer' },
+        h('ul', { class: 'rows' }, hits.map((hit) => paperRow(hit, { withSummary: !hit.ausschnitt })))));
+      append(box, [pager(d.seite, d.seiten, (n) => {
+        const q = new URLSearchParams(p);
+        if (n > 1) q.set('seite', n); else q.delete('seite');
+        return router.href('suche', q);
+      })]);
+    },
+  };
+
+  function pager(page, pages, hrefFor) {
+    if (!pages || pages <= 1) return null;
+    const link = (n, text, rel) => (n >= 1 && n <= pages && n !== page
+      ? h('a', { href: hrefFor(n), rel }, text) : h('span', { class: 'disabled', 'aria-disabled': 'true' }, text));
+    return h('nav', { class: 'pager', 'aria-label': 'Seiten' },
+      link(1, '« Erste'), link(page - 1, '‹ Zurück', 'prev'),
+      h('span', null, 'Seite ' + fmt.num(page) + ' von ' + fmt.num(pages)),
+      link(page + 1, 'Weiter ›', 'next'), link(pages, 'Letzte »'));
+  }
+
+  // Client-side paging for lists the contract sends complete (duplicate pairs, index problems).
+  function pageSlice(list, params, size) {
+    const pages = Math.max(1, Math.ceil(list.length / size));
+    const page = Math.min(Math.max(1, parseInt(params.get('seite') || '1', 10) || 1), pages);
+    return { page, pages, items: list.slice((page - 1) * size, page * size) };
+  }
+
+  // ----------------------------------------------------------------------- document
+  const DocumentView = {
+    title: 'Dokument',
+    render(main, params, ctx) {
+      if (!ID_RE.test(ctx.id)) { main.replaceChildren(stateBox('Diese Adresse nennt kein gültiges Dokument.', 'error')); return; }
+      withData(main, ctx.signal, () => api.document(ctx.id, ctx.signal), (d) => DocumentView.draw(main, d, ctx.id, params.get('ansicht')));
+    },
+    draw(main, data, id, view) {
+      const d = data.dokument || {};
+      document.title = 'Unterlagen - ' + (d.titel || 'Dokument');
+      const left = h('div', { class: 'doc-main' },
+        d.zusammenfassung ? h('p', { class: 'summary' }, d.zusammenfassung) : null,
+        DocumentView.facts(d, id),
+        DocumentView.entries(d),
+        DocumentView.provenance(d),
+        DocumentView.versions(data),
+        DocumentView.bookings(data.verknuepfungen || []),
+        DocumentView.actions(id));
+      main.append(
+        h('div', { class: 'back' }, h('button', { type: 'button', onclick: () => history.back() }, '‹ Zurück')),
+        h('div', { class: 'page-head' }, h('h1', null, d.titel || d.datei || '(ohne Titel)'), statusBadge(DocumentView.worstState(d))),
+        h('p', { class: 'doc-sub' }, join([d.absender, d.datum ? 'vom ' + fmt.date(d.datum) : 'ohne Datum', d.betrag], ' · ')),
+        h('div', { class: 'doc-layout' }, left, h('aside', { class: 'doc-side' }, DocumentView.viewer(d, id, data.text, view))));
+    },
+    worstState(d) {
+      const keys = (d.eintraege || []).map(entryStatusKey);
+      return keys.includes('ueberfaellig') ? 'ueberfaellig' : keys.includes('offen') ? 'offen' : null;
+    },
+    // The sidecar's `original` (file name as delivered) and the added URL `original` share a key in the
+    // contract; show it as a name only when it is not the URL.
+    deliveredName(d) {
+      const o = typeof d.original === 'string' ? d.original : '';
+      return /^\/original\//.test(o) ? null : o;
+    },
+    facts(d, id) {
+      const rows = [];
+      const add = (label, ...value) => {
+        if (value.every((v) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length))) return;
+        rows.push(h('dt', null, label), h('dd', null, value));
+      };
+      const extra = (paperList, own) => (paperList || []).filter((x) => !(own || []).includes(x));
+      add('Absender', d.absender);
+      add('Datum', fmt.date(d.datum));
+      add('Eingang', fmt.date(d.eingang));
+      add('Betrag', d.betrag);
+      add('Fällig', fmt.date(d.faellig));
+      add('Frist', d.frist ? fmt.date(d.frist) : null, d.frist && d.frist_text ? ' - ' + d.frist_text : (!d.frist ? d.frist_text : null));
+      add('Zu tun', d.handlungsbedarf);
+      add('Schlagwörter', tagList(d.tags, null),
+        extra(d.papier_tags, d.tags).length ? h('div', { class: 'small muted' }, 'aus anderen Fassungen: ' + extra(d.papier_tags, d.tags).join(', ')) : null);
+      add('Akten', tagList(null, d.akten),
+        extra(d.papier_akten, d.akten).length ? h('div', { class: 'small muted' }, 'aus anderen Fassungen: ' + extra(d.papier_akten, d.akten).join(', ')) : null);
+      add('Referenzen', (d.referenzen || []).map((r) => h('div', null, h('span', { class: 'muted' }, r.art + ': '), r.wert)));
+      add('Seiten', fmt.num(d.seiten));
+      add('Datei', d.datei, d.endung ? ' (' + d.endung.toUpperCase() + (d.groesse ? ', ' + fmt.bytes(d.groesse) : '') + ')' : null);
+      const delivered = DocumentView.deliveredName(d);
+      add('Geliefert als', delivered && delivered !== d.datei ? delivered : null);
+      add('Ablage', d.pfad ? h('span', { class: 'mono small' }, d.pfad) : null);
+      add('Abschrift', DocumentView.transcription(d.transkription));
+      add('Nur lokal', d.nur_lokal ? 'ja - diese Datei geht nie an die API' : null);
+      add('ID', h('span', { class: 'id-full' }, id));
+      return h('section', { class: 'card', 'aria-label': 'Angaben' }, h('h2', null, 'Angaben'), h('dl', { class: 'kv' }, rows));
+    },
+    transcription(t) {
+      if (!t || !t.quelle) return null;
+      if (t.quelle === 'lokal') return 'lokal aus der Textebene' + (t.datum ? ', ' + fmt.date(t.datum) : '');
+      const tokens = typeof t.input_tokens === 'number' ? ' (' + fmt.num(t.input_tokens) + ' + ' + fmt.num(t.output_tokens) + ' Tokens)' : '';
+      return 'über die API' + (t.modell ? ', ' + t.modell : '') + (t.datum ? ', ' + fmt.date(t.datum) : '') + tokens;
+    },
+    entries(d) {
+      const list = d.eintraege || [];
+      if (!list.length) return null;
+      return h('section', { class: 'card', 'aria-label': 'Fristen und Zahlungen' }, h('h2', null, 'Fristen und Zahlungen'),
+        h('ul', { class: 'rows' }, list.map((e) => entryRow(e, true))));
+    },
+    provenance(d) {
+      const lines = d.herkunft_zeilen || [];
+      return h('section', { class: 'card', 'aria-label': 'Herkunft' }, h('h2', null, 'Herkunft'),
+        lines.length ? h('ul', null, lines.map((l) => h('li', null, l))) : h('p', { class: 'muted' }, 'Keine Herkunft vermerkt.'));
+    },
+    versions(data) {
+      const p = data.papier || {};
+      const parts = [];
+      if (p.hauptdokument) parts.push(h('p', null, 'Diese Datei ist eine Fassung von: ', paperLink(p.hauptdokument), ' ', h('span', { class: 'muted small' }, fmt.date(p.hauptdokument.datum))));
+      if (p.fassungen && p.fassungen.length) {
+        parts.push(h('p', null, p.hauptdokument ? 'Weitere Dateien dieses Papiers:' : 'Weitere Fassungen dieses Papiers:'),
+          h('ul', { class: 'rows' }, p.fassungen.map((f) => paperRow(f))));
+      }
+      if (p.fassung_hinweis) parts.push(h('p', { class: 'notice' }, p.fassung_hinweis));
+      const apart = data.getrennt_von || [];
+      if (apart.length) {
+        parts.push(h('p', null, 'Als „nicht dasselbe Papier“ vermerkt:'),
+          h('ul', null, apart.map((g) => h('li', null, ID_RE.test(g.id) ? h('a', { href: urls.doc(g.id) }, g.titel || fmt.id8(g.id)) : g.titel))));
+      }
+      if (!parts.length) parts.push(h('p', { class: 'muted' }, 'Keine weiteren Fassungen.'));
+      return h('section', { class: 'card', 'aria-label': 'Fassungen' }, h('h2', null, 'Fassungen'), parts);
+    },
+    bookings(list) {
+      return h('section', { class: 'card', 'aria-label': 'Verknüpfte Buchungen' }, h('h2', null, 'Verknüpfte Buchungen'),
+        list.length ? h('table', { class: 'data' },
+          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Buchung'), h('th', { scope: 'col' }, 'verknüpft durch'), h('th', { scope: 'col' }, 'Zustand'))),
+          h('tbody', null, list.map((v) => h('tr', null, h('td', { class: 'mono' }, String(v.transaction_id)), h('td', null, v.linked_by || ''),
+            h('td', null, v.rejected ? badge('abgelehnt', 'ueberfaellig') : badge('verknüpft', 'erledigt'))))))
+          : h('p', { class: 'muted' }, 'Keine Buchung verknüpft.'));
+    },
+    actions(id) {
+      return h('section', { class: 'card', 'aria-label': 'Ändern' }, h('h2', null, 'Ändern'),
+        h('p', { class: 'muted small' }, 'Ändern geht in dieser Ansicht noch nicht. Heute im Terminal (Abhaken steht bei den Fristen):'),
+        actionSlot('Schlagwort setzen', commands.tagAdd(id, '<schlagwort>')),
+        actionSlot('Akte zuordnen', commands.akte(id)));
+    },
+    // Right column: original, readable transcript or raw text. The choice goes into the hash with
+    // replaceState (no hashchange, so nothing is fetched again) and survives a reload.
+    VIEWS: ['original', 'abschrift', 'roh'],
+    viewer(d, id, text, requested) {
+      const src = urls.original(id);
+      const initial = DocumentView.VIEWS.includes(requested) ? requested : (String(text || '').trim() ? 'abschrift' : 'original');
+      const sw = switcher('Ansicht', [
+        { key: 'original', text: 'Original', build: () => DocumentView.original(d, src) },
+        { key: 'abschrift', text: 'Abschrift', build: () => h('div', { class: 'reader' }, transcriptView(text, false)) },
+        { key: 'roh', text: 'Rohtext', build: () => h('div', { class: 'reader' }, transcriptView(text, true)) },
+      ], initial, (key) => history.replaceState(null, '', urls.doc(id) + '?ansicht=' + key));
+      return h('section', { 'aria-label': 'Original und Abschrift' },
+        h('div', { class: 'viewer-head' }, sw.bar,
+          h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, 'Original in neuem Tab')),
+        sw.body);
+    },
+    original(d, src) {
+      const ext = String(d.endung || '').toLowerCase();
+      const mime = String(d.mime || '');
+      if (ext === 'pdf' || mime === 'application/pdf') return h('iframe', { class: 'viewer', src, title: 'Original (PDF)' });
+      if (/^image\/(png|jpeg)$/.test(mime) || ['png', 'jpg', 'jpeg'].includes(ext)) return h('img', { class: 'viewer-img', src, alt: 'Original: ' + (d.titel || d.datei || '') });
+      if (ext === 'txt' || mime.startsWith('text/plain')) return h('iframe', { class: 'viewer', src, title: 'Original (Text)' });
+      return stateBox('Diese Dateiart (' + (ext || 'unbekannt') + ') kann die Seite nicht anzeigen. Öffne das Original in einem neuen Tab.');
+    },
+  };
+
+  // ----------------------------------------------------------------------- deadlines
+  const DeadlinesView = {
+    title: 'Fristen',
+    render(main, params, ctx) {
+      const all = params.get('alle') === '1';
+      const query = { alle: all ? 1 : 0, stichtag: params.get('stichtag') };
+      const head = h('div', { class: 'page-head' }, h('h1', null, 'Fristen'));
+      const body = h('div');
+      const toggle = h('input', { id: 'fr-alle', type: 'checkbox', checked: all });
+      const day = h('input', { id: 'fr-tag', type: 'date', value: params.get('stichtag') || '' });
+      const go = () => {
+        const p = new URLSearchParams();
+        if (toggle.checked) p.set('alle', '1');
+        if (day.value) p.set('stichtag', day.value);
+        location.hash = router.href('fristen', p);
+      };
+      toggle.addEventListener('change', go);
+      day.addEventListener('change', go);
+      main.append(head, h('div', { class: 'toolbar' },
+        h('label', { class: 'check', for: 'fr-alle' }, toggle, ' auch Erledigtes, Bezahltes und bei Eingang Verstrichenes'),
+        h('span', { class: 'spacer' }),
+        h('label', { for: 'fr-tag' }, 'Stichtag'), day), body);
+      withData(body, ctx.signal, () => api.get('/api/fristen', query, ctx.signal), (d) => DeadlinesView.draw(body, head, d, all));
+    },
+    draw(body, head, d, all) {
+      const z = d.zahlen || {};
+      head.appendChild(h('span', { class: 'muted' }, 'Stichtag ' + fmt.date(d.stichtag) + ': ' + fmt.num(z.offen) + ' offen, davon ' + fmt.num(z.ueberfaellig) + ' überfällig' + (all ? ', ' + fmt.num(z.gesamt) + ' insgesamt' : '') + '.'));
+      const list = d.eintraege || [];
+      if (!list.length) {
+        body.appendChild(stateBox(all ? 'Keine Einträge im Archiv.' : 'Nichts offen, Gunnar. Keine Frist, keine Zahlung, kein Handlungsbedarf.'));
+        return;
+      }
+      body.appendChild(h('div', { class: 'card' }, h('div', { class: 'table-wrap' }, h('table', { class: 'data' },
+        h('thead', null, h('tr', null, ['Datum', 'Art', 'Zustand', 'Papier', 'Was zu tun ist', 'Betrag'].map((t) => h('th', { scope: 'col' }, t)))),
+        h('tbody', null, list.map(DeadlinesView.row))))));
+    },
+    row(e) {
+      const key = entryStatusKey(e);
+      const open = key === 'offen' || key === 'ueberfaellig';
+      return h('tr', { class: key === 'ueberfaellig' ? 'over' : null },
+        h('td', { class: 'nowrap' }, e.datum ? fmt.date(e.datum) : h('span', { class: 'muted' }, 'ohne Datum')),
+        h('td', null, e.art_text || e.art),
+        h('td', null, badge(e.status, key)),
+        h('td', null, ID_RE.test(e.id) ? h('a', { href: urls.doc(e.id) }, e.titel || fmt.id8(e.id)) : e.titel,
+          h('div', { class: 'small muted' }, join([e.absender, e.fassungen_hinweis], ' · '))),
+        h('td', null, e.text, open && ID_RE.test(e.id) ? actionSlot('Abhaken', commands.closeEntry(e)) : null),
+        h('td', { class: 'num' }, e.betrag || ''));
+    },
+  };
+
+  // ----------------------------------------------------------------------- possible duplicates
+  const PAIRS_PER_PAGE = 10;
+  const DuplicatesView = {
+    title: 'Mögliche Dubletten',
+    render(main, params, ctx) {
+      const status = h('section', { class: 'card', 'aria-label': 'Abgleich' });
+      const rest = h('div', { class: 'stack' });
+      main.append(h('div', { class: 'page-head' }, h('h1', null, 'Mögliche Dubletten'),
+        h('span', { class: 'muted' }, 'Dasselbe Papier in zwei Dateien (Scan und Original, zweimal geliefert).')), status, rest);
+      let timer = null;
+      ctx.signal.addEventListener('abort', () => clearTimeout(timer));
+      let lastStatus = null;
+      const show = (d) => {
+        DuplicatesView.drawStatus(status, d, start);
+        // While computing, only the status card refreshes; the rest is redrawn once the state changes.
+        if (lastStatus === null || d.status !== 'laeuft') DuplicatesView.drawRest(rest, d, params, ctx);
+        lastStatus = d.status;
+        if (d.status === 'laeuft' && !ctx.signal.aborted) timer = setTimeout(poll, POLL_MS);
+      };
+      const fail = (err) => {
+        if (isQuiet(err) || ctx.signal.aborted) return;
+        status.replaceChildren(h('div', { class: 'state error', role: 'alert' }, err.message,
+          h('button', { type: 'button', onclick: () => { status.replaceChildren(stateBox('Lädt …')); poll(); } }, 'Nochmal versuchen')));
+      };
+      const poll = () => api.get('/api/dubletten', null, ctx.signal).then(show, fail);
+      const start = () => { clearTimeout(timer); api.get('/api/dubletten/berechnen', null, ctx.signal).then(show, fail); };
+      status.appendChild(stateBox('Lädt …'));
+      poll();
+    },
+    drawStatus(box, d, start) {
+      const running = d.status === 'laeuft';
+      const button = h('button', { type: 'button', class: 'primary', disabled: running, onclick: start },
+        running ? 'Läuft …' : d.status === 'leer' ? 'Jetzt berechnen' : 'Neu berechnen');
+      const parts = [h('div', { class: 'card-head' }, h('h2', null, 'Abgleich'), button)];
+      if (d.status === 'leer') {
+        parts.push(h('p', { class: 'muted' }, 'Noch nicht berechnet. Der Abgleich vergleicht alle Papiere miteinander und dauert bei vielen Dokumenten einige Sekunden; das Ergebnis bleibt, bis der Server endet.'));
+      } else if (running) {
+        const f = d.fortschritt || {};
+        const bar = h('div', { class: 'progress-fill' });
+        if (typeof f.gesamt === 'number' && f.gesamt > 0) bar.style.width = Math.min(100, 100 * (f.erledigt || 0) / f.gesamt).toFixed(1) + '%';
+        parts.push(h('p', { role: 'status' }, 'Läuft seit ' + fmt.dateTime(d.gestartet) + ' … ', f.text || ''),
+          h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Fortschritt', 'aria-valuemin': '0',
+            'aria-valuemax': String(f.gesamt || 0), 'aria-valuenow': String(f.erledigt || 0) }, bar),
+          typeof f.gesamt === 'number' ? h('p', { class: 'small muted' }, fmt.num(f.erledigt) + ' von ' + fmt.num(f.gesamt)) : null);
+      } else if (d.status === 'fehler') {
+        parts.push(h('p', { class: 'state error', role: 'alert' }, 'Der Abgleich ist fehlgeschlagen: ' + (d.fehler || 'unbekannter Fehler')));
+      } else if (d.status === 'fertig') {
+        const r = d.ergebnis || {};
+        parts.push(h('p', null, 'Berechnet am ' + fmt.dateTime(d.fertig) + (typeof d.dauer_s === 'number' ? ' in ' + new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 }).format(d.dauer_s) + ' s' : '') + ': ' +
+          fmt.count(r.dokumente, 'Dokument', 'Dokumente') + ', ' + fmt.num(r.paare_geprueft) + ' Paare geprüft, ' + fmt.num(r.texte_verglichen) + ' Abschriften verglichen.'));
+      }
+      if (d.veraltet) parts.push(h('p', { class: 'notice' }, 'Das Archiv hat sich seit dieser Berechnung geändert. Für den neuen Stand bitte neu berechnen.'));
+      box.replaceChildren(...parts);
+    },
+    drawRest(box, d, params, ctx) {
+      box.replaceChildren();
+      const r = d.ergebnis;
+      if (r) {
+        const filter = params.get('art') || '';
+        const all = r.paare || [];
+        const pairs = all.filter((p) => !filter || p.art === filter);
+        const counts = { sicher: all.filter((p) => p.art === 'sicher').length, moeglich: all.filter((p) => p.art === 'moeglich').length };
+        const tab = (value, text) => {
+          const p = new URLSearchParams();
+          if (value) p.set('art', value);
+          return h('a', { href: router.href('dubletten', p), class: 'button', 'aria-current': filter === value ? 'true' : null }, text);
+        };
+        box.append(h('div', { class: 'toolbar' }, h('h2', null, 'Paare'),
+          tab('', 'alle (' + fmt.num(all.length) + ')'), tab('sicher', 'sicher (' + fmt.num(counts.sicher) + ')'), tab('moeglich', 'möglich (' + fmt.num(counts.moeglich) + ')')));
+        if (!pairs.length) {
+          box.appendChild(stateBox('Keine Paare gefunden. Gunnar, im Archiv liegt nichts doppelt, soweit der Abgleich es erkennen kann.'));
+        } else {
+          const slice = pageSlice(pairs, params, PAIRS_PER_PAGE);
+          slice.items.forEach((pair) => box.appendChild(DuplicatesView.pair(pair, ctx)));
+          append(box, [pager(slice.page, slice.pages, (n) => {
+            const p = new URLSearchParams();
+            if (filter) p.set('art', filter);
+            if (n > 1) p.set('seite', n);
+            return router.href('dubletten', p);
+          })]);
+        }
+      }
+      box.appendChild(DuplicatesView.groups(d.gruppen || [], d.ungueltig || []));
+    },
+    COMPARE: [
+      ['Titel', (p) => p.titel],
+      ['Absender', (p) => p.absender],
+      ['Datum', (p) => fmt.date(p.datum)],
+      ['Eingang', (p) => fmt.date(p.eingang)],
+      ['Betrag', (p) => p.betrag || ''],
+      ['Seiten', (p) => (p.seiten ? String(p.seiten) : '')],
+      ['Dateiart', (p) => (p.endung || '').toUpperCase()],
+      ['Herkunft', (p) => fmt.herkunft(p.herkunft)],
+      ['Schlagwörter', (p) => (p.tags || []).join(', ')],
+      ['Akten', (p) => (p.akten || []).join(', ')],
+      ['Zustand', (p) => join([LABELS.status[p.status] || '', p.naechste_frist ? 'bis ' + fmt.date(p.naechste_frist) : ''], ' ').join('')],
+      ['Zu tun', (p) => p.handlungsbedarf || ''],
+      ['Fassungen', (p) => (p.anzahl_fassungen > 1 ? fmt.num(p.anzahl_fassungen) + ' Dateien' : '')],
+      ['Zusammenfassung', (p) => p.zusammenfassung || ''],
+    ],
+    pair(pair, ctx) {
+      const a = pair.a || {}, b = pair.b || {};
+      const sideHead = (p, letter) => h('th', { scope: 'col' }, letter + ': ', paperLink(p),
+        ID_RE.test(p.id) ? h('div', { class: 'small' }, h('a', { href: urls.original(p.id), target: '_blank', rel: 'noopener noreferrer' }, 'Original'), ' · ', h('span', { class: 'mono muted' }, fmt.id8(p.id))) : null);
+      const rows = DuplicatesView.COMPARE.map(([label, get]) => {
+        const va = get(a) || '', vb = get(b) || '';
+        const differ = va !== vb;
+        return h('tr', { class: differ ? 'diff' : null }, h('th', { scope: 'row' }, label),
+          h('td', { class: 'marker' }, differ ? h('span', { title: 'unterschiedlich' }, '≠', h('span', { class: 'vh' }, 'unterschiedlich')) : ''),
+          h('td', null, va || h('span', { class: 'muted' }, '–')), h('td', null, vb || h('span', { class: 'muted' }, '–')));
+      });
+      const transcripts = h('div');
+      const loadBtn = h('button', { type: 'button', 'aria-expanded': 'false' }, 'Abschriften nebeneinander zeigen');
+      loadBtn.addEventListener('click', () => {
+        if (loadBtn.getAttribute('aria-expanded') === 'true') {
+          transcripts.replaceChildren();
+          loadBtn.setAttribute('aria-expanded', 'false');
+          loadBtn.textContent = 'Abschriften nebeneinander zeigen';
+          return;
+        }
+        loadBtn.setAttribute('aria-expanded', 'true');
+        loadBtn.textContent = 'Abschriften ausblenden';
+        withData(transcripts, ctx.signal, () => Promise.all([api.document(a.id, ctx.signal), api.document(b.id, ctx.signal)]), ([da, db]) => {
+          transcripts.appendChild(h('div', { class: 'side-by-side' },
+            h('div', null, h('h3', null, 'A'), transcriptBlock(da.text)),
+            h('div', null, h('h3', null, 'B'), transcriptBlock(db.text))));
+        });
+      });
+      const cmds = pair.befehle || {};
+      return h('article', { class: 'card pair', 'aria-label': 'Paar ' + paperTitle(a) },
+        h('div', { class: 'pair-head' }, h('div', { class: 'row-line' },
+          badge(pair.art === 'sicher' ? 'sicher dasselbe' : 'möglich', pair.art),
+          h('strong', null, pair.grund || ''),
+          h('span', { class: 'muted' }, 'Text ' + fmt.pct(pair.text_aehnlichkeit) + ' gleich'),
+          h('span', { class: 'muted' }, 'Zahlen ' + fmt.pct(pair.zahlen_aehnlichkeit) + ' gleich'))),
+        h('div', { class: 'pair-body' },
+          h('table', { class: 'compare' },
+            h('colgroup', null, h('col', { class: 'field' }), h('col', { class: 'marker' }), h('col'), h('col')),
+            h('thead', null, h('tr', null, h('th', { scope: 'col' }, h('span', { class: 'vh' }, 'Feld')), h('th', { scope: 'col' }, h('span', { class: 'vh' }, 'Unterschied')), sideHead(a, 'A'), sideHead(b, 'B'))),
+            h('tbody', null, rows)),
+          h('p', { class: 'small muted' }, 'Gelb markierte Zeilen unterscheiden sich.'),
+          loadBtn, transcripts,
+          h('div', { class: 'actions-later' },
+            h('div', { class: 'buttons' },
+              h('button', { type: 'button', disabled: true }, 'verknüpfen'),
+              h('button', { type: 'button', disabled: true }, 'nicht dasselbe'),
+              h('span', { class: 'muted small' }, 'kommt im nächsten Schritt - heute im Terminal:')),
+            cmds.verknuepfen ? actionSlot('Verknüpfen (A Haupt, B Fassung)', cmds.verknuepfen) : null,
+            cmds.trennen ? actionSlot('Nicht dasselbe', cmds.trennen) : null)));
+    },
+    groups(groups, invalid) {
+      const card = h('section', { class: 'card', 'aria-label': 'Verknüpfte Fassungen' }, h('h2', null, 'Schon verknüpft'));
+      if (!groups.length) card.appendChild(h('p', { class: 'muted' }, 'Noch keine Fassungen verknüpft.'));
+      else {
+        card.appendChild(h('ul', { class: 'rows' }, groups.map((g) => h('li', null,
+          h('div', { class: 'row-line' }, h('span', { class: 'row-date' }, fmt.date((g.hauptdokument || {}).datum)), h('span', { class: 'row-title' }, paperLink(g.hauptdokument || {})),
+            h('span', { class: 'muted small' }, 'Hauptdokument')),
+          h('ul', null, (g.fassungen || []).map((f) => h('li', null, paperLink(f), ' ', h('span', { class: 'muted small' }, join([fmt.date(f.eingang) ? 'Eingang ' + fmt.date(f.eingang) : '', (f.endung || '').toUpperCase(), fmt.herkunft(f.herkunft)], ' · ')))))))));
+      }
+      if (invalid.length) {
+        card.append(h('h3', null, 'Ungültige Verweise'),
+          h('ul', null, invalid.map((u) => h('li', null, h('span', { class: 'mono small' }, u.pfad), ' - ', u.grund, ' ', h('span', { class: 'mono muted small' }, '(fassung_von ' + fmt.id8(u.fassung_von) + ')')))));
+      }
+      return card;
+    },
+  };
+
+  // ----------------------------------------------------------------------- not filed
+  const PROBLEMS_PER_PAGE = 50;
+  const NotFiledView = {
+    title: 'Nicht aufgenommen',
+    render(main, params, ctx) {
+      withData(main, ctx.signal, () => api.get('/api/nicht_aufgenommen', null, ctx.signal), (d) => NotFiledView.draw(main, d, params));
+    },
+    draw(main, d, params) {
+      const idx = d.index || {};
+      const problems = (idx.probleme || []).slice().sort((x, y) => Number(!!y.versteckt) - Number(!!x.versteckt));
+      const hidden = problems.filter((p) => p.versteckt).length;
+      main.appendChild(h('div', { class: 'page-head' }, h('h1', null, 'Nicht aufgenommen'),
+        h('span', { class: 'muted' }, 'Was das Archiv nicht oder nicht richtig lesen konnte.')));
+      const card = h('section', { class: 'card', 'aria-label': 'Probleme im Index' },
+        h('h2', null, 'Probleme im Index'),
+        h('p', { class: 'muted small' }, idx.aufgefrischt ? 'Index aufgefrischt ' + fmt.dateTime(idx.aufgefrischt) + '.' : 'Der Index wurde beim Start nicht aufgefrischt.'),
+        idx.hinweis ? h('p', { class: 'notice' }, idx.hinweis) : null);
+      if (!problems.length) {
+        card.appendChild(h('p', null, 'Keine Probleme, Gunnar. Jede Begleitdatei ließ sich lesen.'));
+      } else {
+        card.appendChild(h('p', null, fmt.count(problems.length, 'Problem', 'Probleme') + (hidden ? ', davon ' + fmt.count(hidden, 'Dokument', 'Dokumente') + ' versteckt (fehlen in Suche und Listen, bis die Begleitdatei repariert ist)' : '') + '. Nach dem Reparieren zeigt ', h('code', null, CLI + ' dokumente reindex --pruefen'), ' den neuen Stand.'));
+        const slice = pageSlice(problems, params, PROBLEMS_PER_PAGE);
+        card.appendChild(h('ul', { class: 'rows' }, slice.items.map((p) => h('li', { class: p.versteckt ? 'over' : null },
+          h('div', { class: 'row-line' }, p.versteckt ? badge('versteckt', 'versteckt') : null, h('span', { class: 'badge' }, p.art_text || p.art),
+            h('span', { class: 'mono small' }, p.pfad || '')),
+          h('p', { class: 'snippet' }, p.text || '')))));
+        append(card, [pager(slice.page, slice.pages, (n) => router.href('nicht_aufgenommen', n > 1 ? new URLSearchParams('seite=' + n) : null))]);
+      }
+      const q = d.quellen || {};
+      main.append(card, h('section', { class: 'card', 'aria-label': 'Nicht aufgenommene Dateien aus den Quellen' },
+        h('h2', null, 'Dateien aus Mails und Ordnern'),
+        h('p', { class: 'muted' }, q.hinweis || (q.verfuegbar ? fmt.count((q.eintraege || []).length, 'Eintrag', 'Einträge') + '.' : 'Diese Liste kommt mit einem späteren Schritt.'))));
+    },
+  };
+
+  // ======================================================================= router and shell
+  const VIEWS = {
+    uebersicht: OverviewView, suche: SearchView, dokument: DocumentView,
+    fristen: DeadlinesView, dubletten: DuplicatesView, nicht_aufgenommen: NotFiledView,
+  };
+  const DEFAULT_AREAS = [
+    { key: 'uebersicht', titel: 'Übersicht' }, { key: 'suche', titel: 'Suche' }, { key: 'fristen', titel: 'Fristen' },
+    { key: 'dubletten', titel: 'Mögliche Dubletten' }, { key: 'nicht_aufgenommen', titel: 'Nicht aufgenommen' },
+  ];
+
+  const ui = {
+    main: document.getElementById('main'),
+    nav: document.getElementById('nav'),
+    banner: document.getElementById('banner'),
+    footer: document.getElementById('footer'),
+    searchField: document.getElementById('q'),
+    searchForm: document.getElementById('searchbox'),
+    themeButton: document.getElementById('theme'),
+  };
+
+  const router = {
+    controller: null,
+    current() {
+      const raw = location.hash.replace(/^#\/?/, '');
+      const cut = raw.indexOf('?');
+      const path = cut < 0 ? raw : raw.slice(0, cut);
+      return { path: decodeURIComponent(path), params: new URLSearchParams(cut < 0 ? '' : raw.slice(cut + 1)) };
+    },
+    href(path, params) {
+      const q = params ? params.toString() : '';
+      return '#/' + (path === 'uebersicht' ? '' : path) + (q ? '?' + q : '');
+    },
+    abort() { if (router.controller) router.controller.abort(); },
+    render() {
+      if (session.ended) return;
+      router.abort();
+      router.controller = new AbortController();
+      const { path, params } = router.current();
+      const parts = path.split('/');
+      const key = parts[0] || 'uebersicht';
+      const view = VIEWS[key];
+      const ctx = { signal: router.controller.signal, id: parts[1] || '' };
+      nav.mark(key === 'dokument' ? 'suche' : key);
+      ui.main.replaceChildren();
+      if (key !== 'suche') ui.searchField.value = '';
+      if (!view || (key === 'dokument') !== (parts.length === 2)) {
+        const area = (app.areas || []).find((a) => a.key === key);
+        document.title = 'Unterlagen';
+        ui.main.appendChild(stateBox(area ? 'Der Bereich „' + area.titel + '“ kommt mit einem späteren Schritt.' : 'Diese Adresse gibt es nicht. Zurück zur Übersicht über den Link oben links.'));
+        return;
+      }
+      document.title = 'Unterlagen - ' + view.title;
+      view.render(ui.main, params, ctx);
+      window.scrollTo(0, 0);
+    },
+  };
+
+  const nav = {
+    draw(areas, problems) {
+      ui.nav.replaceChildren(...areas.map((a) => h('a', { href: router.href(a.key, null), id: 'nav-' + a.key },
+        a.titel, a.key === 'nicht_aufgenommen' && problems ? h('span', { class: 'count', title: fmt.count(problems, 'Problem', 'Probleme') + ' im Index' }, fmt.num(problems)) : null)));
+    },
+    mark(key) {
+      for (const link of ui.nav.querySelectorAll('a')) {
+        if (link.id === 'nav-' + key) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      }
+    },
+  };
+
+  const app = {
+    info: null,
+    areas: DEFAULT_AREAS,
+    async load() {
+      try {
+        app.info = await api.get('/api/app');
+      } catch (err) {
+        if (isQuiet(err)) return;
+        ui.footer.textContent = 'Angaben zum Archiv fehlen: ' + err.message;
+        return;
+      }
+      if (Array.isArray(app.info.bereiche) && app.info.bereiche.length) app.areas = app.info.bereiche;
+      const idx = app.info.index || {};
+      nav.draw(app.areas, idx.probleme);
+      nav.mark(router.current().path.split('/')[0] || 'uebersicht');
+      const notes = [];
+      if (idx.archivlauf) notes.push('Gerade läuft ein Archivlauf (' + idx.archivlauf + '). Der Index wurde beim Start nicht aufgefrischt; was der Lauf gerade ablegt, fehlt hier noch.');
+      if (idx.hinweis) notes.push(idx.hinweis);
+      if (idx.versteckt) notes.push(fmt.count(idx.versteckt, 'Dokument ist', 'Dokumente sind') + ' wegen eines Fehlers in der Begleitdatei versteckt - siehe „Nicht aufgenommen“.');
+      ui.banner.replaceChildren(...notes.map((n) => h('p', null, n)));
+      ui.banner.className = 'banner';
+      ui.banner.setAttribute('role', 'status');
+      ui.banner.hidden = !notes.length;
+      ui.footer.textContent = (idx.aufgefrischt ? 'Index aufgefrischt ' + fmt.dateTime(idx.aufgefrischt) + '. ' : '') +
+        'Nur lesen: Änderungen gehen heute im Terminal. Diese Seite läuft nur auf diesem Rechner.';
+    },
+  };
+
+  // Theme: "auto" follows the system; the choice is remembered when storage is available.
+  const theme = {
+    KEY: 'unterlagen.theme',
+    ORDER: ['auto', 'light', 'dark'],
+    TEXT: { auto: 'automatisch', light: 'hell', dark: 'dunkel' },
+    get() { try { return localStorage.getItem(theme.KEY) || 'auto'; } catch (err) { return 'auto'; } },
+    apply(mode) {
+      const m = theme.ORDER.includes(mode) ? mode : 'auto';
+      if (m === 'auto') document.documentElement.removeAttribute('data-theme');
+      else document.documentElement.setAttribute('data-theme', m);
+      ui.themeButton.textContent = 'Design: ' + theme.TEXT[m];
+      ui.themeButton.setAttribute('aria-label', 'Design wechseln, jetzt ' + theme.TEXT[m]);
+      return m;
+    },
+    next() {
+      const m = theme.ORDER[(theme.ORDER.indexOf(theme.get()) + 1) % theme.ORDER.length];
+      try { localStorage.setItem(theme.KEY, m); } catch (err) { /* private window: keep for this page only */ }
+      theme.apply(m);
+    },
+  };
+
+  function initShell() {
+    theme.apply(theme.get());
+    ui.themeButton.addEventListener('click', theme.next);
+    nav.draw(app.areas, 0);
+    ui.searchForm.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const q = ui.searchField.value.trim();
+      const cur = router.current();
+      const p = cur.path === 'suche' ? SearchView.apiParams(cur.params) : new URLSearchParams();
+      p.delete('seite');
+      p.delete('sort');
+      p.delete('q');
+      if (q) p.set('q', q);
+      location.hash = router.href('suche', p);
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== '/' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      const t = ev.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      ev.preventDefault();
+      ui.searchField.focus();
+      ui.searchField.select();
+    });
+    window.addEventListener('hashchange', router.render);
+  }
+
+  initShell();
+  app.load();
+  router.render();
+})();
+</script>
+</body>
+</html>

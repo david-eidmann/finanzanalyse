@@ -48,6 +48,7 @@ finanzanalyse/
   README.md                  Zweck, Schnellstart, Verweis auf docs/
   CLAUDE.md                  Regeln für Agenten in diesem Repo
   pyproject.toml             Paket `finanzanalyse`, Kommando `finanz`, Python >= 3.13
+  unterlagen.cmd             Starter für `finanz ui` (Ziel der Desktop-Verknüpfung)
   .gitignore
   .claude/skills/
     kontoauszuege/SKILL.md   /kontoauszuege: neue Exporte importieren, Vollständigkeit, Auffälligkeiten
@@ -63,6 +64,7 @@ finanzanalyse/
                              Schlagwörter, Herkunft, Index, Suche, Fristen), intake/ (Eingang, Ordnerbäume,
                              Budget, Kontoauszugsschutz), mailsource/ (`dokumente mails`: Mail-Anhänge),
                              versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API)
+    ui/                      `finanz ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
@@ -108,7 +110,7 @@ Die Begleitdatei ist die Wahrheit für alles über das Dokument (Titel, Absender
 Akten, Betrag, Frist, Handlungsbedarf, Abschrift). Die Tabellen `document*` der DB sind ein Index, den
 jeder lesende Befehl auffrischt und `finanz dokumente reindex` neu aufbaut. Schlagwörter sind offen und
 flach; der Katalog `regeln/tags.toml` gibt ihnen Beschreibungen und Beziehungen. Format, Eingang,
-Suche und Fristen: `docs/archiv.md`.
+Suche und Fristen: `docs/archiv.md`; Ansicht im Browser: `docs/ui.md`.
 
 ## Datenverzeichnis (`daten/`, gitignored)
 
@@ -219,6 +221,11 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen (`--mit-fassungen`); offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
+| `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |
+
+Das Modul `ui` ist eine reine Ansicht: Es liest das Archiv nur über Klassen von `documents` (je Anfrage eine nur
+lesende Verbindung), hat keine eigenen Tabellen und keinen Migrationsbereich und schreibt nichts. Es lauscht nur auf
+`127.0.0.1` und verlangt je Start einen Token (`docs/ui.md`).
 
 Die Registry in `cli/` nennt Kommandos als Zeichenkette `modul:Klasse` und lädt sie erst beim
 Aufruf. Ein Modul liefert seine Kommandos mit, ohne dass andere Module angefasst werden.

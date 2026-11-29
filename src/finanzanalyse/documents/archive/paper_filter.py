@@ -1,0 +1,54 @@
+"""The criteria of a paper list that SQL can decide (ArchiveRepository.paper_ids, dated_papers,
+PaperQuery). Paper semantics as everywhere in the archive (a link is a pointer only): tags, Akte,
+origin, deadline and action count for the paper when any of its files has them; sender and date are
+the main document's.
+
+- tag_groups: as TagFilter.groups() - per group at least one of its keys (AND between groups);
+- akte: an Akte key;
+- sender_key: a SenderKey.of() value - papers whose main sender has exactly this key;
+- date_from / date_to: the paper date coalesce(datum, eingang) of the main, both ends included;
+- origin: 'mail', 'datei', 'eingang' (a file of the paper was found there) or 'ohne' (no file of the
+  paper has a recorded origin);
+- has_deadline: a file of the paper has a frist or a faellig;
+- needs_action: a file of the paper has a handlungsbedarf.
+Empty values ("", None, False, ()) do not filter. Open/overdue/done is no SQL criterion: DeadlineList
+decides it (PaperQuery's state)."""
+from __future__ import annotations
+
+import dataclasses
+import datetime as dt
+from dataclasses import dataclass
+
+from ..documents_error import DocumentsError
+from .provenance import Provenance
+
+
+@dataclass(frozen=True)
+class PaperFilter:
+    NO_ORIGIN = "ohne"
+    ORIGINS = (*Provenance.KINDS, NO_ORIGIN)
+
+    tag_groups: tuple[frozenset[str], ...] = ()
+    akte: str = ""
+    sender_key: str = ""
+    date_from: dt.date | None = None
+    date_to: dt.date | None = None
+    origin: str = ""
+    has_deadline: bool = False
+    needs_action: bool = False
+
+    def __post_init__(self):
+        if self.origin and self.origin not in self.ORIGINS:
+            raise DocumentsError(f"Herkunft {self.origin!r} unbekannt (erlaubt: {', '.join(self.ORIGINS)})")
+        if self.date_from is not None and self.date_to is not None and self.date_from > self.date_to:
+            raise DocumentsError(f"Zeitraum {self.date_from:%d.%m.%Y} bis {self.date_to:%d.%m.%Y} ist leer "
+                                 "(von liegt nach bis)")
+        object.__setattr__(self, "tag_groups", tuple(frozenset(g) for g in self.tag_groups))
+
+    def __bool__(self) -> bool:
+        """filters anything"""
+        return self != PaperFilter()
+
+    def with_tag_groups(self, groups) -> "PaperFilter":
+        """this filter with more tag groups (AND)"""
+        return dataclasses.replace(self, tag_groups=(*self.tag_groups, *groups))

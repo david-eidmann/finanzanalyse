@@ -1,7 +1,7 @@
 # Regeln für Agenten in diesem Repo
 
 Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/modules.md`.
-Überblick und Kommandos: `README.md`.
+Überblick und Kommandos: `README.md`. Browser-Ansicht `finanz ui`: `docs/ui.md`.
 
 ## Harte Regeln
 
@@ -23,6 +23,8 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
   Nummernbereich des Moduls (`docs/data_model.md`), nie eine alte ändern.
 - Tests und Versuche nur mit temporären Verzeichnissen (`--data-dir`), nie mit dem echten `daten/`,
   nie mit `G:\`, nie mit dem echten Schlüssel in der Anmeldeinformationsverwaltung.
+- `finanz ui` startet Gunnar; Agenten starten es nie gegen das echte `daten/` und legen nie die Desktop-Verknüpfung
+  (`--verknuepfung`) an. Versuche nur mit `--data-dir` auf ein temporäres Archiv (`tests/ui/demo_archive.py`).
 - Keine gefilterten Bankexporte importieren; Buchungen nur nach Gunnars Entscheidung zusammenführen.
 - Keine Anlage- oder Rechtsberatung: Fakten, Beträge, Fristen nennen, die Entscheidung benennen.
 

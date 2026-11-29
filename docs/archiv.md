@@ -573,6 +573,12 @@ haben `herkunft`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `hauptdokum
 `papier_tags`, `papier_akten`; `fristen --json` hat `hauptdokument` (die id des Hauptdokuments, wenn der Eintrag
 von einer Fassung stammt).
 
+`VersionListing` (aus `VersionLinker.listing`, auch die Seite `finanz ui` nutzt es) liest, was `dubletten liste` zeigt, aus
+dem Index allein und schreibt nichts: `groups()` (Hauptdokument mit gültigen Fassungen), `invalid()` und `report()`
+mit den Paaren über das ganze Archiv. `report(progress)` ruft `progress(erledigt, gesamt)` auf: erst mit `gesamt = None` für
+die vorgeprüften Paare (alle 2000), dann für die verglichenen Texte (alle 25); löst der Aufruf eine Ausnahme aus, bricht
+die Berechnung ab (so hält die Seite eine laufende Berechnung beim Beenden an).
+
 ## Mail-Anhänge ablegen (`finanz dokumente mails`)
 
 Ein Schritt statt `mail extract` plus `intake`: wählt Mails im Mail-Index, zieht ihre Dokument-Anhänge und legt
@@ -673,7 +679,10 @@ Vorschau (`--dry-run`) nimmt keine Sperre und läuft auch neben einem echten Lau
 Befehle, die Begleitdateien umschreiben: `dokumente transkribieren`, `dubletten suchen` (ohne `--dry-run`),
 `dubletten verknuepfen` und `dubletten trennen`; läuft schon ein Archivlauf, brechen sie ebenso mit „es läuft
 schon ein Archivlauf … - nichts getan“ ab. `dubletten` (`liste`) und `dubletten suchen --dry-run` lesen nur
-und nehmen keine Sperre. `tag` und `akte` nehmen sie (noch) nicht.
+und nehmen keine Sperre. `tag` und `akte` nehmen sie (noch) nicht. `ArchiveRunLock.holder(daten)` fragt nur: es
+liefert die Beschreibung des Laufs, der die Sperre hält (auch eine Sperre eines anderen Rechners oder mit unlesbarem
+Inhalt, deren Besitzer man nicht beurteilen kann), sonst `None` (keine oder verwaiste Sperre), und entfernt, verschiebt
+und schreibt nie etwas; `finanz ui` entscheidet damit, ob es beim Start den Index auffrischt.
 
 ## Neu transkribieren und Handänderungen
 
@@ -728,6 +737,30 @@ nur mit offener Frist, Zahlung oder offenem Handlungsbedarf); `zeige <ref> [--te
 mit allen Angaben, Verknüpfungen und auf Wunsch der Abschrift. `<ref>` ist ein eindeutiger Anfang der
 `id` (mindestens 4 Hex-Zeichen) oder der gespeicherte Dateiname.
 
+Eine Suche hat höchstens **12 verschiedene Wörter** (`FtsExpression.MAX_WORDS`): Gezählt wird nach dem Zerlegen an
+Leerraum, ohne `"`; ein Wort wiederholt sich ohne Rücksicht auf Groß-/Kleinschreibung und zählt einmal, ein bloßes `*`
+zählt nicht. Mehr ist ein Fehler („eine Suche kann höchstens 12 verschiedene Wörter haben (gegeben: N)“); das gilt für
+`dokumente suche` und für die Seite `finanz ui` (dort 400).
+
+**Bekannte Grenze der Ausschnitte:** SQLites `snippet()` lässt sich nicht unterbrechen und braucht Zeit im Quadrat der
+Treffer je Spalte (ein Suchwort 20.000-mal in einer Abschrift: etwa 2 s für einen Ausschnitt). Deshalb wird die Zahl
+der Treffer vorher gezählt (`SnippetCost`); über 10 Millionen Trefferpaare je Dokument (`SnippetCost.LIMIT`) bleibt der
+Treffer **ohne Ausschnitt**. Die Seite gibt zusätzlich ein Zeitbudget für die Ausschnitte einer Seite
+(`SnippetBudget`, 3 s): ist es verbraucht, kommen die übrigen Treffer ohne Ausschnitt. Das CLI hat kein Zeitbudget, nur
+die Kostengrenze je Ausschnitt. Die Seitenmarken (`<!-- Seite N -->`) fehlen in den Ausschnitt-Stücken der Seite; die
+Ausgabe des CLI bleibt unverändert.
+
+**Papierlisten mit Filtern** (`PaperQuery`, die Abfrage der Seite `finanz ui`, `docs/ui.md`): jedes Papier einmal, Treffer in
+Fassungen zählen für das Hauptdokument. Die übrigen Filter (`PaperFilter`: Akte, Absender, Zeitraum, Herkunft,
+Frist, Handlungsbedarf, dazu der Status) gelten **in jedem Suchschritt** und schränken ihn vorab ein; ein Schritt ohne
+Treffer geht wie oben zum nächsten. **Schlagwörter ohne Suchtext** sind ein einfacher Filter (UND, jedes mit den
+umfassten). Sortierung: `relevanz` (nur mit Text, dessen Rang), `datum_ab`/`datum_auf` (Datum des Papiers: Datum des
+Hauptdokuments, sonst Eingang), `eingang_ab`; ohne Text ist `datum_ab` die Vorgabe. Der **Statusfilter** `offen` schließt
+Überfälliges ein (`ueberfaellig` nur dieses, `erledigt`); entschieden wird von `DeadlineList` über `PaperDeadline`,
+nicht vom SQL. Nur die Dokumente der angezeigten Seite und ihre Ausschnitte werden geladen. Die **Statistik**
+(`ArchiveStatistics`) zählt Papiere: Fassungen sind in ihr Hauptdokument gefaltet, Schlagwörter, Akten und Herkunft
+zählen, wenn eine Datei des Papiers sie hat, Jahr und Absender sind die des Hauptdokuments.
+
 ## Fristen
 
 `finanz dokumente fristen [--alle] [--stichtag JJJJ-MM-TT] [--json]` listet, was offen ist, nach Datum
@@ -748,7 +781,8 @@ und erscheint als **überfällig** - eine Mahnung, die nach ihrem Zahltag ankomm
 verworfen.
 
 `--alle` zeigt auch Erledigtes, Bezahltes und bei Eingang Verstrichenes (JSON: `status`, `erledigt`,
-`bei_eingang_verstrichen`, `ueberfaellig`). Die Fristen der Verträge (Kündigung, Ablauf) berechnet
+`bei_eingang_verstrichen`, `ueberfaellig`). Die Liste liest nur die Papiere, die irgendeine Frist, Fälligkeit oder
+Handlungsbedarf haben (`ArchiveRepository.dated_papers`); das Ergebnis ist dasselbe. Die Fristen der Verträge (Kündigung, Ablauf) berechnet
 weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben (`docs/akten.md`).
 
 ## Kommandos
@@ -845,4 +879,5 @@ der frühere Stand bleibt in der Cloud. Einzelheiten und Wiederherstellung: `doc
 - `zeige` kennzeichnet ein ungültiges `fassung_von` nur als „(nicht im Archiv)“ bzw. mit dem Ziel; die
   Meldung steht in `reindex`. Löst man eine Verknüpfung, bleiben die ins Hauptdokument übernommenen Werte.
 - Strg+C im Lauf ist nur über einen im Arbeiter ausgelösten Abbruch getestet, nicht über eine echte Konsole.
+- Die Seite `finanz ui` (`docs/ui.md`) zeigt nur; Berechnung der Dubletten und Ergebnis liegen im Speicher.
 - `dokumente mails` zieht vor dem Lauf alle gewählten Anhänge auf die Platte (beim ganzen Rückstau etwa 310 MB).

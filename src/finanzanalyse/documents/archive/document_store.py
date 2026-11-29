@@ -159,6 +159,23 @@ class DocumentStore:
             raise ArchiveStoreError(f"{index_path}: liegt nicht (mehr) im Archiv - 'finanz dokumente reindex'")
         return self._document(self._slot(name, sidecar_path, original))
 
+    def original_file(self, index_path: str) -> Path:
+        """the original of an indexed document (its index path, ArchivedDocument.path) as an existing file,
+        resolved and checked to lie inside the archive folder - never a sidecar, never anything outside
+        (ArchiveStoreError otherwise). Nothing is opened."""
+        name = StoredName.parse(index_path.replace("\\", "/").rsplit("/", 1)[-1])
+        try:
+            path = self.path_of(index_path).resolve(strict=True)
+            root = self.root.resolve(strict=True)
+        except (OSError, RuntimeError):
+            raise ArchiveStoreError(f"{index_path}: Original liegt nicht (mehr) im Archiv - "
+                                    "'finanz dokumente reindex'") from None
+        if not path.is_relative_to(root) or path == root:
+            raise ArchiveStoreError(f"{index_path}: liegt nicht im Archivordner - nicht geöffnet")
+        if name is None or name.is_sidecar or not path.is_file() or path.suffix.lower() == Sidecar.SUFFIX:
+            raise ArchiveStoreError(f"{index_path}: ist kein Original des Archivs - nicht geöffnet")
+        return path
+
     def stored(self, doc: StoredDocument) -> StoreSlot:
         """the slot of a document just read or written (for indexing that one document)"""
         return self._slot(StoredName.parse(doc.original_path.name), doc.sidecar_path, doc.original_path)

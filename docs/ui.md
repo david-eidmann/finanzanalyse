@@ -1,0 +1,185 @@
+# Unterlagen im Browser (`finanz ui`)
+
+`finanz ui` startet eine kleine **lokale, nur lesende** Webseite über das Dokumentenarchiv
+(`docs/archiv.md`). Die Seite heißt „Unterlagen“. Code: `src/finanzanalyse/ui/` (Server, Routen, `page.html`), die
+Abfragen stehen im Modul `documents`. Das Modul `ui` hat keine eigenen Tabellen und keine Migration; es liest nur
+über Klassen von `documents` und ändert nichts, weder in der Datenbank noch unter `daten/`.
+
+## Was Gunnar dort tut
+
+| Ansicht | Zweck |
+|---|---|
+| Übersicht | Zahlen (Papiere, Dateien, Fassungen, Seiten), Papiere je Jahr, Schlagwort, Absender, Akte und Herkunft, die zuletzt eingegangenen Papiere, die nächsten offenen Einträge, Kosten der Transkription |
+| Suche | Volltext und Schlagwörter wie `dokumente suche`, dazu Filter (Schlagwort, Akte, Absender, Jahr oder Zeitraum, Herkunft, nur mit Frist, nur mit Handlungsbedarf, Status), Sortierung, Seiten |
+| Dokument | Angaben, Abschrift (gelesen oder roh), Original (PDF, Bild, Text) daneben, Herkunft, Fassungen, Einträge zu Fristen, Verknüpfungen mit Buchungen |
+| Fristen | dieselbe Liste wie `dokumente fristen` (`alle`, `stichtag`) |
+| Mögliche Dubletten | vorhandene Fassungen und ungültige Verknüpfungen sofort; mögliche und sichere Paare nach „Jetzt berechnen“ |
+| Nicht aufgenommen | Probleme des Index vom Start; die Liste nicht aufgenommener Quellen kommt später |
+
+Geändert wird hier nichts: Wo eine Handlung nötig ist, zeigt die Seite den Befehl zum Kopieren (z. B. für
+Dubletten); getan wird er im Terminal.
+
+## Start
+
+```
+finanz ui [--port N] [--kein-browser] [--verknuepfung [--verknuepfung-ordner ORDNER]]
+```
+
+| Option | Wirkung |
+|---|---|
+| `--port N` | fester Port (0 bis 65535); Standard: ein freier. Belegt: Fehler mit Hinweis |
+| `--kein-browser` | den Browser nicht öffnen, nur die Adresse nennen |
+| `--verknuepfung` | legt die Verknüpfung `Unterlagen.lnk` an und beendet sich; startet keinen Server |
+| `--verknuepfung-ordner ORDNER` | mit `--verknuepfung`: in diesen Ordner statt auf den Desktop (ohne `--verknuepfung`: Fehler) |
+
+Das Kommando gibt (nach einem eventuellen Hinweis zum Index) die Adresse aus, mit dem Zugangs-Token:
+`http://127.0.0.1:<port>/?t=<token>`, öffnet sie im Standardbrowser (ein Browser, der nicht startet, ist kein
+Fehler) und läuft bis **Strg+C** oder bis das Fenster geschlossen wird (Exit-Code 0, „die Unterlagen-Seite ist
+beendet“). Der Token ist je Start neu; eine alte Seite meldet danach „Sitzung beendet“.
+
+**Starter:** `unterlagen.cmd` im Repo-Wurzelverzeichnis wechselt ins Repo und ruft `.venv\Scripts\finanz.exe ui`
+mit allen Argumenten auf; bei einem Fehler bleibt das Fenster mit „pause“ offen. `.gitattributes` hält die Datei
+auf CRLF. **Per Symbol:** `finanz ui --verknuepfung` schreibt `Unterlagen.lnk` (Ziel `unterlagen.cmd`,
+Arbeitsordner das Repo) auf den Desktop des Benutzers (`GetFolderPath('Desktop')`) bzw. in den Ordner der Option,
+zuerst als `temp_Unterlagen.lnk`, dann atomar umbenannt; ein vorhandenes `Unterlagen.lnk` wird ersetzt. Das geht nur
+unter Windows (ein PowerShell-Aufruf über `WScript.Shell`, 60 s Frist) und braucht den Starter; sonst ein Fehler
+mit Grund. Ein Doppelklick auf das Symbol startet die Seite wie der Befehl.
+
+## Beim Start und danach
+
+1. **Index einmal auffrischen**, wie jedes lesende Kommando (`ArchiveSession`), und die Probleme merken. Hält ein
+   Archivlauf die Laufsperre (`ArchiveRunLock.holder`, `docs/archiv.md`), unterbleibt das: Das Auffrischen
+   hasht jede Begleitdatei unter der Schreibsperre und könnte einen bezahlten Eingangsschritt mit „database is
+   locked“ scheitern lassen. Die Seite zeigt dann ein Banner mit dem Lauf. Ebenso, wenn ein anderes Kommando die
+   Datenbank länger als die Wartezeit hielt („nach dessen Ende neu starten“). Eine verwaiste Sperre zählt nicht.
+2. Der Schlagwort-Katalog wird geprüft (ein kaputter stoppt den Start mit seiner Meldung) und je Anfrage neu
+   geladen: Eine Änderung an `regeln/tags.toml` gilt bei der nächsten Anfrage.
+3. Die Verbindung des Kommandos wird geschlossen. **Jede Anfrage öffnet ihre eigene nur lesende Verbindung**
+   (`mode=ro` und `query_only`, `ArchiveReader`) und schließt sie vor der Antwort; nichts wird zwischen Anfragen
+   gehalten. Ein paralleles `finanz`-Kommando (Eingang, `tag`, …) wird nicht blockiert (WAL: Leser sperren den
+   Schreiber nicht).
+
+**Neues und Geändertes:** Was ein anderer Lauf in den Index schreibt (Eingang, `tag add`, Dubletten verknüpfen),
+zeigt die Seite beim nächsten Laden der Ansicht; sie lädt sich nicht von selbst neu (nur die Berechnung der
+Dubletten wird alle 1,5 s abgefragt). **Neustart** braucht es, wenn Gunnar eine Begleitdatei von Hand im Editor
+geändert hat (der Index lebt von den Dateien, aufgefrischt wird nur beim Start) oder der Start den Index nicht
+auffrischen konnte (Banner). Der Index-Stand steht in der Fußzeile.
+
+## Sicherheit
+
+Die Seite zeigt vertrauliche Papiere; jeder Punkt gilt für jede Antwort, auch Fehler und das Original.
+
+- **Nur lokal:** der Server bindet `127.0.0.1` (nie eine andere Adresse); unter Windows `SO_EXCLUSIVEADDRUSE`, kein
+  anderer lokaler Prozess kann denselben Port belegen.
+- **Token:** `secrets.token_urlsafe(32)` je Start, als Query `t` oder Header `X-Archiv-Token`; jeder mitgesendete
+  Wert muss stimmen (konstante Vergleichszeit). Ohne Token 403, auch für `/` und `/original/…`. Der Token steht
+  nie im Log (Anfragen werden ohne Query und nur auf Debug-Stufe protokolliert).
+- **Host-Prüfung:** genau ein `Host: 127.0.0.1:<port>` (gegen DNS-Rebinding), sonst 403.
+- **Nur GET:** jede andere Methode 405 mit `Allow: GET` (erst nach Host und Token). Die Anfragezeile muss ein
+  reiner Pfad sein; ein prozentkodierter Pfad (`%`) ist 404, ein unbekannter Parameter oder ein einfacher, der doppelt vorkommt, 400; höchstens
+  64 Query-Felder. Es wird nie eine Datei nach einem Pfad der Anfrage geöffnet.
+- **Kein CORS:** nie ein `Access-Control-…`-Header; `Cross-Origin-Resource-Policy` und `Cross-Origin-Opener-Policy`
+  je `same-origin`, `Cache-Control: no-store`, `nosniff`, `Referrer-Policy: no-referrer`.
+- **Originale nur über die id:** 64 Hex-Zeichen → Index → `DocumentStore.original_file` (aufgelöst, innerhalb des
+  Archivordners, nie eine Begleitdatei); sonst 404. Typ aus fester Tabelle (pdf, jpg, jpeg, png, txt: inline; alles
+  andere als Download `application/octet-stream`); Dateiname im Header bereinigt.
+- **CSP je Antwort:** Seite `default-src 'none'`, Skript und Stil nur mit dem Nonce dieser Antwort (je Antwort neu),
+  Bilder, Rahmen und `fetch` nur `'self'`, `base-uri` und `form-action` `'none'`, `frame-ancestors 'none'`;
+  JSON und Text `default-src 'none'`; Originale `default-src 'none'; frame-ancestors 'self'` (nur die Seite
+  darf sie einbetten).
+- **Dokumentinhalt ist nicht vertrauenswürdig:** Abschriften und Felder kommen als JSON-Text; die Seite rendert
+  Markdown mit einem eigenen sicheren Renderer und baut nie HTML aus Daten (`tests/ui/test_page.py` verbietet
+  `innerHTML` & Co., Inline-Stile, Ereignis-Attribute und fremde Quellen).
+- **Fehler:** ein Fehler in einer Route ist ein 500 mit allgemeinem Text, der Traceback nur im Log; die Antworten
+  nennen keine Pfade und keine Technik. HTTP/1.0, eine Anfrage je Verbindung.
+- **Grenzen:** `q` höchstens **200 Zeichen** und höchstens **12 verschiedene Wörter** (je 400 mit deutschem Text; die
+  Wortgrenze gilt auch für `dokumente suche`, `docs/archiv.md`). Die Datenbankarbeit einer Anfrage höchstens **5 s**
+  (`QueryDeadline`: SQLite bricht die Anweisung ab, 503 mit Text „Die Anfrage dauert zu lange …“; die Berechnung der
+  Dubletten hat keine Frist, ist aber abbrechbar). Ausschnitte der Suche bekommen davon höchstens **3 s**
+  (`snippet_seconds`): danach kommen die übrigen Treffer ohne Ausschnitt (`"ausschnitt": null`). Höchstens
+  **32 Anfragen gleichzeitig** (`LocalServer.MAX_ACTIVE`): die 33. bekommt sofort ein 503 „zu viele Anfragen“. Der
+  Kopf einer Anfrage muss binnen **10 s** vollständig sein (`RequestHeadReader`), sonst wird die Verbindung ohne
+  Antwort geschlossen. Das Schreiben der Antwort ist je Senden auf 30 s begrenzt, nicht insgesamt.
+
+## Routen
+
+Alle GET, alle mit Token. Ein Parameter, den eine Route nicht nennt, ist 400. Die JSON-Form steht in der
+jeweiligen Klasse unter `src/finanzanalyse/ui/routes/`; Schlüssel deutsch, Fehler als `{"fehler": "<Text>"}`.
+
+| Pfad | Parameter | Antwort |
+|---|---|---|
+| `/` | – | die Seite (`PageRoute`, `page.html`) |
+| `/api/app` | – | Titel, heute, Bereiche in Reihenfolge, Index-Stand (`AppRoute`) |
+| `/api/uebersicht` | – | Zahlen, Verteilungen, neueste Papiere, „zu tun“, Kosten (`OverviewRoute`) |
+| `/api/filter` | – | alle Auswahlwerte der Filter mit Anzahl Papiere (`FilterRoute`) |
+| `/api/dokumente` | `q`, `tag` (mehrfach, UND), `akte`, `absender` (Schlüssel aus `/api/filter`), `jahr`, `von`, `bis` (JJJJ-MM-TT), `herkunft` (`mail`, `datei`, `eingang`, `ohne`), `frist=1`, `zu_tun=1`, `status` (`offen`, `ueberfaellig`, `erledigt`), `sort` (`relevanz`, `datum_ab`, `datum_auf`, `eingang_ab`), `seite`, `groesse` (10 bis 100, Standard 25) | eine Seite Papiere; Treffer mit `ausschnitt` (Stücke mit `treffer`-Kennzeichen) und `gefunden_in_fassung`; `suche` nennt Stufe und Hinweise zu Schlagwörtern (`DocumentsRoute`) |
+| `/api/dokument/<id>` | – | eine Datei mit allem: Angaben, Einträge, Herkunft, Transkriptionsangaben, Papier (Hauptdokument, Fassungen), getrennt von, Verknüpfungen, Abschrift (`DocumentRoute`) |
+| `/original/<id>` | – | die Bytes des Originals (`OriginalRoute`) |
+| `/api/fristen` | `alle=0\|1`, `stichtag` | genau `dokumente fristen`, gleiche Reihenfolge (`DeadlinesRoute`) |
+| `/api/dubletten` | – | Zustand der Berechnung, Gruppen, ungültige Verknüpfungen, Ergebnis (`DuplicatesRoute`) |
+| `/api/dubletten/berechnen` | – | startet die Berechnung, falls keine läuft, Antwort wie oben (`DuplicatesStartRoute`) |
+| `/api/nicht_aufgenommen` | – | Probleme des Index und Quellen (`NotFiledRoute`) |
+
+`<id>` ist der SHA-256 (64 Hex-Zeichen), auch einer Fassung. Ohne Text ist `q` leer und die Schlagwörter sind
+ein einfacher Filter; mit Text gelten die vier Suchstufen von `docs/archiv.md`, die übrigen Filter in jeder Stufe.
+
+## Mögliche Dubletten
+
+Das Berechnen ist teuer (Vorprüfung aller Paare, dann Textvergleich der Kandidaten) und deshalb **nur auf Anfrage**
+(„Jetzt berechnen“), nie beim Laden einer Seite: `DuplicatesJob` rechnet in einem Hintergrund-Thread mit eigener
+nur lesender Verbindung, immer nur eine Berechnung, mit Fortschritt („n Paare vorgeprüft“, dann „n von m Texten
+verglichen“). Wie lange es dauert, hängt von der Größe des Archivs und seinen Abschriften ab und kann bei einigen hundert Papieren
+auf echten Daten Minuten dauern (Messung des Auftraggebers); die Seite zeigt den Fortschritt, das Ergebnis die Dauer. Das Ergebnis liegt **nur im Speicher** zusammen mit dem Index-Stand (`veraltet`, wenn der Index sich
+danach änderte) und geht beim Beenden verloren; beim Beenden wird eine laufende Berechnung abgebrochen. Ein Fehler
+wird `fehler` mit allgemeinem Text, Einzelheiten im Log. Der Kern ist `VersionListing.report` (`docs/archiv.md`).
+Verknüpft oder getrennt wird mit den heutigen Kommandos, die die Seite je Paar anzeigt:
+`finanz dokumente dubletten verknuepfen <haupt> <fassung>` und `… trennen <a> <b>`; `a` ist die Datei, die nach
+der Regel von `MainChoice` Hauptdokument würde.
+
+## Nicht aufgenommen
+
+Heute: die **Probleme des Index** vom Start (`ArchiveProblem`: Art, Pfad, Text; zuerst die, die ein Dokument
+verstecken, weil seine Begleitdatei nicht lesbar ist). Die Liste der **Quellen, die nicht ins Archiv kamen**
+(Mail-Anhänge, Ordnerdateien) ist ein späteres Paket: Dafür ist `NotFiledSources` ein Platzhalter
+(`available = False`, Hinweis auf `finanz dokumente intake --dry-run`); der spätere Anbieter liefert dieselbe Form
+(`verfuegbar`, `eintraege`, `hinweis`).
+
+## Erweitern
+
+- **Neuer Bereich:** eine neue `UiArea(key, Titel, [Routen])` in `UiSite.areas` (`ui_site.py`, die eine Stelle) mit
+  eigenen `Route`-Klassen unter `routes/`: `pattern` (Regex für den ganzen Pfad, `Route.ID` für eine Dokument-id),
+  `query_params` (Erlaubnisliste), `handle(request)`; dazu eine Ansicht in `page.html`. `/api/app` meldet die
+  Bereiche; Router, Wache und Header ändern sich nicht. Daten nur über Klassen von `documents` (`ArchiveReader`).
+- **Schreibende Aktion:** eine `Route` mit `method = "POST"` meldet ihre Methode dem Router, und die Wache
+  lässt sie zu. **Vor der ersten** sind zu klären: Der Handler liest heute keinen Anfragekörper; der Token darf
+  für POST nicht aus der Adresse kommen (nur Header), Origin und Content-Type sind zu prüfen; es braucht eine
+  schreibende Verbindung über `ArchiveSession` und die Laufsperre; die Seite zeigt statt des Befehls einen Knopf
+  (`actionSlot` in `page.html` hält den Platz). `dubletten/berechnen` ist ein GET mit Wirkung nur im Speicher.
+
+## Tests
+
+`tests/ui/`: echter Server auf Port 0 im Hintergrund-Thread (`ui_case.py`, roher HTTP-Client mit beliebigem Host,
+Methode und Pfad), Sicherheit (`test_server_security.py`, `test_access_guard.py`), Grenzen
+(`test_request_limits.py`: Frist, Kopf, 503; `test_connection_limits.py`: 32 gleichzeitige; dazu
+`tests/documents/archive/test_search_limits.py`: Wörter und Ausschnittkosten), Routen und Filter
+(`test_data_routes.py`, `test_routes.py`), Start und Ende des Kommandos (`test_ui_command.py`), Index beim Start,
+Dubletten, Verknüpfung (Fake-Runner; ein echter Lauf nur unter Windows, in einen temporären Ordner).
+`tests/ui/demo_archive.py` (`DemoArchive(data_dir).build()`) baut ein erfundenes Archiv mit etwa 40 Papieren über die
+echte Pipeline des Eingangs (Fake-Transkribierer, kein Netz); von Hand nur in einen leeren Temp-Ordner:
+`python tests/ui/demo_archive.py <ordner>`. Nie gegen das echte `daten/`.
+
+## Grenzen
+
+- Der Token steht in der Adresse und damit in der Adressleiste und im Verlauf des Browsers, solange der Server
+  läuft; er gilt nur bis zum Ende des Servers (ein Neuladen braucht die Adresse mit `?t=`).
+- `/favicon.ico` bekommt 403 (jede Anfrage braucht den Token): Rauschen in der Browserkonsole.
+- Die berechneten Dubletten gehen beim Beenden verloren.
+- Kein Neuladen von selbst; von Hand geänderte Begleitdateien erst nach Neustart (siehe oben).
+- `--verknuepfung` gibt es nur unter Windows. Enthält der Pfad des Ordners ein typografisches Anführungszeichen, ersetzt
+  `WScript.Shell` beim Speichern das Zeichen, PowerShell meldet „Ordner nicht gefunden“, und das Kommando zeigt das
+  als Fehler an (kein Eintrag wird angelegt).
+- Ein Ausschnitt fehlt, wenn er zu teuer wäre oder das Zeitbudget der Seite aufgebraucht ist (siehe Sicherheit,
+  Grenzen; `docs/archiv.md`, Suche).
+- Nur lesen: Verknüpfen, Trennen, Schlagwörter und Akten ändern bleiben im Terminal.
+- Der Stand `index_stamp` (Zahl, höchste Zeile, jüngster Index-Zeitpunkt) kann eine Änderung in derselben Sekunde
+  übersehen; `veraltet` ist ein Hinweis, kein Beweis.

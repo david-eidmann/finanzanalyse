@@ -12,11 +12,18 @@ its own and invalid_versions() names it (a reindex problem).
 A link is a pointer only (docs/archiv.md): every loaded main document carries its valid versions
 (ArchivedDocument.version_files), and the paper lists filter on the whole paper - a tag or an Akte
 of any of its files finds the paper (with_tags, with_akte, by_akte); with_versions=True filters
-each file on its own."""
+each file on its own.
+
+For views over thousands of documents (the local web page) nothing has to be loaded whole:
+paper_ids (PaperFilter, ORDERS) gives ids only and by_shas loads one page; fts_ids ranks without
+reading text and fts_snippets cuts excerpts for given ids only; dated_papers loads just the papers
+DeadlineList can give entries for; the paper_* / papers_* aggregates feed ArchiveStatistics;
+index_stamp tells whether the index changed."""
 from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import logging
 import re
 import sqlite3
 from collections import Counter
@@ -24,12 +31,19 @@ from typing import Iterable
 
 from ...db.database import Database
 from ..documents_error import DocumentsError
+from ..versions.sender_key import SenderKey
 from .archived_document import ArchivedDocument
 from .deadline_list import DeadlineList
 from .folded_snippet import FoldedSnippet
+from .paper_filter import PaperFilter
 from .provenance import Provenance
 from .reference import Reference
+from .search_snippet import SearchSnippet
+from .snippet_budget import SnippetBudget
+from .snippet_cost import SnippetCost
 from .sidecar import Sidecar
+
+log = logging.getLogger("finanzanalyse.documents.archive.repository")
 
 
 class ArchiveRepository:
@@ -41,6 +55,12 @@ class ArchiveRepository:
     _DOCUMENTS = (f"(SELECT d.*, CASE WHEN {_VALID_MAIN} THEN d.version_of ELSE '' END AS main_sha, "
                   "CASE WHEN d.version_of = '' THEN (SELECT count(*) FROM document v WHERE v.version_of = d.sha256 "
                   "AND v.sha256 <> d.sha256) ELSE 0 END AS version_count FROM document d)")
+    _DATED = "deadline IS NOT NULL OR due_date IS NOT NULL OR action <> ''"   # DeadlineList gives entries
+    ORDERS = {   # paper_ids: the orders of a paper list (ties: path, the same direction)
+        "date_desc": "coalesce(d.document_date, d.received_on) DESC, d.path DESC",
+        "date_asc": "coalesce(d.document_date, d.received_on), d.path",
+        "received_desc": "d.received_on DESC, d.path DESC",
+    }
 
     def __init__(self, db: Database):
         self.db = db
@@ -108,14 +128,8 @@ class ArchiveRepository:
 
     def with_tags(self, groups: Iterable[Iterable[str]], with_versions: bool = False) -> list[ArchivedDocument]:
         """documents (papers: any of their files) that have, for every group, at least one of its tag keys"""
-        where, params = [], []
-        for group in groups:
-            keys = sorted(set(group))
-            part, values = self._of_paper(f"SELECT sha256 FROM document_tag WHERE tag_key IN "
-                                          f"({', '.join('?' * len(keys))})", keys, with_versions)
-            where.append(part)
-            params += values
-        return self._load(" AND ".join(where) or "1", params, with_versions)
+        where, params = self._filter_where(PaperFilter(tag_groups=tuple(frozenset(g) for g in groups)), with_versions)
+        return self._load(where, params, with_versions)
 
     @staticmethod
     def _of_paper(ids_query: str, params, with_versions: bool) -> tuple[str, list]:
@@ -123,15 +137,18 @@ class ArchiveRepository:
         own = f"d.sha256 IN ({ids_query})"
         if with_versions:
             return own, list(params)
-        version = (f"(d.version_of = '' AND EXISTS (SELECT 1 FROM document v WHERE v.version_of = d.sha256 "
-                   f"AND v.sha256 <> d.sha256 AND v.sha256 IN ({ids_query})))")
+        # not correlated (SQLite computes the id list once, not once per row): the documents whose
+        # fassung_von names d, are not d itself and are among the ids
+        version = (f"(d.version_of = '' AND d.sha256 IN (SELECT v.version_of FROM document v WHERE "
+                   f"v.version_of <> '' AND v.sha256 <> v.version_of AND v.sha256 IN ({ids_query})))")
         return f"({own} OR {version})", [*params, *params]
 
     def by_shas(self, shas: list[str]) -> list[ArchivedDocument]:
         """documents in the order of shas (unknown ones left out)"""
-        if not shas:
-            return []
-        found = {d.sha256: d for d in self._load(f"d.sha256 IN ({', '.join('?' * len(shas))})", shas)}
+        shas = list(shas)
+        found: dict[str, ArchivedDocument] = {}
+        for part in (shas[i:i + 500] for i in range(0, len(shas), 500)):
+            found.update((d.sha256, d) for d in self._load(f"d.sha256 IN ({', '.join('?' * len(part))})", part))
         return [found[s] for s in shas if s in found]
 
     def by_text_fingerprint(self, fingerprint: str) -> list[ArchivedDocument]:
@@ -159,7 +176,119 @@ class ArchiveRepository:
 
     def open_deadlines(self, today: dt.date):
         """open deadline entries (see DeadlineList), sorted by date - each paper once"""
-        return DeadlineList.of(self.papers(), today)
+        return DeadlineList.of(self.dated_papers(), today)
+
+    def dated_papers(self, paper_filter: PaperFilter | None = None) -> list[ArchivedDocument]:
+        """the papers (versions left out) with a frist, faellig or handlungsbedarf on any of their files -
+        the only ones DeadlineList gives entries for; paper_filter narrows further"""
+        where, params = self._of_paper(f"SELECT sha256 FROM document WHERE {self._DATED}", (), False)
+        if paper_filter is not None:
+            more, values = self._filter_where(paper_filter, False)
+            where, params = f"{where} AND {more}", [*params, *values]
+        return self._load(where, params, with_versions=False)
+
+    # --- paper lists by id (paged views) -------------------------------------------------------------
+    def paper_ids(self, paper_filter: PaperFilter | None = None, order: str = "date_desc",
+                  limit: int | None = None, with_versions: bool = False) -> list[str]:
+        """ids of the papers (with_versions: of every file) that pass paper_filter, in order
+        (ORDERS), at most limit - no document is loaded"""
+        if order not in self.ORDERS:
+            raise DocumentsError(f"Sortierung {order!r} unbekannt (erlaubt: {', '.join(self.ORDERS)})")
+        where, params = self._filter_where(paper_filter or PaperFilter(), with_versions)
+        shown = "" if with_versions else " AND d.main_sha = ''"
+        tail = " LIMIT ?" if limit is not None else ""
+        rows = self.db.query(f"SELECT d.sha256 FROM {self._DOCUMENTS} d WHERE ({where}){shown} "
+                             f"ORDER BY {self.ORDERS[order]}{tail}", [*params, *([limit] if tail else [])])
+        return [r["sha256"] for r in rows]
+
+    def _filter_where(self, f: PaperFilter, with_versions: bool) -> tuple[str, list]:
+        """the SQL condition of a PaperFilter on table alias d (see PaperFilter for the semantics)"""
+        where, params = [], []
+
+        def paper(ids_query: str, values=(), negate: bool = False) -> None:
+            part, more = self._of_paper(ids_query, values, with_versions)
+            where.append(f"NOT ({part})" if negate else part)
+            params.extend(more)
+
+        for group in f.tag_groups:
+            keys = sorted(set(group))
+            paper(f"SELECT sha256 FROM document_tag WHERE tag_key IN ({', '.join('?' * len(keys))})", keys)
+        if f.akte:
+            paper("SELECT sha256 FROM document_akte WHERE akte_key = ?", (f.akte,))
+        if f.origin == PaperFilter.NO_ORIGIN:
+            paper("SELECT sha256 FROM document_origin", negate=True)
+        elif f.origin:
+            paper("SELECT sha256 FROM document_origin WHERE kind = ?", (f.origin,))
+        if f.has_deadline:
+            paper("SELECT sha256 FROM document WHERE deadline IS NOT NULL OR due_date IS NOT NULL")
+        if f.needs_action:
+            paper("SELECT sha256 FROM document WHERE action <> ''")
+        if f.sender_key:
+            senders = self.senders_of_key(f.sender_key)
+            where.append(f"d.sender IN ({', '.join('?' * len(senders))})" if senders else "0")
+            params.extend(senders)
+        if f.date_from is not None:
+            where.append("coalesce(d.document_date, d.received_on) >= ?")
+            params.append(f.date_from.isoformat())
+        if f.date_to is not None:
+            where.append("coalesce(d.document_date, d.received_on) <= ?")
+            params.append(f.date_to.isoformat())
+        return " AND ".join(where) or "1", params
+
+    def senders_of_key(self, sender_key: str) -> list[str]:
+        """every sender spelling in the index whose SenderKey is sender_key"""
+        return [r["sender"] for r in self.db.query("SELECT DISTINCT sender FROM document ORDER BY sender")
+                if SenderKey.of(r["sender"]) == sender_key]
+
+    def version_groups(self) -> list[tuple[ArchivedDocument, list[ArchivedDocument]]]:
+        """(main, its valid versions) of every paper with versions, in list order - only those are loaded"""
+        return [(m, list(m.version_files)) for m in self._load("d.version_count > 0", with_versions=False)
+                if m.version_files]
+
+    def index_stamp(self) -> str:
+        """changes when the index changes (rows added, removed or indexed again) - cheap, opaque"""
+        r = self.db.query_one("SELECT count(*) AS n, max(rowid) AS last, max(indexed_at) AS newest FROM document")
+        return f"{r['n']}:{r['last'] or 0}:{r['newest'] or ''}"
+
+    # --- aggregates per paper (ArchiveStatistics) ----------------------------------------------------
+    def paper_totals(self) -> dict[str, int]:
+        """papers, files, versions (valid ones), pages (of the papers' main files, unknown = 0), and per
+        transcription source the files and API tokens: api_files, local_files, input_tokens, output_tokens"""
+        r = self.db.query_one(
+            f"SELECT count(*) AS files, coalesce(sum(d.main_sha = ''), 0) AS papers, "
+            f"coalesce(sum(d.main_sha <> ''), 0) AS versions, "
+            f"coalesce(sum(CASE WHEN d.main_sha = '' THEN coalesce(d.pages, 0) ELSE 0 END), 0) AS pages, "
+            f"coalesce(sum(d.transcription_source = 'api'), 0) AS api_files, "
+            f"coalesce(sum(d.transcription_source = 'lokal'), 0) AS local_files, "
+            f"coalesce(sum(CASE WHEN d.transcription_source = 'api' THEN d.input_tokens ELSE 0 END), 0) AS input_tokens, "
+            f"coalesce(sum(CASE WHEN d.transcription_source = 'api' THEN d.output_tokens ELSE 0 END), 0) AS output_tokens "
+            f"FROM {self._DOCUMENTS} d")
+        return {k: int(r[k]) for k in r.keys()}
+
+    def papers_by_year(self) -> list[tuple[int, int]]:
+        """(year of the paper date, papers), newest year first"""
+        return [(int(r["year"]), r["n"]) for r in self.db.query(
+            f"SELECT substr(coalesce(d.document_date, d.received_on), 1, 4) AS year, count(*) AS n "
+            f"FROM {self._DOCUMENTS} d WHERE d.main_sha = '' GROUP BY year ORDER BY year DESC")]
+
+    def papers_by_sender(self) -> list[tuple[str, int]]:
+        """(sender spelling of the main, papers), most first"""
+        return [(r["sender"], r["n"]) for r in self.db.query(
+            f"SELECT d.sender, count(*) AS n FROM {self._DOCUMENTS} d WHERE d.main_sha = '' "
+            "GROUP BY d.sender ORDER BY n DESC, d.sender")]
+
+    def papers_by_value(self, values_query: str) -> list[tuple[str, int]]:
+        """values_query yields (sha256, value) per file: value -> papers with a file that has it, most first"""
+        return [(r["value"], r["n"]) for r in self.db.query(
+            f"SELECT q.value AS value, count(DISTINCT CASE WHEN d.main_sha <> '' THEN d.main_sha ELSE d.sha256 END) "
+            f"AS n FROM ({values_query}) q JOIN {self._DOCUMENTS} d ON d.sha256 = q.sha256 "
+            "GROUP BY q.value ORDER BY n DESC, q.value")]
+
+    def papers_without(self, ids_query: str) -> int:
+        """papers none of whose files is among ids_query"""
+        where, params = self._of_paper(ids_query, (), False)
+        return self.db.query_one(f"SELECT count(*) AS n FROM {self._DOCUMENTS} d WHERE d.main_sha = '' "
+                                 f"AND NOT {where}", params)["n"]
 
     def transcripts(self, shas: Iterable[str] | None = None) -> dict[str, str]:
         """id -> transcript (the sidecar text as indexed); shas None: every document"""
@@ -192,16 +321,53 @@ class ArchiveRepository:
     def fts(self, expression: str, among: set[str] | None = None) -> list[tuple[str, str]]:
         """(sha256, snippet) of the FTS matches, best first; among: restrict to these ids. The snippet
         is in the document's own spelling, also when only the folded copy matched (FoldedSnippet)."""
+        ids = [sha for sha in self.fts_ids(expression) if among is None or sha in among]
+        snippets = self.fts_snippets(expression, ids)
+        return [(sha, snippets[sha].text) for sha in ids]
+
+    def fts_ids(self, expression: str) -> list[str]:
+        """ids of the FTS matches, best first (bm25, then id) - no text is read"""
+        return [r["sha256"] for r in self._fts_query(
+            "SELECT sha256 FROM document_fts WHERE document_fts MATCH ? ORDER BY bm25(document_fts), sha256",
+            (expression,))]
+
+    def fts_snippets(self, expression: str, shas: Iterable[str],
+                     budget: SnippetBudget | None = None) -> dict[str, SearchSnippet]:
+        """id -> excerpt of the match, for these ids only (the text of no other document is read); an id
+        the expression does not match is left out. The excerpts are cut one by one in the order given:
+        a document whose excerpt would take too long (SnippetCost) and, once a budget is spent, every
+        further one gets an empty excerpt (SearchSnippet(''))."""
         s = FoldedSnippet
+        shas = list(dict.fromkeys(shas))
+        rows: dict[str, sqlite3.Row] = {}
+        for part in (shas[i:i + 500] for i in range(0, len(shas), 500)):
+            for r in self._fts_query(
+                    f"SELECT rowid, sha256, {', '.join(s.TEXT_COLUMNS)}, folded FROM document_fts "
+                    f"WHERE document_fts MATCH ? AND sha256 IN ({', '.join('?' * len(part))})", (expression, *part)):
+                rows.setdefault(r["sha256"], r)
+        cost = SnippetCost(expression)
+        result: dict[str, SearchSnippet] = {}
+        skipped = 0
+        for sha in (sha for sha in shas if sha in rows):
+            r = rows[sha]
+            if (budget is not None and budget.spent()) or cost.too_high(r[c] for c in (*s.TEXT_COLUMNS, "folded")):
+                result[sha] = SearchSnippet("")
+                skipped += 1
+                continue
+            raw = self._fts_query("SELECT snippet(document_fts, -1, ?, ?, ?, 12) AS snip FROM document_fts "
+                                  "WHERE document_fts MATCH ? AND rowid = ?",
+                                  (s.OPEN, s.CLOSE, s.ELLIPSIS, expression, r["rowid"]))[0]["snip"] or ""
+            original = s.joined(r[c] for c in s.TEXT_COLUMNS)
+            result[sha] = SearchSnippet(s.restore(raw, original), s.parts(raw, original))
+        if skipped:
+            log.info("%d of %d excerpts left out (too many hits or time for the excerpts spent)", skipped, len(rows))
+        return result
+
+    def _fts_query(self, sql: str, params) -> list:
         try:
-            rows = self.db.query(
-                f"SELECT sha256, snippet(document_fts, -1, ?, ?, ?, 12) AS snip, {', '.join(s.TEXT_COLUMNS)} "
-                "FROM document_fts WHERE document_fts MATCH ? ORDER BY bm25(document_fts), sha256",
-                (s.OPEN, s.CLOSE, s.ELLIPSIS, expression))
+            return self.db.query(sql, params)
         except sqlite3.OperationalError as e:
             raise DocumentsError(f"Volltextsuche fehlgeschlagen ({e}) - Suchtext prüfen") from None
-        return [(r["sha256"], s.restore(r["snip"] or "", s.joined(r[c] for c in s.TEXT_COLUMNS)))
-                for r in rows if among is None or r["sha256"] in among]
 
     # --- loading -------------------------------------------------------------------------------------
     @staticmethod

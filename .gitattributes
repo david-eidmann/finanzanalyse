@@ -2,3 +2,5 @@
 # schema_migration ist zusätzlich zeilenenden-neutral (db/migration.py), das hier hält die Dateien
 # aber auch für andere Werkzeuge (sqlite3-CLI, Diff) stabil.
 *.sql text eol=lf
+# Der Starter unterlagen.cmd braucht CRLF, auch in einem Klon ohne autocrlf (cmd.exe liest LF-Dateien unzuverlaessig).
+*.cmd text eol=crlf

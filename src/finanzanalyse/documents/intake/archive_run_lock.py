@@ -68,6 +68,29 @@ class ArchiveRunLock:
             self._held.pop(self.path, None)
             self._release()
 
+    # --- read-only look ------------------------------------------------------------------------------
+    @classmethod
+    def holder(cls, data_dir: DataDir) -> str | None:
+        """German description of the run holding the lock of 'data_dir' when it is live (also one of another
+        machine or an unreadable lock - their liveness cannot be judged, so they count as live), None when
+        no lock exists or it is stale. Read-only: never removes, moves or writes anything."""
+        path = data_dir.root / cls.NAME
+        if not path.exists():
+            return None
+        holder = cls._read(path)
+        if holder is None:
+            if not path.exists():           # released between the two looks
+                return None
+            return f"ein Archivlauf (Laufsperre {path} nicht lesbar)"
+        if cls._stale(holder):
+            return None
+        return cls._holder_text(holder)
+
+    @staticmethod
+    def _holder_text(holder: dict) -> str:
+        where = "" if holder.get("host") == socket.gethostname() else f" auf {holder.get('host')}"
+        return f"'{holder.get('command')}' (Prozess {holder.get('pid')}{where}, seit {holder.get('since')})"
+
     # --- acquire / release ---------------------------------------------------------------------------
     def _acquire(self) -> None:
         for _ in range(3):
@@ -146,7 +169,5 @@ class ArchiveRunLock:
         if holder is None:
             return (f"Gunnar, ein anderer Archivlauf hält die Laufsperre {self.path} (Inhalt nicht lesbar) - "
                     "nichts getan. Läuft sicher keiner mehr, die Datei löschen und neu starten")
-        where = "" if holder.get("host") == socket.gethostname() else f" auf {holder.get('host')}"
-        return (f"Gunnar, es läuft schon ein Archivlauf: '{holder.get('command')}' (Prozess {holder.get('pid')}"
-                f"{where}, seit {holder.get('since')}) - nichts getan. Bitte warten, bis er fertig ist; "
-                f"läuft er sicher nicht mehr, {self.path} löschen")
+        return (f"Gunnar, es läuft schon ein Archivlauf: {self._holder_text(holder)} - nichts getan. "
+                f"Bitte warten, bis er fertig ist; läuft er sicher nicht mehr, {self.path} löschen")

@@ -24,7 +24,7 @@ class DokumenteFristenCommand(Command):
     def run(self, args, ctx) -> int:
         today = ArchiveSession.parse_day(args.stichtag)
         session = ArchiveSession(ctx, quiet=args.json)
-        entries = DeadlineList.of(session.repo.papers(), today, include_closed=args.alle)
+        entries = DeadlineList.of(session.repo.dated_papers(), today, include_closed=args.alle)
         out = ctx.output
         if args.json:
             out.line(json.dumps([e.to_dict() for e in entries], ensure_ascii=False, indent=1))

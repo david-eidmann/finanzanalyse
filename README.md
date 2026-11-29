@@ -15,7 +15,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
 | `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `backups/`, Mail-Index |
 | `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
-| `src/finanzanalyse/` | Code, ein Unterpaket je Modul (banking, depot, documents, analysis, backup, mail, …) |
+| `src/finanzanalyse/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
 | `docs/` | Doku je Modul, verbindlich: `architecture.md` |
 | `.claude/skills/` | Agenten-Skills |
@@ -47,6 +47,9 @@ Gunnar führt keine Ablage: Er legt eine Datei (PDF, Foto, Scan) in `daten/inbox
 in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `finanz dokumente intake`: Die Claude-API
 schreibt jede Datei einmal ab, vergibt Titel, Absender und Schlagwörter und beurteilt, ob etwas zu tun ist;
 Original und Abschrift liegen danach in `daten/dokumente/`. `finanz dokumente fristen` zeigt, was offen ist.
+Ansehen im Browser: `finanz ui` (oder `unterlagen.cmd`, Verknüpfung mit `finanz ui --verknuepfung`) startet die lokale,
+nur lesende Seite „Unterlagen“: Übersicht, Suche mit Filtern, Dokument mit Abschrift und Original, Fristen, mögliche
+Dubletten (`docs/ui.md`).
 Ein API-Aufruf kostet Geld (rund 0,02 USD je Seite) und braucht den Schlüssel `CLAUDE_API_KEY` in `.env`;
 mit `--dry-run` sieht man vorher, was ginge (Seiten, geschätzte Kosten), jeder Lauf hat einen Kostendeckel (10 USD, mehr nur mit `--budget USD`).
 Auch Ordnerbäume (`intake <ordner>`) und Mail-Anhänge (`dokumente mails`) laufen so ins Archiv; Kontoauszüge
@@ -89,6 +92,7 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `dokumente tags` | alle Schlagwörter; `umbenennen <alt> <neu>` führt zusammen |
 | | `dokumente akte` | Dokument einer Akte zuordnen oder lösen (`--entfernen`) |
 | | `dokumente reindex` | Dokumentenindex aus den Begleitdateien neu aufbauen |
+| Unterlagen | `ui` | lokale, nur lesende Webseite über das Dokumentenarchiv (`--port`, `--kein-browser`, `--verknuepfung` legt eine Desktop-Verknüpfung an, `--verknuepfung-ordner`) |
 | Akten | `akten add` | Datei ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`, mit Akte) |
 | | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten (`--json`: `nicht_uebernommen` = Dateien im alten Ordner, noch nicht im Archiv) |
 | | `akten missing` | Fehlliste: welche Unterlagen fehlen, wozu, wo sie vermutlich liegen |
@@ -117,5 +121,5 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 ## Doku
 
 `docs/architecture.md` (verbindlich), `docs/modules.md` (neues Modul, Kommando, Migration, Tests),
-`docs/data_model.md`, `docs/banking.md`, `docs/depot.md`, `docs/archiv.md`, `docs/akten.md`, `docs/analysis.md`,
+`docs/data_model.md`, `docs/banking.md`, `docs/depot.md`, `docs/archiv.md`, `docs/akten.md`, `docs/ui.md`, `docs/analysis.md`,
 `docs/mail.md`, `docs/backup.md`, `docs/automation.md`.

@@ -30,9 +30,8 @@ from ..documents_error import DocumentsError
 from .fingerprint_backfill import FingerprintBackfill
 from .pair_verdict import PairVerdict
 from .planned_group import PlannedGroup
-from .version_candidate import VersionCandidate
 from .version_link import VersionLink
-from .version_matcher import VersionMatcher
+from .version_listing import VersionListing
 from .version_plan import VersionPlan
 from .version_report import VersionReport
 from .version_separation import VersionSeparation
@@ -55,7 +54,7 @@ class VersionLinker:
         if not focus:
             return report
         try:
-            self._list(report, self.session.repo.all(), focus, {})
+            self._listing().pairs_into(report, self.session.repo.all(), focus, {})
         except (DocumentsError, OSError, sqlite3.Error) as e:   # documents are stored: keep the run's report
             log.warning("version check after intake failed: %s", e)
             report.failures.append(f"Prüfung auf Fassungen fehlgeschlagen ({e}) - später 'finanz dokumente "
@@ -66,7 +65,7 @@ class VersionLinker:
         report = VersionReport(dry_run=dry_run)
         fingerprints = FingerprintBackfill(self.session).run(self.session.repo.all(), dry_run, report)
         documents = self.session.repo.all()
-        verdicts = self._verdicts(documents, None, fingerprints, report)
+        verdicts = self._listing().verdicts(documents, None, fingerprints, report)
         report.possible = [v for v in verdicts if v.kind == PairVerdict.POSSIBLE]
         plan = VersionPlan(documents, fingerprints)
         groups = plan.groups(v for v in verdicts if v.kind == PairVerdict.LINK)
@@ -85,28 +84,10 @@ class VersionLinker:
         return report
 
     def listing(self) -> VersionReport:
-        repo = self.session.repo
-        report = VersionReport(dry_run=True)
-        report.groups = [(m, list(m.version_files)) for m in repo.papers() if m.version_files]
-        report.invalid = repo.invalid_versions()
-        self._list(report, repo.all(), None, {})
-        return report
+        return self._listing().report()
 
-    def _list(self, report: VersionReport, documents: list[ArchivedDocument], focus: set[str] | None,
-              fingerprints: dict[str, str]) -> None:
-        verdicts = self._verdicts(documents, focus, fingerprints, report)
-        report.pending = [v for v in verdicts if v.kind == PairVerdict.LINK]
-        report.possible = [v for v in verdicts if v.kind == PairVerdict.POSSIBLE]
-
-    def _verdicts(self, documents: list[ArchivedDocument], focus: set[str] | None, fingerprints: dict[str, str],
-                  report: VersionReport) -> list[PairVerdict]:
-        candidates = [VersionCandidate.of(d, fingerprints.get(d.sha256)) for d in documents]
-        matcher = VersionMatcher(candidates, self.session.repo.transcripts)
-        verdicts = matcher.verdicts(focus)
-        report.documents = len(documents)
-        report.pairs_checked += matcher.pairs_checked
-        report.texts_compared += matcher.texts_compared
-        return verdicts
+    def _listing(self) -> VersionListing:
+        return VersionListing(self.session.repo)
 
     # --- by hand -------------------------------------------------------------------------------------
     def link(self, main_ref: str, version_ref: str, force: bool = False) -> tuple[list[VersionLink], list[str]]:

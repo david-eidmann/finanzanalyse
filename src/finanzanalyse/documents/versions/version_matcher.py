@@ -52,6 +52,8 @@ class VersionMatcher:
     MIN_NUMBERS = 3
     WORDS_POSSIBLE = 0.80
     NUMBERS_POSSIBLE = 0.80
+    PROGRESS_PAIRS = 2000      # progress rhythm: pairs checked cheaply / texts compared
+    PROGRESS_TEXTS = 25
 
     def __init__(self, candidates: Iterable[VersionCandidate], transcripts: Callable[[list[str]], dict[str, str]]):
         self.candidates = list(candidates)
@@ -59,21 +61,33 @@ class VersionMatcher:
         self.pairs_checked = 0              # pairs that passed blocking
         self.texts_compared = 0             # pairs whose transcripts were compared
 
-    def verdicts(self, focus: Iterable[str] | None = None) -> list[PairVerdict]:
+    def verdicts(self, focus: Iterable[str] | None = None,
+                 progress: Callable[[int, int | None], None] | None = None) -> list[PairVerdict]:
+        """progress(done, total), if given: while the pairs are blocked and checked cheaply total is None
+        and done the pairs checked so far (every PROGRESS_PAIRS pairs and at the end of that phase), then
+        done of total text comparisons (every PROGRESS_TEXTS and at the end). An exception raised by
+        progress ends the run (cancel) - nothing is written here either way."""
         focus = set(focus) if focus is not None else None
+        report = progress or (lambda done, total: None)
         result, survivors = [], []
         for a, b in self._pairs(focus):
             self.pairs_checked += 1
+            if self.pairs_checked % self.PROGRESS_PAIRS == 0:
+                report(self.pairs_checked, None)
             if a.group == b.group or a.separated_from(b):
                 continue
             if self._may_match(a, b):
                 survivors.append((a, b))
+        report(self.pairs_checked, None)
+        report(0, len(survivors))
         self._read([c for pair in survivors for c in pair])
-        for a, b in survivors:
+        for done, (a, b) in enumerate(survivors, 1):
             self.texts_compared += 1
             verdict = self._judge(a, b)
             if verdict is not None:
                 result.append(verdict)
+            if done % self.PROGRESS_TEXTS == 0 or done == len(survivors):
+                report(done, len(survivors))
         return sorted(result, key=lambda v: (v.kind != PairVerdict.LINK, v.first.path, v.second.path))
 
     # --- blocking ------------------------------------------------------------------------------------
