@@ -30,6 +30,10 @@ class Booking:
     def is_own_transfer(self) -> bool:
         return self.transfer_account_id is not None
 
+    def carries(self, mandate: str | None) -> bool:
+        """whether the booking bears this SEPA mandate (never true for no mandate)"""
+        return mandate is not None and self.mandate_reference == mandate
+
     @property
     def month(self) -> str:
         return self.booking_date.strftime("%Y-%m")

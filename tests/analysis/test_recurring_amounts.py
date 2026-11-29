@@ -90,9 +90,20 @@ class RecurringAmountsTest(unittest.TestCase):
         self.assertEqual([(s.old_cents, s.new_cents) for s in series.price_steps], [(48000, 52000)])
 
     def test_yearly_two_payments_with_a_strong_step(self):
-        premiums = self.f.periodic(D(2024, 1, 2), 2, [-112568, -190775], months=12, mandate="POLICE-1")
+        premiums = self.f.periodic(D(2024, 1, 2), 2, [-110000, -185000], months=12, mandate="POLICE-1")
         series, = self.detect(self.f.entries("name:kfzversicherung", premiums))
-        self.assertEqual((series.amount_kind, series.typical_cents), ("stepped", 190775))
+        self.assertEqual((series.amount_kind, series.typical_cents), ("stepped", 185000))
+
+    def test_yearly_premium_changing_every_year_is_stepped(self):
+        premiums = self.f.periodic(D(2022, 1, 3), 4, [-40000, -44000, -47000, -52000], months=12)
+        series, = self.detect(self.f.entries("name:kfzversicherung", premiums))
+        self.assertEqual(series.amount_kind, "stepped")
+        self.assertEqual([(s.old_cents, s.new_cents) for s in series.price_steps],
+                         [(40000, 44000), (44000, 47000), (47000, 52000)])
+
+    def test_yearly_purchases_of_wandering_amounts_are_no_series(self):
+        purchases = self.f.periodic(D(2022, 11, 20), 4, [-6500, -12300, -1300, -2000], months=12)
+        self.assertEqual(self.detect(self.f.entries("name:elektronikmarkt", purchases)), [])
 
 
 if __name__ == "__main__":

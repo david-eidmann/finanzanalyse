@@ -3,7 +3,12 @@ an amount that differs most of the time (variable).
 
 The payments (one per slot, oldest first) are cut into runs of nearly equal amounts. A level must hold
 for at least two payments unless it is the latest; for half-yearly and yearly series one payment is
-enough (it held for half a year or a year). With that minimum of two, a single payment is an outlier
+enough (it held for half a year or a year). A series may have at most a third as many levels as
+payments (at least two); a half-yearly or yearly one any number as long as no earlier level comes back,
+so a yearly premium that changes every year is stepped, while two amounts taking turns are variable.
+Such a series with more levels than a third of its payments changes_often: it keeps its levels and
+price steps, but like a variable one its amounts are no evidence of their own (FitJudge) and its
+stability is the band of its amounts. With that minimum of two, a single payment is an outlier
 and neither a level nor a step when it lies between two runs of the same level (one-off extra charge),
 between two different levels (transition, e.g. a pro-rata payment at the change) or before the first
 lasting level (pro-rata start); at most one outlier per six payments. The tight pass (2.5 %) finds
@@ -58,14 +63,25 @@ class AmountLevels:
 
     @property
     def stability(self) -> float:
-        """1 = constant amount; for variable amounts 1 - coefficient of variation of the last year"""
+        """1 = constant amount; for amounts that change often (variable or not) the band"""
         if self.kind == "fixed":
             return 1.0
-        if self.kind == "stepped":
+        if self.kind == "stepped" and not self.changes_often:
             return 0.75 if self._coarse else 0.9
+        return self.band
+
+    @property
+    def band(self) -> float:
+        """1 - coefficient of variation of the amounts of the last year, whatever the kind"""
         recent = [self.cents(b) for b in self.payments[-12:]]
         mean = statistics.fmean(recent)
         return max(0.0, 1.0 - statistics.pstdev(recent) / mean)
+
+    @property
+    def changes_often(self) -> bool:
+        """variable, or stepped (tight) with more levels than a third of the payments - possible only for
+        half-yearly and yearly series, e.g. a premium that changes every year"""
+        return self.kind == "variable" or (not self._coarse and len(self.runs) > self._max_runs())
 
     def price_steps(self, began_with_data: bool) -> tuple[PriceStep, ...]:
         """one step per change of level; how long the first level held is unknown if the series may
@@ -83,7 +99,8 @@ class AmountLevels:
         n = len(self.payments)
         allowed_outliers = max(1, n // 6)
         runs, outliers = self._runs(self.TIGHT)
-        if (len(outliers) <= allowed_outliers and len(runs) <= max(2, n // 3)
+        few_runs = len(runs) <= self._max_runs() or (self.min_run == 1 and not self._level_returns(runs))
+        if (len(outliers) <= allowed_outliers and few_runs
                 and all(len(r) >= self.min_run for r in runs[:-1])):
             return ("fixed" if len(runs) == 1 else "stepped"), runs, outliers, False
         runs, outliers = self._runs(self.COARSE)
@@ -92,6 +109,15 @@ class AmountLevels:
                 and all(not self.close(self.level(a), self.level(b), self.COARSE_JUMP) for a, b in zip(runs, runs[1:]))):
             return "stepped", runs, outliers, True
         return "variable", (self.payments,), frozenset(), False
+
+    def _level_returns(self, runs: Sequence[Sequence[Booking]]) -> bool:
+        """whether a level comes back after another one (adjacent runs are never close)"""
+        levels = [self.level(r) for r in runs]
+        return any(self.close(levels[i], levels[j]) for j in range(len(levels)) for i in range(j - 1))
+
+    def _max_runs(self) -> int:
+        """the most levels a series with lasting levels of at least two payments may have"""
+        return max(2, len(self.payments) // 3)
 
     def _runs(self, tolerance: float) -> tuple[tuple[tuple[Booking, ...], ...], frozenset[int]]:
         runs: list[list[Booking]] = []

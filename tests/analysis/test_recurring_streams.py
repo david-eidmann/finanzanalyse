@@ -64,7 +64,7 @@ class RecurringStreamsTest(unittest.TestCase):
         self.assertEqual({s.key for s in result}, {"cid:DE00ZZZ00000000002|debit|12|m:KFZ-1",
                                                    "cid:DE00ZZZ00000000002|debit|3|m:HAUS-2"})
 
-    PREMIUMS = [-30000, -30000, -30000, -36000, -36000]   # AmountLevels: five yearly levels would be 'variable'
+    PREMIUMS = [-30000, -30000, -30000, -36000, -36000]   # two levels: one price step
 
     def test_old_payments_without_mandate_stay_with_the_only_mandate(self):
         old = self.f.periodic(D(2021, 1, 4), 3, self.PREMIUMS[:3], months=12)
@@ -74,6 +74,53 @@ class RecurringStreamsTest(unittest.TestCase):
         self.assertEqual(series.booking_ids, tuple(b.id for b in old + new))
         self.assertEqual(series.key, "cid:DE00ZZZ00000000003|debit|12|a30000")   # not split: key as before
         self.assertEqual([(p.old_cents, p.new_cents) for p in series.price_steps], [(30000, 36000)])
+
+    def test_old_payments_without_mandate_join_the_mandate_they_continue(self):
+        old = self.f.periodic(D(2021, 1, 4), 3, self.PREMIUMS[:3], months=12)
+        new = self.f.periodic(D(2024, 1, 4), 2, self.PREMIUMS[3:], months=12, mandate="M1")
+        charges = [self.f.booking(D(2024, 6, 10), -2500, mandate="M2"), self.f.booking(D(2025, 3, 20), -2700, mandate="M2")]
+        result = self.detect(self.f.entries("cid:DE00ZZZ00000000003", old + new + charges), {1: D(2025, 6, 30)})
+        series, = [s for s in result if s.interval_months == 12]
+        self.assertEqual(series.booking_ids, tuple(b.id for b in old + new))
+        self.assertEqual(series.key, "cid:DE00ZZZ00000000003|debit|12|m:M1")
+        self.assertEqual([(p.old_cents, p.new_cents) for p in series.price_steps], [(30000, 36000)])
+
+    def two_monthly_mandates(self) -> tuple[list, list]:
+        old_a = self.f.periodic(D(2023, 3, 5), 12, -1999)
+        old_b = self.f.periodic(D(2023, 3, 20), 12, -4999)
+        new_a = self.f.periodic(D(2024, 3, 5), 18, -1999, mandate="MA")
+        new_b = self.f.periodic(D(2024, 3, 20), 18, -4999, mandate="MB")
+        return old_a + new_a, old_b + new_b
+
+    def test_old_payments_without_mandate_join_the_mandate_in_their_phase(self):
+        a, b = self.two_monthly_mandates()
+        result = self.detect(self.f.entries("cid:DE00ZZZ00000000004", a + b))
+        self.assertEqual({s.key: s.booking_ids for s in result},
+                         {"cid:DE00ZZZ00000000004|debit|1|m:MA": tuple(x.id for x in a),
+                          "cid:DE00ZZZ00000000004|debit|1|m:MB": tuple(x.id for x in b)})
+
+    def test_payment_without_mandate_among_mandates_stays_out(self):
+        a, b = self.two_monthly_mandates()
+        one_off = self.f.booking(D(2024, 7, 7), -2500)
+        result = self.detect(self.f.entries("cid:DE00ZZZ00000000004", a + b + [one_off]))
+        self.assertEqual(sorted(len(s.bookings) for s in result), [30, 30])
+        self.assertFalse(any(one_off.id in s.booking_ids for s in result))
+
+    def test_premium_with_supplementary_charges_reaches_back_before_the_mandate(self):
+        """the old mandate-less premiums join the mandate stream (StreamSplitter), the mandate's own
+        supplementary charges do not count against the yearly fit (FitJudge), and a premium that changes
+        every year is stepped (AmountLevels)"""
+        premiums = [-40000, -44000, -47000, -52000, -61000]
+        old = self.f.periodic(D(2022, 1, 4), 3, premiums[:3], months=12)
+        new = self.f.periodic(D(2025, 1, 4), 2, premiums[3:], months=12, mandate="M1")
+        supplements = [self.f.booking(D(2024, 5, 6), -9000, mandate="M1"), self.f.booking(D(2025, 6, 9), -7000, mandate="M1")]
+        other = [self.f.booking(D(2024, 3, 1), -2500, mandate="M2"), self.f.booking(D(2025, 2, 3), -4500, mandate="M2")]
+        result = self.detect(self.f.entries("cid:DE00ZZZ00000000005", old + new + supplements + other), {1: D(2026, 6, 30)})
+        series, = [s for s in result if s.interval_months == 12]
+        self.assertEqual((series.key, series.booking_ids), ("cid:DE00ZZZ00000000005|debit|12|m:M1", tuple(b.id for b in old + new)))
+        self.assertEqual(series.amount_kind, "stepped")
+        self.assertEqual([(p.old_cents, p.new_cents) for p in series.price_steps],
+                         [(40000, 44000), (44000, 47000), (47000, 52000), (52000, 61000)])
 
     def test_irregular_habit(self):
         purchases = self.purchases(40, D(2025, 1, 1), 365, seed=11)

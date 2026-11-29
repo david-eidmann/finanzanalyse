@@ -205,6 +205,15 @@ Der `RecurringDetector` sucht je Gegenpartei und Richtung (Abgang/Eingang) und, 
 SEPA-Mandate mit je mindestens zwei Zahlungen nutzt, je Mandat (`StreamSplitter`) nach Serien; eine Serie braucht
 mindestens zwei oder drei Zahlungen (Tabelle). Zahlungen von 0 € zählen nicht.
 
+- **Buchungen ohne Mandat** (ältere Exporte, PDF-Auszüge) heißen „unbekannt“, nicht „anderer Vertrag“: eine solche
+  Buchung vor der ersten Buchung mit Mandat schließt sich beim Aufteilen dem Mandat an, dessen Rhythmus sie fortsetzt
+  (sie liegt in der Toleranz eines Termins im Rhythmus seiner Zahlungen; passen mehrere, entscheidet der deutlich
+  nächste Betrag, sonst bleibt sie im Rest). So reicht eine Jahresprämie, die erst seit Kurzem ein Mandat trägt, bis
+  zu ihren ersten Zahlungen zurück. Buchungen ohne Mandat zwischen Mandatsbuchungen bleiben im Rest.
+- In einem Strom eines Mandats sprechen die übrigen Buchungen **desselben Mandats** (z. B. eine Nachbelastung neben
+  der Jahresprämie) nicht gegen eine Serie (`FitJudge`): sie gehören zum selben Vertrag. Angeschlossene Buchungen
+  ohne Mandat zählen wie sonst.
+
 | Intervall | Toleranz um den erwarteten Tag | fehlende Termine in Folge | Mindestzahl Zahlungen | volle Sicherheit ab |
 |---|---|---|---|---|
 | monatlich | 6 Tage | 2 | 3 | 8 |
@@ -218,16 +227,20 @@ mindestens zwei oder drei Zahlungen (Tabelle). Zahlungen von 0 € zählen nicht
   Ausgelassene Termine in der Serie stehen in `skipped`; mehr fehlende Termine in Folge als erlaubt trennen die
   Serie. Mindestens 60 % der Termine müssen belegt sein.
 - **Betragsstufen**: `fixed` (ein Betrag), `stepped` (wenige dauerhafte Stufen; Toleranz 2,5 %, grob 15 %) oder
-  `variable`. Eine Stufe muss mindestens zwei Zahlungen halten (halbjährlich und jährlich: eine). Einzelne Ausreißer
+  `variable`. Eine Stufe muss mindestens zwei Zahlungen halten (halbjährlich und jährlich: eine); es gibt höchstens
+  ein Drittel so viele Stufen wie Zahlungen (mindestens zwei). Halbjährlich und jährlich darf jede Zahlung eine neue Stufe sein, solange keine
+  frühere Stufe wiederkehrt: eine Jahresprämie, die sich jedes Jahr ändert, ist gestuft mit allen Preisschritten,
+  zwei sich abwechselnde Beträge sind variabel. Eine solche Serie mit mehr Stufen als einem Drittel der Zahlungen
+  gilt bei der Prüfung wie eine variable (Betragsstabilität = Streuung der Beträge, Belegregel unten). Einzelne Ausreißer
   (Nachbelastung, anteiliger Beginn, Übergang) zählen weder als Stufe noch als Preisschritt. Jeder dauerhafte Wechsel
   ist ein `PriceStep` mit alt, neu, Prozent und Prozent pro Jahr (nur wenn der alte Preis mindestens 30 Tage galt;
   `held_days` unbekannt, wenn die Serie am Anfang der Daten beginnt).
 - **Doppelte Zahlungen**: eine weitere Zahlung desselben Betrags im selben Termin ist ein Paar in `double_payments`,
   aber nur wenige. Eine zweite Zahlung in den meisten Terminen ist eine zweite Serie.
 - **Gemischte Ströme**: Zahlungen eines Händlers, in dem ein Abo zwischen Einkäufen steckt, findet der betragsgeführte
-  Fit (er braucht vier Zahlungen, darf nicht variabel sein und muss den Strom erklären). Was keine Serie wird und
-  mindestens sechs Zahlungen im letzten Jahr hat, ist eine unregelmäßige Gewohnheit (`interval_months = 0`,
-  Sicherheit 0,5 bis 1). Seltene Einkäufe bleiben außen vor.
+  Fit (er braucht vier Zahlungen, sein Betrag darf sich nicht oft ändern, und er muss den Strom erklären). Was
+  keine Serie wird und mindestens sechs Zahlungen im letzten Jahr hat, ist eine unregelmäßige Gewohnheit
+  (`interval_months = 0`, Sicherheit 0,5 bis 1). Seltene Einkäufe bleiben außen vor.
 - **Betrag und Jahreskosten**: `annual_cents` bei fest und gestuft = aktueller Betrag × 12 ÷ Intervall; variabel =
   Mittel der Zahlungen des letzten Jahres × 12 ÷ Intervall; unregelmäßig = Summe der letzten 365 Tage.
 - **Status** gegenüber dem Datenhorizont des Kontos (letzter Tag, den die Daten erreichen): `ended` (überfällig um
@@ -245,7 +258,8 @@ mindestens zwei oder drei Zahlungen (Tabelle). Zahlungen von 0 € zählen nicht
 **Grenzen**: Eine Abrechnung alle vier Wochen ist kein Intervall und zerfällt in kurze monatliche Serien. Ein
 Wechsel von Mandat oder IBAN spaltet einen Vertrag; `SeriesContinuation` erkennt eine Fortsetzung (gleiche Richtung
 und Intervall, Betrag bis 20 % Abweichung, nahtlos anschließend) nur für die Auffälligkeiten „neu“, „beendet“ und
-„ausgeblieben“. Variable Beträge sind nur bei regelmäßigen Terminen ein Beleg.
+„ausgeblieben“. Variable (oder fast jede Zahlung neu gestufte) Beträge sind nur bei regelmäßigen Terminen ein
+Beleg.
 
 ## Auffälligkeiten
 

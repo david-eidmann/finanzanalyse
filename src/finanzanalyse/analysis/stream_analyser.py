@@ -1,6 +1,7 @@
 """Finds the series of one payment stream, greedily: of all fits (every interval, every distinct phase
 of the remaining bookings as seed, amount-agnostic and amount-led) FitJudge accepts, the best-ranked
-becomes a series and its bookings leave the pool; repeated until nothing is accepted. What remains is
+becomes a series and its bookings leave the pool; repeated until nothing is accepted. In a stream split by
+mandate the judge knows the mandate: its bookings never count against a fit. What remains is
 an irregular habitual series if it holds at least six payments in the last year before the horizon,
 otherwise it stays out (one-off purchases)."""
 from __future__ import annotations
@@ -29,7 +30,7 @@ class StreamAnalyser:
     def series(self, stream: PaymentStream) -> list[RecurringSeries]:
         pool = list(stream.bookings)
         found = []
-        while (best := self._best(pool)) is not None:
+        while (best := self._best(pool, stream.mandate)) is not None:
             found.append(self.builder.periodic(stream, best))
             used = {b.id for b in best.fit.members}
             pool = [b for b in pool if b.id not in used]
@@ -38,8 +39,8 @@ class StreamAnalyser:
             found.append(self.builder.irregular(stream, pool, round(confidence, 3)))
         return SeriesKey.unique(found)
 
-    def _best(self, pool: Sequence[Booking]) -> SeriesCandidate | None:
-        judge = FitJudge(pool)
+    def _best(self, pool: Sequence[Booking], mandate: str | None) -> SeriesCandidate | None:
+        judge = FitJudge(pool, mandate)
         at_level = self._at_level(pool)
         best = None
         for interval in Interval.all():

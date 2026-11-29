@@ -5,11 +5,16 @@ Fewer than four payments also need evidence beyond the dates: similar amounts (l
 the smallest) or one mandate that (nearly) no other booking of the stream in the span carries.
 A fit of any amount (mode 'phase') must explain its stream: within its time span at most a quarter as
 many other bookings of the stream as it has payments (at least one is allowed). An amount-led fit (mode
-'level') must not be variable, may leave as few bookings at its amounts in its span (unless they form
-a series of their own in another phase), and needs four payments in a stream that is mostly other
-bookings (a shop with a subscription among purchases).
-Variable amounts are no evidence of their own: the dates must be regular (regularity >= 0.6, 80 % of
-the slots filled) or the coefficient of variation at most 0.5; with fewer than six payments both.
+'level') must not change its amount often (AmountLevels.changes_often), may leave as few bookings at its
+amounts in its span (unless they form a series of their own in another phase), and needs four payments
+in a stream that is mostly other bookings (a shop with a subscription among purchases).
+In a stream split by mandate, bookings that bear the stream's own mandate never count against a fit
+that leaves them out (may_explain, phase_possible, judge): they are payments of the same contract, e.g. a
+supplementary charge beside the yearly premium. Mandate-less bookings that joined the stream
+(StreamSplitter) count as before; the evidence 'own mandate' still looks at all bookings.
+Amounts that change often (variable, or a yearly premium that changes every year) are no evidence of
+their own: the dates must be regular (regularity >= 0.6, 80 % of the slots filled) or the amounts stay
+in a band (coefficient of variation at most 0.5, AmountLevels.band); with fewer than six payments both.
 
 confidence = count factor * (0.4 + 0.6 * mean(coverage, date regularity, amount stability)), the count
 factor rising from 0.5 at the minimum number of payments to 1 at full evidence: two yearly payments of
@@ -36,9 +41,11 @@ class FitJudge:
     VARIABLE_REGULARITY = 0.6
     VARIABLE_COVERAGE = 0.8
 
-    def __init__(self, pool: Sequence[Booking]):
+    def __init__(self, pool: Sequence[Booking], mandate: str | None = None):
         self.pool = pool                       # oldest first
+        self.mandate = mandate                 # the stream's mandate, if it was split by mandate
         self._days = [b.booking_date.toordinal() for b in pool]
+        self._counted_days = [d for b, d in zip(pool, self._days) if self._counts(b)]
 
     def plausible(self, fit: PhaseFit) -> bool:
         """the cheap checks, made before double payments are looked for"""
@@ -53,8 +60,9 @@ class FitJudge:
         if fit.mode != "phase":
             return True
         first, last = self._span(fit)
-        in_span = bisect.bisect_right(self._days, last) - bisect.bisect_left(self._days, first)
-        return in_span - fit.hits - self._allowed(fit) <= self._allowed(fit)
+        in_span = bisect.bisect_right(self._counted_days, last) - bisect.bisect_left(self._counted_days, first)
+        counted_hits = sum(1 for b in fit.primary_bookings if self._counts(b))
+        return in_span - counted_hits - self._allowed(fit) <= self._allowed(fit)
 
     def phase_possible(self, interval: Interval) -> bool:
         """False if no fit of any amount at this interval can pass may_explain - from the dates alone,
@@ -62,10 +70,13 @@ class FitJudge:
         days per month plus the tolerance on both sides, reaches at most twice the tolerance beyond its
         first and last payment, and holds at least max(minimum payments, 60 % of s) and at most s plus
         twice the allowed other bookings of the stream; such a window must exist around consecutive
-        bookings."""
+        bookings. Bookings of the stream's own mandate are free (they never count against a fit), so
+        when the pool holds any, only the minimum number of payments is checked."""
         days, n = self._days, len(self._days)
         if n < interval.min_payments:
             return False
+        if len(self._counted_days) < n:
+            return True
         reach = 2 * interval.tolerance_days
         for slots in range(interval.min_payments, interval.max_slots(days[-1] - days[0]) + 1):
             least = max(interval.min_payments, next(h for h in range(slots + 1) if h / slots >= self.MIN_COVERAGE))
@@ -87,15 +98,15 @@ class FitJudge:
     def judge(self, fit: PhaseFit) -> SeriesCandidate | None:
         if not self.plausible(fit):
             return None
-        others = self._others_in_span(fit)
+        others = [b for b in self._others_in_span(fit) if self._counts(b)]
         allowed = self._allowed(fit)
         if fit.mode == "phase" and len(others) > allowed:
             return None
         levels = AmountLevels(fit.primary_bookings, fit.interval.months)
-        if levels.kind == "variable" and not self._variable_credible(fit, levels):
+        if levels.changes_often and not self._variable_credible(fit, levels):
             return None
         if fit.mode == "level":
-            if len(others) > fit.hits and fit.hits < self.STRONG_EVIDENCE or levels.kind == "variable":
+            if len(others) > fit.hits and fit.hits < self.STRONG_EVIDENCE or levels.changes_often:
                 return None
             at_level = [b for b in others if self._at_level(b, fit)]
             if len(at_level) > allowed and len(at_level) - self._second_series(fit, at_level) > allowed:
@@ -118,10 +129,14 @@ class FitJudge:
         """amounts that differ all the time are no evidence of their own: the dates must be regular
         (a credit card bill) or the amounts stay in a band - and both for a short series"""
         regular = fit.regularity >= self.VARIABLE_REGULARITY and fit.coverage >= self.VARIABLE_COVERAGE
-        banded = levels.stability >= self.MIN_VARIABLE_STABILITY
+        banded = levels.band >= self.MIN_VARIABLE_STABILITY
         if fit.hits >= self.SHORT_VARIABLE:
             return regular or banded
         return regular and banded
+
+    def _counts(self, booking: Booking) -> bool:
+        """whether the booking counts against a fit that leaves it out: all but those of the stream's own mandate"""
+        return not booking.carries(self.mandate)
 
     @staticmethod
     def _allowed(fit: PhaseFit) -> int:
@@ -149,7 +164,8 @@ class FitJudge:
         return any(AmountLevels.close(cents, AmountLevels.cents(b)) for b in fit.primary_bookings)
 
     def _others_in_span(self, fit: PhaseFit) -> list[Booking]:
-        """bookings of the stream inside the fit's time span that are not part of it"""
+        """bookings of the stream inside the fit's time span that are not part of it (all of them, also
+        those of the stream's own mandate)"""
         first, last = self._span(fit)
         members = {b.id for b in fit.members}
         lo, hi = bisect.bisect_left(self._days, first), bisect.bisect_right(self._days, last)

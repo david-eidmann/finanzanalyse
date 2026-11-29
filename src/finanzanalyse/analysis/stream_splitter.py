@@ -48,14 +48,50 @@ class StreamSplitter:
             streams.extend(self._by_mandate(counterparty, direction, tuple(b for b, _ in items)))
         return streams
 
-    def _by_mandate(self, counterparty, direction, bookings):
+    def _by_mandate(self, counterparty: Counterparty, direction: str, bookings: tuple[Booking, ...]) -> list[PaymentStream]:
         counts = Counter(b.mandate_reference for b in bookings if b.mandate_reference)
         mandates = sorted(m for m, n in counts.items() if n >= self.MIN_MANDATE_PAYMENTS)
         if len(mandates) < 2:
             return [PaymentStream(counterparty, direction, bookings)]
-        streams = [PaymentStream(counterparty, direction, tuple(b for b in bookings if b.mandate_reference == m), m)
-                   for m in mandates]
-        rest = tuple(b for b in bookings if b.mandate_reference not in mandates)
+        anchors = {m: tuple(b for b in bookings if b.carries(m)) for m in mandates}
+        members = {m: list(payments) for m, payments in anchors.items()}
+        first_mandated = min(b.booking_date for b in bookings if b.mandate_reference)
+        rest = []
+        for booking in bookings:
+            if booking.mandate_reference in members:
+                continue
+            home = None
+            if not booking.mandate_reference and booking.booking_date < first_mandated:
+                home = self._home(booking, anchors)
+            (rest if home is None else members[home]).append(booking)
+        order = lambda b: (b.booking_date, b.id)
+        streams = [PaymentStream(counterparty, direction, tuple(sorted(members[m], key=order)), m) for m in mandates]
         if rest:
-            streams.append(PaymentStream(counterparty, direction, rest))
+            streams.append(PaymentStream(counterparty, direction, tuple(rest)))
         return streams
+
+    def _home(self, booking: Booking, anchors: dict[str, tuple[Booking, ...]]) -> str | None:
+        """the mandate whose own payments (without joined ones) the mandate-less booking clearly continues, or None"""
+        fits = sorted((self._amount_distance(booking, payments), mandate) for mandate, payments in anchors.items()
+                      if self._in_phase(booking, payments))
+        if len(fits) == 1 or (fits and fits[1][0] > FitJudge.SIMILAR_RATIO * fits[0][0]):
+            return fits[0][1]
+        return None
+
+    @classmethod
+    def _in_phase(cls, booking: Booking, payments: tuple[Booking, ...]) -> bool:
+        interval = cls._rhythm(payments)
+        return any(abs(interval.nearest_slot(p.booking_date, booking.booking_date)[1]) <= interval.tolerance_days
+                   for p in payments)
+
+    @staticmethod
+    def _rhythm(payments: tuple[Booking, ...]) -> Interval:
+        """the Interval nearest to the median gap between consecutive payments (at least two)"""
+        days = sorted(p.booking_date.toordinal() for p in payments)
+        gap = max(1, statistics.median_low(b - a for a, b in zip(days, days[1:])))
+        return min(Interval.all(), key=lambda i: (abs(math.log(gap / (i.months * AVERAGE_MONTH_DAYS))), i.months))
+
+    @staticmethod
+    def _amount_distance(booking: Booking, payments: tuple[Booking, ...]) -> float:
+        cents = abs(booking.amount_cents)
+        return min(max(cents, abs(p.amount_cents)) / min(cents, abs(p.amount_cents)) for p in payments)
