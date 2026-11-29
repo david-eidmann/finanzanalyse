@@ -387,7 +387,9 @@ gegenpartei = 'hellweg|hornbach|bauhaus|\btoom\b|\bobi\b|baustoff|bauzentrum|bau
 [[regel]]
 name = "Supermarkt"
 kategorie = "Lebensmittel/Supermarkt"
-gegenpartei = 'edeka|\brewe\b|tegut|alnatura|gr(ue|ü)nmeier|denns|\blidl\b|\baldi\b|kaufland(?!-marktplatz)|\bnetto\b|\bpenny\b|eurospar|\bspar\b|billa|supermerc|\bhofer\b|\bbasic\b|globus|bio\s*markt|vollcorner|\bnorma\b|\bcoop\b|mpreis|interspar|carrefour|conad|rema 1000|bunnpris|\bcasino\b|\bmarkt\b|unimarkt|wasgau'
+gegenpartei = 'edeka|\brewe\b|tegut|alnatura|gr(ue|ü)nmeier|denns|\blidl\b|\baldi\b|kaufland(?!-marktplatz)|\bnetto\b|\bpenny\b|eurospar|\bspar\b|billa|supermerc|\bhofer\b|\bbasic\b|globus|bio\s*markt|vollcorner|\bnorma\b|\bcoop\b|mpreis|interspar|carrefour|conad|rema 1000|bunnpris|(?<!sm )\bcasino\b|(?<!musik am )\bmarkt\b|unimarkt|wasgau'
+# 'Sm Casino …' ist kein Supermarkt (bleibt unklar), 'Musik Am Markt' ein Musikgeschäft (fällt zu Sport & Hobby);
+# 'Semmer Markt' ist Lebensmittel (Gunnar, 29.11.2026)
 
 [[regel]]
 name = "Bäcker und Hofladen"
