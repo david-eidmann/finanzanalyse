@@ -16,6 +16,9 @@
 temp_*
 # docs/backup.md, "Von Hand": die Schlüsseldatei für age darf nie ins Repo
 key.txt
+# API-Schlüssel (CLAUDE_API_KEY für die Transkription im Dokumentenarchiv) - nie ins Repo
+.env
+.env.*
 
 # Python / Werkzeuge
 .venv/
