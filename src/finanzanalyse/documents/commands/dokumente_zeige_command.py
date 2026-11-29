@@ -18,7 +18,7 @@ class DokumenteZeigeCommand(Command):
 
     def run(self, args, ctx) -> int:
         session = ArchiveSession(ctx, quiet=args.json)
-        doc = session.repo.get(args.ref)
+        doc = session.document(args.ref)
         links = DocumentRepository(ctx.database).links_of(doc.sha256)
         text = session.store.open(doc.path).text if args.text else None
         out = ctx.output

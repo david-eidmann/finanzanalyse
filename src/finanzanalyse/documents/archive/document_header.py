@@ -31,9 +31,10 @@ class DocumentHeader:
     referenzen: tuple[Reference, ...] = ()
     seiten: int | None = None
     nur_lokal: bool = False                   # never send this file to the API
+    kommentare: tuple[str, ...] = ()          # '# ...' lines from a hand edit, kept at the top of the header
 
     def replace(self, **changes) -> "DocumentHeader":
-        for key in ("tags", "akten", "referenzen"):
+        for key in ("tags", "akten", "referenzen", "kommentare"):
             if key in changes:
                 changes[key] = tuple(changes[key])
         return dataclasses.replace(self, **changes)

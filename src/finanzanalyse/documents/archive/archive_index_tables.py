@@ -2,6 +2,7 @@
 document_fts): one stored document in, rows out. Runs inside the caller's transaction."""
 from __future__ import annotations
 
+from ...core.text_folding import TextFolding
 from ...db.database import Database
 from .stored_document import StoredDocument
 from .tag_key import TagKey
@@ -21,6 +22,12 @@ class ArchiveIndexTables:
     def delete(self, sha256: str) -> None:
         self.db.execute("DELETE FROM document_fts WHERE sha256 = ?", (sha256,))
         self.db.execute("DELETE FROM document WHERE sha256 = ?", (sha256,))   # cascades
+
+    def delete_at(self, path: str) -> None:
+        """the row indexed under this path, if any"""
+        row = self.db.query_one("SELECT sha256 FROM document WHERE path = ?", (path,))
+        if row is not None:
+            self.delete(row["sha256"])
 
     def known(self) -> dict[str, tuple[str, str, str, int]]:
         """sidecar-independent identity of every indexed row: path -> (sha256, path, sidecar_sha256, size)"""
@@ -50,8 +57,11 @@ class ArchiveIndexTables:
                             [(h.id, k) for k in dict.fromkeys(h.akten)])
         self.db.executemany("INSERT INTO document_reference (sha256, position, kind, value) VALUES (?, ?, ?, ?)",
                             [(h.id, i, r.art, r.wert) for i, r in enumerate(h.referenzen, 1)])
+        columns = (h.titel, h.absender, h.zusammenfassung,
+                   " ".join(dict.fromkeys([*h.tags, *keys])),   # spelling and key: 'Gärtnerei gaertnerei'
+                   " ".join(f"{r.art} {r.wert}" for r in h.referenzen), doc.text)
+        joined = "\n".join(columns)
+        folded = TextFolding.fold(joined)
         self.db.execute(
-            "INSERT INTO document_fts (sha256, title, sender, summary, tags, refs, body) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (h.id, h.titel, h.absender, h.zusammenfassung,
-             " ".join(dict.fromkeys([*h.tags, *keys])),   # spelling and key: 'Gärtnerei gaertnerei'
-             " ".join(f"{r.art} {r.wert}" for r in h.referenzen), doc.text))
+            "INSERT INTO document_fts (sha256, title, sender, summary, tags, refs, body, folded) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (h.id, *columns, folded if folded != joined else ""))

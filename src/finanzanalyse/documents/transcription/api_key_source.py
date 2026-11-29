@@ -61,8 +61,12 @@ class ApiKeySource:
 
     @staticmethod
     def _unquote(value: str) -> str:
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            return value[1:-1].strip()
+        """KEY="v", KEY='v', KEY=v - each optionally followed by ' # comment'"""
+        if value[:1] in ("\"", "'"):
+            end = value.find(value[0], 1)
+            rest = value[end + 1:].strip() if end > 0 else ""
+            if end > 0 and (not rest or rest.startswith("#")):
+                return value[1:end].strip()
         if " #" in value:  # an inline comment after an unquoted value
             value = value.split(" #", 1)[0]
         return value.strip()

@@ -19,7 +19,11 @@ class AktenRoot:
 
     @classmethod
     def from_context(cls, ctx) -> "AktenRoot":
-        section = ctx.config.section("akten")
+        return cls.from_config(ctx.config)
+
+    @classmethod
+    def from_config(cls, config) -> "AktenRoot":
+        section = config.section("akten")
         unknown = set(section) - cls.SETTINGS_KEYS
         if unknown:
             raise DocumentsError(f"settings.toml [akten]: unbekannte Schlüssel {', '.join(sorted(unknown))} "

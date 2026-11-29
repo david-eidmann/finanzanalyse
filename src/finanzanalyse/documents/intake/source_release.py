@@ -1,10 +1,12 @@
 """The last step for a source that leaves its place (drop zone, mail extract, --verschieben): it is
 deleted only after the stored original was re-hashed against the id, the sidecar was read back
 with that id and the index holds the document. Anything else raises IntakeError and the source
-stays - the next run finds the document in the archive and tries again."""
+stays - the next run finds the document in the archive and tries again. A source that is the
+stored original itself (same file, by file identity - not by name) is never deleted."""
 from __future__ import annotations
 
 import logging
+import os
 
 from ...core.file_hash import FileHash
 from ..archive.archive_repository import ArchiveRepository
@@ -43,8 +45,18 @@ class SourceRelease:
         self.verify(source, doc, sha256)
         if FileHash.sha256(source.path) != sha256:
             raise IntakeError(f"{source.path.name}: hat sich während der Ablage geändert - die Quelle bleibt liegen")
+        if self._same_file(source.path, doc.original_path):
+            log.warning("%s is the archived original itself - not removed", source.path)
+            return False
         source.path.unlink()
         if source.mail_item is not None:
             source.mail_item.remove()
         log.info("removed %s (stored as %s)", source.path, doc.index_path)
         return True
+
+    @staticmethod
+    def _same_file(a, b) -> bool:
+        try:
+            return os.path.samefile(a, b)
+        except OSError:
+            return False

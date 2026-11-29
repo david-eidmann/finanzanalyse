@@ -3,7 +3,10 @@
 Reading: an unknown key, a missing key, a wrong type, a bad date or an id that is not 64 hex is a
 SidecarError naming the file and the key. Writing: fixed key order, optional keys (datum,
 betrag_cent, faellig, frist, seiten, nur_lokal, referenzen, transkription.stand) omitted when
-empty, text keys written as "" - so read -> write of an untouched sidecar is byte-identical."""
+empty, text keys written as "" - so read -> write of an untouched sidecar is byte-identical.
+Comments ('#', on their own line or after a value) are read into DocumentHeader.kommentare and
+written as comment lines at the top of the header: a hand note survives every program write, it
+only moves there. Integers must fit the index (signed 64 bit)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -11,6 +14,7 @@ import re
 import tomllib
 
 from ...contracts.akte_layout import AkteLayout
+from ...core.toml_comments import TomlComments
 from ...core.toml_writer import TomlWriter
 from .document_header import DocumentHeader
 from .field_fingerprint import FieldFingerprint
@@ -27,6 +31,7 @@ class SidecarHeaderCodec:
                 "frist_text", "handlungsbedarf", "transkription")
     OPTIONAL = ("datum", "betrag_cent", "faellig", "frist", "seiten", "nur_lokal", "referenzen")
     TRANSCRIPTION_KEYS = ("quelle", "modell", "prompt_version", "datum", "input_tokens", "output_tokens")
+    INT_MIN, INT_MAX = -2 ** 63, 2 ** 63 - 1   # what the index (SQLite INTEGER) can hold
 
     def __init__(self, source: str):
         self.source = source   # file name for the messages
@@ -56,7 +61,8 @@ class SidecarHeaderCodec:
             faellig=self._opt_date(data, "faellig"), frist=self._opt_date(data, "frist"),
             frist_text=self._str(data, "frist_text"), handlungsbedarf=self._str(data, "handlungsbedarf"),
             referenzen=self._references(data), seiten=self._opt_int(data, "seiten", 0),
-            nur_lokal=nur_lokal, transkription=self._transcription(data))
+            nur_lokal=nur_lokal, transkription=self._transcription(data),
+            kommentare=TomlComments.of(toml_text))
 
     def _akten(self, data: dict) -> tuple[str, ...]:
         result = []
@@ -137,9 +143,9 @@ class SidecarHeaderCodec:
         if key not in data:
             return None
         value = data[key]
-        if type(value) is not int or (minimum is not None and value < minimum):
-            bound = f" (>= {minimum})" if minimum is not None else ""
-            raise self._error(prefix + key, "ganze Zahl erwartet" + bound)
+        low = self.INT_MIN if minimum is None else minimum
+        if type(value) is not int or not low <= value <= self.INT_MAX:
+            raise self._error(prefix + key, f"ganze Zahl von {low} bis {self.INT_MAX} erwartet")
         return value
 
     def _error(self, key: str, text: str) -> SidecarError:
@@ -150,7 +156,8 @@ class SidecarHeaderCodec:
     def render(cls, h: DocumentHeader) -> str:
         """the header TOML (without the '+++' lines), LF, ends with a newline"""
         v = TomlWriter.value
-        lines = [f"id = {v(h.id)}", f"original = {v(h.original)}", f"eingang = {v(h.eingang)}"]
+        lines = [cls._comment(c) for c in h.kommentare]
+        lines += [f"id = {v(h.id)}", f"original = {v(h.original)}", f"eingang = {v(h.eingang)}"]
         if h.datum is not None:
             lines.append(f"datum = {v(h.datum)}")
         lines += [f"absender = {v(h.absender)}", f"titel = {v(h.titel)}",
@@ -173,3 +180,10 @@ class SidecarHeaderCodec:
             table["stand"] = {k: t.stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in t.stand}
         lines += [""] + TomlWriter.table("transkription", table)
         return "\n".join(lines) + "\n"
+
+    @staticmethod
+    def _comment(text: str) -> str:
+        """one comment line; anything that would break the header (a line break, a '+++' line)
+        cannot come from a read header, but a caller may build one"""
+        line = " ".join(str(text).splitlines()).rstrip()
+        return line if line.startswith("#") else "# " + line

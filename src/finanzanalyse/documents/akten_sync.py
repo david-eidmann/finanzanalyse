@@ -23,7 +23,7 @@ from .akten_root import AktenRoot
 from .archive.archive_index import ArchiveIndex
 from .archive.archive_repository import ArchiveRepository
 from .archive.index_report import IndexReport
-from .legacy_folder import LegacyFolder
+from .legacy_backlog import LegacyBacklog
 from .sync_problem import SyncProblem
 from .sync_report import SyncReport
 from .tree_scan import TreeScan
@@ -54,7 +54,7 @@ class AktenSync:
         self._take_archive(report, archive)
         documents = AkteDocuments.by_akte(self.db)
         report.problems += self._dangling_references(records, documents)
-        report.legacy = self._legacy(scan)
+        report.legacy = list(LegacyBacklog.of(scan.files, ArchiveRepository(self.db)).folders)
         report.akten = len(records)
         report.akten_with_toml = sum(1 for r in records if r.has_toml)
         report.documents_in_akten = len({d.sha256 for docs in documents.values() for d in docs.documents})
@@ -93,13 +93,3 @@ class AktenSync:
                                                 "(Dateiname oder Originalname)"))
         return problems
 
-    def _legacy(self, scan: TreeScan) -> list[LegacyFolder]:
-        repo = ArchiveRepository(self.db)
-        folders: dict[str, list] = {}
-        for f in scan.files:
-            folders.setdefault(f.folder, []).append(f)
-        result = []
-        for folder, files in sorted(folders.items()):
-            archived = sum(1 for f in files if repo.find_sha(f.sha256) is not None)
-            result.append(LegacyFolder(folder, files[0].akte_key, archived, len(files) - archived))
-        return result

@@ -34,22 +34,33 @@ class ArchiveRepository:
     def get(self, ref: str) -> ArchivedDocument:
         """ref = unique id prefix (>= 4 hex) or the stored file name (original or sidecar)"""
         ref = ref.strip()
-        low = ref.lower()
-        if self.HEX.match(low) and len(low) >= self.MIN_PREFIX:
-            found = self._load("d.sha256 LIKE ?", (low + "%",))
-        else:
-            name = ref.replace("\\", "/").rsplit("/", 1)[-1]
-            stem = name[:-len(Sidecar.SUFFIX)] if name.lower().endswith(Sidecar.SUFFIX) else None
-            if stem:
-                found = self._load("d.path LIKE ? ESCAPE '\\'", ("%/" + self._like(stem) + ".%",))
-            else:
-                found = self._load("d.path LIKE ? ESCAPE '\\'", ("%/" + self._like(name),))
+        found = self.find(ref)
         if not found:
             hint = f" (id mit mindestens {self.MIN_PREFIX} Zeichen oder Dateiname)" if len(ref) < self.MIN_PREFIX else ""
             raise DocumentsError(f"Kein Dokument {ref!r} im Archiv{hint} - 'finanz dokumente liste' zeigt alle")
         if len(found) > 1:
             raise DocumentsError(f"{ref!r} ist mehrdeutig: " + ", ".join(f"{d.sha256[:8]} {d.file_name}" for d in found[:5]))
         return found[0]
+
+    def find(self, ref: str) -> list[ArchivedDocument]:
+        """every document ref (see get) can mean; [] when none"""
+        if self.is_id_prefix(ref):
+            return self._load("d.sha256 LIKE ?", (ref.strip().lower() + "%",))
+        name = self.file_name(ref)
+        stem = name[:-len(Sidecar.SUFFIX)] if name.lower().endswith(Sidecar.SUFFIX) else None
+        if stem:
+            return self._load("d.path LIKE ? ESCAPE '\\'", ("%/" + self._like(stem) + ".%",))
+        return self._load("d.path LIKE ? ESCAPE '\\'", ("%/" + self._like(name),))
+
+    @classmethod
+    def is_id_prefix(cls, ref: str) -> bool:
+        low = ref.strip().lower()
+        return bool(cls.HEX.match(low)) and len(low) >= cls.MIN_PREFIX
+
+    @staticmethod
+    def file_name(ref: str) -> str:
+        """the file name part of a ref given as a path"""
+        return ref.strip().replace("\\", "/").rsplit("/", 1)[-1]
 
     def by_akte(self) -> dict[str, list[ArchivedDocument]]:
         result: dict[str, list[ArchivedDocument]] = {}

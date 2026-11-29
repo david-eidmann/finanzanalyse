@@ -9,8 +9,11 @@ from ..akten_index import AktenIndex
 from ..documents_error import DocumentsError
 from .archive_index import ArchiveIndex
 from .archive_repository import ArchiveRepository
+from .archived_document import ArchivedDocument
 from .document_store import DocumentStore
+from .hidden_document_lookup import HiddenDocumentLookup
 from .index_report import IndexReport
+from .stored_document import StoredDocument
 from .tag_catalog import TagCatalog
 
 
@@ -36,9 +39,27 @@ class ArchiveSession:
         return self._catalog
 
     def refresh(self) -> IndexReport:
-        """after a write: pick up the changed sidecars (quietly)"""
-        self.report = self.index.refresh(quiet=True)
+        """after a write of many sidecars: pick them up (the start already named the problems)"""
+        self.report = self.index.refresh(quiet=True, announce=False)
         return self.report
+
+    def index_document(self, doc: StoredDocument) -> IndexReport:
+        """after the store wrote one document (add, rewrite): index just that one"""
+        report = self.index.index_document(doc)
+        if report.problems:
+            raise DocumentsError("; ".join(p.line() for p in report.problems))
+        return report
+
+    def document(self, ref: str) -> ArchivedDocument:
+        """ArchiveRepository.get, but a ref that means a document missing from the index because
+        its sidecar cannot be read names that file and the reason"""
+        repo = self.repo
+        if not repo.find(ref):
+            hidden = HiddenDocumentLookup(self.store, self.report.problems).matching(ref)
+            if hidden is not None:
+                raise DocumentsError(f"{ref.strip()!r} ist {hidden.path}, steht aber nicht im Index - "
+                                     f"{hidden.text}. Bitte die Begleitdatei reparieren.")
+        return repo.get(ref)
 
     @staticmethod
     def akte_key(text: str) -> str:

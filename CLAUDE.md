@@ -14,9 +14,9 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
   `daten/dokumente/` ändern Agenten nichts von Hand: Originale nie, Begleitdateien (`.md`) nur über
   `finanz` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
 - **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
-- **Echte API-Aufrufe** (`dokumente intake`/`transkribieren` ohne `--lokal`) nur auf Gunnars Anweisung:
-  jeder kostet Geld und schickt das Dokument an die API. Dateien in `inbox/dokumente/lokal/` gehen nie
-  an die API.
+- **Echte API-Aufrufe** (`dokumente intake`, `dokumente transkribieren`, `dokumente uebernehmen`,
+  `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
+  Dokument an die API. Dateien in `inbox/dokumente/lokal/` (jede Tiefe) gehen nie an die API.
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im

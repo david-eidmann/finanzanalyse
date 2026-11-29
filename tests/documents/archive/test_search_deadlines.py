@@ -125,36 +125,48 @@ class DeadlineListTest(ArchiveCase):
         every = DeadlineList.of(docs, self.TODAY, include_closed=True)
         self.assertEqual(len(every), 7)
         self.assertEqual(sum(e.closed for e in every), 4)
+        self.assertEqual({e.state for e in every if e.closed}, {"erledigt"})
         self.assertFalse(any(e.overdue for e in every if e.closed), "closed entries are never overdue")
         self.assertEqual(DeadlineList.of(docs, dt.date(2026, 11, 1))[0].overdue, False)
         self.assertEqual(self.repo.open_deadlines(self.TODAY), open_)
 
-    def test_dates_before_intake_are_history(self):
+    def test_dates_long_before_intake_are_lapsed_recent_ones_stay_open(self):
         d = dt.date
         intake = d(2026, 11, 20)
-        # a 2024 invoice filed in 2026: not open, not overdue, only with include_closed
+        grace = DeadlineList.INTAKE_GRACE_DAYS
+        # a 2024 invoice filed in 2026: lapsed at intake - not open, not overdue, never 'erledigt'
         self.put(content(1), slug="alte-rechnung", eingang=intake, faellig=d(2024, 3, 1), betrag_cent=5000,
                  frist=d(2024, 4, 1), frist_text="Widerspruch")
         # due on the intake day and after it: open (overdue measured against today)
         self.put(content(2), slug="am-eingang", eingang=intake, faellig=intake)
         self.put(content(3), slug="danach", eingang=intake, frist=d(2026, 12, 20), frist_text="Antwort")
-        # a reminder that arrived after its due date: open through handlungsbedarf, no date problem
+        # a reminder that arrived after its due date: open and overdue - it must not vanish
         self.put(content(4), slug="mahnung", eingang=intake, faellig=d(2026, 11, 1), frist=d(2026, 11, 5),
                  handlungsbedarf="sofort zahlen")
+        # the edge of the grace period: exactly grace days before eingang is open, one more is lapsed
+        self.put(content(5), slug="grenze", eingang=intake, frist=intake - dt.timedelta(days=grace))
+        self.put(content(6), slug="jenseits", eingang=intake, frist=intake - dt.timedelta(days=grace + 1),
+                 handlungsbedarf="nachfragen")
         docs = self.docs()
         open_ = DeadlineList.of(docs, self.TODAY)
         self.assertEqual([(e.document.file_name.split("_")[1], e.kind, e.date, e.overdue, e.text) for e in open_],
-                         [("am-eingang", "faellig", intake, True, "zahlen"),
+                         [("grenze", "frist", intake - dt.timedelta(days=grace), True, "Frist"),
+                          ("mahnung", "faellig", d(2026, 11, 1), True, "zahlen"),
+                          ("mahnung", "frist", d(2026, 11, 5), True, "sofort zahlen"),
+                          ("am-eingang", "faellig", intake, True, "zahlen"),
                           ("danach", "frist", d(2026, 12, 20), False, "Antwort"),
-                          ("mahnung", "handlungsbedarf", None, False, "sofort zahlen")])
+                          ("jenseits", "handlungsbedarf", None, False, "nachfragen")])
         every = DeadlineList.of(docs, self.TODAY, include_closed=True)
-        history = [e for e in every if e.before_intake]
-        self.assertEqual(sorted((e.document.file_name.split("_")[1], e.kind) for e in history),
-                         [("alte-rechnung", "faellig"), ("alte-rechnung", "frist"),
-                          ("mahnung", "faellig"), ("mahnung", "frist")])
-        self.assertTrue(all(e.closed and not e.overdue for e in history))
-        self.assertTrue(history[0].to_dict()["vor_eingang"])
-        self.assertEqual(len(every), 7)
+        lapsed = [e for e in every if e.lapsed]
+        self.assertEqual(sorted((e.document.file_name.split("_")[1], e.kind) for e in lapsed),
+                         [("alte-rechnung", "faellig"), ("alte-rechnung", "frist"), ("jenseits", "frist")])
+        self.assertTrue(all(e.closed and not e.overdue and not e.done for e in lapsed))
+        self.assertEqual({e.state for e in lapsed}, {"bei Eingang verstrichen"})
+        self.assertEqual(lapsed[0].to_dict()["status"], "bei Eingang verstrichen")
+        self.assertFalse(lapsed[0].to_dict()["erledigt"])
+        self.assertEqual(len(every), 9)
+        # the intake report names the lapsed ones as well
+        self.assertEqual(len(DeadlineList.for_intake(docs, self.TODAY)), 9)
         # the Akte view (frist entries only) follows the same rule
         self.assertEqual([e.document.file_name.split("_")[1] for e in AkteDocuments("x", docs).open_deadlines(self.TODAY)],
-                         ["danach"])
+                         ["grenze", "mahnung", "danach"])

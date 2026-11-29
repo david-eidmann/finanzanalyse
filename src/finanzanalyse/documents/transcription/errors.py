@@ -4,11 +4,25 @@ Deliberate exception to "one class per file", as in core/errors.py: tiny marker 
 belong together and that callers catch by name. A message never contains the API key: every
 text passes SecretScrubber before it gets here (ApiCallError), and nothing else carries text from
 outside."""
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from ..documents_error import DocumentsError
+
+if TYPE_CHECKING:
+    from .transcription_usage import TranscriptionUsage
 
 
 class TranscriptionError(DocumentsError):
-    """a file could not be transcribed; nothing of it is stored"""
+    """a file could not be transcribed; nothing of it is stored. usage: the tokens of an API call
+    that was made and billed although its answer is not used (refusal, truncated, incomplete)"""
+
+    usage: TranscriptionUsage | None = None
+
+    def with_usage(self, usage: TranscriptionUsage | None) -> "TranscriptionError":
+        self.usage = usage
+        return self
 
 
 class UnsupportedDocumentError(TranscriptionError):
@@ -33,6 +47,11 @@ class TranscriptionTruncatedError(TranscriptionError):
 
 class InvalidTranscriptionResponseError(TranscriptionError):
     """the answer is not the agreed structure (no JSON, a bad date, a wrong type)"""
+
+
+class TranscriptionIncompleteError(TranscriptionError):
+    """the transcript lacks page markers of pages the file has: it would look complete, so nothing is
+    stored"""
 
 
 class ApiCallError(TranscriptionError):

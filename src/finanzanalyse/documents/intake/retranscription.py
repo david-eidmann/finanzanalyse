@@ -35,7 +35,7 @@ class Retranscription:
 
     def run(self, ref: str) -> RetranscriptionResult:
         session = ArchiveSession(self.ctx)
-        doc = session.store.open(session.repo.get(ref).path)
+        doc = session.store.open(session.document(ref).path)
         old = doc.header
         name = doc.file_name
         if old.nur_lokal and not self.allow_api:
@@ -66,8 +66,8 @@ class Retranscription:
         if matches:
             header = header.replace(akten=builder.akten(header.akten, [m.akte for m in matches]))
         stored = session.store.rewrite(doc, header, text)
-        session.refresh()
-        cost = ModelCatalog.cost(result.modell, result.input_tokens, result.output_tokens)
+        session.index_document(stored)
+        cost = result.usage.cost()
         return RetranscriptionResult(
             sha256=stored.sha256, stored_path=stored.index_path, title=stored.header.titel,
             replaced=[f for f in FieldFingerprint.MODEL_FIELDS if f in owned], kept=kept, model=result.modell,

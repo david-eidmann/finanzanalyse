@@ -6,10 +6,12 @@ after this pass, before the first file is touched, when any file needs the API. 
 after this pass.
 
 Second pass (IntakeStep), per source; a failure is named, the source stays where it is, the run
-goes on:
-- already in the store: no transcription; the presets (Akten, tags) are merged into its sidecar;
-- otherwise: transcribe (TranscriberFactory.create; local for lokal sources - checked before the
-  call) -> sidecar (model values, fingerprints, then presets and matched Akten on top) ->
+goes on - also an unexpected exception (its type and message in the report, the traceback in the
+log), so one damaged file never blocks the rest of the inbox:
+- already in the store: no transcription; explicit presets (--akte, --tag) are merged into its
+  sidecar, the takeover's presets never (what Gunnar corrected since stays corrected);
+- otherwise: transcribe (transcriber_for: local for lokal sources and for anything below
+  inbox/dokumente/lokal/ - checked right before the transcriber is chosen) -> sidecar (model values, fingerprints, then presets and matched Akten on top) ->
   DocumentStore.add (copy, re-hash, sidecar written and read back) -> index refreshed;
 - then SourceRelease: a source that leaves its place is deleted only after the stored original
   was re-hashed, the sidecar read back and the index holds the document."""
@@ -41,6 +43,7 @@ from .intake_report import IntakeReport
 from .intake_source import IntakeSource
 from .intake_step import IntakeStep
 from .planned_source import PlannedSource
+from .source_location import SourceLocation
 
 log = logging.getLogger("finanzanalyse.documents.intake")
 
@@ -57,6 +60,7 @@ class Intake:
         self.quiet = quiet
         self.today = today or dt.date.today()
         self.store = DocumentStore(ctx.data_dir)
+        self.location = SourceLocation(ctx.data_dir)
         self._transcribers: dict[bool, Transcriber] = {}
 
     # --- run -----------------------------------------------------------------------------------------
@@ -75,8 +79,20 @@ class Intake:
                           AkteMatcher(self.ctx.database), catalog.descriptions())
         report.results = [step.process(p) for p in planned]
         stored = [r.sha256 for r in report.results if r.status == IntakeFileResult.STORED]
-        report.deadlines = DeadlineList.of(session.repo.by_shas(stored), self.today)
+        report.deadlines = DeadlineList.for_intake(session.repo.by_shas(stored), self.today)
         return report
+
+    def transcriber_for(self, source: IntakeSource) -> Transcriber:
+        """the transcriber of this source - the last gate before anything is sent: a source below
+        inbox/dokumente/lokal/ or marked local gets the local one, or nothing at all"""
+        if self.location.in_local_zone(source.path) and not source.local:
+            raise IntakeError(f"{source.path.name}: liegt unter inbox/dokumente/lokal/ und darf nicht an die "
+                              "API - nichts gesendet")
+        transcriber = self.transcriber(source.local)
+        if source.local and transcriber.source != "lokal":
+            raise IntakeError(f"{source.path.name}: darf nicht an die API - kein lokaler Transkribierer, "
+                              "nichts gesendet")
+        return transcriber
 
     def transcriber(self, local: bool) -> Transcriber:
         """one transcriber per route for the whole run (the factory is the seam tests patch)"""
@@ -99,8 +115,8 @@ class Intake:
             self._check_unreadable_twin(planned.sha256, source.path.name)
             planned.inspection = FileInspection.of(source.path, api=not source.local)
             result.kind, result.pages = planned.inspection.kind, planned.inspection.pages
-        except (FinanzError, OSError) as e:
-            planned.error = self.reason(e, source.path)
+        except Exception as e:      # noqa: BLE001 - named per file below, traceback in the log
+            planned.error = self.failure(e, source.path)
         return planned
 
     def _check_unreadable_twin(self, sha256: str, name: str) -> None:
@@ -150,9 +166,20 @@ class Intake:
         except ValueError:
             return str(path)
 
+    @classmethod
+    def failure(cls, error: Exception, path: Path) -> str:
+        """the per-file failure text (reason); an unexpected exception is logged with its traceback"""
+        text = cls.reason(error, path)
+        if isinstance(error, (FinanzError, OSError, sqlite3.Error)):
+            log.warning("intake failed: %s", text)
+        else:
+            log.error("intake failed unexpectedly: %s", text, exc_info=error)
+        return text
+
     @staticmethod
     def reason(error: BaseException, path: Path) -> str:
-        """the German text of a per-file failure, starting with the file name"""
+        """the German text of a per-file failure, starting with the file name; an unexpected
+        exception keeps its type and message"""
         if isinstance(error, FinanzError):
             text = str(error)
         elif isinstance(error, OSError):
@@ -160,5 +187,6 @@ class Intake:
         elif isinstance(error, sqlite3.Error):
             text = f"Dokumentenindex nicht geschrieben ({type(error).__name__}: {error})"
         else:
-            text = str(error)
+            text = (f"unerwarteter Fehler {type(error).__name__}: {error} - die Datei bleibt liegen; "
+                    "Einzelheiten im Protokoll")
         return text if text.startswith(path.name) else f"{path.name}: {text}"

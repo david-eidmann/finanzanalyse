@@ -32,9 +32,15 @@ class RepoFilesTest(unittest.TestCase):
         ignored = sorted(f for f in self.ignored(files) if (root / f).exists())
         self.assertEqual(ignored, [], "diese Dateien sperrt .gitignore - sie fehlen in jedem Clone")
 
-    def test_documents_are_committed_and_data_is_not(self):
-        expected = {"akten/x/y/dokumente/2026-01-01_police_test.pdf": False,
-                    "akten/x/y/dokumente/2026-01-01_police_test.PDF": False,
+    def test_documents_are_never_committed_and_akte_toml_is(self):
+        expected = {"akten/x/y/dokumente/2026-01-01_police_test.pdf": True,
+                    "akten/x/y/dokumente/2026-01-01_police_test.PDF": True,
+                    "akten/x/y/dokumente/scan.jpg": True, "akten/x/y/dokumente/scan.JPEG": True,
+                    "akten/x/y/dokumente/scan.png": True, "akten/x/y/dokumente/scan.Tif": True,
+                    "akten/x/y/dokumente/scan.tiff": True,
+                    "akten/_unsortiert/2026-01-01_schreiben_test.pdf": True,
+                    "akten/_unsortiert/scan.png": True,
+                    "akten/x/y/akte.toml": False, "akten/x/y/notizen.md": False,
                     "daten/anything": True, "daten/bank/b/k/auszug.pdf": True,
                     "x.csv": True, "x.CSV": True, "x.pdf": True, "x.PDF": True}
         # --no-index: the rules alone decide, whether a path is tracked or exists does not matter

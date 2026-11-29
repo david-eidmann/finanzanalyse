@@ -1,6 +1,7 @@
 """finanz dokumente fristen [--alle] [--stichtag D] [--json]: open deadlines, payments and things to
-do from the archive, sorted by date, overdue marked. --alle also lists the closed ones
-(tag erledigt / bezahlt)."""
+do from the archive, sorted by date, overdue marked. --alle also lists the closed ones: ticked off
+by Gunnar (tag erledigt / bezahlt) and those already long past when the document came in ('bei
+Eingang verstrichen', DeadlineList.INTAKE_GRACE_DAYS)."""
 from __future__ import annotations
 
 import json
@@ -13,7 +14,8 @@ from ..archive.deadline_list import DeadlineList
 
 class DokumenteFristenCommand(Command):
     def configure(self, parser):
-        parser.add_argument("--alle", action="store_true", help="auch erledigte und bezahlte zeigen")
+        parser.add_argument("--alle", action="store_true",
+                            help="auch erledigte, bezahlte und bei Eingang schon verstrichene zeigen")
         parser.add_argument("--stichtag", help="überfällig gemessen an diesem Tag (JJJJ-MM-TT), Standard heute")
         parser.add_argument("--json", action="store_true", help="Ausgabe als JSON")
 
@@ -32,8 +34,11 @@ class DokumenteFristenCommand(Command):
         out.info(f"Gunnar, {len(entries)} Einträge (Stand {today:%d.%m.%Y})"
                  + (f", {overdue} überfällig" if overdue else "") + " - abhaken mit "
                  "'finanz dokumente tag add <id> erledigt' (Zahlung: bezahlt):")
+        marks = {DeadlineEntry.OVERDUE: "ÜBERFÄLLIG", DeadlineEntry.DONE: "erledigt",
+                 DeadlineEntry.LAPSED: "bei Eingang verstrichen", DeadlineEntry.OPEN: ""}
+        width = max(len(marks[e.state]) for e in entries)
         for e in entries:
-            mark = "ÜBERFÄLLIG " if e.overdue else ("erledigt   " if e.closed else "           ")
+            mark = f"{marks[e.state]:<{width}} " if width else ""
             day = f"{e.date:%d.%m.%Y}" if e.date else "ohne Datum"
             label = DeadlineEntry.KIND_LABELS[e.kind]
             doc = e.document

@@ -7,7 +7,7 @@ from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
 from finanzanalyse.core.atomic_writer import AtomicWriter
-from finanzanalyse.documents.archive.archive_index import ArchiveIndex
+from finanzanalyse.documents.archive.archive_session import ArchiveSession
 from finanzanalyse.documents.archive.sidecar import Sidecar
 from finanzanalyse.documents.transcription.errors import (ApiCallError, TranscriptionRefusedError,
                                                           TranscriptionTruncatedError)
@@ -84,7 +84,13 @@ class StoreFailureTest(IntakeCase):
         with mock.patch.object(Sidecar, "read", side_effect=other):
             out, _ = self.run_fails("dokumente", "intake")
         self.assert_kept(out, "liest sich nach dem Schreiben anders zurück")
-        self.recovers_after_sidecar_left_behind()
+        # caught before the rename: no sidecar written, the original stays alone for the next run
+        self.assertEqual(len(self.store_files()), 1)
+        out = self.run_ok("dokumente", "intake")
+        self.assertIn("neu", out)
+        self.assertFalse(self.source.exists())
+        self.assertEqual(len(self.store_files()), 2, "the leftover original is reused, never copied twice")
+        self.assertEqual(self.indexed(), [self.sha256])
 
     def recovers_after_sidecar_left_behind(self):
         # the sidecar was written (and is fine on disk): the next run sees a duplicate and releases
@@ -94,16 +100,8 @@ class StoreFailureTest(IntakeCase):
         self.assertEqual(self.indexed(), [self.sha256])
 
     def test_index_write_fails(self):
-        real = ArchiveIndex.refresh
-        calls = []
-
-        def failing(index, quiet=False):
-            calls.append(quiet)
-            if len(calls) > 1:          # the first call is the session start, the second the new document
-                raise sqlite3.OperationalError("database is locked")
-            return real(index, quiet=quiet)
-
-        with mock.patch.object(ArchiveIndex, "refresh", failing):
+        failing = mock.Mock(side_effect=sqlite3.OperationalError("database is locked"))
+        with mock.patch.object(ArchiveSession, "index_document", failing):
             out, _ = self.run_fails("dokumente", "intake")
         self.assertTrue(self.source.is_file())
         self.assertIn("brief.txt: Dokumentenindex nicht geschrieben (OperationalError: database is locked)", out)
@@ -138,7 +136,9 @@ class CrashLeftoverTest(IntakeCase):
         self.assertEqual(doc.original_path, leftover, "the leftover original is reused, not copied twice")
         self.assertEqual(self.indexed(), [sha])
         self.assertEqual(len([n for n in self.store_files() if not n.split("/")[-1].startswith("temp_")]), 2)
-        self.assertNotIn("Problem", self.run_ok("dokumente", "reindex"))
+        reindex = self.run_ok("dokumente", "reindex")
+        self.assertIn("1 Problem(e)", reindex)
+        self.assertIn("liegengebliebene Zwischendatei", reindex)          # the temp_* leftover, named
         self.assertIn("neu", out)
 
     def test_unreadable_sidecar_of_the_same_content_blocks_a_second_copy(self):

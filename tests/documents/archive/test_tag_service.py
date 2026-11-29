@@ -7,6 +7,7 @@ from finanzanalyse.documents.archive.sidecar import Sidecar
 from finanzanalyse.documents.archive.sidecar_error import SidecarError
 from finanzanalyse.documents.archive.tag_catalog import TagCatalog
 from finanzanalyse.documents.archive.tag_filter import TagFilter
+from finanzanalyse.documents.archive.tag_error import TagError
 from finanzanalyse.documents.archive.tag_service import TagService
 
 CATALOG = TagCatalog.from_data({"tag": [
@@ -33,6 +34,15 @@ class TagServiceTest(ArchiveCase):
         doc = self.put(content(n), slug=f"beispiel-{n}", tags=tuple(tags))
         Sidecar(doc.header, doc.text).stamped().write(doc.sidecar_path)
         return self.store.open(doc.index_path)
+
+    def test_state_tags_are_never_renamed(self):
+        doc = self.stamped_put(1, ["erledigt"])
+        before = doc.sidecar_path.read_bytes()
+        for old, new in (("erledigt", "fertig"), ("Erledigt", "x"), ("offen", "bezahlt")):
+            with self.assertRaises(TagError):
+                self.service(Counter()).rename(old, new)
+        self.assertEqual(doc.sidecar_path.read_bytes(), before)
+        self.assertEqual(self.service(Counter()).rename("Erledigt", "erledigt").changed, [])
 
     def test_add_writes_display_form_and_skips_present(self):
         doc = self.stamped_put(1, ["rechnung"])

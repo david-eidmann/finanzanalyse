@@ -7,6 +7,7 @@ import json
 
 from ...cli.command import Command
 from ..archive.archive_session import ArchiveSession
+from ..archive.tag_key import TagKey
 from ..archive.tag_service import TagService
 from ..documents_error import DocumentsError
 
@@ -61,4 +62,8 @@ class DokumenteTagsCommand(Command):
         out.info(f"Gunnar, {old!r} -> {change.display!r}: {len(change.changed)} Begleitdatei(en) geändert.")
         for problem in change.skipped:
             out.warn(f"nicht geändert (lässt sich nicht lesen): {problem.line()}")
+        entry = session.catalog.get(old)
+        if entry is not None and TagKey.of(entry.name) != TagKey.of(new):
+            out.warn(f"regeln/tags.toml nennt {entry.name!r} noch - dort bitte von Hand in {change.display!r} "
+                     "umbenennen (sonst gilt es weiter als Katalog-Schlagwort).")
         return 0

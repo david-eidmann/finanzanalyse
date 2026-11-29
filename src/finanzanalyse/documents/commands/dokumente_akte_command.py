@@ -16,7 +16,7 @@ class DokumenteAkteCommand(Command):
     def run(self, args, ctx) -> int:
         akte = ArchiveSession.akte_key(args.akte)
         session = ArchiveSession(ctx)
-        doc = session.repo.get(args.ref)
+        doc = session.document(args.ref)
         stored = session.store.open(doc.path)
         akten = list(stored.header.akten)
         out = ctx.output
@@ -33,8 +33,7 @@ class DokumenteAkteCommand(Command):
                 return 0
             akten.append(akte)
             text = f"Gunnar, {name} gehört jetzt zur Akte {akte}."
-        session.store.rewrite(stored, stored.header.replace(akten=akten))
-        session.refresh()
+        session.index_document(session.store.rewrite(stored, stored.header.replace(akten=akten)))
         out.info(text)
         if not args.entfernen and akte not in ContractRepository(ctx.database).keys():
             out.warn(f"die Akte {akte} steht nicht im Akten-Index - Tippfehler? Sonst 'finanz akten new {akte}' "

@@ -164,7 +164,7 @@ class ArchiveIndexTest(ArchiveCase):
         self.assertEqual(self.out.getvalue(), "")
         self.index().refresh()
         self.assertEqual(self.out.getvalue().count("Achtung"), 1)
-        self.assertIn("2 Problem(e)", self.out.getvalue())
+        self.assertIn("2 weitere(s) Problem(e)", self.out.getvalue())
 
     def test_empty_store(self):
         report = self.index().refresh()

@@ -16,6 +16,7 @@ from typing import Callable, Iterator
 from ...core.atomic_writer import AtomicWriter
 from ...core.data_dir import DataDir
 from ...core.file_hash import FileHash
+from ...core.ignored_file_name import IgnoredFileName
 from .archive_problem import ArchiveProblem
 from .archive_store_error import ArchiveStoreError
 from .document_header import DocumentHeader
@@ -31,8 +32,6 @@ log = logging.getLogger("finanzanalyse.documents.archive.store")
 
 
 class DocumentStore:
-    IGNORED_NAMES = {"desktop.ini", "thumbs.db"}
-
     def __init__(self, data_dir: DataDir):
         self.data_dir = data_dir
         self.root = data_dir.documents
@@ -40,8 +39,7 @@ class DocumentStore:
     # --- names ---------------------------------------------------------------------------------------
     @staticmethod
     def is_ignored(name: str) -> bool:
-        return (name.startswith(AtomicWriter.PREFIX) or name.startswith(".")
-                or name.lower() in DocumentStore.IGNORED_NAMES)
+        return IgnoredFileName.is_ignored(name)
 
     def index_path(self, path: Path) -> str:
         return path.relative_to(self.data_dir.root).as_posix()
@@ -59,7 +57,7 @@ class DocumentStore:
         if not self.root.is_dir():
             return result
         for entry in sorted(self.root.iterdir()):
-            if self.is_ignored(entry.name):
+            if self._skip(entry, result):
                 continue
             if entry.is_dir() and len(entry.name) == 4 and entry.name.isdigit():
                 self._list_year(entry, result)
@@ -71,7 +69,7 @@ class DocumentStore:
         sidecars: dict[str, tuple[StoredName, Path]] = {}
         originals: dict[str, list[tuple[StoredName, Path]]] = {}
         for entry in sorted(folder.iterdir()):
-            if self.is_ignored(entry.name):
+            if self._skip(entry, result):
                 continue
             name = StoredName.parse(entry.name) if entry.is_file() else None
             if name is None:
@@ -95,13 +93,18 @@ class DocumentStore:
             for _, original in found:
                 result.problems.append(self._problem("ohne_begleitdatei", original, "keine .md daneben"))
 
+    def _skip(self, entry: Path, result: StoreListing) -> bool:
+        """ignored names; temp_* files are remembered (left over by a killed write, see reindex)"""
+        if IgnoredFileName.is_temp(entry.name):
+            result.temp_files.append(entry)
+        return self.is_ignored(entry.name)
+
     def walk(self, known: Callable[[StoreSlot], str | None] | None = None) -> Iterator[StoreItem]:
         """every pair in name order: read (or, when known(slot) returns its id, taken as unchanged),
         then checked - id matches hash8 of the name, first sidecar of an id wins"""
         seen: dict[str, str] = {}
         for name, sidecar_path, original_path in self.listing().pairs:
-            slot = StoreSlot(name, sidecar_path, original_path, self.index_path(original_path),
-                             FileHash.sha256(sidecar_path), original_path.stat().st_size)
+            slot = self._slot(name, sidecar_path, original_path)
             known_id = known(slot) if known is not None else None
             if known_id is not None:
                 item = StoreItem(slot, known_id=known_id)
@@ -136,12 +139,11 @@ class DocumentStore:
         if not self.root.is_dir() or len(sha256) != 64:
             return None
         for sidecar_path in sorted(self.root.glob(f"*/*_{sha256[:8]}.{StoredName.SIDECAR_EXT}")):
-            original = self._original_of(sidecar_path)
+            original = self.original_of(sidecar_path)
             name = StoredName.parse(original.name) if original else None
             if name is None:
                 continue
-            slot = StoreSlot(name, sidecar_path, original, self.index_path(original),
-                             FileHash.sha256(sidecar_path), original.stat().st_size)
+            slot = self._slot(name, sidecar_path, original)
             with contextlib.suppress(SidecarError):
                 doc = self._document(slot)
                 if doc.sha256 == sha256:
@@ -155,15 +157,21 @@ class DocumentStore:
         sidecar_path = original.with_name(name.sidecar_name) if name else None
         if name is None or not original.is_file() or not sidecar_path.is_file():
             raise ArchiveStoreError(f"{index_path}: liegt nicht (mehr) im Archiv - 'finanz dokumente reindex'")
-        slot = StoreSlot(name, sidecar_path, original, index_path, FileHash.sha256(sidecar_path),
+        return self._document(self._slot(name, sidecar_path, original))
+
+    def stored(self, doc: StoredDocument) -> StoreSlot:
+        """the slot of a document just read or written (for indexing that one document)"""
+        return self._slot(StoredName.parse(doc.original_path.name), doc.sidecar_path, doc.original_path)
+
+    def _slot(self, name: StoredName, sidecar_path: Path, original: Path) -> StoreSlot:
+        return StoreSlot(name, sidecar_path, original, self.index_path(original), FileHash.sha256(sidecar_path),
                          original.stat().st_size)
-        return self._document(slot)
 
     def _document(self, slot: StoreSlot) -> StoredDocument:
         return StoredDocument(Sidecar.read(slot.sidecar_path), slot.sidecar_path, slot.original_path,
                               slot.index_path, slot.sidecar_sha256)
 
-    def _original_of(self, sidecar_path: Path) -> Path | None:
+    def original_of(self, sidecar_path: Path) -> Path | None:
         stem = sidecar_path.stem
         for candidate in sorted(sidecar_path.parent.glob(f"{stem}.*")):
             if candidate.suffix.lower() != Sidecar.SUFFIX and not self.is_ignored(candidate.name):
@@ -177,6 +185,8 @@ class DocumentStore:
     def add(self, source: Path, header: DocumentHeader, text: str, slug: str) -> StoredDocument:
         """store a new document: original first (verified), then its sidecar (read back)"""
         source = Path(source)
+        sidecar = Sidecar(header, text)
+        sidecar.checked_render()        # a header that cannot be written stops before the original is copied
         existing = self.find(header.id)
         if existing is not None:
             raise ArchiveStoreError(f"{source.name}: liegt schon im Archiv als {existing.index_path}")
@@ -200,7 +210,6 @@ class DocumentStore:
         sidecar_path = original.with_name(name.sidecar_name)
         if sidecar_path.exists():
             raise ArchiveStoreError(f"{self.index_path(sidecar_path)}: Begleitdatei existiert schon (nicht überschrieben)")
-        sidecar = Sidecar(header, text)
         sidecar.write(sidecar_path)
         return self._read_back(sidecar, sidecar_path, original)
 

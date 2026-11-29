@@ -1,5 +1,6 @@
-"""What one intake run did: a result per source, notes (folders not read, ...), the open deadlines
-of the documents it stored, and the tokens and estimated cost."""
+"""What one intake run did: a result per source, notes (folders not read, ...), the deadlines of the
+documents it stored (open ones and those already lapsed at intake, DeadlineList.for_intake), and the
+tokens and estimated cost (failed calls included)."""
 from __future__ import annotations
 
 import dataclasses

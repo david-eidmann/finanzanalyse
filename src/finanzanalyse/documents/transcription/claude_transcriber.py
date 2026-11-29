@@ -12,8 +12,13 @@ Output budget: a dense 10-page PDF is ~30k characters, ~10-12k tokens of German 
 Markdown table syntax, plus metadata and thinking. 64000 tokens (the skill's streaming default,
 half the 128k model maximum) leaves several times that; only tokens actually produced are billed.
 
-Every SDK error becomes an ApiCallError whose text went through SecretScrubber, raised 'from None'
-so no SDK object (request, headers) travels along in a traceback or log."""
+Every SDK and transport error (also a connection lost while the stream is read) becomes an
+ApiCallError whose text went through SecretScrubber. It is raised after the except block has ended,
+so neither __cause__ nor __context__ holds the SDK exception (whose request headers carry the key).
+
+A call that was made is billed even when its answer is not used: refusal, max_tokens, an unusable
+answer and a transcript with missing pages raise a TranscriptionError carrying the usage. The page
+markers of the transcript are checked against the page count known locally (PageMarkers)."""
 from __future__ import annotations
 
 import base64
@@ -22,15 +27,18 @@ import logging
 
 from .document_limits import DocumentLimits
 from .document_media_type import DocumentMediaType
-from .errors import (ApiCallError, InvalidTranscriptionResponseError, TranscriptionRefusedError,
-                     TranscriptionTruncatedError)
+from .errors import (ApiCallError, InvalidTranscriptionResponseError, TranscriptionError,
+                     TranscriptionIncompleteError, TranscriptionRefusedError, TranscriptionTruncatedError)
 from .local_text_extractor import LocalTextExtractor
+from .model_catalog import ModelCatalog
+from .page_markers import PageMarkers
 from .secret_scrubber import SecretScrubber
 from .transcriber import Transcriber
 from .transcription_prompt import TranscriptionPrompt
 from .transcription_request import TranscriptionRequest
 from .transcription_response_parser import TranscriptionResponseParser
 from .transcription_result import TranscriptionResult
+from .transcription_usage import TranscriptionUsage
 
 log = logging.getLogger("finanzanalyse.documents.transcription")
 
@@ -68,20 +76,23 @@ class ClaudeTranscriber(Transcriber):
         params = self.build_params(request, prompt, model, pages)
         log.info("%s: transcribing with %s (%s pages)", name, model, pages if pages is not None else "?")
         message = self._call(name, params)
-        text = self._answer_text(name, message)
-        usage = message.usage
-        input_tokens = (usage.input_tokens + (getattr(usage, "cache_creation_input_tokens", None) or 0)
-                        + (getattr(usage, "cache_read_input_tokens", None) or 0))
         answered_by = getattr(message, "model", None) or model
         if answered_by != model:
             log.info("%s: answered by the fallback model %s", name, answered_by)
-        log.info("%s: %d input (cache write %d, cache read %d) / %d output tokens", name, input_tokens,
-                 getattr(usage, "cache_creation_input_tokens", None) or 0,
-                 getattr(usage, "cache_read_input_tokens", None) or 0, usage.output_tokens)
-        result = TranscriptionResponseParser(name).parse(
-            text, seiten=pages, quelle=self.source, modell=answered_by,
-            prompt_version=TranscriptionPrompt.VERSION, input_tokens=input_tokens,
-            output_tokens=usage.output_tokens)
+        usage = TranscriptionUsage.of_message(message, answered_by)
+        log.info("%s: %d input (cache write %d, cache read %d) / %d output tokens", name, usage.input_tokens,
+                 usage.cache_write_tokens, usage.cache_read_tokens, usage.output_tokens)
+        try:
+            text = self._answer_text(name, message)
+            result = TranscriptionResponseParser(name).parse(
+                text, seiten=pages, quelle=self.source, modell=answered_by,
+                prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens)
+            self._check_pages(name, result.text, pages)
+        except TranscriptionError as e:
+            raise e.with_usage(usage)
+        result = dataclasses.replace(result, cache_write_tokens=usage.cache_write_tokens,
+                                     cache_read_tokens=usage.cache_read_tokens)
         if result.datum is None and request.hints.date is not None:
             # the paper names no date: the hint (old file name, mail date, Gunnar) beats the intake date
             log.info("%s: no date on the paper - date from the hints", name)
@@ -126,34 +137,60 @@ class ClaudeTranscriber(Transcriber):
             return 1
         return None
 
+    @staticmethod
+    def _check_pages(name: str, text: str, pages: int | None) -> None:
+        if not pages:
+            return
+        missing = PageMarkers.missing(text, pages)
+        if missing:
+            raise TranscriptionIncompleteError(
+                f"{name}: Abschrift unvollständig: Seite(n) {', '.join(map(str, missing))} von {pages} fehlen - "
+                "nichts gespeichert, die Datei bleibt liegen; erneut versuchen, bei schwierigen Vorlagen mit "
+                f"--modell {ModelCatalog.SELECTABLE[-1]}")
+
     # --- call ---------------------------------------------------------------------------
     def _call(self, name: str, params: dict):
         import anthropic  # loaded only for an API transcription
+        import httpx2
 
         try:
             with self._client.beta.messages.stream(**params) as stream:
                 return stream.get_final_message()
-        except anthropic.AuthenticationError:
-            raise ApiCallError(f"{name}: die API lehnt den Schlüssel ab (401) - CLAUDE_API_KEY prüfen",
-                               status=401) from None
-        except anthropic.PermissionDeniedError as e:
-            raise self._api_error(name, "keine Berechtigung", e, retryable=False) from None
-        except anthropic.NotFoundError as e:
-            raise self._api_error(name, f"Modell {params['model']!r} oder Endpunkt unbekannt", e,
-                                  retryable=False) from None
-        except anthropic.RateLimitError as e:
-            raise self._api_error(name, "Ratenlimit erreicht - später erneut versuchen", e,
-                                  retryable=True) from None
-        except anthropic.BadRequestError as e:
-            raise self._api_error(name, "Anfrage abgelehnt", e, retryable=False) from None
-        except anthropic.APIStatusError as e:
+        except anthropic.AnthropicError as e:
+            error = self._translate(name, params, e)
+        except httpx2.TransportError as e:   # the connection lost while the stream is read
+            error = self._connection_error(name, e)
+        raise error      # outside the except blocks: no SDK exception on __context__
+
+    def _translate(self, name: str, params: dict, e) -> ApiCallError:
+        import anthropic
+
+        if isinstance(e, anthropic.AuthenticationError):
+            return ApiCallError(f"{name}: die API lehnt den Schlüssel ab (401) - CLAUDE_API_KEY prüfen",
+                                status=401)
+        if isinstance(e, anthropic.PermissionDeniedError):
+            return self._api_error(name, "keine Berechtigung", e, retryable=False)
+        if isinstance(e, anthropic.NotFoundError):
+            return self._api_error(name, f"Modell {params['model']!r} oder Endpunkt unbekannt", e, retryable=False)
+        if isinstance(e, anthropic.RateLimitError):
+            return self._api_error(name, "Ratenlimit erreicht - später erneut versuchen", e, retryable=True)
+        if isinstance(e, anthropic.BadRequestError):
+            return self._api_error(name, "Anfrage abgelehnt", e, retryable=False)
+        if isinstance(e, anthropic.APIStatusError):
             retryable = e.status_code >= 500
-            raise self._api_error(name, "Serverfehler - später erneut versuchen" if retryable
-                                  else "API-Fehler", e, retryable=retryable) from None
-        except anthropic.APIConnectionError as e:  # includes APITimeoutError
-            raise ApiCallError(self._scrubber.scrub(
-                f"{name}: keine Verbindung zur API ({type(e).__name__}) - Netz prüfen, später erneut versuchen"),
-                retryable=True) from None
+            return self._api_error(name, "Serverfehler - später erneut versuchen" if retryable else "API-Fehler",
+                                   e, retryable=retryable)
+        if isinstance(e, anthropic.APIConnectionError):    # includes APITimeoutError
+            return self._connection_error(name, e)
+        # APIResponseValidationError, an error event in the stream, anything else of the SDK
+        return self._api_error(name, f"Antwort der API unbrauchbar oder abgebrochen ({type(e).__name__}) - "
+                               "später erneut versuchen", e, retryable=True)
+
+    def _connection_error(self, name: str, e) -> ApiCallError:
+        text = self._scrubber.scrub(f"{name}: keine Verbindung zur API ({type(e).__name__}) - Netz prüfen, "
+                                    "später erneut versuchen")
+        log.warning("%s", text)
+        return ApiCallError(text, retryable=True)
 
     def _api_error(self, name: str, what: str, error, retryable: bool) -> ApiCallError:
         status = getattr(error, "status_code", None)

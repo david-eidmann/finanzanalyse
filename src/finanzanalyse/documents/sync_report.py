@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from .legacy_backlog import LegacyBacklog
 from .legacy_folder import LegacyFolder
 from .sync_problem import SyncProblem
 
@@ -23,6 +24,10 @@ class SyncReport:
         for p in self.problems:
             result.setdefault(p.kind, []).append(p)
         return result
+
+    @property
+    def backlog(self) -> LegacyBacklog:
+        return LegacyBacklog(tuple(self.legacy))
 
     def summary(self) -> str:
         return (f"{self.akten} Akten ({self.akten_with_toml} mit akte.toml), {self.documents} Dokument(e) im "

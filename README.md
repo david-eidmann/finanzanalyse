@@ -69,7 +69,8 @@ mit `--dry-run` sieht man vorher, was ginge. Einzelheiten: `docs/archiv.md`.
 | Analyse | `categorize` | Buchungen Kategorien zuordnen (`--explain`, `--set`, `--unset`, `--unclear`) |
 | | `recurring` | wiederkehrende Zahlungen: Intervall, Betrag, Jahreskosten, Preisstufen |
 | | `findings` | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
-| | `report` | Berichte erzeugen |
+| | `report` | Berichte erzeugen (`--json`, `--stichtag`) |
+| | `report --kategorie NAME` | Bericht zu einer Oberkategorie (z. B. Lebensmittel): pro Monat nach Unterkategorie, pro Jahr, letzte 12 Monate gegen die 12 davor, Gegenparteien, größte Buchungen, was nicht enthalten ist; HTML in `daten/reports/kategorie_<name>_<datum>.html`, `--json`, `--stichtag` |
 | Dokumente | `dokumente intake` | Eingang `inbox/dokumente/` (oder Dateien) transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`) |
 | | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`); Handänderungen bleiben |
 | | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen |
@@ -88,8 +89,8 @@ mit `--dry-run` sieht man vorher, was ginge. Einzelheiten: `docs/archiv.md`.
 | | `akten sync` | Akten (`akte.toml`) indexieren, Dokumentenarchiv auffrischen, Probleme zeigen |
 | Sicherung | `backup run` | Sicherung jetzt erstellen (lokal und verschlüsselt in die Cloud) |
 | | `backup verify` | neueste Sicherungen probeweise entschlüsseln und prüfen |
-| | `backup restore` | Datenbank (und Einstellungen, Bankdateien) aus einer Sicherung zurückholen |
-| | `backup restore --dokumente` | fehlende Dateien des Dokumentenarchivs aus der Cloud zurückholen |
+| | `backup restore` | Datenbank aus einer Sicherung zurückholen (`--source`, `--date`, `--file`; `--settings` Einstellungen, `--bank` Bankdateien) |
+| | `backup restore --dokumente` | fehlende Dateien des Dokumentenarchivs (Originale und Begleitdateien) aus der Cloud zurückholen; Vorhandenes bleibt |
 | | `backup key create` | neuen Sicherungsschlüssel erzeugen und einmal anzeigen |
 | | `backup key show` | Sicherungsschlüssel anzeigen (für den Passwortmanager) |
 | | `backup key import` | Sicherungsschlüssel aus dem Passwortmanager übernehmen |

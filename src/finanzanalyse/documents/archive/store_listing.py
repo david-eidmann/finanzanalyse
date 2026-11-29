@@ -13,3 +13,4 @@ from .stored_name import StoredName
 class StoreListing:
     pairs: list[tuple[StoredName, Path, Path]] = field(default_factory=list)   # name, sidecar, original
     problems: list[ArchiveProblem] = field(default_factory=list)
+    temp_files: list[Path] = field(default_factory=list)   # temp_* left over by a killed write (ignored)

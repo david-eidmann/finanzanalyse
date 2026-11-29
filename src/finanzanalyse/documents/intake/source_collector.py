@@ -1,6 +1,8 @@
 """Turns 'where from' into IntakeSources: the drop zone daten/inbox/dokumente/ (API) and its
 sub-folder lokal/ (never to the API), both moved; or explicit files, copied - unless they lie in the
 drop zone (moved, lokal/ stays local) or are a mail extract with its JSON (moved, JSON removed).
+A given file anywhere below lokal/ (any depth) is local; a file inside the archive
+(daten/dokumente/) is refused (SourceLocation).
 
 Ignored as in the store: temp_* (a copy still running), dot files, desktop.ini, Thumbs.db. Other
 sub-folders of the drop zone are not read but named in the notes."""
@@ -15,8 +17,10 @@ from ..archive.document_store import DocumentStore
 from ..documents_error import DocumentsError
 from ..mail_inbox_item import MailInboxItem
 from ..transcription.transcription_hints import TranscriptionHints
+from .intake_error import IntakeError
 from .intake_presets import IntakePresets
 from .intake_source import IntakeSource
+from .source_location import SourceLocation
 
 log = logging.getLogger("finanzanalyse.documents.intake")
 
@@ -28,6 +32,7 @@ class SourceCollector:
         self.data_dir = data_dir
         self.presets = presets or IntakePresets()
         self.local = local
+        self.location = SourceLocation(data_dir)
         self.notes: list[str] = []
 
     @property
@@ -56,12 +61,13 @@ class SourceCollector:
                         self.notes.append(f"{self._shown(entry)}/: Unterordner werden nicht gelesen - "
                                           "Dateien direkt in den Eingang (oder nach lokal/) legen")
                     continue
-                sources.append(self._zone_source(entry, local or folder == self.local_zone))
+                sources.append(self._zone_source(entry, local))
         return sources
 
     def _zone_source(self, path: Path, local: bool) -> IntakeSource:
-        origin = IntakeSource.LOCAL_ZONE if path.parent == self.local_zone else IntakeSource.DROP_ZONE
-        return IntakeSource(path, origin, local=local, remove_after=True, presets=self.presets)
+        in_local_zone = self.location.in_local_zone(path)
+        origin = IntakeSource.LOCAL_ZONE if in_local_zone else IntakeSource.DROP_ZONE
+        return IntakeSource(path, origin, local=local or in_local_zone, remove_after=True, presets=self.presets)
 
     # --- explicit files ------------------------------------------------------------------------------
     def files(self, paths: list[str], move: bool = False) -> list[IntakeSource]:
@@ -73,9 +79,17 @@ class SourceCollector:
         if path.is_dir():
             raise DocumentsError(f"{path}: ist ein Ordner - Dateien angeben (ohne Pfade: der Eingang)")
         resolved = path.resolve()
-        if resolved.parent in (self.zone.resolve(), self.local_zone.resolve()):
-            source = self._zone_source(resolved, self.local or resolved.parent == self.local_zone.resolve())
+        if self.location.in_archive(resolved):
+            raise IntakeError(f"{path.name}: liegt schon im Archiv ({self._shown(resolved)}) - nicht noch einmal "
+                              "ablegen; einer Akte zuordnen mit 'finanz dokumente akte <id> <bereich/akte>', "
+                              "Schlagworte mit 'finanz dokumente tag add <id> <tag>'")
+        local_zone = self.location.in_local_zone(resolved)
+        if self.location.is_zone_child(resolved):
+            source = self._zone_source(resolved, self.local or local_zone)
             return source if hints is None else self._with_hints(source, hints)
+        if local_zone:      # deeper below lokal/: local whatever the flags say
+            return IntakeSource(path, IntakeSource.LOCAL_ZONE, local=True, remove_after=move,
+                                hints=hints or TranscriptionHints(), presets=self.presets)
         if self._in_mail_inbox(resolved) and MailInboxItem.sidecar_of(resolved).is_file():
             return self.mail(MailInboxItem.load(resolved), hints)
         return IntakeSource(path, IntakeSource.FILE, local=self.local, remove_after=move,

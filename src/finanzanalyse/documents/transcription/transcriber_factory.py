@@ -5,7 +5,12 @@ Settings ([dokumente] in settings.toml, all optional, defaults in code; other ke
 belong to the rest of the documents module and are left alone):
     modell = "claude-sonnet-5-5"      # or "claude-opus-5-5"
     max_output_tokens = 64000         # 1024 .. 128000
-A model given by the caller (--modell) wins over the setting."""
+    api_url = "https://api.anthropic.com"   # the endpoint; only this setting changes it
+A model given by the caller (--modell) wins over the setting.
+
+The client is built with the key and the endpoint given explicitly: ANTHROPIC_BASE_URL and
+ANTHROPIC_API_KEY in the environment (finanz may run as a child of a tool that sets them) never
+redirect the documents or the key."""
 from __future__ import annotations
 
 import logging
@@ -26,6 +31,7 @@ class TranscriberFactory:
     SECTION = "dokumente"
     ENV_FILE = ".env"
     MIN_OUTPUT_TOKENS = 1024
+    OFFICIAL_URL = "https://api.anthropic.com"
 
     @classmethod
     def create(cls, ctx, model: str | None, local: bool) -> Transcriber:
@@ -37,8 +43,9 @@ class TranscriberFactory:
         key = cls.key_source().read()
         import anthropic  # loaded only for an API transcription
 
-        client = anthropic.Anthropic(api_key=key)
-        log.debug("Claude transcriber: %s, max_tokens %d", chosen, max_tokens)
+        url = cls._api_url(settings)
+        client = anthropic.Anthropic(api_key=key, base_url=url)
+        log.debug("Claude transcriber: %s, max_tokens %d, endpoint %s", chosen, max_tokens, url)
         return ClaudeTranscriber(client, chosen, max_tokens=max_tokens, scrubber=SecretScrubber(key))
 
     @classmethod
@@ -50,6 +57,13 @@ class TranscriberFactory:
         value = settings.get("modell", ModelCatalog.DEFAULT)
         if not isinstance(value, str) or not value.strip():
             raise TranscriptionSettingsError(f"[{cls.SECTION}] modell = {value!r}: Modellname erwartet")
+        return value.strip()
+
+    @classmethod
+    def _api_url(cls, settings: dict) -> str:
+        value = settings.get("api_url", cls.OFFICIAL_URL)
+        if not isinstance(value, str) or not value.strip().startswith("https://"):
+            raise TranscriptionSettingsError(f"[{cls.SECTION}] api_url = {value!r}: https-Adresse erwartet")
         return value.strip()
 
     @classmethod

@@ -14,6 +14,10 @@ class ConfigError(FinanzError):
     """settings.toml is invalid"""
 
 
+class TomlValueError(ConfigError):
+    """a value cannot be written as TOML (unsupported type, a lone surrogate in a text)"""
+
+
 class DataDirError(FinanzError):
     """the data directory is missing or not initialised"""
 

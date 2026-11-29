@@ -60,7 +60,10 @@ CREATE TABLE document_reference (
 );
 CREATE INDEX ix_document_reference_value ON document_reference (value);
 
+-- folded: title, sender, summary, tags, refs and body once more in the German folding of
+-- core/text_folding.py ('Müller' -> 'Mueller', 'Straße' -> 'Strasse'); '' when that changes nothing.
+-- The search asks for every word as typed and folded, so 'mueller' finds 'Müller' and the other way round.
 CREATE VIRTUAL TABLE document_fts USING fts5(
-    sha256 UNINDEXED, title, sender, summary, tags, refs, body,
+    sha256 UNINDEXED, title, sender, summary, tags, refs, body, folded,
     tokenize = 'unicode61 remove_diacritics 2'
 );

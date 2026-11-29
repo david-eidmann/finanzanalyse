@@ -1,21 +1,28 @@
-"""The second (writing) pass of the intake for one planned source - see Intake. Every expected
-failure (FinanzError, a file error, a DB error) becomes a named FAILED result; the source is only
-ever deleted by SourceRelease after the stored copy was verified."""
+"""The second (writing) pass of the intake for one planned source - see Intake. Every failure
+becomes a named FAILED result (an unexpected exception with its type and message, the traceback in
+the log); the source is only ever deleted by SourceRelease after the stored copy was verified.
+
+Cost: a successful call and a call whose answer was not used (TranscriptionError.usage) both
+count in the file's tokens and cost.
+
+A source whose content is already archived is never transcribed again. Only explicit presets
+(--akte, --tag of this command) are merged into its sidecar; the takeover's presets (derived from
+the old folder) never are - a rerun of 'dokumente uebernehmen' must not undo what Gunnar has
+corrected since."""
 from __future__ import annotations
 
 import logging
-import sqlite3
 
-from ...core.errors import FinanzError
 from ..archive.archive_session import ArchiveSession
 from ..archive.sidecar import Sidecar
 from ..archive.stored_document import StoredDocument
-from ..transcription.model_catalog import ModelCatalog
+from ..transcription.errors import TranscriptionError
 from ..transcription.transcription_request import TranscriptionRequest
+from ..transcription.transcription_usage import TranscriptionUsage
 from .akte_matcher import AkteMatcher
 from .header_builder import HeaderBuilder
-from .intake_error import IntakeError
 from .intake_file_result import IntakeFileResult
+from .intake_source import IntakeSource
 from .planned_source import PlannedSource
 from .source_release import SourceRelease
 
@@ -45,36 +52,35 @@ class IntakeStep:
                 self._known(p, existing)
             else:
                 self._new(p)
-        except (FinanzError, OSError, sqlite3.Error) as e:
-            r.status, r.reason = IntakeFileResult.FAILED, self.intake.reason(e, p.source.path)
-            log.warning("intake failed: %s", r.reason)
+        except Exception as e:      # noqa: BLE001 - named per file, traceback in the log (Intake.failure)
+            if isinstance(e, TranscriptionError) and e.usage is not None:
+                self._charge(r, e.usage)
+            r.status, r.reason = IntakeFileResult.FAILED, self.intake.failure(e, p.source.path)
         return r
 
     def _known(self, p: PlannedSource, doc: StoredDocument) -> None:
         r, presets, h = p.result, p.source.presets, doc.header
-        akten = self.builder.akten(h.akten, presets.akten)
-        tags = self.builder.tags(presets.tags, start=h.tags)
-        added = [a for a in akten if a not in h.akten] + [t for t in tags if t not in h.tags]
+        added = []
+        if p.source.origin != IntakeSource.AKTE:
+            akten = self.builder.akten(h.akten, presets.akten)
+            tags = self.builder.tags(presets.tags, start=h.tags)
+            added = [a for a in akten if a not in h.akten] + [t for t in tags if t not in h.tags]
         if added:
             doc = self.session.store.rewrite(doc, h.replace(akten=akten, tags=tags))
-        self.session.refresh()
+        self.session.index_document(doc)
         r.status, r.stored_path, r.added = IntakeFileResult.KNOWN, doc.index_path, added
         r.title, r.tags, r.akten = doc.header.titel, doc.header.tags, doc.header.akten
         r.source_removed = self.release.release(p.source, doc, p.sha256)
 
     def _new(self, p: PlannedSource) -> None:
         source, inspection, r = p.source, p.inspection, p.result
-        transcriber = self.intake.transcriber(source.local)
-        if source.local and transcriber.source != "lokal":
-            raise IntakeError(f"{source.path.name}: darf nicht an die API - kein lokaler Transkribierer, "
-                              "nichts gesendet")
+        transcriber = self.intake.transcriber_for(source)
         request = TranscriptionRequest(source.path, inspection.media_type, self.intake.today, model=None,
                                        local_text=inspection.local_text, pages=inspection.pages,
                                        hints=source.hints, known_tags=self.known_tags)
         result = transcriber.transcribe(request)
-        r.model, r.input_tokens, r.output_tokens = result.modell, result.input_tokens, result.output_tokens
         if result.quelle == "api":
-            r.cost_usd = ModelCatalog.cost(result.modell, result.input_tokens, result.output_tokens)
+            self._charge(r, result.usage)
         base = self.builder.base(p.sha256, source.original_name, source.local)
         sidecar = self.builder.with_presets(self.builder.transcribed(base, result), source.presets)
         matches = [m for m in self.matcher.match(sidecar.header.referenzen) if m.akte not in sidecar.header.akten]
@@ -83,8 +89,13 @@ class IntakeStep:
             sidecar = Sidecar(sidecar.header.replace(akten=akten), sidecar.text)
         slug = self.builder.slug(result, source.presets, source.original_name)
         doc = self.session.store.add(source.path, sidecar.header, sidecar.text, slug)
-        self.session.refresh()
+        self.session.index_document(doc)
         r.status, r.stored_path = IntakeFileResult.STORED, doc.index_path
         r.title, r.tags, r.akten = doc.header.titel, doc.header.tags, doc.header.akten
         r.matched_akten = [m.text() for m in matches]
         r.source_removed = self.release.release(source, doc, p.sha256)
+
+    @staticmethod
+    def _charge(r: IntakeFileResult, usage: TranscriptionUsage) -> None:
+        r.model, r.input_tokens, r.output_tokens = usage.model, usage.input_tokens, usage.output_tokens
+        r.cost_usd = usage.cost()

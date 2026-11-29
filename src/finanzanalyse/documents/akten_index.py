@@ -1,5 +1,6 @@
 """The step every akten command starts with: find the tree, rebuild the contract index, refresh the
-archive index, tell Gunnar about problems (in full for 'akten sync', as one line otherwise)."""
+archive index, tell Gunnar about problems (in full for 'akten sync', as one line otherwise) and -
+always, unless quiet - about files still waiting in the old document folders (LegacyBacklog)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -35,6 +36,9 @@ class AktenIndex:
                 out.lines((line for folder in report.legacy for line in folder.lines()), prefix="    ")
         elif report.problems and not quiet:
             out.warn(f"{len(report.problems)} Probleme im Aktenbaum - 'finanz akten sync' zeigt sie.")
+        warning = report.backlog.warning()
+        if warning and not quiet and not verbose:     # verbose lists the folders above
+            out.warn(f"Gunnar, {warning}.")
         return report
 
     @staticmethod

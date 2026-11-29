@@ -14,7 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
-from ..core.atomic_writer import AtomicWriter
+from ..core.ignored_file_name import IgnoredFileName
 from ..core.data_dir import DataDir
 from ..core.errors import BackupError
 from ..core.file_hash import FileHash
@@ -27,10 +27,10 @@ class MirroredTree:
     immutable: bool
     label: str                   # German, one file: 'Bankdatei'
     label_plural: str            # 'Bankdateien'
-    # besides temp_* (half-written atomic files, always skipped): names never backed up,
-    # compared case-insensitively, and whether dot files/folders are skipped
-    skipped_names: frozenset[str] = frozenset()
-    skip_dot_files: bool = False
+    # temp_* (half-written atomic files) is always skipped; skip_ignored_names: also every path
+    # with a part core's IgnoredFileName ignores (dot files and folders, desktop.ini, Thumbs.db) -
+    # the same rule the document archive itself applies
+    skip_ignored_names: bool = False
     restore_hint: str = ""        # German line after files of this tree came back
 
     @classmethod
@@ -39,8 +39,7 @@ class MirroredTree:
         return (
             cls("bank", data_dir.bank, immutable=True, label="Bankdatei", label_plural="Bankdateien"),
             cls("dokumente", data_dir.documents, immutable=False, label="Archivdatei",
-                label_plural="Archivdateien", skipped_names=frozenset({"desktop.ini", "thumbs.db"}),
-                skip_dot_files=True,
+                label_plural="Archivdateien", skip_ignored_names=True,
                 restore_hint="'finanz dokumente reindex' ist nur nötig, wenn die Datenbank älter ist "
                              "als die zurückgeholten Archivdateien."),
         )
@@ -50,20 +49,22 @@ class MirroredTree:
         return f"{self.name}_manifest.json.age"
 
     def skipped(self, relative: PurePosixPath) -> bool:
-        name = relative.name
-        if name.startswith(AtomicWriter.PREFIX) or name.casefold() in self.skipped_names:
+        if IgnoredFileName.is_temp(relative.name):
             return True
-        return self.skip_dot_files and any(part.startswith(".") for part in relative.parts)
+        return self.skip_ignored_names and any(IgnoredFileName.is_ignored(part) for part in relative.parts)
 
     def files(self) -> dict[str, tuple[str, int]]:
         """relative path ('/'-separated) -> (sha256, size) of every file below the root that is
-        backed up; a missing root is an empty tree"""
+        backed up; a missing root is an empty tree, a file that vanishes while it is read is left out"""
         found = {}
         if self.root.is_dir():
             for p in sorted(self.root.rglob("*")):
                 rel = PurePosixPath(p.relative_to(self.root).as_posix())
                 if p.is_file() and not self.skipped(rel):
-                    found[rel.as_posix()] = (FileHash.sha256(p), p.stat().st_size)
+                    try:
+                        found[rel.as_posix()] = (FileHash.sha256(p), p.stat().st_size)
+                    except FileNotFoundError:   # removed while the tree was read: not there any more
+                        continue
         return found
 
     def local_path(self, relative: str) -> Path:

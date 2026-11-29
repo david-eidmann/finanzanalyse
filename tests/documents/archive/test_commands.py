@@ -46,11 +46,13 @@ class DokumenteCommandsTest(ArchiveCase):
         out = self.ok("reindex")
         self.assertIn("3 Dokument(e) im Index, 3 Begleitdatei(en) gelesen, 1 Problem(e)", out)
         self.assertIn("haus/beispiel_strom unbekannt", out)
-        data = self.js("reindex", "--pruefen")
+        code, out, _ = self.finanz("dokumente", "reindex", "--pruefen", "--json")
+        self.assertEqual(code, 1, "--pruefen is a check: a problem fails it")
+        data = json.loads(out)
         self.assertEqual(set(data), {"dokumente", "gelesen", "entfernt", "verknuepfungen_nachgezogen", "probleme"})
         self.assertEqual([p["art"] for p in data["probleme"]], ["akte"])
         self.a.original_path.write_bytes(A.upper())
-        self.assertIn("Inhalt verändert", self.ok("reindex", "--pruefen"))
+        self.assertIn("Inhalt verändert", self.fails("reindex", "--pruefen"))
 
     # --- liste ---------------------------------------------------------------------------------------
     def test_liste(self):
@@ -144,6 +146,8 @@ class DokumenteCommandsTest(ArchiveCase):
         self.assertIn("2 Begleitdatei(en) geändert", out)
         rows = {r["schluessel"]: r for r in self.js("tags")}
         self.assertEqual(rows["gaertnerei"]["schreibweisen"], ["gärtnerei"])
+        out = self.ok("tags", "umbenennen", "Gärtnerei", "eigenbetrieb")
+        self.assertIn("regeln/tags.toml nennt 'gärtnerei' noch", out)
         self.assertIn("genau zwei", self.fails("tags", "umbenennen", "x"))
         self.usage_error("tags", "x")
 
@@ -171,8 +175,9 @@ class DokumenteCommandsTest(ArchiveCase):
         self.assertIn("ÜBERFÄLLIG 01.12.2026", out)
         data = self.js("fristen", "--stichtag", "2026-11-01")
         self.assertEqual([(e["art"], e["ueberfaellig"]) for e in data], [("faellig", False), ("frist", False)])
-        self.assertEqual(set(data[0]), {"id", "datei", "art", "datum", "text", "erledigt", "vor_eingang", "ueberfaellig",
-                                        "titel", "absender", "betrag_cent"})
+        self.assertEqual(set(data[0]), {"id", "datei", "art", "datum", "text", "status", "erledigt",
+                                        "bei_eingang_verstrichen", "ueberfaellig", "titel", "absender",
+                                        "betrag_cent"})
         self.ok("tag", "add", SHA_A[:8], "bezahlt")
         self.assertEqual([e["art"] for e in self.js("fristen", "--stichtag", "2026-12-10")], ["frist"])
         self.ok("tag", "add", SHA_A[:8], "erledigt")

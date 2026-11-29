@@ -1,7 +1,9 @@
 """Builds the sidecar of a transcription (design section 2): the model values over a base header,
 the fingerprints recorded ([transkription.stand]) - and only then the presets and matched Akten on
 top, so those count as hand-set. Tags are stored in their display form (TagCatalog.display),
-deduplicated by TagKey; a tag without letters or digits is dropped."""
+deduplicated by TagKey; a tag without letters or digits is dropped. The model can never set the tag
+erledigt (it closes every deadline of the document): it is reserved for Gunnar and dropped from
+the model's tags; presets and hand edits may set it."""
 from __future__ import annotations
 
 import datetime as dt
@@ -9,6 +11,7 @@ import logging
 from collections import Counter
 from typing import Iterable, Mapping
 
+from ..archive.archived_document import ArchivedDocument
 from ..archive.document_header import DocumentHeader
 from ..archive.reference import Reference
 from ..archive.sidecar import Sidecar
@@ -43,7 +46,7 @@ class HeaderBuilder:
                                  output_tokens=result.output_tokens)
         header = base.replace(
             datum=result.datum, absender=self._text(result.absender), titel=self._text(result.titel),
-            zusammenfassung=self._text(result.zusammenfassung), tags=self.tags(result.tags),
+            zusammenfassung=self._text(result.zusammenfassung), tags=self.tags(self._model_tags(result.tags)),
             betrag_cent=result.betrag_cent, faellig=result.faellig, frist=result.frist,
             frist_text=self._text(result.frist_text), handlungsbedarf=self._text(result.handlungsbedarf),
             referenzen=[Reference(self._text(a), self._text(w)) for a, w in result.referenzen
@@ -77,6 +80,16 @@ class HeaderBuilder:
                 keys.add(key)
                 result.append(self.catalog.display(tag, self.spellings))
         return tuple(result)
+
+    @staticmethod
+    def _model_tags(tags: Iterable[str]) -> list[str]:
+        result = []
+        for tag in tags:
+            if TagKey.is_valid(tag) and TagKey.of(tag) == TagKey.of(ArchivedDocument.DONE_TAG):
+                log.info("tag %r from the model dropped: reserved for Gunnar", tag)
+                continue
+            result.append(tag)
+        return result
 
     @staticmethod
     def akten(current: Iterable[str], more: Iterable[str]) -> tuple[str, ...]:

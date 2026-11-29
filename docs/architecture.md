@@ -200,7 +200,9 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `depot import`, `depot status` | depot | Depotübersicht importieren, Bestand und Entwicklung |
 | `backup run`, `verify`, `restore`, `key` | backup | Sicherungen (Datenbank, Einstellungen, Bankdateien, Dokumentenarchiv) |
 | `mail index`, `search`, `show`, `extract`, `status`, `checked` | mail | Thunderbird durchsuchen, Anhänge nach `daten/inbox/mail/` |
-| `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen |
+| `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen (`report --kategorie NAME`: Kategoriebericht) |
+| `recurring` | analysis | wiederkehrende Zahlungen: Intervall, Betrag, Jahreskosten, Preisstufen |
+| `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten, Akte anlegen, Fehlliste |
 | `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
 | `dokumente intake`, `uebernehmen` | documents | Eingang bzw. alte Akten-Dokumente transkribieren und ablegen |

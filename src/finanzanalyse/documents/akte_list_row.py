@@ -1,5 +1,6 @@
 """One line of 'finanz akten list': an Akte with its contract deadlines, premium, the number of its
-archived documents and their open deadlines (frist without tag erledigt)."""
+archived documents and their open deadlines (frist without tag erledigt), and the files still waiting
+in its old dokumente/ folder (LegacyBacklog; not counted as documents until taken over)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -25,6 +26,7 @@ class AkteListRow:
     premium: Premium | None
     documents: int                           # archived documents of this Akte
     document_deadlines: tuple[DeadlineEntry, ...] = ()   # open 'frist' entries of these documents
+    legacy_pending: int = 0                  # files in akten/<akte>/dokumente/ not yet in the archive
 
     def deadlines(self) -> list[tuple[dt.date, str]]:
         """upcoming deadlines, earliest first: the regular cancellation, the recorded ones and the open
@@ -82,6 +84,7 @@ class AkteListRow:
         return {
             "akte": r.akte_key, "titel": r.title, "anbieter": r.provider, "status": ContractStatus.german(r.status),
             "akte_toml": r.has_toml, "dokumente": self.documents,
+            "nicht_uebernommen": self.legacy_pending,
             "vertragsnummer": r.contract_number,
             "kuendigung": None if self.regular is None else {
                 "zum": self.regular.term_end.isoformat(), "spaetestens": self.regular.last_day.isoformat(),

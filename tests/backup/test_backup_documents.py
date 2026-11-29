@@ -196,6 +196,42 @@ class DocumentTreeTest(BackupFixture):
         self.assertEqual(self.original.read_bytes(), ORIGINAL)
         self.assertIn("lokal anders", " ".join(report.lines))
 
+    # --- removed, moved, skipped (review fixes) -----------------------------------------
+    def test_file_removed_during_the_run_is_left_out(self):
+        extra = self.original.with_name("2026-03-02_beispiel_99999999.pdf")
+        extra.write_bytes(b"%PDF-1.4 verschwindet")
+        real_encrypt = AgeCipher.encrypt_file
+
+        def encrypt_and_remove(cipher, source, target):
+            if source.name == self.original.name:
+                extra.unlink(missing_ok=True)
+            return real_encrypt(cipher, source, target)
+
+        with mock.patch.object(AgeCipher, "encrypt_file", encrypt_and_remove):
+            result = self.service.run(DAY)
+        self.assertTrue(result.ok, result.errors)
+        self.assertEqual(sorted(self.manifest().entries), [f"2026/{STEM}.md", f"2026/{STEM}.pdf"])
+
+    def test_restore_does_not_resurrect_a_file_moved_by_hand(self):
+        self.service.run(DAY)
+        moved = self.data_dir.documents / "2025" / self.original.name
+        moved.parent.mkdir()
+        self.original.rename(moved)
+        self.service.run(NEXT_DAY)
+        self.db.close()
+        report = BackupRestorer(self.service).restore("local", trees=["dokumente"])
+        self.assertTrue(report.ok, report.problems)
+        self.assertFalse(self.original.exists(), "not brought back at its old path")
+        self.assertEqual(moved.read_bytes(), ORIGINAL)
+        self.assertIn("unter einem anderen Pfad", " ".join(report.lines))
+
+    def test_ignored_folder_names_follow_the_archive_rule(self):
+        hidden = self.data_dir.documents / "temp_ordner"
+        hidden.mkdir()
+        (hidden / "x.pdf").write_bytes(b"x")
+        self.service.run(DAY)
+        self.assertEqual(sorted(self.manifest().entries), [f"2026/{STEM}.md", f"2026/{STEM}.pdf"])
+
     def test_restore_from_an_older_cloud_folder_without_document_manifest(self):
         self.service.run(DAY)
         (self.cloud / "dokumente_manifest.json.age").unlink()
@@ -233,6 +269,7 @@ class MirroredTreeTest(BackupFixture):
             with self.subTest(bad=bad):
                 with self.assertRaises(BackupError):
                     tree.local_path(bad)
+
 
     def test_bank_tree_keeps_its_cloud_names(self):
         bank, documents = MirroredTree.for_data_dir(self.data_dir)

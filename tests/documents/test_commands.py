@@ -67,6 +67,13 @@ class AktenCommandsTest(AktenCase):
         items = self.json_of("akten", "missing", "--json", "--stichtag", TODAY)
         self.assertEqual((items[0]["akte_key"], items[0]["what"], items[0]["priority"]), (STROM, "akte.toml fehlt", 100))
         hausrat = {i["what"]: i for i in items if i["akte_key"] == HAUSRAT}
+        # one file of the old dokumente/ folder is not taken over yet: said first, with the command (M6)
+        backlog = hausrat[f"1 Datei(en) liegen noch im Altbestand akten/{HAUSRAT}/dokumente/"]
+        self.assertIn("'finanz dokumente uebernehmen'", backlog["where"])
+        self.assertIn("Altbestand", hausrat["Vertragsbedingungen (AVB/AGB)"]["where"])
+        code, out, _ = self.finanz("akten", "list", "--stichtag", TODAY)
+        self.assertIn("1 Datei(en) noch im alten Ordner dokumente/, nicht gezählt", out)
+        self.assertIn("noch nicht ins Archiv übernommen", out)
         self.assertEqual(hausrat["Vertragsbedingungen (AVB/AGB)"]["priority"], 50)
         self.assertIn(f"'finanz dokumente intake <Datei> --akte {HAUSRAT}'", hausrat["Vertragsbedingungen (AVB/AGB)"]["where"])
         self.assertIn("Beitrag 2023, 2024, 2026", hausrat)

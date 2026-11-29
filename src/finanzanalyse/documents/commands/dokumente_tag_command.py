@@ -16,7 +16,7 @@ class DokumenteTagCommand(Command):
 
     def run(self, args, ctx) -> int:
         session = ArchiveSession(ctx)
-        doc = session.repo.get(args.ref)
+        doc = session.document(args.ref)
         service = TagService(session.store, session.catalog, session.repo.tag_spellings())
         out = ctx.output
         if args.aktion == "add":

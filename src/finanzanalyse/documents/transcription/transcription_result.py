@@ -1,11 +1,14 @@
 """What a transcription returns: the transcript (Markdown, page markers '<!-- Seite N -->') and the
 metadata the sidecar header is built from. Plain types only; unknown = None (dates, amount,
 seiten), "" (texts), () (lists). quelle 'api' | 'lokal'; modell "" and prompt_version 0 for
-'lokal'. referenzen: (art, wert) pairs in the order of the paper."""
+'lokal'. referenzen: (art, wert) pairs in the order of the paper. input_tokens counts all input;
+cache_write_tokens and cache_read_tokens are the cached parts of it (for the cost, usage)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
+
+from .transcription_usage import TranscriptionUsage
 
 
 @dataclass(frozen=True)
@@ -29,3 +32,10 @@ class TranscriptionResult:
     prompt_version: int
     input_tokens: int
     output_tokens: int
+    cache_write_tokens: int = 0
+    cache_read_tokens: int = 0
+
+    @property
+    def usage(self) -> TranscriptionUsage:
+        return TranscriptionUsage(self.modell, self.input_tokens, self.output_tokens, self.cache_write_tokens,
+                                  self.cache_read_tokens)

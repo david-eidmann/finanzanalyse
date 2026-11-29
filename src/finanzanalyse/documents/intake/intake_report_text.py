@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from ..archive.deadline_entry import DeadlineEntry
+from ..archive.deadline_list import DeadlineList
 from .intake_file_result import IntakeFileResult
 from .intake_report import IntakeReport
 
@@ -22,9 +23,15 @@ class IntakeReportText:
         for result in r.results:
             if result.status != IntakeFileResult.FAILED:
                 lines += self._file(result)
-        if r.deadlines:
+        due = [e for e in r.deadlines if not e.lapsed]
+        lapsed = [e for e in r.deadlines if e.lapsed]
+        if due:
             lines.append("Zu tun (abhaken mit 'finanz dokumente tag add <id> erledigt', Zahlung: bezahlt):")
-            lines += [self._deadline(e) for e in r.deadlines]
+            lines += [self._deadline(e) for e in due]
+        if lapsed:
+            lines.append(f"Bei Eingang schon verstrichen (mehr als {DeadlineList.INTAKE_GRACE_DAYS} Tage vor dem "
+                         "Eingang - nicht als offen geführt; prüfen, ob noch etwas zu tun ist):")
+            lines += [self._deadline(e) for e in lapsed]
         if r.output_tokens or r.input_tokens:
             lines.append(self._cost())
         lines += [f"Hinweis: {n}" for n in r.notes]

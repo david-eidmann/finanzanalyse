@@ -43,7 +43,7 @@ class BackupRestoreCommand(Command):
         report = BackupRestorer(service).restore(
             source=args.source, day=day, file=Path(args.file) if args.file else None,
             with_settings=args.settings,
-            trees=[name for name, wanted in (("bank", args.bank), ("dokumente", args.dokumente)) if wanted])
+            trees=[t.name for t in service.trees if getattr(args, t.name)])   # --bank, --dokumente
         return ctx.output.report(report, "Gunnar, die Wiederherstellung ist fertig - "
                                          "'finanz backup run' sichert den neuen Stand.",
                                  "Die Wiederherstellung ist nicht vollständig.")

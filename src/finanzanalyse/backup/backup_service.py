@@ -229,9 +229,14 @@ class BackupService:
         manifest = self.load_manifest(cipher, tree)
         self.layout.cloud_tree_dir(tree).mkdir(exist_ok=True)
         uploaded = 0
-        for rel, (sha, _size) in current.items():
+        for rel, (sha, _size) in list(current.items()):
             if not self.layout.cloud_tree_blob(tree, sha).is_file():
-                current[rel] = self._upload(cipher, tree, rel, sha)
+                try:
+                    current[rel] = self._upload(cipher, tree, rel, sha)
+                except FileNotFoundError:   # removed since it was listed: as if it had not been there
+                    log.info("%s file %s vanished during the run, not backed up", tree.name, rel)
+                    del current[rel]
+                    continue
                 uploaded += 1
         for rel in manifest.update(current, today):
             before = manifest.entries[rel].replaced[-1]
@@ -255,7 +260,12 @@ class BackupService:
             existed = blob.is_file()
             if not existed:
                 cipher.encrypt_file(source, blob)
-            after = FileHash.sha256(source)
+            try:
+                after = FileHash.sha256(source)
+            except FileNotFoundError:
+                if not existed:     # what was encrypted can no longer be checked against sha
+                    blob.unlink(missing_ok=True)
+                raise
             if after == sha:
                 return sha, source.stat().st_size
             if not existed:

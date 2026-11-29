@@ -1,12 +1,19 @@
-# Grundsatz 1 (docs/architecture.md): akten/ wird committet, daten/ nie.
+# Grundsatz 1 (docs/architecture.md): von akten/ nur akte.toml und Notizen, nie Dokumente; daten/ nie.
 # Kontodaten, Kontoauszüge, Datenbank, Mail-Index, Einstellungen und Schlüssel bleiben draußen.
 # Achtung: kein 'git clean -x' in diesem Repo - es löscht daten/.
 /daten
 /*.csv
 /*.CSV
-# versehentlich ins Wurzelverzeichnis gelegte Auszüge/Dokumente; committete Dokumente liegen unter akten/
+# versehentlich ins Wurzelverzeichnis gelegte Auszüge/Dokumente; Dokumente gehören ins Archiv daten/dokumente
 /*.pdf
 /*.PDF
+# Dokumente und Scans kommen nie ins Git (auch nicht unter akten/); akte.toml und Markdown-Notizen schon
+akten/**/*.[pP][dD][fF]
+akten/**/*.[jJ][pP][gG]
+akten/**/*.[jJ][pP][eE][gG]
+akten/**/*.[pP][nN][gG]
+akten/**/*.[tT][iI][fF]
+akten/**/*.[tT][iI][fF][fF]
 *.db
 *.db-wal
 *.db-shm

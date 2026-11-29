@@ -539,8 +539,11 @@ Vertragsnummer.
 ### document_fts
 
 Virtuelle FTS5-Tabelle für die Volltextsuche (`unicode61` mit `remove_diacritics 2`): Spalten `sha256`
-(`UNINDEXED`), `title`, `sender`, `summary`, `tags`, `refs`, `body` (die Abschrift). Wird mit dem Rest des
-Index gefüllt.
+(`UNINDEXED`), `title`, `sender`, `summary`, `tags`, `refs`, `body` (die Abschrift) und `folded`: alle
+diese Texte noch einmal in der deutschen Faltung von `core/text_folding.py` (`Müller` -> `Mueller`,
+`Straße` -> `Strasse`, Groß-/Kleinschreibung bleibt), leer, wenn die Faltung nichts ändert. Die Suche
+fragt jedes Wort wie getippt und gefaltet ab, so finden sich `müller`/`mueller` und `straße`/`strasse`
+gegenseitig. Wird mit dem Rest des Index gefüllt.
 
 ## Verknüpfungen (überleben einen Index-Neuaufbau)
 

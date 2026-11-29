@@ -15,12 +15,13 @@ class ModelCatalog:
     DEFAULT = "claude-sonnet-5-5"
     SELECTABLE = ("claude-sonnet-5-5", "claude-opus-5-5")
     PRICES = {p.model: p for p in (
-        ModelPricing("claude-sonnet-5-5", Decimal("2.00"), Decimal("10.00")),
-        ModelPricing("claude-opus-5-5", Decimal("4.00"), Decimal("20.00")),
-        # possible refusal-fallback targets
-        ModelPricing("claude-sonnet-5", Decimal("2.00"), Decimal("10.00")),
-        ModelPricing("claude-opus-5", Decimal("5.00"), Decimal("25.00")),
-        ModelPricing("claude-opus-4-8", Decimal("5.00"), Decimal("25.00")),
+        # model, input, output, cache read (USD per million tokens)
+        ModelPricing("claude-sonnet-5-5", Decimal("2.00"), Decimal("10.00"), Decimal("0.10")),
+        ModelPricing("claude-opus-5-5", Decimal("4.00"), Decimal("20.00"), Decimal("0.20")),
+        # possible refusal-fallback targets (cache read: a tenth of the input price)
+        ModelPricing("claude-sonnet-5", Decimal("2.00"), Decimal("10.00"), Decimal("0.20")),
+        ModelPricing("claude-opus-5", Decimal("5.00"), Decimal("25.00"), Decimal("0.50")),
+        ModelPricing("claude-opus-4-8", Decimal("5.00"), Decimal("25.00"), Decimal("0.50")),
     )}
 
     @classmethod
@@ -37,7 +38,9 @@ class ModelCatalog:
         return cls.PRICES.get(model)
 
     @classmethod
-    def cost(cls, model: str, input_tokens: int, output_tokens: int) -> Decimal | None:
-        """estimated cost in USD; None if the model's price is unknown"""
+    def cost(cls, model: str, input_tokens: int, output_tokens: int, cache_write_tokens: int = 0,
+             cache_read_tokens: int = 0) -> Decimal | None:
+        """estimated cost in USD (ModelPricing.cost); None if the model's price is unknown"""
         pricing = cls.pricing(model)
-        return None if pricing is None else pricing.cost(input_tokens, output_tokens)
+        return None if pricing is None else pricing.cost(input_tokens, output_tokens, cache_write_tokens,
+                                                         cache_read_tokens)

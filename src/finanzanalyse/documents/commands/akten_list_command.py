@@ -18,8 +18,8 @@ class AktenListCommand(Command):
 
     def run(self, args, ctx) -> int:
         today = AktenIndex.parse_day(args.stichtag)
-        AktenIndex(ctx).refresh(quiet=args.json)
-        rows = AkteListing(ctx.database).rows(today)
+        backlog = AktenIndex(ctx).refresh(quiet=args.json).backlog
+        rows = AkteListing(ctx.database).rows(today, backlog)
         out = ctx.output
         if args.json:
             out.line(json.dumps([r.to_dict() for r in rows], ensure_ascii=False, indent=1))
@@ -38,6 +38,9 @@ class AktenListCommand(Command):
             nxt = r.next_premium(today)
             if nxt is not None:
                 more.append(f"Beitrag ab {nxt.valid_from:%d.%m.%Y}: {Money.format(nxt.amount_cents)}")
+            if r.legacy_pending:
+                more.append(f"{r.legacy_pending} Datei(en) noch im alten Ordner dokumente/, nicht gezählt - "
+                            f"'{backlog.COMMAND}'")
             for text in more:
                 out.line(f"  {indent}  {text}")
         return 0

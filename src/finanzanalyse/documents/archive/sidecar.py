@@ -64,8 +64,35 @@ class Sidecar:
         return (f"{self.DELIMITER}\n{SidecarHeaderCodec.render(self.header)}{self.DELIMITER}\n\n"
                 f"{self.text}")
 
+    def checked_render(self) -> str:
+        """render(), parsed again in memory: SidecarError (or TomlValueError) when the reader would
+        not give back exactly this sidecar - nothing is written then"""
+        content = self.render()
+        try:
+            content.encode("utf-8")
+        except UnicodeEncodeError as e:     # a lone surrogate in the transcript (the header refuses it itself)
+            raise SidecarError(f"Abschrift: Zeichen {ord(content[e.start]):#06x} ist ein einzelnes Ersatzzeichen "
+                               "(Surrogat) und lässt sich nicht speichern - nichts geschrieben") from None
+        if self.parse(content, "neue Begleitdatei") != self:
+            raise SidecarError("neue Begleitdatei liest sich anders zurück, als sie geschrieben würde - "
+                               "nichts geschrieben")
+        return content
+
     def write(self, path: Path | str) -> Path:
-        return AtomicWriter(path).write_text(self.render())
+        """the checked text into temp_<name>, read back from there with the real reader and
+        compared; only then renamed onto path. A failure leaves the previous file untouched."""
+        path = Path(path)
+        writer = AtomicWriter(path)
+        with writer.temp_file() as tmp:
+            tmp.write_bytes(self.checked_render().encode("utf-8"))
+            try:
+                again = self.read(tmp)
+            except SidecarError as e:
+                raise SidecarError(f"{path.name}: ließe sich nach dem Schreiben nicht lesen ({e}) - "
+                                   "nichts geschrieben") from None
+            if again != self:
+                raise SidecarError(f"{path.name}: liest sich nach dem Schreiben anders zurück - nichts geschrieben")
+        return path
 
     # --- fingerprints (design section 2) -------------------------------------------------------------
     def field_value(self, name: str):

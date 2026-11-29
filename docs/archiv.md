@@ -116,12 +116,18 @@ Beispielwerke GmbH …
 | `[transkription.stand]` | Fingerabdrücke der zuletzt vom Modell geschriebenen Felder (siehe „Neu transkribieren“); Gunnar fasst die Tabelle nicht an. |
 
 Der Kopf wird streng gelesen wie `akte.toml`: unbekannter oder fehlender Schlüssel, falscher Typ, ungültiges
-Datum oder eine `id` ohne 64 Hex-Zeichen ergibt einen Fehler mit Datei und Schlüssel. Eine unlesbare
-Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `betrag_cent`, `faellig`, `frist`,
+Datum, eine ganze Zahl außerhalb von 64 Bit (was der Index fassen kann) oder eine `id` ohne 64 Hex-Zeichen
+ergibt einen Fehler mit Datei und Schlüssel. Eine unlesbare Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `betrag_cent`, `faellig`, `frist`,
 `seiten`, `nur_lokal`, `referenzen`, `stand`) fehlen, wenn sie leer sind. Geschrieben wird kanonisch
 (feste Reihenfolge, Datei als `temp_<name>` und atomar umbenannt): Lesen und Schreiben einer unberührten
-Begleitdatei ändert kein Byte. Von Hand darf sie in jedem Editor geändert werden; der nächste lesende
-Befehl nimmt die Änderung auf.
+Begleitdatei ändert kein Byte. Jeder Text wird mit allen Escapes geschrieben, die TOML verlangt
+(Steuerzeichen, DEL); was sich gar nicht speichern lässt (ein einzelnes Ersatzzeichen/Surrogat), ist ein
+benannter Fehler. Bevor die neue Fassung die alte ersetzt, wird sie als `temp_<name>` geschrieben, mit dem
+echten Leser zurückgelesen und verglichen; scheitert das, bleibt die alte Begleitdatei unberührt (beim
+Eingang wird dann auch das Original nicht abgelegt). Von Hand darf sie in jedem Editor geändert werden; der
+nächste lesende Befehl nimmt die Änderung auf. **Kommentare** (`# …`, auf eigener Zeile oder hinter einem
+Wert) gehen beim nächsten Schreiben durch das Programm nicht verloren: sie stehen danach als eigene Zeilen
+oben im Kopf, direkt unter dem ersten `+++`.
 
 ### Die Abschrift
 
@@ -142,11 +148,20 @@ Textebene des PDFs, ein Scan ohne Textebene hat eine leere Abschrift.
 
 Jeder lesende Befehl frischt den Index vorher selbst auf (`refresh`: nur neue oder geänderte
 Begleitdateien werden gelesen, verschwundene fallen heraus). `finanz dokumente reindex` baut ihn ganz neu
-auf; beide Wege ergeben dieselben Tabellen. `reindex` meldet und läuft weiter bei: unlesbarer
+auf; beide Wege ergeben dieselben Tabellen. Nach dem Ablegen oder Umschreiben eines Dokuments wird nur
+dieses eine in den Index aufgenommen (`ArchiveIndex.index_document`).
+
+Ein Dokument, das nicht in den Index kommt (unlesbare Begleitdatei, oder ein Wert, den der Index ablehnt),
+**fehlt nie still**: jeder Befehl, der Dokumente oder Fristen zeigt (`liste`, `suche`, `fristen`, `zeige`,
+`tag`, `akte`, `akten list`, …), nennt die Datei und den Grund; bei `--json` auf stderr, damit die
+JSON-Ausgabe lesbar bleibt. `zeige`/`tag`/`akte` mit seiner id (über den Hash im Dateinamen, bei längerer
+id über das Original) oder seinem Dateinamen nennen die zu reparierende Begleitdatei statt „Kein Dokument“.
+Jedes Dokument wird einzeln eingefügt: Eines, das der Index ablehnt, nimmt keinem anderen den Platz. `reindex` meldet und läuft weiter bei: unlesbarer
 Begleitdatei, Begleitdatei ohne Original, Original ohne Begleitdatei, Datei außerhalb des Namensschemas,
 `id` abweichend vom Hash im Namen, zwei Begleitdateien mit derselben `id`, Verweis auf eine Akte, die es
-nicht gibt, Verknüpfung ins Leere. Mit `--pruefen` wird zusätzlich jedes Original neu gehasht und mit
-seiner `id` verglichen. Zeigt ein `document_link` auf einen Pfad, den es nicht mehr gibt, hängt der Index
+nicht gibt, Verknüpfung ins Leere, liegengebliebene Zwischendatei `temp_*` (nach einem abgebrochenen
+Schreiben; prüfen und von Hand löschen). Mit `--pruefen` wird zusätzlich jedes Original neu gehasht und mit
+seiner `id` verglichen, und der Exit-Code ist 1, sobald irgendein Problem gemeldet wird. Zeigt ein `document_link` auf einen Pfad, den es nicht mehr gibt, hängt der Index
 ihn über den SHA-256 an die Datei mit gleichem Inhalt.
 
 ## Schlagwörter
@@ -168,13 +183,16 @@ Art, Zustand und Thema. Das Modell vergibt auch neue.
   Gelesen wird streng: unbekannter Schlüssel, doppeltes Schlagwort, Verweis auf ein Schlagwort, das nicht
   im Katalog steht, oder ein Kreis in `umfasst` ist ein Fehler (`TagCatalogError`).
 - **Gleichsetzung:** Groß-/Kleinschreibung und Umlaute zählen nicht. `Gärtnerei`, `gärtnerei` und
-  `gaertnerei` sind ein Schlagwort (Schlüssel: Unicode-normalisiert, kleingeschrieben, ä/ö/ü/ß als
-  ae/oe/ue/ss, andere Akzente weg, Leerzeichen und `_` als `-`, nur `a-z0-9-`). Gespeichert wird immer
+  `gaertnerei` sind ein Schlagwort (Schlüssel: die deutsche Faltung `core/text_folding.py`, dieselbe wie
+  in der Volltextsuche: ä/ö/ü/ß als ae/oe/ue/ss, æ/œ/ø als ae/oe/oe, ł als l, andere Akzente weg;
+  kleingeschrieben, Leerzeichen und `_` als `-`, nur `a-z0-9-`). Gespeichert wird immer
   eine **Anzeigeform**: der Katalogname, sonst die im Archiv am häufigsten benutzte Schreibweise, sonst
   die Eingabe in Kleinbuchstaben.
 - **Neue Schlagwörter** werden sofort angenommen und in `finanz dokumente tags` als `neu` gezeigt. Wer sie
   behalten will, trägt sie mit Beschreibung in `regeln/tags.toml` ein. `finanz dokumente tags umbenennen
   <alt> <neu>` ersetzt ein Schlagwort in allen Begleitdateien und führt damit Dubletten zusammen.
+  `erledigt` und `bezahlt` werden nie umbenannt (das öffnete oder schlösse Fristen still). Steht `<alt>` im
+  Katalog, erinnert der Befehl daran, ihn in `regeln/tags.toml` von Hand nachzuziehen.
 - **`umfasst`** ist eine Hierarchie (transitiv): Ein Filter auf ein Schlagwort schließt die umfassten
   immer ein, `--tag arbeit` findet also auch eine Gärtnerei-Rechnung. Die Ausgabe nennt das
   (`arbeit (mit gärtnerei, coramaps)`).
@@ -206,6 +224,14 @@ aus dem Mail-Modul, Übernahme der alten Akten-Dokumente.
   Titelvorschlag kommen als Hinweis aus dem JSON; die Datei wird verschoben, das JSON danach entfernt.
 - `--lokal`: gilt wie ein Ablegen in `lokal/`.
 
+- Eine Datei im Archiv (`daten/dokumente/`) wird abgelehnt („liegt schon im Archiv“ - zuordnen mit
+  `dokumente akte`, `dokumente tag`); das abgelegte Original selbst wird nie gelöscht.
+- Ein unerwarteter Fehler bei einer Datei (beschädigtes PDF, Abbruch der Verbindung) ist ein benannter
+  Fehler dieser Datei mit Typ und Meldung (Einzelheiten im Protokoll); der Lauf geht weiter, berichtet je
+  Datei, nennt die Kosten und endet mit Code 1.
+- Dublette: nur die Vorgaben dieses Befehls (`--akte`, `--tag`) werden ergänzt; die Übernahme
+  (`uebernehmen`) ändert eine vorhandene Begleitdatei nie - Gunnars Korrekturen bleiben, kein API-Aufruf.
+
 **Ablauf je Datei** (zuerst ein reiner Lesedurchgang, dann je Datei der Schreibdurchgang):
 1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten).
 2. Typ, Größe, Seitenzahl und Textebene prüfen. Für die API gelten ihre Grenzen, vorher lokal geprüft: PDF
@@ -223,7 +249,7 @@ aus dem Mail-Modul, Übernahme der alten Akten-Dokumente.
    `-./`, ohne Groß-/Kleinschreibung, mindestens 5 Zeichen), kommt die Akte dazu; die Ausgabe sagt es.
 8. **Ablegen in sicherer Reihenfolge:** das Original als `temp_<name>` kopieren und atomar umbenennen, die
    abgelegte Kopie neu hashen und mit der `id` vergleichen (Abweichung: Kopie entfernen, Fehler), die
-   Begleitdatei schreiben und **zurücklesen**, den Index auffrischen. Liegt nach einem Absturz schon ein
+   Begleitdatei schreiben und **zurücklesen**, das Dokument in den Index aufnehmen. Liegt nach einem Absturz schon ein
    Original mit demselben Hash unter dem Namen, wird es weiterverwendet; eine andere Datei unter diesem
    Namen ist ein Fehler. Das Archiv löscht oder überschreibt nie ein Original.
 9. **Erst jetzt** wird die Quelle gelöscht (nur bei verschobenen Quellen): Original im Archiv noch einmal
@@ -281,8 +307,10 @@ fehlen.
 ## Suche
 
 `finanz dokumente suche <wörter…> [--tag T]… [--json]`: Schlagwörter plus Volltext (FTS5 über Titel,
-Absender, Zusammenfassung, Schlagwörter, Referenzen und Abschrift; Umlaute und Akzente zählen nicht;
-ein `*` am Wortende sucht den Wortanfang). Mehrere `--tag` müssen alle passen und schließen ihre
+Absender, Zusammenfassung, Schlagwörter, Referenzen und Abschrift; Akzente zählen nicht, deutsche
+Schreibweisen sind gleich: `müller`/`mueller`, `straße`/`strasse`, `gärtnerei`/`gaertnerei` finden sich
+gegenseitig (dieselbe Faltung wie bei den Schlagwörtern; der Index hält dafür eine gefaltete Kopie jedes
+Textes); ein `*` am Wortende sucht den Wortanfang). Mehrere `--tag` müssen alle passen und schließen ihre
 umfassten Schlagwörter ein. Findet ein Schritt nichts, geht die Suche zum nächsten; der erste Schritt mit
 Treffern gewinnt und wird genannt:
 
@@ -303,14 +331,21 @@ mit allen Angaben, Verknüpfungen und auf Wunsch der Abschrift. `<ref>` ist ein 
 sortiert, Überfälliges markiert, Ungedatiertes zuletzt:
 
 - **Frist:** `frist` gesetzt und kein Schlagwort `erledigt`; der Text ist `frist_text` und
-  `handlungsbedarf`. Liegt die `frist` vor dem `eingang` des Dokuments (altes Papier, später abgelegt),
-  zählt sie nicht als offen.
+  `handlungsbedarf`.
 - **Handlungsbedarf** ohne Frist: `handlungsbedarf` nicht leer und kein `erledigt`; ohne Datum. Auch bei
-  einer Frist vor dem Eingang bleibt ein nicht leerer `handlungsbedarf` offen.
-- **Fällig:** `faellig` gesetzt und weder `bezahlt` noch `erledigt`; „zahlen“ mit Betrag. Ein `faellig` vor
-  dem `eingang` zählt wie die Frist nicht als offen.
+  einer bei Eingang verstrichenen Frist bleibt ein nicht leerer `handlungsbedarf` offen.
+- **Fällig:** `faellig` gesetzt und weder `bezahlt` noch `erledigt`; „zahlen“ mit Betrag.
 
-`--alle` zeigt auch Erledigtes und Bezahltes. Die Fristen der Verträge (Kündigung, Ablauf) berechnet
+**Daten vor dem Eingang:** Eine `frist` oder ein `faellig` bis **90 Tage** vor dem `eingang` bleibt offen
+und erscheint als **überfällig** - eine Mahnung, die nach ihrem Zahltag ankommt, darf nicht verschwinden
+(`DeadlineList.INTAKE_GRACE_DAYS`). Ältere Daten waren schon Geschichte, als das Papier abgelegt wurde
+(altes Papier, später übernommen): Zustand **„bei Eingang verstrichen“** - nicht offen, nie überfällig, nie
+„erledigt“. Der Bericht des Eingangs nennt sie einmal eigens, `fristen --alle` listet sie.
+**`erledigt`** setzt nur Gunnar (`tag add <id> erledigt`); ein `erledigt` aus der Antwort des Modells wird
+verworfen.
+
+`--alle` zeigt auch Erledigtes, Bezahltes und bei Eingang Verstrichenes (JSON: `status`, `erledigt`,
+`bei_eingang_verstrichen`, `ueberfaellig`). Die Fristen der Verträge (Kündigung, Ablauf) berechnet
 weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben (`docs/akten.md`).
 
 ## Kommandos
@@ -328,7 +363,7 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
 | `dokumente tags [--json]` | alle Schlagwörter mit Anzahl, Beschreibung, `neu` |
 | `dokumente tags umbenennen <alt> <neu>` | ein Schlagwort in allen Begleitdateien ersetzen (führt zusammen) |
 | `dokumente akte <ref> <bereich/akte> [--entfernen]` | Dokument einer Akte zuordnen oder lösen; warnt bei unbekannter Akte |
-| `dokumente reindex [--pruefen] [--json]` | Index aus den Begleitdateien neu aufbauen, Unstimmigkeiten melden |
+| `dokumente reindex [--pruefen] [--json]` | Index aus den Begleitdateien neu aufbauen, Unstimmigkeiten melden; mit `--pruefen` Exit-Code 1 bei Problemen |
 | `akten add <datei> --akte K\|_unsortiert [--art A] [--datum D] [--titel T] [--from-inbox] [--verschieben] [--lokal] [--modell ID]` | wie `intake` für eine Datei, mit Akte (`docs/akten.md`) |
 | `backup restore --dokumente` | fehlende Archivdateien aus der Cloud zurückholen (`docs/backup.md`) |
 
@@ -340,14 +375,25 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
 - **Er erscheint nie** in Ausgabe, Log, Fehlermeldung oder Test; ein kaputtes `.env` wird nur mit
   Zeilennummer gemeldet. Fehlt er, sagt der Fehler, wohin er gehört. Agenten zeigen, lesen oder kopieren
   `.env` nie.
-- An die API gehen nur Dateien, die der Eingang oder ein ausdrücklicher Pfad zur API schickt: das
+- An die API gehen nur Dateien, die `dokumente intake`, `dokumente transkribieren`, `dokumente
+  uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
   Dokument selbst (PDF, Bild; eine `.txt` als Text), der Katalog der Schlagwörter mit Beschreibungen, das
   heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). **Nie** an die API gehen
-  Dateien in `daten/inbox/dokumente/lokal/`, Dateien mit `--lokal` und Dokumente mit `nur_lokal = true`
+  Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
+  `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft), Dateien mit `--lokal` und
+  Dokumente mit `nur_lokal = true`
   (Textebene lokal, keine Metadaten geraten). Der Eingang des Archivs ist vom Eingang der Bankimporte
   getrennt, damit ein Kontoauszug nicht aus Versehen bei der API landet. Antwortet wegen einer
   Verweigerung ein Ersatzmodell der API, steht dieses in `[transkription] modell`.
 - Echte API-Aufrufe gibt es nur auf Gunnars Anweisung; Tests laufen ohne Netz (`FakeTranscriber`).
+- Der Client spricht immer `https://api.anthropic.com` an; `ANTHROPIC_BASE_URL` und `ANTHROPIC_API_KEY` aus
+  der Umgebung zählen nicht. Nur `[dokumente] api_url` ändert den Endpunkt.
+- Kosten: auch abgelehnte, abgeschnittene, unvollständige und unbrauchbare Antworten werden bezahlt und
+  zählen in den Kosten der Datei und des Laufs; Cache-Schreiben zum 1,25-fachen Eingabepreis, Cache-Lesen
+  zum Lesepreis des Modells.
+- Die Abschrift muss für jede Seite der Datei eine Zeile `<!-- Seite N -->` haben; fehlen Seiten, wird nichts
+  gespeichert („Abschrift unvollständig: Seite(n) … fehlen“), die Datei bleibt liegen - erneut versuchen,
+  bei schwierigen Vorlagen mit `--modell claude-opus-5-5`.
 - Modelle: Standard `claude-sonnet-5-5`, `claude-opus-5-5` wählbar (`--modell`, Handschrift, schlechte
   Scans). Alle anderen werden abgelehnt.
 
@@ -357,6 +403,7 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
 |---|---|
 | `[dokumente] modell` | Standardmodell (`claude-sonnet-5-5` oder `claude-opus-5-5`); `--modell` gilt vorrangig |
 | `[dokumente] max_output_tokens` | Obergrenze der Antwort, 1024 bis 128000, Standard 64000 |
+| `[dokumente] api_url` | Endpunkt der API (https), Standard `https://api.anthropic.com` |
 | `[analysis] regeln` | Ordner der Regeln, in dem auch `tags.toml` liegt (sonst `<Repo>/regeln`) |
 | `[akten] verzeichnis` | Ort von `akten/` (für die Übernahme und die Akten-Prüfung) |
 
@@ -371,9 +418,11 @@ der frühere Stand bleibt in der Cloud. Einzelheiten und Wiederherstellung: `doc
 ## Grenzen
 
 - Die Sicherung hasht bei jedem Lauf das ganze Archiv neu; bei sehr vielen Dokumenten wird das spürbar.
-- Der Index wird nach jeder abgelegten Datei vollständig aufgefrischt; für einen großen Rückstau wäre ein
-  Einzelzeilen-Update nötig. Ein Stapellauf (Batch-API) für einen Rückstau ist noch nicht gebaut.
+- Ein Stapellauf (Batch-API) für einen Rückstau ist noch nicht gebaut.
+- Frühere Stände geänderter Begleitdateien bleiben in der Cloud für immer liegen; ein Aufräumen alter
+  Blobs gibt es noch nicht.
+- Mail-Modul und Archiv haben je eine eigene FTS-Abfrage; eine gemeinsame Klasse für beide steht aus.
 - `bezahlt` setzt nur Gunnar (oder das Papier selbst); ein Abgleich mit Buchungen gibt es nicht.
-- Fremde `temp_*`-Dateien im Archiv werden ignoriert, aber nie aufgeräumt.
+- Fremde `temp_*`-Dateien im Archiv werden ignoriert und nie aufgeräumt; `reindex` nennt sie.
 - `dokumente tags umbenennen` überspringt Begleitdateien, die lesbar, aber nicht im Index sind
   (Dubletten).

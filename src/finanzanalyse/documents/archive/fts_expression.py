@@ -1,8 +1,10 @@
 """Free words -> a safe SQLite FTS5 expression for document_fts: every word quoted (so 'K-000123'
 or 'DA-X' cannot break the query), joined with AND (all words) or OR (any word), optionally as
-prefixes. A word typed with a trailing * is always a prefix."""
+prefixes. A word typed with a trailing * is always a prefix. A word that TextFolding changes is
+asked for as typed or folded (the index holds a folded copy of every text, column 'folded')."""
 from __future__ import annotations
 
+from ...core.text_folding import TextFolding
 from ..documents_error import DocumentsError
 
 
@@ -31,8 +33,13 @@ class FtsExpression:
     def _join(cls, text: str, op: str, prefix: bool) -> str:
         terms = []
         for word in cls.words(text):
-            star = prefix or word.endswith("*")
-            terms.append(f'"{word.rstrip("*")}"' + ("*" if star else ""))
+            star = "*" if prefix or word.endswith("*") else ""
+            word = word.rstrip("*")
+            folded = TextFolding.fold(word)
+            if folded.lower() == word.lower():   # not casefold: that already turns ß into ss
+                terms.append(f'"{word}"{star}')
+            else:   # as typed and folded: 'müller' finds 'Müller' and (in the folded column) 'Mueller'
+                terms.append(f'("{word}"{star} OR "{folded}"{star})')
         if not terms:
             raise DocumentsError(f"Suchtext {text!r} enthält keine Wörter")
         return op.join(terms)

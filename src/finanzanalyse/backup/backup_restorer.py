@@ -172,12 +172,14 @@ class BackupRestorer:
     def _restore_tree(self, report: BackupReport, tree: MirroredTree) -> None:
         """every manifest entry whose file is missing locally comes back, checked against its
         SHA-256; an existing file is left alone (for a mutable tree a different content is the
-        normal case of a later edit, for an immutable one a problem)"""
+        normal case of a later edit, for an immutable one a problem). A missing file whose content
+        lies locally under another path was moved by hand and is not brought back a second time."""
         self.service.cloud_root()
         cipher = self.service.key_store.cipher()
         self.service.check_recipient(cipher)
         manifest = self.service.load_manifest(cipher, tree)
         restored = present = 0
+        local: set[str] | None = None     # sha256 of every local file, read when first needed
         for rel, entry in manifest.entries.items():
             try:
                 target = tree.local_path(rel)
@@ -191,6 +193,13 @@ class BackupRestorer:
                     else:
                         report.note(f"{tree.label} {rel} ist lokal anders als in der Sicherung "
                                     "(später geändert?) - nicht überschrieben")
+                present += 1
+                continue
+            if local is None:
+                local = {sha for sha, _size in tree.files().values()}
+            if entry.sha256 in local:
+                report.note(f"{tree.label} {rel} fehlt, derselbe Inhalt liegt aber unter einem anderen Pfad "
+                            "(verschoben?) - nicht zurückgeholt")
                 present += 1
                 continue
             blob = self.layout.cloud_tree_blob(tree, entry.sha256)

@@ -17,7 +17,11 @@ class ArchiveProblem:
         "inhalt": "Original passt nicht mehr zu seiner id (Inhalt verändert)",
         "akte": "verweist auf eine Akte, die nicht im Akten-Index steht",
         "verknuepfung": "Buchungs-Verknüpfung zeigt ins Leere",
+        "index": "Begleitdatei lesbar, aber nicht in den Index übernehmbar",
+        "zwischendatei": "liegengebliebene Zwischendatei temp_* (abgebrochenes Schreiben; prüfen und löschen)",
     }
+
+    HIDING_KINDS = ("begleitdatei", "index")   # the document drops out of the index: named every time
 
     kind: str
     path: str      # index path ('dokumente/2026/...') or an akte key
@@ -26,6 +30,10 @@ class ArchiveProblem:
     def __post_init__(self):
         if self.kind not in self.KIND_LABELS:
             raise ValueError(f"problem kind {self.kind!r}")
+
+    @property
+    def hides_document(self) -> bool:
+        return self.kind in self.HIDING_KINDS
 
     def line(self) -> str:
         return f"{self.path}: {self.text}"

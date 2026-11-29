@@ -34,6 +34,8 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der 
   des früheren Inhalts in `replaced`, und die frühere Kopie bleibt in der Cloud.
 - **Dokumentenarchiv** (zweiter gespiegelter Baum, gleiche Mechanik wie die Rohdateien: `MirroredTree`,
   `TreeManifest`): je Datei einmal unter ihrem SHA-256, Pfade im Manifest relativ zu `daten\dokumente`.
+  Der Cloud-Ordner verrät Anzahl, Größen und Änderungszeiten der archivierten Dokumente (die Blob-Namen sind
+  undurchsichtige SHA-256, die Inhalte verschlüsselt).
   Übergangen werden `temp_*` (halb geschriebene Dateien), Punktdateien und -ordner, `desktop.ini` und
   `Thumbs.db`. Anders als die Bankdateien ist der Baum **veränderlich**: Original-PDFs ändern sich nie, aber
   die Begleitdatei (`.md`: Kopf und Abschrift) ändert sich bei jedem `tag add`, jeder Neu-Transkription,
@@ -128,7 +130,10 @@ wird als Problem gemeldet (das Cloud-Ziel schlägt fehl); jeder Teil wird für s
 
 `restore --dokumente` holt die Dateien des Archivs aus dem Cloud-Manifest zurück, aber nur die, die lokal
 **fehlen** (jede Kopie wird gegen ihren SHA-256 geprüft). Eine vorhandene Datei mit anderem Inhalt wird nie
-überschrieben; der Lauf vermerkt sie („lokal anders als in der Sicherung, später geändert?“). Kamen Dateien
+überschrieben; der Lauf vermerkt sie („lokal anders als in der Sicherung, später geändert?“). Eine fehlende
+Datei, deren Inhalt lokal unter einem anderen Pfad liegt (von Hand verschoben), kommt nicht ein zweites Mal
+zurück. Beim Sichern wird eine Datei, die zwischen Auflisten und Hochladen verschwindet, übergangen (der
+nächste Lauf vermerkt sie als fehlend), statt den ganzen Baum scheitern zu lassen. Kamen Dateien
 zurück, weist er darauf hin, dass `finanz dokumente reindex` nur nötig ist, wenn die Datenbank älter ist als
 die zurückgeholten Dateien (der Index ist ein Spiegel der Begleitdateien, `docs/archiv.md`).
 

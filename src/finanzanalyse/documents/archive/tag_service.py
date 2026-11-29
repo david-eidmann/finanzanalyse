@@ -7,9 +7,11 @@ from __future__ import annotations
 from collections import Counter
 from typing import Mapping
 
+from .archived_document import ArchivedDocument
 from .document_store import DocumentStore
 from .tag_catalog import TagCatalog
 from .tag_change import TagChange
+from .tag_error import TagError
 from .tag_key import TagKey
 
 
@@ -57,6 +59,10 @@ class TagService:
         """every tag with the key of old or new becomes the display form of new (catalogue name, else
         new as typed, trimmed and lower case); duplicates within a document merge into one"""
         old_key, new_key = TagKey.of(old), TagKey.of(new)
+        state = {TagKey.of(ArchivedDocument.DONE_TAG), TagKey.of(ArchivedDocument.PAID_TAG)}
+        if old_key != new_key and state & {old_key, new_key}:
+            raise TagError(f"{old!r} -> {new!r}: 'erledigt' und 'bezahlt' schließen Fristen und Zahlungen und "
+                           "werden nicht umbenannt - je Dokument 'finanz dokumente tag add|remove'")
         entry = self.catalog.get(new)
         name = entry.name if entry else new.strip().lower()
         change = TagChange(display=name)

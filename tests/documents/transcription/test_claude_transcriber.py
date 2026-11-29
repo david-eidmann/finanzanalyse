@@ -201,6 +201,6 @@ class NamedErrorTest(TranscriberCase):
                     self.assertNotIn("sk-ant-", text)
                     self.assertEqual((cm.exception.status, cm.exception.retryable), (status, retryable))
                     self.assertIsNone(cm.exception.__cause__)
-                    self.assertTrue(cm.exception.__suppress_context__)
+                    self.assertIsNone(cm.exception.__context__, "no SDK exception (request headers) on the chain")
         self.assertNotIn(INVENTED_KEY, "\n".join(logs.output))
         self.assertNotIn(INVENTED_KEY, repr(self.transcriber(message())))

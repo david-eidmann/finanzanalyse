@@ -49,7 +49,7 @@ class FakeSdkClient:
 
 
 def answer(**fields) -> dict:
-    data = {"transkript": "<!-- Seite 1 -->\n\nBeispielwerke GmbH\n\n| Posten | Betrag |\n|---|---|\n| Strom | 12,34 € |",
+    data = {"transkript": "<!-- Seite 1 -->\n\nBeispielwerke GmbH\n\n<!-- Seite 2 -->\n\n| Posten | Betrag |\n|---|---|\n| Strom | 12,34 € |",
             "datum": "2026-11-14", "absender": "Beispielwerke GmbH", "titel": "Jahresabrechnung Strom 2026",
             "kurzname": "Beispielwerke Jahresabrechnung Strom", "zusammenfassung": "Eine erfundene Abrechnung.",
             "tags": ["rechnung", "haus"], "betrag_cent": 1234, "faellig": "2026-12-01", "frist": None,
