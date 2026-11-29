@@ -33,7 +33,7 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
 2. **Importieren.** `finanz import --inbox` (importierte Dateien verschwinden aus dem Eingang, nachdem
    die Archivkopie per Hash geprüft ist). Je Datei: Format, Konto, neue Buchungen, Warnungen; abgelehnte
    Dateien bleiben liegen – Grund berichten. „übersprungen – keine Bankdatei“ ist ein Schreiben, kein
-   Fehler (→ Schritt 4, `finanz akten add`). Depot: `finanz depot import <Datei>`, danach
+   Fehler (→ Schritt 3, Eingang: Dokumente). Depot: `finanz depot import <Datei>`, danach
    `finanz depot status` (Gesamtwert, Veränderung zum vorigen Stand, neue/entfallene Positionen).
    Imports sichern automatisch.
 3. **Stand prüfen.** `finanz status` (bzw. `--json`). Je Konto lesen:
@@ -42,9 +42,10 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
      nicht ok**, sondern fehlender Nachweis – als nicht geprüft berichten, nie als in Ordnung.
    - **Buchungen nach dem letzten bekannten Kontostand:** wie weit reicht der Nachweis, wie viele
      Buchungen liegen dahinter.
-   - **Eingang:** Dokumente („inbox_documents“), die dort warten, gehören in die Akten:
-     `finanz akten add <Datei> --akte <bereich/akte> --art <art>` (Akte raten, im Zweifel fragen;
-     fehlt die Akte: `finanz akten new`).
+   - **Eingang:** Dokumente („inbox_documents“), die dort warten, gehören ins Dokumentenarchiv:
+     `finanz dokumente intake <Datei>` (Skill `/dokumente`; ruft die Claude-API und kostet Geld: nur auf
+     Gunnars Anweisung, vorher `--dry-run`; Vertrauliches `--lokal`). Mit Akte: `finanz akten add <Datei>
+     --akte <bereich/akte>` (Akte raten, im Zweifel fragen; fehlt sie: `finanz akten new`).
 4. **Offene Buchungsfälle.** `finanz booking cases` (bzw. `--json`). Je Fall mit Belegen vorlegen
    (Buchungs-Id, Tag, Betrag, Konto, welche Dateien sie führen oder nicht führen) und eine Empfehlung
    geben: dieselbe Zahlung (`finanz booking merge <id> <id>`), echt (`booking confirm <id>`) oder

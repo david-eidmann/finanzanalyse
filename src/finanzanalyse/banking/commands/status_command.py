@@ -36,8 +36,8 @@ class StatusCommand(Command):
                             "- 'finanz import --inbox'")
         if inbox.documents:
             ctx.output.info(f"{len(inbox.documents)} Dokument(e) im Eingang, keine Bankdateien "
-                            f"({', '.join(inbox.documents)}) - in eine Akte ablegen: 'finanz akten add "
-                            "<Datei> --akte <bereich>/<akte> --art <art> --verschieben'")
+                            f"({', '.join(inbox.documents)}) - ins Dokumentenarchiv: 'finanz dokumente intake "
+                            "<Datei>' (oder nach inbox/dokumente/ verschieben)")
         if not waiting:
             ctx.output.info("Der Eingang (daten/inbox) ist leer.")
         unchecked = [s for s in statuses if s.reconciliation.state == s.reconciliation.UNCHECKED]

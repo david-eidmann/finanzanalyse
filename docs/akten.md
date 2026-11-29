@@ -1,12 +1,14 @@
 # Akten (`akten/`)
 
 Gunnar führt keine Ablage. Damit Verträge und Versicherungen trotzdem geordnet sind, gibt es im Repo
-den Ordnerbaum `akten/`: eine Akte je Vertrag oder Thema, darin die Dokumente unter einem festen
-Namensschema und eine `akte.toml` mit den Stammdaten. Der Baum ist die Wahrheit und wird committet;
-die DB-Tabellen `contract`, `contract_payee`, `contract_premium`, `contract_note` und `document` sind
-nur ein Index, den `finanz akten sync` jederzeit neu aufbaut (Grundsätze 1, 2 und 5 in
-`docs/architecture.md`). Code: `src/finanzanalyse/documents/` (Dateien, Namen, Einsortieren, Index)
-und `src/finanzanalyse/contracts/` (`akte.toml`, Fristen, Beiträge, Fehlliste).
+den Ordnerbaum `akten/`: eine Akte je Vertrag oder Thema mit einer `akte.toml` (Stammdaten) und Notizen.
+**Die Dokumente liegen nicht mehr in der Akte**, sondern im Dokumentenarchiv `daten/dokumente/`
+(`docs/archiv.md`); jedes Dokument nennt in seiner Begleitdatei die Akten, zu denen es gehört, und
+„Dokumente der Akte“ heißt: die Archivdokumente, die sie nennen. `akte.toml` und Notizen sind die Wahrheit
+und werden committet; die DB-Tabellen `contract`, `contract_payee`, `contract_premium` und `contract_note`
+sind nur ein Index, den `finanz akten sync` jederzeit neu aufbaut (Grundsätze 1, 2 und 5 in
+`docs/architecture.md`). Code: `src/finanzanalyse/documents/` (Baum lesen, Index, Anlegen, Verbindung zum
+Archiv) und `src/finanzanalyse/contracts/` (`akte.toml`, Fristen, Beiträge, Fehlliste).
 
 ## Baum
 
@@ -16,33 +18,40 @@ akten/
     <akte>/                  Kleinbuchstaben, Ziffern, _ und -  (z. B. versicherung/generali_kfz)
       akte.toml              Stammdaten (Format unten)
       notizen.md             Analyse, Entscheidungen, offene Punkte (weitere *.md erlaubt)
-      dokumente/             flach, nur Dateien nach dem Namensschema
-  _unsortiert/               Dokumente ohne erkennbare Akte
 ```
 
-Alles andere meldet `finanz akten sync` als Problem: fremde Ordner, Dateien außerhalb von
-`dokumente/`, Unterordner in `dokumente/`. Ignoriert werden `.gitkeep`, `desktop.ini`, `Thumbs.db`,
-Punktdateien und halb geschriebene `temp_*`. Der Ort des Baums ist `<Repo>/akten`; für Tests oder
-eine zweite Arbeitskopie: `settings.toml` → `[akten] verzeichnis = "<vollständiger Pfad>"`.
+Alles andere meldet `finanz akten sync` als Problem: fremde Ordner, Dateien, die weder `akte.toml` noch
+`*.md` sind, und Unterordner in einer Akte (Dateien gehören ins Archiv: `finanz dokumente intake <Datei>
+--akte <bereich/akte>`). Ignoriert werden `.gitkeep`, `desktop.ini`, `Thumbs.db`, Punktdateien und halb
+geschriebene `temp_*`. Der Ort des Baums ist `<Repo>/akten`; für Tests oder eine zweite Arbeitskopie:
+`settings.toml` → `[akten] verzeichnis = "<vollständiger Pfad>"`.
 
-## Dateinamen
+### Altbestand: `dokumente/` und `_unsortiert/`
 
-`JJJJ-MM-TT_<art>_<kurztitel>.<endung>`, z. B. `2026-11-26_rechnung_beitrag-2027.pdf`.
+Solange die früheren Ordner `akten/<bereich>/<akte>/dokumente/` und `akten/_unsortiert/` noch in git
+liegen, sind sie **kein Fehler**. `finanz akten sync` zeigt je Ordner einen Hinweis:
 
-- **Datum:** Briefdatum des Dokuments, ohne eines der Tag des Eingangs (Mail-Datum).
-- **Art** (feste Liste): `police` (Police, Versicherungsschein, Vertrag, Nachtrag), `rechnung`
-  (Beitragsrechnung, Abrechnung), `angebot`, `antrag`, `schreiben` (sonstiger Schriftverkehr),
-  `kuendigung` (Kündigung und Bestätigung), `bedingungen` (AVB, AGB, Produktinformationen),
-  `sonstiges`.
-- **Kurztitel:** nur `a-z`, `0-9` und einzelne `-`, höchstens 60 Zeichen. `finanz akten add` bildet
-  ihn aus beliebigem Text: ä/ö/ü → ae/oe/ue, ß → ss, andere Akzente fallen weg, alles andere
-  (Leerzeichen, Klammern, `_`) wird zu einem `-`, zu lange Titel werden an einem `-` gekürzt.
-  „Beitragsrechnung 2027 (Kfz) – Änderung“ → `beitragsrechnung-2027-kfz-aenderung`.
-- **Endung:** klein, 1–5 Zeichen.
-- Gibt es den Namen schon (anderer Inhalt), hängt `akten add` `-2`, `-3`, … an den Titel. Gleicher
-  Inhalt (SHA-256) irgendwo im Baum wird abgelehnt; der Sync meldet Duplikate.
+- `<Ordner>: N Datei(en) noch nicht im Archiv - 'finanz dokumente uebernehmen'`
+- `<Ordner>: N Datei(en) schon im Archiv - kann aus git entfernt werden` (gleicher SHA-256)
 
-Dateien mit verletztem Namen bleiben liegen, werden gemeldet und nicht indiziert.
+Der Altbestand wird nie indiziert und nie vom Programm gelöscht; `finanz dokumente uebernehmen` holt ihn
+ins Archiv (Akte und Art als Voreinstellung, `docs/archiv.md`), das Entfernen aus git macht Gunnar.
+`finanz akten new` legt `dokumente/` nicht mehr an.
+
+## Dokumente einer Akte und `quelle`
+
+Eine Akte hat die Dokumente, deren Begleitdatei sie in `akten = ["<bereich>/<akte>"]` nennt. Zugeordnet
+wird beim Eingang (`finanz dokumente intake <Datei> --akte K`, `finanz akten add`), automatisch über die
+Vertragsnummer (steht eine `referenzen`-Angabe des Papiers gleich der `vertragsnummer` einer Akte), oder
+nachträglich mit `finanz dokumente akte <ref> <bereich/akte>` (`--entfernen` löst sie).
+
+`quelle` in `akte.toml` (`[[beitrag]]`, `[[termin]]`) benennt ein Dokument **dieser Akte** im Archiv, und
+zwar entweder mit dem gespeicherten Dateinamen (`2026-11-14_beispielwerke-beitrag_a3f9c2e1.pdf`) oder mit
+dem Originalnamen, wie er geliefert wurde (`Beitragsrechnung_2026.pdf`; so stehen die alten Zeilen). Groß-
+und Kleinschreibung zählen nicht, ein Pfadanteil davor wird ignoriert; der gespeicherte Name gewinnt vor
+dem Originalnamen. Der Index speichert den Text so, wie er in `akte.toml` steht (`document_path`). Eine
+`quelle` ohne passendes Dokument der Akte meldet der Sync als Problem `verweis` und führt die Fehlliste als
+fehlende Datei.
 
 ## `akte.toml`
 
@@ -87,7 +96,7 @@ intervall = ""                # monatlich | zweimonatlich | vierteljährlich | h
 # betrag = "123,45"
 # intervall = ""                       # nur wenn abweichend von [zahlung]
 # festgesetzt = 2025-11-20             # Datum des Schreibens; ein späteres ersetzt einen Beitrag mit gleichem ab
-# quelle = "2025-11-20_rechnung_beitrag-2026.pdf"   # Datei in dokumente/
+# quelle = "Beitragsrechnung_2026.pdf"   # Dokument dieser Akte im Archiv: Dateiname oder Originalname
 # notiz = ""
 
 # Datierte Fristen und Hinweise (Sonderkündigungsrecht, Rückmeldefristen, ...); werden nicht berechnet:
@@ -112,7 +121,7 @@ intervall = ""                # monatlich | zweimonatlich | vierteljährlich | h
 | `[laufzeit] ende` | Letzter Vertragstag bei `gekündigt`/`beendet`. |
 | `[zahlung] intervall` | `monatlich`, `zweimonatlich`, `vierteljährlich`, `halbjährlich`, `jährlich`. |
 | `[[zahlungsempfaenger]]` | Verknüpft die Akte mit Buchungen: `name_muster` (regulärer Ausdruck, Groß/Klein egal), `iban` (Prüfziffer wird geprüft, Leerzeichen egal), `glaeubiger_id`, `mandatsreferenz`; je Block mindestens eins. |
-| `[[beitrag]]` | Beitrag laut Unterlagen: `ab`, `betrag` (Text im deutschen Format, je Zahlungsintervall), optional `intervall`, `festgesetzt` (Datum des Schreibens), `quelle` (Datei in `dokumente/`), `notiz`. Zwei Blöcke mit gleichem `ab` sind erlaubt, wenn `festgesetzt` verschieden ist: der spätere gilt (z. B. Neueinstufung im Mai rückwirkend zum 1.1.), der ersetzte steht im Index in der Notiz. |
+| `[[beitrag]]` | Beitrag laut Unterlagen: `ab`, `betrag` (Text im deutschen Format, je Zahlungsintervall), optional `intervall`, `festgesetzt` (Datum des Schreibens), `quelle` (Dokument der Akte im Archiv, siehe oben), `notiz`. Zwei Blöcke mit gleichem `ab` sind erlaubt, wenn `festgesetzt` verschieden ist: der spätere gilt (z. B. Neueinstufung im Mai rückwirkend zum 1.1.), der ersetzte steht im Index in der Notiz. |
 | `[[termin]]` | Datierte Frist oder Hinweis: `datum`, `art` (`sonderkuendigung`, `frist`, `hinweis`), `text`, `quelle`. |
 
 ## Fristen
@@ -138,18 +147,23 @@ Brief, nicht die Laufzeit. `finanz akten list` zeigt alle kommenden Fristen, die
 `finanz akten sync` liest den Baum, prüft jede `akte.toml` und schreibt in **einer** Transaktion den
 Index neu: `contract` (dazu `first_term_end`, `renewal_kind`, `renewal_months`, `notice_period_days`
 aus Migration `0400`), `contract_payee`, `contract_premium` (Quelle `akte`, je `ab` der gültige
-Beitrag), `contract_note` (die `[[termin]]`-Einträge, Migration `0400`) und `document` (Pfad
-`akten/<bereich>/<akte>/dokumente/<datei>`, SHA-256, Datum, Art, Titel, Akte; in `_unsortiert/` ohne
-Akte). Eine Akte ohne `akte.toml` steht mit dem Ordnernamen als Titel und `akte_toml_sha256 = NULL`
-im Index.
+Beitrag) und `contract_note` (die `[[termin]]`-Einträge, Migration `0400`). Danach frischt er den
+Dokumentenindex auf (`document*`, aus den Begleitdateien; `docs/archiv.md`). Eine Akte ohne `akte.toml`
+steht mit dem Ordnernamen als Titel und `akte_toml_sha256 = NULL` im Index.
 
-- **Neuaufbau-Garantie:** Der Index hängt nur vom Baum ab. Tabellen leeren und erneut syncen ergibt
-  denselben Index; die Wahrheitstabellen `document_link` und `contract_transaction` werden nie geleert.
+Die Zusammenfassung lautet z. B. `3 Akten (2 mit akte.toml), 13 Dokument(e) im Archiv (davon 13 in
+Akten), 0 Probleme`.
+
+- **Neuaufbau-Garantie:** Der Index hängt nur von `akten/` und den Begleitdateien ab. Tabellen leeren und
+  erneut syncen ergibt denselben Index; die Wahrheitstabellen `document_link` und `contract_transaction`
+  werden nie geleert.
 - **Umbenennen:** zeigt eine `document_link`-Zeile auf einen Pfad, den es nicht mehr gibt, hängt der
   Sync sie über den SHA-256 an die Datei mit gleichem Inhalt.
-- **Gemeldet** (Sync läuft weiter): verletzte Dateinamen, gleicher Inhalt mehrfach, Akten ohne
-  `akte.toml`, falsch abgelegte Dateien und Ordner, `quelle`-Angaben ohne Datei, Verknüpfungen ins
-  Leere (Dokument verschwunden, Buchungen an einer Akte, die es nicht mehr gibt).
+- **Gemeldet** (Sync läuft weiter): Akten ohne `akte.toml`, falsch abgelegte Dateien und Ordner in
+  `akten/`, `quelle`-Angaben ohne Dokument der Akte (`verweis`), Dokumente im Archiv, die eine Akte
+  nennen, die es nicht gibt (`akte`), Verknüpfungen ins Leere (Dokument verschwunden, Buchungen an einer
+  Akte, die es nicht mehr gibt), dazu weitere Unstimmigkeiten des Archivs (Zahl; Einzelheiten zeigt
+  `finanz dokumente reindex`). Der Altbestand ist nur ein Hinweis (siehe oben).
 - **Abbruch:** eine fehlerhafte `akte.toml` (Meldung mit Datei und Schlüssel); der alte Index bleibt.
 
 `akten list`, `akten add`, `akten new` und `akten missing` syncen vorher selbst; Probleme zeigen sie
@@ -159,12 +173,30 @@ nur als eine Zeile an.
 
 | Kommando | Zweck |
 |---|---|
-| `finanz akten sync` | Index neu aufbauen, alle Probleme auflisten |
-| `finanz akten list [--json] [--stichtag JJJJ-MM-TT]` | Akten mit Status, Dokumentzahl, aktuellem Beitrag, kommenden Fristen und angekündigtem Beitrag |
-| `finanz akten new <bereich/akte> [--titel …]` | Ordner, `dokumente/`, Vorlage `akte.toml`, `notizen.md` |
-| `finanz akten add <datei> --akte <bereich/akte> --art <art> [--datum …] [--titel …] [--verschieben]` | Datei unter dem Schemanamen nach `dokumente/` kopieren (mit `--verschieben`: verschieben); `--akte _unsortiert` geht auch |
-| `finanz akten add <ID>[/<datei>] --from-inbox --akte … --art …` | Anhang aus `<Datenverzeichnis>/inbox/mail/<ID>/` (von `finanz mail extract`): Datum und Titelvorschlag aus der JSON-Begleitdatei (`date`, `original_name`, sonst `subject`), SHA-256 wird geprüft; die Datei wird verschoben, die Begleitdatei gelöscht, `message.eml` bleibt |
+| `finanz akten sync` | Akten indexieren, Dokumentenarchiv auffrischen, alle Probleme und Altbestand-Hinweise auflisten |
+| `finanz akten list [--json] [--stichtag JJJJ-MM-TT]` | Akten mit Status, Dokumentzahl, aktuellem Beitrag, kommenden Vertragsfristen, offenen Dokumentfristen und angekündigtem Beitrag |
+| `finanz akten new <bereich/akte> [--titel …]` | Ordner, Vorlage `akte.toml`, `notizen.md` (kein `dokumente/`) |
+| `finanz akten add <datei> --akte <bereich/akte> [--art <art>] [--datum …] [--titel …] [--verschieben] [--lokal] [--modell ID]` | Datei durch den Eingang ins Archiv aufnehmen und der Akte zuordnen |
+| `finanz akten add <ID>[/<datei>] --from-inbox --akte …` | Anhang aus `<Datenverzeichnis>/inbox/mail/<ID>/` (von `finanz mail extract`) auf demselben Weg |
 | `finanz akten missing [--akte …] [--json] [--stichtag …]` | die Fehlliste |
+
+`akten add` ist `finanz dokumente intake <datei> --akte …` mit festen Voreinstellungen: Die Akte muss
+existieren (sonst „zuerst `finanz akten new`“), `--akte _unsortiert` heißt „ohne Akte“ (Dokumente ohne
+Akte sind normal). `--art` (`police`, `rechnung`, `angebot`, `antrag`, `schreiben`, `kuendigung`,
+`bedingungen`, `sonstiges`) ist optional und wird als Schlagwort gesetzt, außer bei `sonstiges`; `--datum`
+und `--titel` zählen als von Hand gesetzt. Die Datei wird kopiert (mit `--verschieben` nach der geprüften
+Ablage gelöscht); bei `--from-inbox` liefert das JSON neben dem Anhang Datum und Titelvorschlag, die Datei
+verlässt den Eingang und das JSON wird entfernt, `message.eml` bleibt. Ein schon archivierter Inhalt ist
+keine Fehlermeldung: die Akte und Schlagwörter werden in das vorhandene Dokument eingearbeitet
+(Exit-Code 0). Ablauf, Fehler und Kostenzeile: `docs/archiv.md`, „Eingang“.
+
+## `akten list` und Dokumentfristen
+
+`finanz akten list` zeigt je Akte die Zahl der Archivdokumente und neben den Vertragsfristen die **offenen
+Fristen der Dokumente** der Akte (`frist` gesetzt, kein Schlagwort `erledigt`; die Zeile heißt `Dokument <id8>: <Text>`, überfällige tragen `(überfällig)`).
+In `--json` steht sie je Akte unter `dokument_fristen` (Liste mit `id`, `datei`, `art`, `datum`, `text`,
+`erledigt`, `ueberfaellig`, `titel`, `absender`, `betrag_cent`); die übrigen Schlüssel sind unverändert.
+Alle offenen Fristen, auch die ohne Akte: `finanz dokumente fristen`.
 
 ## Fehlliste (`finanz akten missing`)
 
@@ -175,9 +207,14 @@ Je Eintrag: was fehlt, **wozu** es gut ist, **wo** es vermutlich liegt (oft mit 
   Kündigungsfrist (90), Laufzeit (88), Verlängerung (86), Vertragsnummer (75), Zahlungsempfänger
   (70), Beitrag (65), Zahlweise (60), Beginn (55), fehlende Beitragsjahre bei jährlicher
   Verlängerung (30).
-- `documents.DocumentMissingProvider` (Dokumente): Police (80), Beleg für den aktuellen Beitrag (78;
-  erfüllt durch die `quelle` des aktuellen Beitrags oder eine Rechnung/Police der letzten 400 Tage),
-  Vertragsbedingungen (50), Dokumente in `_unsortiert/` (45), `quelle`-Dateien, die fehlen (40).
+- `documents.DocumentMissingProvider` (Dokumente, aus den **Schlagwörtern** der Archivdokumente der Akte):
+  Police (80; ein Dokument mit `police` oder `vertrag`), Beleg für den aktuellen Beitrag (78; erfüllt
+  durch die `quelle` des aktuellen Beitrags oder ein Dokument mit `rechnung` oder `police`, dessen
+  Dokumentdatum höchstens 400 Tage zurückliegt; ohne Dokumentdatum zählt es nicht), Vertragsbedingungen
+  (50; `bedingungen`), `quelle`-Dateien, die kein Dokument der Akte haben (40). Dokumente ohne Akte sind
+  normal und stehen nicht in der Liste. Die Hinweise nennen `finanz dokumente intake <Datei> --akte <key>`
+  bzw. `finanz dokumente akte <ref> <key>`. Deshalb dürfen die Schlagwörter `police`, `vertrag`,
+  `rechnung` und `bedingungen` nicht umbenannt werden (`docs/archiv.md`).
 
 Gekündigte Akten werden nur auf Stammdaten ohne Laufzeitfragen und auf Dokumente geprüft, beendete
 und Themen-Akten gar nicht.

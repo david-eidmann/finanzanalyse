@@ -1,6 +1,6 @@
-"""Fixed layout of akten/ (docs/architecture.md, 'Akten'): areas, the dokumente/ folder and how
-paths are written into the index ('akten/<bereich>/<akte>/dokumente/<datei>', '/'-separated,
-independent of where the tree lies on disk)."""
+"""Fixed layout of akten/ (docs/architecture.md, 'Akten'): areas and Akte keys. The documents live in
+the archive; DOCS_DIR and UNSORTED name the former document folders (legacy until removed from git),
+INDEX_PREFIX starts the '/'-separated paths of akten/ files in reports."""
 from __future__ import annotations
 
 import re
@@ -26,11 +26,3 @@ class AkteLayout:
             raise ValueError(f"{akte_key!r}: Aktenname nur aus Kleinbuchstaben, Ziffern, _ und - "
                              "(ohne Umlaute und Leerzeichen)")
         return f"{area}/{name}"
-
-    @classmethod
-    def document_path(cls, akte_key: str, file_name: str) -> str:
-        return f"{cls.INDEX_PREFIX}/{akte_key}/{cls.DOCS_DIR}/{file_name}"
-
-    @staticmethod
-    def file_name(document_path: str | None) -> str | None:
-        return document_path.rsplit("/", 1)[-1] if document_path else None

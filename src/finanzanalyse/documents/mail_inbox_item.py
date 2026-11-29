@@ -1,6 +1,7 @@
 """A file the mail module extracted to <data_dir>/inbox/mail/<id>/ with its JSON sidecar
-'<file>.json' (docs/mail.md: index_id, date, subject, original_name, sha256, ...). Supplies the
-date and a title suggestion for 'finanz akten add --from-inbox'."""
+'<file>.json' (docs/mail.md: index_id, date, subject, original_name, sha256, ...). Supplies hints
+(date, a title, the subject) for the intake; the intake removes the JSON (and the folder once it
+is empty) after the file itself left the inbox."""
 from __future__ import annotations
 
 import datetime as dt
@@ -10,16 +11,21 @@ from pathlib import Path
 
 from ..core.file_hash import FileHash
 from .documents_error import DocumentsError
-from .title_slug import TitleSlug
 
 
 @dataclass(frozen=True)
 class MailInboxItem:
+    JSON_SUFFIX = ".json"
+
     file: Path
     sidecar: Path
     date: dt.date | None
     subject: str | None
     original_name: str | None
+
+    @classmethod
+    def sidecar_of(cls, file: Path) -> Path:
+        return file.with_name(file.name + cls.JSON_SUFFIX)
 
     @classmethod
     def locate(cls, mail_inbox: Path, ref: str) -> Path:
@@ -33,7 +39,7 @@ class MailInboxItem:
             return candidate
         if candidate.is_dir():
             files = [p for p in sorted(candidate.iterdir())
-                     if p.is_file() and p.suffix.lower() not in (".json", ".eml")]
+                     if p.is_file() and p.suffix.lower() not in (cls.JSON_SUFFIX, ".eml")]
             if len(files) == 1:
                 return files[0]
             names = ", ".join(p.name for p in files) or "keine"
@@ -42,10 +48,10 @@ class MailInboxItem:
 
     @classmethod
     def load(cls, file: Path) -> "MailInboxItem":
-        sidecar = file.with_name(file.name + ".json")
+        sidecar = cls.sidecar_of(file)
         if not sidecar.is_file():
             raise DocumentsError(f"{file}: keine Begleitdatei {sidecar.name} vom Mail-Modul "
-                                 "(ohne --from-inbox einsortieren und --datum/--titel angeben)")
+                                 "(ohne --from-inbox einsortieren)")
         try:
             data = json.loads(sidecar.read_text(encoding="utf-8"))
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
@@ -67,18 +73,20 @@ class MailInboxItem:
         except ValueError:
             raise DocumentsError(f"{sidecar}: date {value!r} ist kein Datum") from None
 
-    def title_suggestion(self) -> str | None:
+    def title_hint(self) -> str | None:
         """the attachment's own name (without extension) if it says something, else the subject"""
-        for text in (Path(self.original_name).stem if self.original_name else None, self.subject):
-            if text:
-                try:
-                    return TitleSlug.make(text)
-                except ValueError:
-                    continue
-        return None
+        stem = Path(self.original_name).stem if self.original_name else ""
+        stem = stem.replace("_", " ").strip()
+        if any(c.isalpha() for c in stem):
+            return stem
+        return (self.subject or "").strip() or None
+
+    def note(self) -> str | None:
+        """for the transcription: where the file came from"""
+        return f"Anhang der Mail mit dem Betreff „{self.subject}“" if self.subject else None
 
     def remove(self) -> None:
-        """after the file was moved: drop its sidecar, and the mail folder once it is empty
+        """after the file left the inbox: drop its sidecar, and the mail folder once it is empty
         (message.eml stays until Gunnar files or deletes it)"""
         self.sidecar.unlink(missing_ok=True)
         folder = self.file.parent

@@ -69,8 +69,10 @@ ID, Datum, Konto/Ordner, Absender, Betreff, Anhänge, Finanzklasse, Grund und Si
 `message.eml` und die Anhänge unter ihrem (für Windows bereinigten) Namen, jede Datei mit
 `<datei>.json` daneben: `index_id`, `message_id`, `date`, `from`, `subject`, `account`,
 `folder`, `original_name`, `content_type`, `size`, `sha256`, `finance_class`. Ohne `--eml` und
-`--attachments` wird beides geschrieben. Einsortieren in `akten/` macht ein anderes Modul
-(`finanz akten add`), nicht dieses.
+`--attachments` wird beides geschrieben. Ablegen macht ein anderes Modul: `finanz dokumente intake <pfad>` erkennt
+einen Mailanhang (Datei in `inbox/mail/<ID>/` mit JSON daneben), nimmt Datum und Titelvorschlag aus dem
+JSON, legt ihn ins Dokumentenarchiv und entfernt danach das JSON; `finanz akten add --from-inbox` funktioniert
+weiter und legt ebenfalls ins Archiv ab (`docs/archiv.md`).
 
 ## Regeldatei (Finanz-Vorfilter)
 
@@ -97,7 +99,7 @@ Datei erklärt. Eigene Datei statt dieser: `[mail] finance_rules = "<Pfad>"`.
 gmx 9 415, strato 6 604, your-server.de 4 695, t-online 3 660 + 1 040 (zweites Konto, nur
 Gesendet). Vorfilter: 4 778 finanzrelevant (717 „hoch“), 920 davon mit PDF-Anhang; zuletzt
 rund 45 neue Kandidaten im Monat. Probe: `--fts '"DA-X 1818"'` findet 12 Mails der Generali-Kfz-
-Korrespondenz 2024–2026; alle 13 PDFs in `akten/versicherung/generali_kfz/dokumente/` sind als Anhänge
+Korrespondenz 2024–2026; alle 13 PDFs der früheren Akte `versicherung/generali_kfz` (damals unter `akten/…/dokumente/`) sind als Anhänge
 im Index (Suche nach generali/dvag/VSNR mit `--type pdf`).
 
 ## Grenzen

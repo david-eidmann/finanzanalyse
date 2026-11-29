@@ -18,7 +18,7 @@ from finanzanalyse.backup.age_cipher import AgeCipher
 from finanzanalyse.backup.backup_restorer import BackupRestorer
 from finanzanalyse.backup.backup_service import BackupService
 from finanzanalyse.backup.backup_verifier import BackupVerifier
-from finanzanalyse.backup.bank_manifest import BankManifest
+from finanzanalyse.backup.tree_manifest import TreeManifest
 from finanzanalyse.backup.database_snapshot import DatabaseSnapshot
 from finanzanalyse.backup.key_store import KeyStore
 from finanzanalyse.cli.output import Output
@@ -199,7 +199,7 @@ class CloudTroubleTest(BackupFixture):
         self.assertTrue(result.ok)
         self.assertIn("testbank/4711/2026-03_umsatz.csv", " ".join(result.warnings))
         self.assertIn(result.warnings[0], result.complaints())
-        entry = self.service.load_manifest(self.keys.cipher()).entries["testbank/4711/2026-03_umsatz.csv"]
+        entry = self.service.load_manifest(self.keys.cipher(), self.service.tree("bank")).entries["testbank/4711/2026-03_umsatz.csv"]
         self.assertEqual(entry.replaced, [old_sha])
         self.assertTrue((self.cloud / "bank" / f"{old_sha}.age").is_file())
         self.assertEqual(self.service.run(NEXT_DAY).warnings, [], "reported once")
@@ -218,11 +218,11 @@ class CloudTroubleTest(BackupFixture):
         for path in ("../../boese.csv", "/boese.csv", "C:/boese.csv", "a/../../../boese.csv", "a\\..\\..\\boese.csv"):
             with self.subTest(path=path):
                 self.forge_manifest({path: {"sha256": sha, "size": 1, "added": "2026-03-15"}})
-                report = restorer.restore("cloud", with_bank=True)
+                report = restorer.restore("cloud", trees=["bank"])
                 self.assertIn("unlesbar", " ".join(report.problems))
                 self.assertEqual([p.name for p in self.tmp.rglob("boese.csv")], [])
         self.forge_manifest({"a/b.csv": {"sha256": "../../db/x", "size": 1, "added": "2026-03-15"}})
-        self.assertIn("unlesbar", " ".join(restorer.restore("cloud", with_bank=True).problems))
+        self.assertIn("unlesbar", " ".join(restorer.restore("cloud", trees=["bank"]).problems))
 
     def test_one_broken_bank_copy_does_not_stop_the_others(self):
         second = self.bank_file.with_name("2026-04_umsatz.csv")
@@ -231,7 +231,7 @@ class CloudTroubleTest(BackupFixture):
         broken = self.cloud / "bank" / f"{FileHash.sha256(self.bank_file)}.age"
         broken.write_bytes(broken.read_bytes()[:40])
         fresh = DataDir(self.tmp / "neu" / "daten")
-        report = BackupRestorer(BackupService(fresh, self.config, self.keys)).restore("cloud", with_bank=True)
+        report = BackupRestorer(BackupService(fresh, self.config, self.keys)).restore("cloud", trees=["bank"])
         self.assertEqual(len(report.problems), 1)
         self.assertIn("2026-03_umsatz.csv", report.problems[0])
         self.assertEqual((fresh.bank / "testbank" / "4711" / second.name).read_bytes(), second.read_bytes())
@@ -263,7 +263,7 @@ class KeyHandlingTest(BackupFixture):
 
     def test_manifest_rejects_unsafe_entries(self):
         good = {"sha256": "a" * 64, "size": 1, "added": "2026-03-15"}
-        ok = BankManifest.from_json(json.dumps({"version": 1, "files": {"bank/konto/x.csv": good}}).encode())
+        ok = TreeManifest.from_json(json.dumps({"version": 1, "files": {"bank/konto/x.csv": good}}).encode())
         self.assertEqual(ok.entries["bank/konto/x.csv"].replaced, [])
         bad = [{"": good}, {"a//b": good}, {"./a": good}, {"a/..": good}, {"a:b": good},
                {"a/b": dict(good, sha256="A" * 64)}, {"a/b": dict(good, replaced=["kurz"])},
@@ -271,7 +271,7 @@ class KeyHandlingTest(BackupFixture):
         for files in bad:
             with self.subTest(files=files):
                 with self.assertRaises(BackupError):
-                    BankManifest.from_json(json.dumps({"version": 1, "files": files}).encode())
+                    TreeManifest.from_json(json.dumps({"version": 1, "files": files}).encode())
 
     def test_failed_automatic_backup_is_shown_to_gunnar(self):
         out = io.StringIO()

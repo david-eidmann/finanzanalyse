@@ -11,14 +11,17 @@ Cloud (<cloud_dir>, only age-encrypted files plus the public key):
     recipient.txt                                            public age key the files are for
     cloud_id.txt                                             identity of the folder (state.toml [backup] cloud_id)
     db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age, db/state-…toml.age   daily, rotated
-    bank/<sha256>.age                                        each raw bank file once, opaque name
-    bank_manifest.json.age                                   relative path -> sha256
+    <tree>/<sha256>.age                                      each content of a mirrored tree once, opaque name
+    <tree>_manifest.json.age                                 relative path -> sha256 (TreeManifest)
+        trees (MirroredTree): bank (daten/bank), dokumente (daten/dokumente)
 """
 from __future__ import annotations
 
 import datetime
 import re
 from pathlib import Path
+
+from .mirrored_tree import MirroredTree
 
 
 class BackupLayout:
@@ -62,13 +65,11 @@ class BackupLayout:
     def cloud_db_dir(self) -> Path:
         return self._cloud() / "db"
 
-    @property
-    def cloud_bank_dir(self) -> Path:
-        return self._cloud() / "bank"
+    def cloud_tree_dir(self, tree: MirroredTree) -> Path:
+        return self._cloud() / tree.name
 
-    @property
-    def cloud_manifest(self) -> Path:
-        return self._cloud() / "bank_manifest.json.age"
+    def cloud_tree_manifest(self, tree: MirroredTree) -> Path:
+        return self._cloud() / tree.manifest_name
 
     @property
     def cloud_recipient(self) -> Path:
@@ -78,8 +79,8 @@ class BackupLayout:
     def cloud_marker(self) -> Path:
         return self._cloud() / "cloud_id.txt"
 
-    def cloud_bank_blob(self, sha256: str) -> Path:
-        return self.cloud_bank_dir / f"{sha256}{self.AGE}"
+    def cloud_tree_blob(self, tree: MirroredTree, sha256: str) -> Path:
+        return self.cloud_tree_dir(tree) / f"{sha256}{self.AGE}"
 
     # --- lookup ------------------------------------------------------------------------
     @classmethod

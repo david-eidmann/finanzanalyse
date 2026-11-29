@@ -11,13 +11,14 @@ class TargetResult:
     error: str | None = None
     files_written: int = 0
     files_removed: int = 0
-    bank_files_uploaded: int = 0
+    # mirrored tree name ('bank', 'dokumente') -> files uploaded by this run; only trees that ran
+    uploaded: dict[str, int] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)  # the target is done, but Gunnar should look
 
     def describe(self) -> str:
         """one German line for Gunnar"""
         if self.error:
             return f"{self.target}: FEHLER {self.error}"
-        extra = f", {self.bank_files_uploaded} neue Bankdatei(en)" if self.target == "Cloud" else ""
+        extra = "".join(f", {n} neue Datei(en) in {tree}" for tree, n in self.uploaded.items())
         return (f"{self.target}: {self.files_written} Datei(en) geschrieben, "
                 f"{self.files_removed} alte entfernt{extra} ({self.folder})")

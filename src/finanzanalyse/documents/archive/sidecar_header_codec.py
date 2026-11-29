@@ -1,0 +1,175 @@
+"""Strict reading and canonical writing of a sidecar header (TOML between the '+++' lines).
+
+Reading: an unknown key, a missing key, a wrong type, a bad date or an id that is not 64 hex is a
+SidecarError naming the file and the key. Writing: fixed key order, optional keys (datum,
+betrag_cent, faellig, frist, seiten, nur_lokal, referenzen, transkription.stand) omitted when
+empty, text keys written as "" - so read -> write of an untouched sidecar is byte-identical."""
+from __future__ import annotations
+
+import datetime as dt
+import re
+import tomllib
+
+from ...contracts.akte_layout import AkteLayout
+from ...core.toml_writer import TomlWriter
+from .document_header import DocumentHeader
+from .field_fingerprint import FieldFingerprint
+from .reference import Reference
+from .sidecar_error import SidecarError
+from .tag_key import TagKey
+from .transcription_info import TranscriptionInfo
+
+
+class SidecarHeaderCodec:
+    SHA256 = re.compile(r"^[0-9a-f]{64}$")
+    FINGERPRINT = re.compile(r"^[0-9a-f]{" + str(FieldFingerprint.LENGTH) + r"}$")
+    REQUIRED = ("id", "original", "eingang", "absender", "titel", "zusammenfassung", "tags", "akten",
+                "frist_text", "handlungsbedarf", "transkription")
+    OPTIONAL = ("datum", "betrag_cent", "faellig", "frist", "seiten", "nur_lokal", "referenzen")
+    TRANSCRIPTION_KEYS = ("quelle", "modell", "prompt_version", "datum", "input_tokens", "output_tokens")
+
+    def __init__(self, source: str):
+        self.source = source   # file name for the messages
+
+    # --- reading -----------------------------------------------------------------------------------
+    def parse(self, toml_text: str) -> DocumentHeader:
+        try:
+            data = tomllib.loads(toml_text)
+        except tomllib.TOMLDecodeError as e:
+            raise SidecarError(f"{self.source}: Kopf ist kein gültiges TOML ({e})") from None
+        self._check_keys(data, self.REQUIRED, self.OPTIONAL, "")
+        sha = self._str(data, "id")
+        if not self.SHA256.match(sha):
+            raise self._error("id", "64 Hex-Zeichen (SHA-256, klein) erwartet")
+        tags = self._str_list(data, "tags")
+        for tag in tags:
+            if not TagKey.is_valid(tag):
+                raise self._error("tags", f"{tag!r} hat keine Buchstaben oder Ziffern")
+        nur_lokal = data.get("nur_lokal", False)
+        if not isinstance(nur_lokal, bool):
+            raise self._error("nur_lokal", "true oder false erwartet")
+        return DocumentHeader(
+            id=sha, original=self._str(data, "original"), eingang=self._date(data, "eingang"),
+            datum=self._opt_date(data, "datum"), absender=self._str(data, "absender"),
+            titel=self._str(data, "titel"), zusammenfassung=self._str(data, "zusammenfassung"),
+            tags=tuple(tags), akten=self._akten(data), betrag_cent=self._opt_int(data, "betrag_cent", None),
+            faellig=self._opt_date(data, "faellig"), frist=self._opt_date(data, "frist"),
+            frist_text=self._str(data, "frist_text"), handlungsbedarf=self._str(data, "handlungsbedarf"),
+            referenzen=self._references(data), seiten=self._opt_int(data, "seiten", 0),
+            nur_lokal=nur_lokal, transkription=self._transcription(data))
+
+    def _akten(self, data: dict) -> tuple[str, ...]:
+        result = []
+        for key in self._str_list(data, "akten"):
+            try:
+                canonical = AkteLayout.check_key(key)
+            except ValueError as e:
+                raise self._error("akten", str(e)) from None
+            if canonical != key:
+                raise self._error("akten", f"{key!r} bitte als {canonical!r} schreiben")
+            result.append(key)
+        return tuple(result)
+
+    def _references(self, data: dict) -> tuple[Reference, ...]:
+        raw = data.get("referenzen", [])
+        if not isinstance(raw, list) or not all(isinstance(x, dict) for x in raw):
+            raise self._error("referenzen", "Liste von [[referenzen]]-Tabellen erwartet")
+        result = []
+        for i, item in enumerate(raw, 1):
+            prefix = f"referenzen[{i}]."
+            self._check_keys(item, ("art", "wert"), (), prefix)
+            result.append(Reference(self._str(item, "art", prefix), self._str(item, "wert", prefix)))
+        return tuple(result)
+
+    def _transcription(self, data: dict) -> TranscriptionInfo:
+        t = data["transkription"]
+        if not isinstance(t, dict):
+            raise self._error("transkription", "Tabelle [transkription] erwartet")
+        p = "transkription."
+        self._check_keys(t, self.TRANSCRIPTION_KEYS, ("stand",), p)
+        quelle = self._str(t, "quelle", p)
+        if quelle not in TranscriptionInfo.SOURCES:
+            raise self._error(p + "quelle", f"{quelle!r}: erlaubt {', '.join(TranscriptionInfo.SOURCES)}")
+        stand = t.get("stand", {})
+        if not isinstance(stand, dict):
+            raise self._error(p + "stand", "Tabelle [transkription.stand] erwartet")
+        self._check_keys(stand, (), FieldFingerprint.MODEL_FIELDS, p + "stand.")
+        for key, value in stand.items():
+            if not isinstance(value, str) or not self.FINGERPRINT.match(value):
+                raise self._error(f"{p}stand.{key}", f"{FieldFingerprint.LENGTH} Hex-Zeichen erwartet")
+        return TranscriptionInfo(
+            quelle=quelle, modell=self._str(t, "modell", p),
+            prompt_version=self._opt_int(t, "prompt_version", 0, p), datum=self._date(t, "datum", p),
+            input_tokens=self._opt_int(t, "input_tokens", 0, p),
+            output_tokens=self._opt_int(t, "output_tokens", 0, p),
+            stand={k: stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in stand})
+
+    def _check_keys(self, data: dict, required: tuple, optional: tuple, prefix: str) -> None:
+        unknown = sorted(set(data) - set(required) - set(optional))
+        if unknown:
+            raise self._error(prefix + unknown[0], "unbekannter Schlüssel")
+        missing = [k for k in required if k not in data]
+        if missing:
+            raise self._error(prefix + missing[0], "fehlt")
+
+    def _str(self, data: dict, key: str, prefix: str = "") -> str:
+        value = data[key]
+        if not isinstance(value, str):
+            raise self._error(prefix + key, "Text erwartet")
+        return value
+
+    def _str_list(self, data: dict, key: str) -> list[str]:
+        value = data[key]
+        if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
+            raise self._error(key, "Liste von Texten erwartet")
+        return value
+
+    def _date(self, data: dict, key: str, prefix: str = "") -> dt.date:
+        value = data[key]
+        if type(value) is not dt.date:   # a datetime is a date subclass, but not allowed here
+            raise self._error(prefix + key, "Datum JJJJ-MM-TT (ohne Anführungszeichen) erwartet")
+        return value
+
+    def _opt_date(self, data: dict, key: str) -> dt.date | None:
+        return self._date(data, key) if key in data else None
+
+    def _opt_int(self, data: dict, key: str, minimum: int | None, prefix: str = "") -> int | None:
+        if key not in data:
+            return None
+        value = data[key]
+        if type(value) is not int or (minimum is not None and value < minimum):
+            bound = f" (>= {minimum})" if minimum is not None else ""
+            raise self._error(prefix + key, "ganze Zahl erwartet" + bound)
+        return value
+
+    def _error(self, key: str, text: str) -> SidecarError:
+        return SidecarError(f"{self.source}: Schlüssel {key!r}: {text}")
+
+    # --- writing -----------------------------------------------------------------------------------
+    @classmethod
+    def render(cls, h: DocumentHeader) -> str:
+        """the header TOML (without the '+++' lines), LF, ends with a newline"""
+        v = TomlWriter.value
+        lines = [f"id = {v(h.id)}", f"original = {v(h.original)}", f"eingang = {v(h.eingang)}"]
+        if h.datum is not None:
+            lines.append(f"datum = {v(h.datum)}")
+        lines += [f"absender = {v(h.absender)}", f"titel = {v(h.titel)}",
+                  f"zusammenfassung = {v(h.zusammenfassung)}", f"tags = {v(list(h.tags))}",
+                  f"akten = {v(list(h.akten))}"]
+        for key in ("betrag_cent", "faellig", "frist"):
+            if getattr(h, key) is not None:
+                lines.append(f"{key} = {v(getattr(h, key))}")
+        lines += [f"frist_text = {v(h.frist_text)}", f"handlungsbedarf = {v(h.handlungsbedarf)}"]
+        if h.seiten is not None:
+            lines.append(f"seiten = {v(h.seiten)}")
+        if h.nur_lokal:
+            lines.append("nur_lokal = true")
+        for ref in h.referenzen:
+            lines += ["", "[[referenzen]]", f"art = {v(ref.art)}", f"wert = {v(ref.wert)}"]
+        t = h.transkription
+        table = {"quelle": t.quelle, "modell": t.modell, "prompt_version": t.prompt_version, "datum": t.datum,
+                 "input_tokens": t.input_tokens, "output_tokens": t.output_tokens}
+        if t.stand:
+            table["stand"] = {k: t.stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in t.stand}
+        lines += [""] + TomlWriter.table("transkription", table)
+        return "\n".join(lines) + "\n"

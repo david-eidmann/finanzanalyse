@@ -331,7 +331,7 @@ PDFs, die kein Kontoauszug sind).
   ACHTUNG-Hinweis verweist auf `finanz booking cases`.
 - **Eingang**: Bankdateien, die in `daten/inbox/` warten, mit Hinweis auf `finanz import --inbox`. PDFs, die kein
   Kontoauszug sind (Schreiben, Informationen), stehen in einer eigenen Zeile als Dokumente, keine Importe, mit
-  dem Hinweis `finanz akten add <Datei> --akte … --art … --verschieben`. Ein unlesbares PDF oder eines mit
+  dem Hinweis `finanz dokumente intake <Datei>` (oder die Datei nach `inbox/dokumente/` legen, `docs/archiv.md`). Ein unlesbares PDF oder eines mit
   unbekanntem Layout zählt weiter als Bankdatei (der Import nennt den Grund).
 
 Am Ende des Befehls steht eine Zeile für Konten ohne Saldenabgleich sowie Warnungen bei Abweichungen und bei nicht

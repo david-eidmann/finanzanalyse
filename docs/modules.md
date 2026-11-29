@@ -20,7 +20,7 @@ Kern-Bausteine (nicht kopieren, benutzen):
 
 | Bedarf | Klasse |
 |---|---|
-| Pfade (`db_path`, `bank`, `inbox`, `backups`, `mail_index_path`, …) | `core.data_dir.DataDir` |
+| Pfade (`db_path`, `bank`, `inbox`, `backups`, `mail_index_path`, `documents`, `documents_inbox`, `documents_inbox_local`, …) | `core.data_dir.DataDir` |
 | Einstellungen des Moduls | `ctx.config.section("<modul>")` → `dict`, das Modul prüft selbst |
 | Datei schreiben | `core.atomic_writer.AtomicWriter(path).write_bytes/write_text/temp_file()` |
 | Datei gestreamt kopieren | `AtomicWriter(path).copy_from(source)` |
@@ -70,10 +70,15 @@ Vertrag:
 | `mail index` / `search` / `extract` | `finanzanalyse.mail.commands.mail_<index/search/extract>_command:Mail<Index/Search/Extract>Command` |
 | `categorize` | `finanzanalyse.analysis.commands.categorize_command:CategorizeCommand` |
 | `report` | `finanzanalyse.analysis.commands.report_command:ReportCommand` |
-| `akten sync` / `list` / `add` | `finanzanalyse.documents.commands.akten_<sync/list/add>_command:Akten<Sync/List/Add>Command` |
+| `akten sync` / `list` / `add` | `finanzanalyse.documents.commands.akten_<sync/list/add>_command:Akten<Sync/List/Add>Command` (`akten add` legt über die Pipeline des Archivs ab, `docs/archiv.md`) |
 | `akten missing` | `finanzanalyse.contracts.commands.akten_missing_command:AktenMissingCommand` |
 
 Solange Modul oder Klasse fehlen, meldet `finanz <kommando>` „noch nicht implementiert“ (Exit 3).
+
+Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
+`dokumente` (`intake`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`, `fristen`, `tag`, `tags`,
+`akte`, `reindex`). `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
+Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
 
 **Weitere Kommandos** liefert das Modul selbst in `src/finanzanalyse/<modul>/cli_commands.py`:
 
@@ -105,6 +110,8 @@ denselben Pfad, behält ihn das alphabetisch erste, das zweite gilt als kaputt. 
 - Datei `src/finanzanalyse/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
   0001–0099 Fundament, 0100–0199 banking, 0200–0299 documents, 0300–0399 analysis,
   0400–0499 contracts, 0500–0599 depot, 0600–0699 mail, 0700–0799 automation.
+- Das Dokumentenarchiv (`0200_documents_archive.sql`) ist die Migration des Bereichs 0200–0299; ihre Tabellen
+  stehen in `docs/data_model.md`.
 - Migrationen sind reines SQL: eine Änderung, die Python braucht (z. B. `dedup_key`-Hashes neu berechnen), kann keine Migration sein; dafür braucht das Modul ein eigenes Wartungskommando.
 - Tabellen eines Moduls dürfen nur auf Kerntabellen aus `0001` verweisen, nicht auf Tabellen aus dem Bereich eines anderen Moduls (Dateien können außer der Reihe ankommen).
 - Reines SQL, **ohne** `BEGIN`/`COMMIT`: der `MigrationRunner` führt jede Datei in einer Transaktion
@@ -134,6 +141,9 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
 - Nur erfundene Daten; Beispieldateien in `tests/fixtures/`.
 - Tests dürfen nicht behaupten, dass das Kommando eines anderen Moduls „noch nicht implementiert“ ist (Module entstehen parallel); erfundene Namen mit eigener `CommandRegistry` nutzen, siehe `tests/cli/test_cli.py`.
 - Quelldateien nie `temp_*` nennen (`.gitignore` blockt das; `tests/core/test_repo_files.py` prüft es).
+- Kein Test ruft das Netz oder die echte Claude-API: Die Transkription läuft nur über `TranscriberFactory.create`;
+  Tests ersetzen es mit `mock.patch.object(TranscriberFactory, "create", return_value=FakeTranscriber(…))`
+  (`tests/support/fake_transcriber.py`: Ergebnisse je Dateiname, merkt sich die Anfragen, kann Fehler auslösen).
 - `tests/support/backup_fixture.py` (`BackupFixture`) liefert ein initialisiertes Datenverzeichnis mit Fake-Keyring und Cloud-Ordner.
 - CLI-Test: `support.cli_case.CliCase` – `code, out, err = self.finanz("init")` (Datenverzeichnis
   `self.data`, Cloud-Ordner `self.cloud`, Fake-Keyring); von Hand:

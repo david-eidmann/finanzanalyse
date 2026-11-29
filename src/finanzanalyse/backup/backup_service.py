@@ -1,6 +1,7 @@
 """Backup run: a daily snapshot of finanz.db plus settings.toml into <data dir>/backups (plain)
 and, if [backup] cloud_dir is set, the same files age-encrypted into the cloud folder together
-with every raw bank file below daten/bank (each once, opaque name, encrypted manifest).
+with every file of the mirrored trees daten/bank and daten/dokumente (MirroredTree: each content
+once, opaque name, encrypted manifest per tree).
 Each target is handled on its own, so a missing cloud drive does not stop the local copy;
 the result lists the failures - whoever calls run() or run_if_due() has to show them to Gunnar
 (commands use AppContext.backup_if_due, which does). See docs/backup.md."""
@@ -21,17 +22,19 @@ from .age_cipher import AgeCipher
 from .backup_layout import BackupLayout
 from .backup_result import BackupResult
 from .backup_rotation import BackupRotation
-from .bank_manifest import BankManifest
 from .cloud_identity import CloudIdentity
 from .database_snapshot import DatabaseSnapshot
 from .key_store import KeyStore
+from .mirrored_tree import MirroredTree
 from .target_result import TargetResult
+from .tree_manifest import TreeManifest
 
 log = logging.getLogger("finanzanalyse.backup")
 
 
 class BackupService:
     SAFETY_COPIES_KEPT = 5
+    UPLOAD_ATTEMPTS = 3
 
     def __init__(self, data_dir: DataDir, config: Config, key_store: KeyStore | None = None):
         self.data_dir = data_dir
@@ -39,6 +42,7 @@ class BackupService:
         self._key_store = key_store
         cloud = Path(config.backup_cloud_dir) if config.backup_cloud_dir else None
         self.layout = BackupLayout(data_dir.backups, cloud)
+        self.trees = MirroredTree.for_data_dir(data_dir)
         self.rotation = BackupRotation(config.backup_keep_days)
         self.identity = CloudIdentity(self.layout, config, MachineState(data_dir.state_path),
                                       data_dir.settings_path)
@@ -111,8 +115,8 @@ class BackupService:
         t = TargetResult(name, str(folder))
         try:
             work(t)
-            log.info("backup %s into %s ok: %d written, %d rotated away, %d bank file(s) uploaded",
-                     name, folder, t.files_written, t.files_removed, t.bank_files_uploaded)
+            log.info("backup %s into %s ok: %d written, %d rotated away, uploaded %s",
+                     name, folder, t.files_written, t.files_removed, t.uploaded)
         except (FinanzError, OSError) as e:  # missing drive, full disk, no key ... - recorded, not hidden
             log.warning("backup %s into %s failed: %s", name, folder, e)
             t.error = f"{e.__class__.__name__}: {e}" if isinstance(e, OSError) else str(e)
@@ -159,7 +163,7 @@ class BackupService:
                 cipher.encrypt_file(source, self.layout.cloud_db_dir / (name + BackupLayout.AGE))
                 t.files_written += 1
         t.files_removed += len(self.rotation.rotate(self.layout.cloud_db_dir))
-        t.bank_files_uploaded = self._mirror_bank(cipher, today, t)
+        self._mirror_trees(cipher, today, t)
 
     def cloud_root(self, must_exist: bool = True) -> Path:
         """the cloud folder, or BackupError when none is configured or it cannot be reached
@@ -189,38 +193,74 @@ class BackupService:
         else:
             raise BackupError(f"{path} fehlt - ist {self.layout.cloud_dir} ein Sicherungsordner?")
 
-    # --- raw bank files ----------------------------------------------------------------
-    def bank_files(self) -> dict[str, tuple[str, int]]:
-        """relative path ('/'-separated) -> (sha256, size) of every file below daten/bank"""
-        root = self.data_dir.bank
-        found = {}
-        if root.is_dir():
-            for p in sorted(root.rglob("*")):
-                if p.is_file() and not p.name.startswith(AtomicWriter.PREFIX):
-                    found[p.relative_to(root).as_posix()] = (FileHash.sha256(p), p.stat().st_size)
-        return found
+    # --- mirrored trees (raw bank files, document archive) ------------------------------
+    def tree(self, name: str) -> MirroredTree:
+        for tree in self.trees:
+            if tree.name == name:
+                return tree
+        raise BackupError(f"Unbekannter gesicherter Ordner {name!r} "
+                          f"(bekannt: {', '.join(t.name for t in self.trees)})")
 
-    def load_manifest(self, cipher: AgeCipher) -> BankManifest:
-        path = self.layout.cloud_manifest
+    def load_manifest(self, cipher: AgeCipher, tree: MirroredTree) -> TreeManifest:
+        """the tree's manifest from the cloud; none there yet = empty"""
+        path = self.layout.cloud_tree_manifest(tree)
         if not path.is_file():
-            return BankManifest()
-        return BankManifest.from_json(cipher.decrypt_bytes(path.read_bytes(), path.name))
+            return TreeManifest()
+        return TreeManifest.from_json(cipher.decrypt_bytes(path.read_bytes(), path.name), path.name)
 
-    def _mirror_bank(self, cipher: AgeCipher, today: datetime.date, t: TargetResult) -> int:
-        current = self.bank_files()
-        manifest = self.load_manifest(cipher)
-        self.layout.cloud_bank_dir.mkdir(exist_ok=True)
+    def _mirror_trees(self, cipher: AgeCipher, today: datetime.date, t: TargetResult) -> None:
+        """every tree on its own: a broken manifest of one tree does not keep the other one from
+        being backed up; the failures end up together as the target's error"""
+        failures = []
+        for tree in self.trees:
+            try:
+                t.uploaded[tree.name] = self._mirror(cipher, tree, today, t)
+            except (FinanzError, OSError) as e:
+                log.warning("mirroring %s failed: %s", tree.name, e)
+                text = f"{e.__class__.__name__}: {e}" if isinstance(e, OSError) else str(e)
+                failures.append(f"{tree.label_plural} ({tree.name}): {text}")
+        if failures:
+            raise BackupError("; ".join(failures))
+
+    def _mirror(self, cipher: AgeCipher, tree: MirroredTree, today: datetime.date, t: TargetResult) -> int:
+        """uploads every content not in the cloud yet, then the updated manifest (only after
+        all its blobs exist); returns the number of uploaded files"""
+        current = tree.files()
+        manifest = self.load_manifest(cipher, tree)
+        self.layout.cloud_tree_dir(tree).mkdir(exist_ok=True)
         uploaded = 0
         for rel, (sha, _size) in current.items():
-            blob = self.layout.cloud_bank_blob(sha)
-            if not blob.is_file():
-                cipher.encrypt_file(self.data_dir.bank / rel, blob)
+            if not self.layout.cloud_tree_blob(tree, sha).is_file():
+                current[rel] = self._upload(cipher, tree, rel, sha)
                 uploaded += 1
         for rel in manifest.update(current, today):
             before = manifest.entries[rel].replaced[-1]
-            log.warning("bank file %s changed, earlier content %s stays in the cloud", rel, before)
-            t.warnings.append(f"Bankdatei {rel} hat einen anderen Inhalt als bei der letzten Sicherung "
-                              f"(Rohdateien sollen unverändert bleiben); der frühere Stand bleibt "
-                              f"als bank\\{before}.age erhalten")
-        AtomicWriter(self.layout.cloud_manifest).write_bytes(cipher.encrypt_bytes(manifest.to_json()))
+            if not tree.immutable:
+                log.info("%s file %s changed, uploaded again, earlier content %s stays", tree.name, rel, before)
+                continue
+            log.warning("%s file %s changed, earlier content %s stays in the cloud", tree.name, rel, before)
+            t.warnings.append(f"{tree.label} {rel} hat einen anderen Inhalt als bei der letzten Sicherung "
+                              f"({tree.label_plural} sollen unverändert bleiben); der frühere Stand bleibt "
+                              f"als {tree.name}\\{before}.age erhalten")
+        AtomicWriter(self.layout.cloud_tree_manifest(tree)).write_bytes(cipher.encrypt_bytes(manifest.to_json()))
         return uploaded
+
+    def _upload(self, cipher: AgeCipher, tree: MirroredTree, rel: str, sha: str) -> tuple[str, int]:
+        """encrypts the file into <tree>/<sha>.age and hashes it again afterwards: a file that
+        was rewritten while it was read (a sidecar saved during the run) must not end up under
+        the hash of other content. Returns (sha256, size) of what was uploaded."""
+        source = tree.root / rel
+        for _attempt in range(self.UPLOAD_ATTEMPTS):
+            blob = self.layout.cloud_tree_blob(tree, sha)
+            existed = blob.is_file()
+            if not existed:
+                cipher.encrypt_file(source, blob)
+            after = FileHash.sha256(source)
+            if after == sha:
+                return sha, source.stat().st_size
+            if not existed:
+                blob.unlink()
+            log.info("%s file %s changed while it was backed up, again", tree.name, rel)
+            sha = after
+        raise BackupError(f"{tree.label} {rel} ändert sich während der Sicherung ständig - "
+                          f"nicht gesichert, bitte später wiederholen")

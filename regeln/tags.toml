@@ -1,0 +1,144 @@
+# Schlagwörter des Dokumentenarchivs (finanz dokumente ...). Jede Beschreibung geht in den Prompt der
+# Transkription, damit das Modell einheitlich verschlagwortet: eine Zeile, eindeutig.
+# Neue Schlagwörter dürfen jederzeit an Dokumenten stehen ('finanz dokumente tags' zeigt sie als neu);
+# hier eingetragen werden sie bekannt und bekommen eine Beschreibung.
+#   umfasst  = engere Schlagwörter: ein Filter auf das Schlagwort findet sie immer mit (transitiv)
+#   verwandt = ähnliche Schlagwörter: die Suche weitet auf sie aus, wenn sonst nichts gefunden wird
+# Groß-/Kleinschreibung und Umlaute zählen nicht (Gärtnerei = gaertnerei = gärtnerei).
+
+[[tag]]
+name = "wichtig"
+beschreibung = "Übersehen hätte rechtliche oder finanzielle Folgen (Bescheid, Kündigung, Mahnung, Fristsetzung)"
+verwandt = ["deadline"]
+
+[[tag]]
+name = "deadline"
+beschreibung = "Das Schreiben setzt eine Frist (Zahlung, Widerspruch, Antwort, Einreichung)"
+
+[[tag]]
+name = "erledigt"
+beschreibung = "Gunnar hat das Nötige getan; schließt Frist und Handlungsbedarf (nie vom Modell vergeben)"
+
+[[tag]]
+name = "rechnung"
+beschreibung = "Jede Rechnung oder Abrechnung, egal ob vorausbezahlt, offen oder schon bezahlt"
+
+[[tag]]
+name = "bezahlt"
+beschreibung = "Das Papier selbst zeigt, dass der Betrag bezahlt oder abgebucht ist (Quittung, Vermerk)"
+
+[[tag]]
+name = "ausstehend"
+beschreibung = "Das Papier selbst zeigt, dass noch zu zahlen ist (offener Betrag, Zahlungsaufforderung)"
+verwandt = ["mahnung", "rechnung"]
+
+[[tag]]
+name = "mahnung"
+beschreibung = "Mahnung, Zahlungserinnerung oder Inkassoschreiben"
+verwandt = ["ausstehend", "rechnung"]
+
+[[tag]]
+name = "vertrag"
+beschreibung = "Vertrag, Vertragsänderung oder Vertragsbestätigung jeder Art"
+
+[[tag]]
+name = "police"
+beschreibung = "Versicherungsschein, Police oder Nachtrag zu einer Versicherung"
+verwandt = ["versicherung", "vertrag"]
+
+[[tag]]
+name = "bedingungen"
+beschreibung = "Vertrags- oder Versicherungsbedingungen, AGB, Produktinformationsblatt"
+verwandt = ["vertrag"]
+
+[[tag]]
+name = "angebot"
+beschreibung = "Angebot, Kostenvoranschlag oder Vorschlag, noch nicht angenommen"
+
+[[tag]]
+name = "antrag"
+beschreibung = "Antrag oder Auftrag, den Gunnar gestellt oder unterschrieben hat"
+
+[[tag]]
+name = "kündigung"
+beschreibung = "Kündigung oder Kündigungsbestätigung eines Vertrags"
+
+[[tag]]
+name = "versicherung"
+beschreibung = "Alles zu einer Versicherung (Beitrag, Police, Schaden, Anpassung)"
+verwandt = ["police"]
+
+[[tag]]
+name = "finanzen"
+beschreibung = "Bank, Konto, Kredit, Geldanlage, Depot"
+verwandt = ["kfw"]
+
+[[tag]]
+name = "kfw"
+beschreibung = "KfW-Kredit oder KfW-Zuschuss für das Haus"
+verwandt = ["haus", "finanzen"]
+
+[[tag]]
+name = "haus"
+beschreibung = "Das eigene Haus: Bau, Instandhaltung, Energie, Wasser, Handwerker"
+verwandt = ["grundstueck"]
+
+[[tag]]
+name = "grundstueck"
+beschreibung = "Das Grundstück: Grundbuch, Vermessung, Erschließung, Garten außerhalb der Gärtnerei"
+verwandt = ["haus"]
+
+[[tag]]
+name = "grundsteuer"
+beschreibung = "Grundsteuerbescheid, Grundsteuerwert, Grundsteuererklärung"
+verwandt = ["grundstueck", "haus"]
+
+[[tag]]
+name = "abwasser"
+beschreibung = "Abwasser- und Niederschlagswassergebühren, Kanal, Bescheide des Abwasserverbands"
+verwandt = ["haus", "grundstueck"]
+
+[[tag]]
+name = "steuern"
+beschreibung = "Steuern aller Art (Einkommen-, Umsatz-, Grund-, Kfz-Steuer)"
+umfasst = ["steuererklärung", "grundsteuer"]
+verwandt = ["finanzamt"]
+
+[[tag]]
+name = "steuererklärung"
+beschreibung = "Unterlagen für oder zur Steuererklärung: Bescheinigungen, Belege, Erklärung, Steuerbescheid"
+
+[[tag]]
+name = "finanzamt"
+beschreibung = "Schreiben vom oder an das Finanzamt"
+verwandt = ["steuern", "amtliches"]
+
+[[tag]]
+name = "amtliches"
+beschreibung = "Schreiben einer Behörde, Gemeinde oder eines Gerichts (Bescheid, Anhörung, Mitteilung)"
+verwandt = ["finanzamt"]
+
+[[tag]]
+name = "kfz"
+beschreibung = "Auto: Kfz-Versicherung, Kfz-Steuer, Zulassung, Werkstatt, TÜV"
+
+[[tag]]
+name = "privat"
+beschreibung = "Privates ohne Bezug zu Haus, Arbeit oder Behörden (Gesundheit, Familie, Einkäufe)"
+
+[[tag]]
+name = "verein"
+beschreibung = "Vereinspost: Mitgliedschaft, Beitrag, Einladung, Protokoll"
+
+[[tag]]
+name = "arbeit"
+beschreibung = "Berufliches allgemein (die eigene Gärtnerei und CORAmaps eingeschlossen)"
+umfasst = ["gärtnerei", "coramaps"]
+
+[[tag]]
+name = "gärtnerei"
+beschreibung = "Gunnars eigene Staudengärtnerei (sein Betrieb): Einkauf, Verkauf, Betriebsausgaben, Behörden"
+
+[[tag]]
+name = "coramaps"
+beschreibung = "CORAmaps, das Unternehmen, für das bzw. mit dem Gunnar arbeitet"

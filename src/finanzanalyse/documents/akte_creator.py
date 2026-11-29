@@ -1,5 +1,6 @@
-"""'finanz akten new <bereich>/<akte>': folder, dokumente/ (with .gitkeep so git keeps it), the
-commented akte.toml template and an empty notizen.md. Never overwrites anything."""
+"""'finanz akten new <bereich>/<akte>': folder, the commented akte.toml template and an empty
+notizen.md (no dokumente/: the documents live in the archive and name their Akten). Never overwrites
+anything."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -26,12 +27,10 @@ class AkteCreator:
             raise DocumentsError(str(e)) from None
         title = (title or key.split("/", 1)[1].replace("_", " ").replace("-", " ")).strip()
         folder = self.root.akte_dir(key)
-        docs = self.root.docs_dir(key)
-        docs.mkdir(parents=True, exist_ok=True)
+        folder.mkdir(parents=True, exist_ok=True)
         written = []
         for path, text in ((folder / AkteTomlReader.FILE_NAME, AkteTemplate().text(title)),
-                           (folder / self.NOTES_FILE, f"# {title}\n\nAnalyse, Entscheidungen, offene Punkte.\n"),
-                           (docs / ".gitkeep", "")):
+                           (folder / self.NOTES_FILE, f"# {title}\n\nAnalyse, Entscheidungen, offene Punkte.\n")):
             if not path.exists():
                 AtomicWriter(path).write_text(text)
                 written.append(path)

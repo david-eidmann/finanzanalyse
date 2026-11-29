@@ -5,15 +5,16 @@ Auswertungen. Ziel: unnötige oder unnötig teure Ausgaben finden und finanziell
 Gunnar führt keine Ablage; Agenten erledigen die Routine über Skills und melden sich kurz.
 
 **Harte Regel:** Kontodaten, Kontoauszüge, Datenbank, Mails und Schlüssel werden nie committet.
-Sie liegen in `daten/` (gitignored). Committet werden nur Code, Doku, Regeln und die Akten.
+Sie liegen in `daten/` (gitignored), ebenso alle Dokumente (`daten/dokumente/`). Committet werden nur Code,
+Doku, Regeln und die Akten (`akte.toml`, Notizen).
 
 ## Aufbau
 
 | Ordner | Inhalt |
 |---|---|
-| `akten/` | committet: eine Akte je Vertrag oder Thema (Dokumente, `akte.toml`, Notizen) |
-| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang), `bank/` (Rohdateien), `backups/`, Mail-Index |
-| `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`) |
+| `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
+| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `backups/`, Mail-Index |
+| `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`) |
 | `src/finanzanalyse/` | Code, ein Unterpaket je Modul (banking, depot, documents, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
 | `docs/` | Doku je Modul, verbindlich: `architecture.md` |
@@ -38,6 +39,16 @@ aus dem Passwortmanager mit `finanz backup key import` übernehmen, dann `finanz
 - `/kontoauszuege` – Konten prüfen: neue Bankdateien importieren, Abdeckung, Saldenabgleich, offene
   Fälle, Kategorien, wiederkehrende Zahlungen, Auffälligkeiten, Fristen, Sicherung, Kurzbericht.
 - `/mails` – Finanzpost in Thunderbird: Dokumente, Fristen, Preiserhöhungen.
+- `/dokumente` – neue Post und Unterlagen: Eingang ablegen, offene Fristen, Akten zuordnen, Papiere suchen.
+
+## Dokumente
+
+Gunnar führt keine Ablage: Er legt eine Datei (PDF, Foto, Scan) in `daten/inbox/dokumente/` (Vertrauliches
+in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `finanz dokumente intake`: Die Claude-API
+schreibt jede Datei einmal ab, vergibt Titel, Absender und Schlagwörter und beurteilt, ob etwas zu tun ist;
+Original und Abschrift liegen danach in `daten/dokumente/`. `finanz dokumente fristen` zeigt, was offen ist.
+Ein API-Aufruf kostet Geld (rund 0,02 USD je Seite) und braucht den Schlüssel `CLAUDE_API_KEY` in `.env`;
+mit `--dry-run` sieht man vorher, was ginge. Einzelheiten: `docs/archiv.md`.
 
 ## Kommandos
 
@@ -59,14 +70,26 @@ aus dem Passwortmanager mit `finanz backup key import` übernehmen, dann `finanz
 | | `recurring` | wiederkehrende Zahlungen: Intervall, Betrag, Jahreskosten, Preisstufen |
 | | `findings` | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | | `report` | Berichte erzeugen |
-| Akten | `akten add` | Dokument in die passende Akte einsortieren |
-| | `akten list` | Akten und Dokumente auflisten |
+| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/` (oder Dateien) transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`) |
+| | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`); Handänderungen bleiben |
+| | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen |
+| | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`) |
+| | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |
+| | `dokumente suche` | Schlagwort- und Volltextsuche |
+| | `dokumente fristen` | offene Fristen, Zahlungen und Handlungsbedarf |
+| | `dokumente tag` | Schlagwörter setzen oder entfernen (`add`, `remove`; `erledigt`, `bezahlt`) |
+| | `dokumente tags` | alle Schlagwörter; `umbenennen <alt> <neu>` führt zusammen |
+| | `dokumente akte` | Dokument einer Akte zuordnen oder lösen (`--entfernen`) |
+| | `dokumente reindex` | Dokumentenindex aus den Begleitdateien neu aufbauen |
+| Akten | `akten add` | Datei ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`, mit Akte) |
+| | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten |
 | | `akten missing` | Fehlliste: welche Unterlagen fehlen, wozu, wo sie vermutlich liegen |
-| | `akten new` | neue Akte anlegen |
-| | `akten sync` | Akten-Ordnerbaum in die Datenbank indexieren |
+| | `akten new` | neue Akte anlegen (`akte.toml` und `notizen.md`) |
+| | `akten sync` | Akten (`akte.toml`) indexieren, Dokumentenarchiv auffrischen, Probleme zeigen |
 | Sicherung | `backup run` | Sicherung jetzt erstellen (lokal und verschlüsselt in die Cloud) |
 | | `backup verify` | neueste Sicherungen probeweise entschlüsseln und prüfen |
 | | `backup restore` | Datenbank (und Einstellungen, Bankdateien) aus einer Sicherung zurückholen |
+| | `backup restore --dokumente` | fehlende Dateien des Dokumentenarchivs aus der Cloud zurückholen |
 | | `backup key create` | neuen Sicherungsschlüssel erzeugen und einmal anzeigen |
 | | `backup key show` | Sicherungsschlüssel anzeigen (für den Passwortmanager) |
 | | `backup key import` | Sicherungsschlüssel aus dem Passwortmanager übernehmen |
@@ -86,5 +109,5 @@ aus dem Passwortmanager mit `finanz backup key import` übernehmen, dann `finanz
 ## Doku
 
 `docs/architecture.md` (verbindlich), `docs/modules.md` (neues Modul, Kommando, Migration, Tests),
-`docs/data_model.md`, `docs/banking.md`, `docs/depot.md`, `docs/akten.md`, `docs/analysis.md`,
+`docs/data_model.md`, `docs/banking.md`, `docs/depot.md`, `docs/archiv.md`, `docs/akten.md`, `docs/analysis.md`,
 `docs/mail.md`, `docs/backup.md`, `docs/automation.md`.

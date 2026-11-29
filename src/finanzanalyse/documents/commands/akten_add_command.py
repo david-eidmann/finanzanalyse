@@ -1,61 +1,67 @@
-"""finanz akten add <Datei> --akte <bereich/akte> --art <art> [--datum JJJJ-MM-TT] [--titel ...]
-[--from-inbox] [--verschieben]
+"""finanz akten add <Datei> --akte <bereich/akte> [--art A] [--datum JJJJ-MM-TT] [--titel ...]
+[--from-inbox] [--verschieben] [--lokal] [--modell ID]
 
-Copies (or moves) a file into dokumente/ of the Akte under JJJJ-MM-TT_<art>_<kurztitel>.<ext>.
-With --from-inbox the file is a mail extract (<data_dir>/inbox/mail/<ID>/<Datei>, or just <ID> when
-it holds one attachment): date and title come from its JSON sidecar unless given, and the file
-leaves the inbox (moved, sidecar deleted)."""
+Files a document through the intake (like 'finanz dokumente intake <Datei> --akte K'): the Akte
+(must exist; '_unsortiert' = none), the <art> as tag (except 'sonstiges'), --datum and --titel are
+presets that count as hand-set. With --from-inbox the file is a mail extract
+(<data_dir>/inbox/mail/<ID>/<Datei>, or just <ID> when it holds one attachment): its JSON gives
+hints, and the file leaves the inbox (JSON removed). --verschieben deletes the source after the
+stored copy was verified; otherwise it stays."""
 from __future__ import annotations
 
 import datetime as dt
-from pathlib import Path
 
 from ...cli.command import Command
-from ..akten_index import AktenIndex
-from ..document_filer import DocumentFiler
+from ...contracts.akte_layout import AkteLayout
+from ..akten_root import AktenRoot
+from ..archive.archive_session import ArchiveSession
 from ..document_kind import DocumentKind
-from ..document_name import DocumentName
 from ..documents_error import DocumentsError
+from ..intake.intake import Intake
+from ..intake.intake_output import IntakeOutput
+from ..intake.intake_presets import IntakePresets
+from ..intake.source_collector import SourceCollector
+from ..intake.takeover_scanner import TakeoverScanner
 from ..mail_inbox_item import MailInboxItem
+from ..transcription.transcription_hints import TranscriptionHints
 
 
 class AktenAddCommand(Command):
     def configure(self, parser):
         parser.add_argument("file", help="Datei; mit --from-inbox auch <ID>/<Datei> oder <ID> unter inbox/mail")
-        parser.add_argument("--akte", required=True, help="<bereich>/<akte> oder _unsortiert")
-        parser.add_argument("--art", required=True, choices=list(DocumentKind.KINDS))
-        parser.add_argument("--datum", help="Datum des Dokuments JJJJ-MM-TT")
-        parser.add_argument("--titel", help="Kurztitel (wird zu a-z0-9 und '-')")
+        parser.add_argument("--akte", required=True, help="<bereich>/<akte> oder _unsortiert (keine Akte)")
+        parser.add_argument("--art", choices=list(DocumentKind.KINDS), help="Art des Dokuments (wird Schlagwort)")
+        parser.add_argument("--datum", help="Datum des Dokuments JJJJ-MM-TT (sonst aus dem Dokument)")
+        parser.add_argument("--titel", help="Titel (sonst aus dem Dokument)")
         parser.add_argument("--from-inbox", action="store_true",
                             help="Anhang aus dem Mail-Eingang (inbox/mail) mit JSON-Begleitdatei")
-        parser.add_argument("--verschieben", action="store_true", help="Original danach löschen")
+        parser.add_argument("--verschieben", action="store_true", help="Original nach der geprüften Ablage löschen")
+        parser.add_argument("--lokal", action="store_true", help="nichts an die API senden (nur Textebene, nur_lokal)")
+        parser.add_argument("--modell", help="Modell für die Transkription (Standard aus settings.toml [dokumente])")
 
     def run(self, args, ctx) -> int:
-        index = AktenIndex(ctx)
-        item = None
+        akten = self._akte(args.akte, ctx)
+        date = self._date(args.datum)
+        tags = (args.art,) if args.art and args.art != TakeoverScanner.NO_TAG_KIND else ()
+        presets = IntakePresets(akten=akten, tags=tags, datum=date, titel=args.titel)
+        hints = TranscriptionHints(date=date, title=args.titel)
+        collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
         if args.from_inbox:
-            item = MailInboxItem.load(MailInboxItem.locate(ctx.data_dir.inbox / "mail", args.file))
-            source = item.file
+            item = MailInboxItem.load(MailInboxItem.locate(ctx.data_dir.inbox / SourceCollector.MAIL_DIR, args.file))
+            source = collector.mail(item, hints)
         else:
-            source = Path(args.file)
-        date = self._date(args.datum) or (item.date if item else None)
-        title = args.titel or (item.title_suggestion() if item else None)
-        if date is None:
-            raise DocumentsError(f"{source.name}: --datum fehlt (Datum des Dokuments)")
-        if not title:
-            raise DocumentsError(f"{source.name}: --titel fehlt")
-        try:
-            name = DocumentName.build(date, args.art, title, source.suffix or ".bin")
-        except ValueError as e:
-            raise DocumentsError(f"{source.name}: {e}") from None
-        move = args.verschieben or item is not None
-        target = DocumentFiler(index.root).file(source, args.akte, name, move=move)
-        if item is not None:
-            item.remove()
-        ctx.output.info(f"Gunnar, {source.name} liegt jetzt als {index.root.index_path(target)}"
-                        f"{' (Original entfernt)' if move else ''}.")
-        index.refresh()
-        return 0
+            source = collector.file(args.file, move=args.verschieben, hints=hints)
+        report = Intake(ctx, model=args.modell).run([source], collector.notes)
+        return IntakeOutput.finish(ctx, report, False, "Gunnar, nichts abgelegt.")
+
+    @staticmethod
+    def _akte(text: str, ctx) -> tuple[str, ...]:
+        if text.strip().strip("/") == AkteLayout.UNSORTED:
+            return ()
+        key = ArchiveSession.akte_key(text)
+        if not AktenRoot.from_context(ctx).akte_dir(key).is_dir():
+            raise DocumentsError(f"Akte {key} gibt es nicht - zuerst 'finanz akten new {key}'")
+        return (key,)
 
     @staticmethod
     def _date(text: str | None) -> dt.date | None:

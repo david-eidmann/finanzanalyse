@@ -9,7 +9,7 @@ from finanzanalyse.backup.backup_restorer import BackupRestorer
 from finanzanalyse.backup.backup_rotation import BackupRotation
 from finanzanalyse.backup.backup_service import BackupService
 from finanzanalyse.backup.backup_verifier import BackupVerifier
-from finanzanalyse.backup.bank_manifest import BankManifest
+from finanzanalyse.backup.tree_manifest import TreeManifest
 from finanzanalyse.backup.database_snapshot import DatabaseSnapshot
 from finanzanalyse.backup.key_store import KeyStore
 from finanzanalyse.core.config import Config
@@ -91,14 +91,14 @@ class CipherAndKeyTest(TempDirTestCase):
         self.assertIsNone(store.get())
 
     def test_manifest_keeps_deleted_files(self):
-        m = BankManifest()
+        m = TreeManifest()
         m.update({"a/1.csv": ("1" * 64, 5), "a/2.csv": ("2" * 64, 6)}, DAY)
         m.update({"a/1.csv": ("1" * 64, 5)}, DAY + datetime.timedelta(days=1))
-        again = BankManifest.from_json(m.to_json())
+        again = TreeManifest.from_json(m.to_json())
         self.assertEqual(again.entries["a/2.csv"].missing_since, "2026-03-16")
         self.assertIsNone(again.entries["a/1.csv"].missing_since)
         with self.assertRaises(BackupError):
-            BankManifest.from_json(b"{}")
+            TreeManifest.from_json(b"{}")
 
 
 class BackupRoundTripTest(BackupFixture):
@@ -117,8 +117,8 @@ class BackupRoundTripTest(BackupFixture):
                 self.assertTrue(p.read_bytes().startswith(b"age-encryption.org/v1"), p)
         self.assertNotIn("4711", " ".join(str(p.relative_to(self.cloud)) for p in cloud_files),
                          "cloud names must not reveal account numbers")
-        self.assertEqual(result.targets[1].bank_files_uploaded, 1)
-        self.assertEqual(self.service.run(DAY).targets[1].bank_files_uploaded, 0, "each file once")
+        self.assertEqual(result.targets[1].uploaded["bank"], 1)
+        self.assertEqual(self.service.run(DAY).targets[1].uploaded["bank"], 0, "each file once")
 
     def test_verify_ok_and_detects_missing_bank_copy(self):
         self.service.run(DAY)
@@ -170,7 +170,7 @@ class BackupRoundTripTest(BackupFixture):
         fresh = DataDir(self.tmp / "neuer_rechner" / "daten")
         config = Config(backup_cloud_dir=str(self.cloud), backup_keyring_service="test-svc")
         service = BackupService(fresh, config, self.keys)
-        report = BackupRestorer(service).restore("cloud", day=DAY, with_settings=True, with_bank=True)
+        report = BackupRestorer(service).restore("cloud", day=DAY, with_settings=True, trees=["bank"])
         self.assertTrue(report.ok, report.problems)
         self.assertEqual(count_accounts(fresh.db_path), 1)
         self.assertEqual(Config.load(fresh.settings_path), self.config)

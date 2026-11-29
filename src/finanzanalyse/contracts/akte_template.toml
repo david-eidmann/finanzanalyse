@@ -32,7 +32,7 @@ intervall = ""                # monatlich | zweimonatlich | vierteljährlich | h
 # betrag = "123,45"
 # intervall = ""                       # nur wenn abweichend von [zahlung]
 # festgesetzt = 2025-11-20             # Datum des Schreibens; ein späteres ersetzt einen Beitrag mit gleichem ab
-# quelle = "2025-11-20_rechnung_beitrag-2026.pdf"   # Datei in dokumente/
+# quelle = "Beitragsrechnung_2026.pdf"   # Dokument dieser Akte im Archiv: Dateiname oder Originalname
 # notiz = ""
 
 # Datierte Fristen und Hinweise (Sonderkündigungsrecht, Rückmeldefristen, ...); werden nicht berechnet:

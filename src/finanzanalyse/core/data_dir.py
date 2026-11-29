@@ -13,7 +13,7 @@ from .errors import DataDirError
 class DataDir:
     ENV_VAR = "FINANZ_DATA_DIR"
     DEFAULT_NAME = "daten"
-    SUBDIRS = ("inbox", "bank", "backups")
+    SUBDIRS = ("inbox", "bank", "backups", "dokumente")
 
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser().resolve()
@@ -71,6 +71,22 @@ class DataDir:
     def bank(self) -> Path:
         """raw bank files, daten/bank/<bank>/<konto>/<file>, unchanged (owned by banking)"""
         return self.root / "bank"
+
+    @property
+    def documents(self) -> Path:
+        """the document archive, daten/dokumente/<jahr>/<original> + <sidecar>.md (owned by documents)"""
+        return self.root / "dokumente"
+
+    @property
+    def documents_inbox(self) -> Path:
+        """drop zone of the document archive; its sub-folder 'lokal' is never sent to the API. The
+        bank import only takes files lying directly in inbox/, so the two never fight over a file.
+        Created by the documents intake on its first run, not by create()."""
+        return self.inbox / "dokumente"
+
+    @property
+    def documents_inbox_local(self) -> Path:
+        return self.documents_inbox / "lokal"
 
     @property
     def backups(self) -> Path:

@@ -11,7 +11,7 @@ class Premium:
     amount_cents: int                  # per payment interval, positive
     interval_months: int
     set_on: dt.date | None = None      # date of the document that set it (a later one supersedes)
-    source_document: str | None = None # file name in the Akte's dokumente/
+    source_document: str | None = None # quelle as written: stored or original name of an archived document of the Akte
     note: str | None = None
 
     def __post_init__(self):

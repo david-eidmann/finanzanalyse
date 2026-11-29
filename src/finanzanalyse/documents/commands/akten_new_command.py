@@ -1,4 +1,4 @@
-"""finanz akten new <bereich/akte> [--titel ...]: folder, dokumente/, akte.toml template, notizen.md."""
+"""finanz akten new <bereich/akte> [--titel ...]: folder, akte.toml template, notizen.md."""
 from __future__ import annotations
 
 from ...cli.command import Command
@@ -16,6 +16,7 @@ class AktenNewCommand(Command):
         index.root.path.mkdir(parents=True, exist_ok=True)
         key, written = AkteCreator(index.root).create(args.akte, args.titel)
         ctx.output.info(f"Gunnar, Akte {key} angelegt: {', '.join(p.name for p in written)}. "
-                        f"Bitte akte.toml ausfüllen; was fehlt, zeigt 'finanz akten missing'.")
+                        f"Bitte akte.toml ausfüllen; was fehlt, zeigt 'finanz akten missing'. Dokumente dazu: "
+                        f"'finanz dokumente intake <Datei> --akte {key}'.")
         index.refresh()
         return 0

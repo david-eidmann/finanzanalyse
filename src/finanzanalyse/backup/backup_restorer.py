@@ -1,5 +1,6 @@
-"""backup restore: puts a snapshot back as daten/finanz.db, optionally settings.toml and the raw
-bank files from the cloud. The chosen snapshot is staged as temp_restore_finanz.db and checked
+"""backup restore: puts a snapshot back as daten/finanz.db, optionally settings.toml and the files
+of mirrored trees (raw bank files, document archive) from the cloud. A tree file that exists
+already is never overwritten. The chosen snapshot is staged as temp_restore_finanz.db and checked
 first; an existing database is saved as finanz-before-restore-*.db (a damaged one that can no
 longer be read is kept byte for byte as finanz-before-damaged-*.db), its WAL folded in and
 removed, and only then replaced. Works on a fresh machine (empty data dir) - see docs/backup.md."""
@@ -11,6 +12,7 @@ import logging
 import os
 import sqlite3
 from pathlib import Path
+from typing import Iterable
 
 from ..core.atomic_writer import AtomicWriter
 from ..core.errors import BackupError
@@ -19,6 +21,7 @@ from ..db.database_check import DatabaseCheck
 from .backup_layout import BackupLayout
 from .backup_report import BackupReport
 from .backup_service import BackupService
+from .mirrored_tree import MirroredTree
 
 log = logging.getLogger("finanzanalyse.backup.restore")
 
@@ -33,27 +36,30 @@ class BackupRestorer:
 
     def restore(self, source: str = "local", day: datetime.date | None = None,
                 file: Path | None = None, with_settings: bool = False,
-                with_bank: bool = False) -> BackupReport:
+                trees: Iterable[str] = ()) -> BackupReport:
+        """trees: names of the mirrored trees ('bank', 'dokumente') whose missing files come back
+        from the cloud"""
         if source not in self.SOURCES:
             raise BackupError(f"Quelle {source!r}: erlaubt sind {', '.join(self.SOURCES)}")
         report = BackupReport()
         # everything that can be refused is checked before the first file is touched
+        chosen = [self.service.tree(name) for name in dict.fromkeys(trees)]
         snapshot = Path(file) if file else self._pick(source, day)
         if not snapshot.is_file():
             raise BackupError(f"Sicherung {snapshot} fehlt")
         settings = self._sibling_source(snapshot, BackupLayout.settings_name) if with_settings else None
-        if with_bank:
+        if chosen:
             self.service.cloud_root()
         self.data_dir.create()
         self._restore_db(snapshot, report)
         if settings is not None:
             self._restore_settings(settings, report)
             self._restore_state(self._sibling_source(snapshot, BackupLayout.state_name), report)
-        if with_bank:
+        for tree in chosen:
             try:
-                self._restore_bank(report)
+                self._restore_tree(report, tree)
             except BackupError as e:  # the database is back already - report, do not hide that
-                report.problem(f"Bankdateien nicht wiederhergestellt: {e}")
+                report.problem(f"{tree.label_plural} nicht wiederhergestellt: {e}")
         return report
 
     # --- choosing ----------------------------------------------------------------------
@@ -135,7 +141,7 @@ class BackupRestorer:
             with contextlib.suppress(FileNotFoundError):
                 Path(str(db_path) + suffix).unlink()
 
-    # --- settings and bank files -------------------------------------------------------
+    # --- settings and mirrored trees -------------------------------------------------------
     @staticmethod
     def _sibling_source(snapshot: Path, name_for_day) -> Path:
         """the settings or state file saved together with a daily snapshot"""
@@ -163,31 +169,44 @@ class BackupRestorer:
         self._plain_copy(source, self.data_dir.state_path)
         report.note(f"Zustand aus {source.name} wiederhergestellt.")
 
-    def _restore_bank(self, report: BackupReport) -> None:
+    def _restore_tree(self, report: BackupReport, tree: MirroredTree) -> None:
+        """every manifest entry whose file is missing locally comes back, checked against its
+        SHA-256; an existing file is left alone (for a mutable tree a different content is the
+        normal case of a later edit, for an immutable one a problem)"""
         self.service.cloud_root()
         cipher = self.service.key_store.cipher()
         self.service.check_recipient(cipher)
-        manifest = self.service.load_manifest(cipher)
+        manifest = self.service.load_manifest(cipher, tree)
         restored = present = 0
         for rel, entry in manifest.entries.items():
-            target = self.data_dir.bank / rel
+            try:
+                target = tree.local_path(rel)
+            except BackupError as e:
+                report.problem(str(e))
+                continue
             if target.exists():
-                if FileHash.sha256(target) != entry.sha256:
-                    report.problem(f"Bankdatei {rel} existiert mit anderem Inhalt - nicht überschrieben")
+                if not target.is_file() or FileHash.sha256(target) != entry.sha256:
+                    if tree.immutable or not target.is_file():
+                        report.problem(f"{tree.label} {rel} existiert mit anderem Inhalt - nicht überschrieben")
+                    else:
+                        report.note(f"{tree.label} {rel} ist lokal anders als in der Sicherung "
+                                    "(später geändert?) - nicht überschrieben")
                 present += 1
                 continue
-            blob = self.layout.cloud_bank_blob(entry.sha256)
+            blob = self.layout.cloud_tree_blob(tree, entry.sha256)
             if not blob.is_file():
-                report.problem(f"Verschlüsselte Kopie von {rel} fehlt im Cloud-Ordner")
+                report.problem(f"Verschlüsselte Kopie von {tree.name}/{rel} fehlt im Cloud-Ordner")
                 continue
             try:
                 cipher.decrypt_file(blob, target)
             except BackupError as e:  # one bad copy must not keep the others from coming back
-                report.problem(f"Bankdatei {rel}: {e}")
+                report.problem(f"{tree.label} {rel}: {e}")
                 continue
             if FileHash.sha256(target) != entry.sha256:
                 target.unlink()
-                report.problem(f"Kopie von {rel} passt nicht zu ihrem SHA-256 - entfernt")
+                report.problem(f"Kopie von {tree.name}/{rel} passt nicht zu ihrem SHA-256 - entfernt")
                 continue
             restored += 1
-        report.note(f"Bankdateien: {restored} wiederhergestellt, {present} waren schon da.")
+        report.note(f"{tree.label_plural} ({tree.name}): {restored} wiederhergestellt, {present} waren schon da.")
+        if restored and tree.restore_hint:
+            report.note(tree.restore_hint)

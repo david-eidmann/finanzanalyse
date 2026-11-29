@@ -1,8 +1,9 @@
-"""The manifest of the raw bank files in the cloud: relative path (below daten/bank, '/'-separated)
+"""The manifest of one mirrored tree in the cloud (MirroredTree): relative path ('/'-separated)
 -> sha256, size, first backed up. It only grows: a file deleted locally keeps its entry (marked
 with missing_since), so a restore can still bring it back, and a file whose content changed keeps
-the SHA-256 of its earlier contents (replaced) - raw files are meant to stay unchanged, so the
-backup run reports that. Stored encrypted as JSON.
+the SHA-256 of its earlier contents (replaced) - their copies stay in the cloud. Whether a change
+is worth a warning is the tree's business (immutable), not the manifest's. Stored encrypted as
+JSON; the format is the same for every tree (bank_manifest.json.age has always had it).
 
 age encrypts to a public key, so whoever can write to the cloud folder can forge a manifest:
 paths and hashes are validated when it is read (relative, no '..', no drive, hashes are hex)."""
@@ -17,7 +18,7 @@ from ..core.errors import BackupError
 from .manifest_entry import ManifestEntry
 
 
-class BankManifest:
+class TreeManifest:
     VERSION = 1
     _SHA256 = re.compile(r"^[0-9a-f]{64}$")
     _FORBIDDEN = re.compile(r'[\\:*?"<>|\x00-\x1f]')
@@ -26,7 +27,8 @@ class BankManifest:
         self.entries: dict[str, ManifestEntry] = dict(entries or {})
 
     @classmethod
-    def from_json(cls, data: bytes) -> "BankManifest":
+    def from_json(cls, data: bytes, label: str = "Manifest") -> "TreeManifest":
+        """label names the file in the error (e.g. 'bank_manifest.json.age')"""
         try:
             doc = json.loads(data.decode("utf-8"))
             if doc.get("version") != cls.VERSION:
@@ -36,11 +38,11 @@ class BankManifest:
                 cls._check(path, entry)
             return cls(entries)
         except (ValueError, KeyError, TypeError, AttributeError) as e:
-            raise BackupError(f"Bank-Manifest der Cloud-Sicherung ist unlesbar: {e}") from e
+            raise BackupError(f"{label} der Cloud-Sicherung ist unlesbar: {e}") from e
 
     @classmethod
     def _check(cls, path: str, entry: ManifestEntry) -> None:
-        if (not path or cls._FORBIDDEN.search(path)
+        if (not isinstance(path, str) or not path or cls._FORBIDDEN.search(path)
                 or any(part in ("", ".", "..") for part in path.split("/"))):
             raise ValueError(f"unsafe path {path!r}")
         if not isinstance(entry.replaced, list):

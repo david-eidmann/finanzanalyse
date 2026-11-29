@@ -1,5 +1,5 @@
-"""finanz akten list [--json] [--stichtag JJJJ-MM-TT]: Akten with status, next deadline, current
-premium and number of documents (the index is refreshed first)."""
+"""finanz akten list [--json] [--stichtag JJJJ-MM-TT]: Akten with status, deadlines (contract and open
+document deadlines), current premium and number of archived documents (the index is refreshed first)."""
 from __future__ import annotations
 
 import json
@@ -19,8 +19,7 @@ class AktenListCommand(Command):
     def run(self, args, ctx) -> int:
         today = AktenIndex.parse_day(args.stichtag)
         AktenIndex(ctx).refresh(quiet=args.json)
-        listing = AkteListing(ctx.database)
-        rows = listing.rows(today)
+        rows = AkteListing(ctx.database).rows(today)
         out = ctx.output
         if args.json:
             out.line(json.dumps([r.to_dict() for r in rows], ensure_ascii=False, indent=1))
@@ -41,7 +40,4 @@ class AktenListCommand(Command):
                 more.append(f"Beitrag ab {nxt.valid_from:%d.%m.%Y}: {Money.format(nxt.amount_cents)}")
             for text in more:
                 out.line(f"  {indent}  {text}")
-        unsorted = listing.unsorted_count()
-        if unsorted:
-            out.line(f"  dazu {unsorted} Dokument(e) in akten/_unsortiert/")
         return 0

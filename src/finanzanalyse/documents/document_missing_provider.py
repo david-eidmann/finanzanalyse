@@ -1,64 +1,64 @@
-"""Fehlliste, documents: which expected documents an Akte lacks (policy, proof of the current
-premium, terms and conditions, files akte.toml refers to)."""
+"""Fehlliste, documents: which expected documents an Akte lacks in the archive (policy, proof of the
+current premium, terms and conditions, documents akte.toml names as quelle). What a document is
+comes from its tags; documents without an Akte are normal and not listed."""
 from __future__ import annotations
 
 import datetime as dt
 
-from ..contracts.akte_layout import AkteLayout
 from ..contracts.akte_record import AkteRecord
 from ..contracts.missing_context import MissingContext
 from ..contracts.missing_item import MissingItem
 from ..contracts.missing_provider import MissingProvider
-from .indexed_document import IndexedDocument
-from .repository import DocumentRepository
+from .akte_documents import AkteDocuments
 
 
 class DocumentMissingProvider(MissingProvider):
     name = "Dokumente"
-    RECENT_DAYS = 400   # a premium document younger than this counts for the current premium
+    RECENT_DAYS = 400                        # a premium document younger than this counts for the current premium
+    POLICY_TAGS = ("police", "vertrag")
+    PREMIUM_TAGS = ("rechnung", "police")
+    TERMS_TAGS = ("bedingungen",)
 
     def items(self, context: MissingContext) -> list[MissingItem]:
-        docs = DocumentRepository(context.database).by_akte()
+        documents = AkteDocuments.by_akte(context.database)
         result = []
         for record in context.akten:
             if record.has_toml and record.status in ("active", "cancelled"):
-                result += self._for(record, docs.get(record.akte_key, []), context)
-        unsorted = docs.get(None, [])
-        if unsorted:
-            result.append(MissingItem(45, None, f"{len(unsorted)} Dokument(e) in {AkteLayout.UNSORTED}/ einer Akte zuordnen",
-                                      "nur einsortierte Dokumente zählen für Fristen und Beiträge",
-                                      f"akten/{AkteLayout.UNSORTED}/ (verschieben und 'finanz akten sync')"))
+                result += self._for(record, AkteDocuments.of(documents, record.akte_key), context)
         return result
 
-    def _for(self, r: AkteRecord, docs: list[IndexedDocument], context: MissingContext) -> list[MissingItem]:
-        kinds = {d.kind for d in docs}
-        names = {d.file_name for d in docs}
+    def _for(self, r: AkteRecord, docs: AkteDocuments, context: MissingContext) -> list[MissingItem]:
         hint = context.search_hint(r)
+        file_it = f"; ablegen: 'finanz dokumente intake <Datei> --akte {r.akte_key}'"
         items = []
-        if "police" not in kinds:
+        if not docs.tagged(*self.POLICY_TAGS):
             items.append(MissingItem(80, r.akte_key, "Police / Vertrag",
                                      "Nachweis, was vereinbart ist (Leistungen, Laufzeit, Beitrag)",
-                                     f"Mail des Anbieters zum Vertragsbeginn ({hint}), Kundenportal, Papierordner"))
-        if r.status == "active" and not self._premium_proof(r, docs, names, context.today):
+                                     f"Mail des Anbieters zum Vertragsbeginn ({hint}), Kundenportal, Papierordner"
+                                     + file_it))
+        if r.status == "active" and not self._premium_proof(r, docs, context.today):
             items.append(MissingItem(78, r.akte_key, f"Beleg für den Beitrag {context.today.year}",
                                      "aktueller Preis ist die Grundlage jedes Vergleichs und jeder Kündigung",
-                                     f"Beitragsrechnung, meist im Nov./Dez. des Vorjahres ({hint}), Kundenportal"))
-        if "bedingungen" not in kinds and r.status == "active":
+                                     f"Beitragsrechnung, meist im Nov./Dez. des Vorjahres ({hint}), Kundenportal"
+                                     + file_it))
+        if not docs.tagged(*self.TERMS_TAGS) and r.status == "active":
             items.append(MissingItem(50, r.akte_key, "Vertragsbedingungen (AVB/AGB)",
                                      "Kündigungs-, Leistungs- und Anpassungsregeln nachlesen",
                                      "Anlage zur Police oder zum Antrag; sonst Website des Anbieters (Tarifstand "
-                                     "zum Vertragsbeginn)"))
-        referenced = {p.source_document for p in r.premiums} | {n.source_document for n in r.notes}
-        for name in sorted(n for n in referenced if n and n not in names):
-            items.append(MissingItem(40, r.akte_key, f"Datei {name}",
-                                     "akte.toml nennt sie als Quelle", f"akten/{r.akte_key}/dokumente/ (umbenannt?)"))
+                                     "zum Vertragsbeginn)" + file_it))
+        for name in r.source_documents():
+            if docs.resolve(name) is None:
+                items.append(MissingItem(40, r.akte_key, f"Datei {name}", "akte.toml nennt sie als Quelle",
+                                         "schon im Archiv, aber ohne diese Akte? 'finanz dokumente suche …', dann "
+                                         f"'finanz dokumente akte <ref> {r.akte_key}'; sonst quelle in akte.toml "
+                                         "korrigieren" + file_it))
         return items
 
-    def _premium_proof(self, r: AkteRecord, docs: list[IndexedDocument], names: set[str],
-                       today: dt.date) -> bool:
-        """the current premium names a present source, or a policy/invoice is recent enough"""
+    def _premium_proof(self, r: AkteRecord, docs: AkteDocuments, today: dt.date) -> bool:
+        """the current premium names a document of the Akte, or a policy/invoice is recent enough
+        (by its document date; a document without one does not count)"""
         current = r.current_premium(today)
-        if current is not None and current.source_document in names:
+        if current is not None and docs.resolve(current.source_document) is not None:
             return True
         recent = today - dt.timedelta(days=self.RECENT_DAYS)
-        return any(d.kind in ("rechnung", "police") and d.date and d.date >= recent for d in docs)
+        return any(d.document_date and d.document_date >= recent for d in docs.tagged(*self.PREMIUM_TAGS))

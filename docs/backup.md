@@ -11,10 +11,12 @@ Code: `src/finanzanalyse/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt �
 | `state.toml` (was das Programm sich merkt: Kennung des Cloud-Ordners; ältere Sicherungen haben sie nicht) | `state-JJJJ-MM-TT.toml` | `db\state-JJJJ-MM-TT.toml.age` |
 | Rohdateien `daten\bank\…` | – (liegen ja schon in `daten\`) | `bank\<SHA-256>.age`, je Inhalt einmal |
 | Verzeichnis der Rohdateien | – | `bank_manifest.json.age` (Pfad → SHA-256, Größe, Datum, `missing_since`, `replaced`) |
+| Dokumentenarchiv `daten\dokumente\…` (Originale und Begleitdateien, `docs/archiv.md`) | – (liegen ja schon in `daten\`) | `dokumente\<SHA-256>.age`, je Inhalt einmal |
+| Verzeichnis des Archivs | – | `dokumente_manifest.json.age` (wie das Bank-Manifest; Pfade relativ zu `daten\dokumente`) |
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
 | Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `state.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
 
-Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akten\` sichert Git.
+Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der Eingang, auch `inbox\dokumente\`). `akten\` (`akte.toml`, Notizen) sichert Git; Dokumente liegen nicht in Git, sie stehen nur im Archiv `daten\dokumente\` und damit in dieser Sicherung.
 
 - **Snapshot** über die SQLite-Backup-API (konsistent, auch während die DB offen ist), geschrieben als
   `temp_<name>` und atomar umbenannt – ein Sync-Client sieht nie eine halbe Datei. Die Kopie wird mit
@@ -30,6 +32,14 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\`. `akt
   lesbar sind. Was schon da ist, wird nicht erneut hochgeladen. Das Manifest wächst nur: eine lokal
   gelöschte Datei behält ihren Eintrag (`missing_since`) und lässt sich zurückholen. Ändert eine Rohdatei ihren Inhalt, warnt der Lauf, das Manifest behält den SHA-256
   des früheren Inhalts in `replaced`, und die frühere Kopie bleibt in der Cloud.
+- **Dokumentenarchiv** (zweiter gespiegelter Baum, gleiche Mechanik wie die Rohdateien: `MirroredTree`,
+  `TreeManifest`): je Datei einmal unter ihrem SHA-256, Pfade im Manifest relativ zu `daten\dokumente`.
+  Übergangen werden `temp_*` (halb geschriebene Dateien), Punktdateien und -ordner, `desktop.ini` und
+  `Thumbs.db`. Anders als die Bankdateien ist der Baum **veränderlich**: Original-PDFs ändern sich nie, aber
+  die Begleitdatei (`.md`: Kopf und Abschrift) ändert sich bei jedem `tag add`, jeder Neu-Transkription,
+  jeder Aktenzuordnung. Eine geänderte Begleitdatei wird **ohne Warnung** erneut hochgeladen, ihr früherer
+  SHA-256 bleibt in `replaced` des Manifests und die frühere Kopie in der Cloud. Bei einer Bankdatei
+  warnt der Lauf weiterhin.
 - **Sicherheitskopien:** vor jeder Schema-Migration einer bestehenden DB
   (`finanz-before-migration-…db`) und vor jedem Restore (`finanz-before-restore-…db`), je die neuesten 5. Dazu `finanz-before-damaged-…db`:
   Bytekopie einer Datenbank, die beim Restore nicht mehr lesbar war und ersetzt wurde (nie rotiert).
@@ -104,17 +114,23 @@ finanz init --cloud-dir "G:\My Drive\backups\finanzanalyse"   Cloud-Ziel eintrag
 finanz init --new-db                                         leere DB, obwohl Sicherungen existieren
 finanz backup key create                                     Schlüssel erzeugen (einmal anzeigen)
 finanz backup run [--adopt-cloud]                            jetzt sichern (--adopt-cloud: Cloud-Ordner bewusst übernehmen)
-finanz backup verify [--full]                                prüfen (--full: jede Bankdatei entschlüsseln)
+finanz backup verify [--full]                                prüfen (--full: jede Bank- und Archivdatei entschlüsseln)
 finanz backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
-                      [--settings] [--bank] [--cloud-dir PFAD]
+                      [--settings] [--bank] [--dokumente] [--cloud-dir PFAD]
 ```
 
 `[backup] cloud_dir` muss ein absoluter Pfad sein (ein relativer in `settings.toml` wird abgewiesen; `--cloud-dir` auf der Kommandozeile wird absolut gemacht).
 
 `verify` prüft den neuesten lokalen Stand (`PRAGMA integrity_check`, Fremdschlüssel, `schema_migration`),
 entschlüsselt den neuesten Cloud-Stand in einen temporären Ordner unter `daten\` und prüft ihn ebenso,
-liest die Cloud-Einstellungen und kontrolliert, dass jede Datei in `daten\bank` gesichert ist. Ein Cloud-Stand, der älter ist als der neueste lokale,
+liest die Cloud-Einstellungen und kontrolliert, dass jede Datei in `daten\bank` **und** in `daten\dokumente` gesichert ist (verschlüsselte Kopie und Manifest-Eintrag; mit `--full` wird jede entschlüsselt und mit ihrem SHA-256 verglichen). Ein Cloud-Stand, der älter ist als der neueste lokale,
 wird als Problem gemeldet (das Cloud-Ziel schlägt fehl); jeder Teil wird für sich geprüft.
+
+`restore --dokumente` holt die Dateien des Archivs aus dem Cloud-Manifest zurück, aber nur die, die lokal
+**fehlen** (jede Kopie wird gegen ihren SHA-256 geprüft). Eine vorhandene Datei mit anderem Inhalt wird nie
+überschrieben; der Lauf vermerkt sie („lokal anders als in der Sicherung, später geändert?“). Kamen Dateien
+zurück, weist er darauf hin, dass `finanz dokumente reindex` nur nötig ist, wenn die Datenbank älter ist als
+die zurückgeholten Dateien (der Index ist ein Spiegel der Begleitdateien, `docs/archiv.md`).
 
 `restore` entpackt den gewählten Stand zuerst nach `temp_restore_finanz.db` und prüft ihn. Nur ein
 heiler Stand ersetzt die DB; die bisherige wird vorher als `finanz-before-restore-…db` gesichert. Restore weigert sich, solange ein anderes Programm die Datenbank offen
@@ -128,7 +144,7 @@ Sicherheitskopien) oder verschlüsselt im Cloud-Ordner aus `settings.toml` bzw. 
 
 ```text
 finanz backup restore                                     neuester lokaler Stand
-finanz backup restore --source cloud --settings --bank    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
+finanz backup restore --source cloud --settings --bank --dokumente    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
 ```
 
 Ist der Cloud-Ordner nicht erreichbar (Laufwerk fehlt), gilt das ebenso – dort könnte die einzige Kopie
@@ -141,7 +157,7 @@ git clone <repo> finanzanalyse; cd finanzanalyse
 py -3 -m venv .venv; .venv\Scripts\pip install -e .
 .venv\Scripts\finanz backup key import          # Schlüssel aus dem Passwortmanager einfügen
 # (nicht zuerst 'finanz init': es fände die Cloud-Sicherungen und verwiese ohnehin auf restore)
-.venv\Scripts\finanz backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank
+.venv\Scripts\finanz backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank --dokumente
 .venv\Scripts\finanz backup run                 # erster lokaler Stand
 .venv\Scripts\finanz backup verify
 ```
@@ -161,3 +177,18 @@ Werkzeug: `age` (<https://github.com/FiloSottile/age/releases>, eine einzelne `a
    "missing_since": null, "replaced": []}}}`. Für jeden Eintrag:
    `age -d -i key.txt -o "daten\bank\<pfad>" "…\bank\<sha256>.age"`.
    Zur Kontrolle: `certutil -hashfile <datei> SHA256` muss den Wert aus dem Manifest ergeben.
+5. Dokumentenarchiv: genauso mit `…\dokumente_manifest.json.age` (gleiche Form, Pfade relativ zu
+   `daten\dokumente`): `age -d -i key.txt -o "daten\dokumente\<pfad>" "…\dokumente\<sha256>.age"`.
+   Zur Kontrolle `certutil -hashfile <datei> SHA256`. Hat eine Begleitdatei mehrere Stände, steht der
+   neueste als `sha256` im Eintrag, die früheren in `replaced` (ihre Blobs liegen ebenfalls in
+   `…\dokumente\`).
+
+## Grenzen
+
+- Jeder Lauf hasht das ganze Dokumentenarchiv (und die Bankdateien) neu; bei sehr vielen Dokumenten wird
+  das spürbar.
+- Alte Stände geänderter Begleitdateien (Blobs in `dokumente\`) werden nie aufgeräumt.
+- Eine Begleitdatei, die seit dem letzten `backup run` geändert wurde, meldet `verify` als „noch nicht
+  gesichert“, bis der nächste `backup run` sie hochgeladen hat.
+- Ein älterer Stand einer Begleitdatei lässt sich nur von Hand zurückholen (Manifest, `replaced`, Schritt 5);
+  `restore` bringt nur fehlende Dateien zurück und nie einen früheren Stand.

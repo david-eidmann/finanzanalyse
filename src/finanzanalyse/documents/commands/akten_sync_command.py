@@ -1,4 +1,5 @@
-"""finanz akten sync: rebuild the Akten index from akten/ and list everything out of order."""
+"""finanz akten sync: rebuild the Akten index from akten/, refresh the archive index, list everything
+out of order and the former document folders still in akten/ (migration hint)."""
 from __future__ import annotations
 
 from ...cli.command import Command

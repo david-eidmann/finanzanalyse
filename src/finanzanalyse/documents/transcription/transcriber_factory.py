@@ -1,0 +1,63 @@
+"""The one place a Transcriber is made - and the one seam tests patch
+(mock.patch.object(TranscriberFactory, "create", return_value=FakeTranscriber(...))).
+
+Settings ([dokumente] in settings.toml, all optional, defaults in code; other keys of the table
+belong to the rest of the documents module and are left alone):
+    modell = "claude-sonnet-5-5"      # or "claude-opus-5-5"
+    max_output_tokens = 64000         # 1024 .. 128000
+A model given by the caller (--modell) wins over the setting."""
+from __future__ import annotations
+
+import logging
+
+from ...core.data_dir import DataDir
+from .api_key_source import ApiKeySource
+from .claude_transcriber import ClaudeTranscriber
+from .errors import TranscriptionSettingsError
+from .local_transcriber import LocalTranscriber
+from .model_catalog import ModelCatalog
+from .secret_scrubber import SecretScrubber
+from .transcriber import Transcriber
+
+log = logging.getLogger("finanzanalyse.documents.transcription")
+
+
+class TranscriberFactory:
+    SECTION = "dokumente"
+    ENV_FILE = ".env"
+    MIN_OUTPUT_TOKENS = 1024
+
+    @classmethod
+    def create(cls, ctx, model: str | None, local: bool) -> Transcriber:
+        if local:
+            return LocalTranscriber()
+        settings = ctx.config.section(cls.SECTION)
+        chosen = ModelCatalog.check_selectable(model or cls._setting_model(settings))
+        max_tokens = cls._max_tokens(settings)
+        key = cls.key_source().read()
+        import anthropic  # loaded only for an API transcription
+
+        client = anthropic.Anthropic(api_key=key)
+        log.debug("Claude transcriber: %s, max_tokens %d", chosen, max_tokens)
+        return ClaudeTranscriber(client, chosen, max_tokens=max_tokens, scrubber=SecretScrubber(key))
+
+    @classmethod
+    def key_source(cls) -> ApiKeySource:
+        return ApiKeySource(DataDir.repo_root() / cls.ENV_FILE)
+
+    @classmethod
+    def _setting_model(cls, settings: dict) -> str:
+        value = settings.get("modell", ModelCatalog.DEFAULT)
+        if not isinstance(value, str) or not value.strip():
+            raise TranscriptionSettingsError(f"[{cls.SECTION}] modell = {value!r}: Modellname erwartet")
+        return value.strip()
+
+    @classmethod
+    def _max_tokens(cls, settings: dict) -> int:
+        value = settings.get("max_output_tokens", ClaudeTranscriber.DEFAULT_MAX_TOKENS)
+        if (isinstance(value, bool) or not isinstance(value, int)
+                or not cls.MIN_OUTPUT_TOKENS <= value <= ClaudeTranscriber.MAX_TOKENS_LIMIT):
+            raise TranscriptionSettingsError(
+                f"[{cls.SECTION}] max_output_tokens = {value!r}: ganze Zahl von {cls.MIN_OUTPUT_TOKENS} "
+                f"bis {ClaudeTranscriber.MAX_TOKENS_LIMIT} erwartet")
+        return value

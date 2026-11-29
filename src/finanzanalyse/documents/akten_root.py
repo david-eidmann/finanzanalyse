@@ -1,5 +1,7 @@
 """Where the akten/ tree lies: <repo>/akten, or settings.toml [akten] verzeichnis = "<Pfad>"
-(for tests and a second checkout). The tree is committed; the data dir only holds its index."""
+(for tests and a second checkout). The tree is committed; the data dir only holds its index.
+docs_dir()/unsorted_dir are the former document folders (legacy, read by the takeover into the
+archive until they are removed from git)."""
 from __future__ import annotations
 
 from pathlib import Path

@@ -1,6 +1,6 @@
 """What waits in daten/inbox/ for 'finanz status': bank files still to import, and PDFs that are no
-statement (letters, information sheets) - those are documents for the Akten module
-('finanz akten add <Datei> ... --verschieben'), not pending imports. A PDF counts as a document only when the
+statement (letters, information sheets) - those are documents for the archive
+('finanz dokumente intake <Datei>' or moved to inbox/dokumente/), not pending imports. A PDF counts as a document only when the
 statement reader itself says so (NotAStatementError); an unreadable PDF or one in an unknown
 statement layout stays a bank file, the import reports it."""
 from __future__ import annotations

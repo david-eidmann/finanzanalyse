@@ -1,5 +1,5 @@
-"""The step every akten command starts with: find the tree, rebuild the index, tell Gunnar about
-problems (in full for 'akten sync', as one line otherwise)."""
+"""The step every akten command starts with: find the tree, rebuild the contract index, refresh the
+archive index, tell Gunnar about problems (in full for 'akten sync', as one line otherwise)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -18,15 +18,21 @@ class AktenIndex:
 
     def refresh(self, verbose: bool = False, quiet: bool = False) -> SyncReport:
         """quiet: no console text at all (machine-readable output follows), problems only in the log"""
-        report = AktenSync(self.ctx.database, self.root).run()
+        report = AktenSync(self.ctx, self.root).run()
         out = self.ctx.output
         if verbose:
             out.info(f"Gunnar, Akten-Index neu aufgebaut aus {self.root.path}: {report.summary()}.")
             if report.links_reattached:
-                out.line(f"  {report.links_reattached} Buchungs-Verknüpfung(en) umbenannter Dokumente nachgezogen")
+                out.line(f"  {report.links_reattached} Buchungs-Verknüpfung(en) verschobener Dokumente nachgezogen")
             for kind, problems in report.by_kind().items():
                 out.line(f"  {SyncProblem.KIND_LABELS[kind]} ({len(problems)}):")
                 out.lines((p.line() for p in problems), prefix="    ")
+            if report.archive_problems:
+                out.line(f"  {report.archive_problems} weitere(s) Problem(e) im Dokumentenarchiv - "
+                         "'finanz dokumente reindex' zeigt sie")
+            if report.legacy:
+                out.line("  Alte Dokumentordner in akten/ (Hinweis, kein Fehler):")
+                out.lines((line for folder in report.legacy for line in folder.lines()), prefix="    ")
         elif report.problems and not quiet:
             out.warn(f"{len(report.problems)} Probleme im Aktenbaum - 'finanz akten sync' zeigt sie.")
         return report

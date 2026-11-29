@@ -6,10 +6,17 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
 ## Harte Regeln
 
 - **Nie committen:** Kontodaten, Kontoauszüge, Bankexporte, Datenbanken, Mails, Schlüssel,
-  Zugangsdaten. Bankdaten liegen nur in `daten/` (gitignored), nirgends sonst im Repo.
+  Zugangsdaten, **Dokumente** (Originale und Abschriften). Bankdaten und Dokumente liegen nur in
+  `daten/` (gitignored), nirgends sonst im Repo.
 - **Nie `git clean -x`** (auch nicht `-X`/`-fdx`) – es löscht `daten/` mit DB und Rohdateien.
 - **Nie von Hand in `daten/` schreiben** (Datenbank, Rohdateien, `state.toml`): nur über `finanz`.
-  Dateien in den Eingang `daten/inbox/` legen ist erlaubt.
+  Dateien in den Eingang `daten/inbox/` (auch `inbox/dokumente/`) legen ist erlaubt. Unter
+  `daten/dokumente/` ändern Agenten nichts von Hand: Originale nie, Begleitdateien (`.md`) nur über
+  `finanz` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
+- **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
+- **Echte API-Aufrufe** (`dokumente intake`/`transkribieren` ohne `--lokal`) nur auf Gunnars Anweisung:
+  jeder kostet Geld und schickt das Dokument an die API. Dateien in `inbox/dokumente/lokal/` gehen nie
+  an die API.
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im
@@ -21,16 +28,20 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
 
 ## Wo was liegt
 
-- `akten/<bereich>/<akte>/dokumente/` (`JJJJ-MM-TT_<art>_<kurztitel>.pdf`) und `akte.toml`: committet.
-- `regeln/kategorien.toml`, `regeln/regeln.toml`: committet, Wahrheit für Kategorien (manuelle
+- `daten/dokumente/<jahr>/` (Original + Begleitdatei `.md`, die Begleitdatei ist die Wahrheit): gitignored,
+  nie in git. `akten/<bereich>/<akte>/` enthält nur `akte.toml` und Notizen: committet. Die alten
+  `akten/**/dokumente/*.pdf` entfernt Gunnar selbst aus git.
+- `regeln/tags.toml` (Schlagwort-Katalog), `regeln/kategorien.toml`, `regeln/regeln.toml`: committet.
+  Wahrheit für Kategorien (manuelle
   Zuordnungen `categorize --set` liegen dagegen in der DB und werden nie überschrieben).
 - `src/finanzanalyse/<modul>/`, Tests `tests/<modul>/`, Doku `docs/`, Skills `.claude/skills/`.
-- Committete Dokumente nur unter `akten/`; PDFs/CSVs im Repo-Wurzelverzeichnis ignoriert Git.
+- PDFs/CSVs im Repo-Wurzelverzeichnis ignoriert Git.
 
 ## Skills
 
 - `/kontoauszuege` – Routine „Konten prüfen“ (Import, Status, Fälle, Analyse, Fristen, Sicherung, Bericht).
 - `/mails` – Finanzpost in Thunderbird.
+- `/dokumente` – neue Post und Unterlagen (Archiv, Fristen, Akten).
 
 ## Code
 

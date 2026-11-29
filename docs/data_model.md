@@ -36,13 +36,14 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 | Art | Tabellen | Eigenschaft |
 |---|---|---|
 | Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. |
-| Index-Tabellen | `contract`, `contract_payee`, `contract_premium`, `contract_note`, `document` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
+| Index-Tabellen (Akten) | `contract`, `contract_payee`, `contract_premium`, `contract_note` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
+| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts` | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `finanz dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
 | Index-Tabelle (banking) | `booking_acknowledgement` | Angewandte Form der Entscheidungen aus `state.toml` (`[[banking.decisions]]`); wird bei jedem Import und von `finanz booking derive` komplett neu aufgebaut. |
 
 Damit eine Neuaufbau der Index-Tabellen nichts zerstört, verweist **keine Wahrheitstabelle per Fremdschlüssel
 oder Zeilen-`id` auf eine Index-Zeile**. Die Verknüpfungen `document_link` und `contract_transaction`
 nutzen stabile Schlüssel: `akte_key` (`<bereich>/<akte>`, kommt aus dem Pfad) beziehungsweise
-Dokumentpfad plus SHA-256 (wird ein Dokument umbenannt, hängt der Sync den Link über den Hash wieder an).
+Dokumentpfad plus SHA-256 (fehlt der Pfad, hängt der Index den Link über den Hash wieder an).
 Würden sie per FK auf `contract`/`document` zeigen, löschte `ON DELETE CASCADE` beim Leeren der Index-Tabellen
 die manuellen Verknüpfungen mit.
 
@@ -415,7 +416,7 @@ Sonderkündigungsrecht nach Beitragserhöhung. Index-Tabelle, Migration `0400`.
 | note_date | TEXT | ja | Datum der Frist bzw. des Hinweises. |
 | kind | TEXT | ja | `sonderkuendigung`, `frist`, `hinweis`. |
 | text | TEXT | ja | Beschreibung, nicht leer. |
-| document_path | TEXT | nein | Beleg, wie `document.path`. |
+| document_path | TEXT | nein | `quelle` der `[[termin]]`-Angabe **so, wie sie in `akte.toml` steht** (Dateiname oder Originalname eines Dokuments dieser Akte im Archiv), kein Archivpfad. |
 
 - `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`. Index `(akte_key, note_date)`.
 
@@ -447,7 +448,7 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 | amount_cents | INTEGER | ja | Betrag je Zahlungsintervall, positiv. |
 | interval_months | INTEGER | ja | 1, 2, 3, 6 oder 12. |
 | source | TEXT | ja | `akte` = laut Unterlagen, `buchung` = aus Buchungen abgeleitet. |
-| document_path | TEXT | nein | Beleg bei `akte` (Pfad des Dokuments). |
+| document_path | TEXT | nein | Beleg bei `akte`: die `quelle` der `[[beitrag]]`-Angabe **so, wie sie in `akte.toml` steht** (Dateiname oder Originalname eines Dokuments dieser Akte im Archiv), kein Archivpfad. |
 | transaction_id | INTEGER FK | nein | Beleg bei `buchung` (`bank_transaction.id`). |
 | note | TEXT | nein | Freitext. |
 
@@ -455,34 +456,104 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 - `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`; `ON DELETE SET NULL` auf `transaction_id`.
 - Der Vergleich `akte` gegen `buchung` deckt Beitragserhöhungen und Abweichungen zu den Unterlagen auf.
 
+## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migration `0200`, leerbar)
+
+Die Wahrheit liegt in den Dateien unter `daten/dokumente/` (`docs/archiv.md`): je Dokument das Original und
+die Begleitdatei `<name>.md` mit TOML-Kopf und Abschrift. Diese Tabellen sind nur ein Index davon;
+`finanz dokumente reindex` leert und füllt sie, jeder lesende Befehl frischt sie auf (neue oder geänderte
+Begleitdateien lesen, verschwundene entfernen). Die Migration `0200` hat die alte Tabelle `document` (Index
+der Dateien in `akten/`) gelöscht und neu angelegt: ein Index, es ging nichts verloren.
+
 ### document
 
-Index der Dateien in `akten/`; Datum, Art und Titel stammen aus dem Dateinamen `JJJJ-MM-TT_<art>_<kurztitel>.pdf`.
+Ein Dokument je Zeile. Die Spalten entsprechen den Kopfschlüsseln der Begleitdatei.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
-| path | TEXT PK | ja | Pfad relativ zum Repo, mit `/`. |
-| sha256 | TEXT | ja | Hash des Inhalts, 64 Zeichen. |
-| akte_key | TEXT FK | nein | Akte (`contract.akte_key`); `NULL` bei fehlender Akte. |
-| document_date | TEXT | nein | Dokumentdatum. |
-| kind | TEXT | ja | `police`, `rechnung`, `angebot`, `antrag`, ... |
-| title | TEXT | ja | Kurztitel. |
-| size_bytes | INTEGER | ja | Dateigröße, >= 0. |
+| sha256 | TEXT PK | ja | Hash des Originals, 64 Hex-Zeichen klein (`id` im Kopf). |
+| path | TEXT UNIQUE | ja | Pfad des Originals relativ zum Datenverzeichnis, mit `/`: `dokumente/<jahr>/<datei>`. |
+| sidecar_sha256 | TEXT | ja | Hash der Begleitdatei (erkennt Änderungen beim Auffrischen), 64 Zeichen. |
+| original_name | TEXT | ja | Dateiname, wie geliefert (`original`). |
+| received_on | TEXT | ja | Tag des Eingangs (`eingang`). |
+| document_date | TEXT | nein | Dokumentdatum (`datum`); `NULL` = unbekannt. |
+| sender | TEXT | ja | Absender (`absender`), `''` wenn unbekannt. |
+| title | TEXT | ja | Titel (`titel`). |
+| summary | TEXT | ja | Zusammenfassung (`zusammenfassung`). |
+| amount_cents | INTEGER | nein | Betrag in Cent (`betrag_cent`); typeof-geprüft. |
+| due_date | TEXT | nein | Zahlung fällig am (`faellig`). |
+| deadline | TEXT | nein | Frist für eine Handlung (`frist`). |
+| deadline_text | TEXT | ja | Beschreibung der Frist (`frist_text`), `''` ohne. |
+| action | TEXT | ja | Was Gunnar tun muss (`handlungsbedarf`); `''` = nichts. |
+| pages | INTEGER | nein | Seitenzahl (`seiten`), >= 0. |
+| size_bytes | INTEGER | ja | Größe des Originals, >= 0. |
+| local_only | INTEGER | ja | 0/1, Default 0: `nur_lokal`, nie an die API. |
+| transcription_source | TEXT | ja | `api` oder `lokal` (`[transkription] quelle`). |
+| transcription_model | TEXT | ja | Modell (`modell`), `''` bei `lokal`. |
+| prompt_version | INTEGER | ja | Version des Prompts, 0 bei `lokal`, >= 0. |
+| transcribed_on | TEXT | ja | Tag der Transkription (`[transkription] datum`). |
+| input_tokens | INTEGER | ja | Eingabe-Tokens, >= 0. |
+| output_tokens | INTEGER | ja | Ausgabe-Tokens, >= 0. |
 | indexed_at | TEXT | ja | Zeitpunkt der Indizierung (UTC). |
 
-- `ON DELETE SET NULL ON UPDATE CASCADE` auf `akte_key`. Indizes `(sha256)`, `(akte_key, document_date)`.
+- `CHECK`: Länge und Zeichen von `sha256` (Hex), Datumsspalten per `date(x) IS x`, Zahlenspalten typeof-geprüft.
+- Index `(document_date)`.
+
+### document_tag
+
+Schlagwörter eines Dokuments (`tags` im Kopf).
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| sha256 | TEXT FK | ja | Dokument (`document.sha256`). |
+| tag_key | TEXT | ja | Schlüssel des Schlagworts (klein, nur `a-z0-9-`; `Gärtnerei` = `gaertnerei`). |
+| tag | TEXT | ja | Schreibweise, wie sie in der Begleitdatei steht. |
+
+- PK `(sha256, tag_key)`; `ON DELETE CASCADE`. Index `(tag_key)`.
+
+### document_akte
+
+Akten eines Dokuments (`akten` im Kopf). **Kein Fremdschlüssel auf `contract`:** `contract` ist selbst ein
+Index (`finanz akten sync`), ein Verweis auf eine Akte, die es nicht gibt, wird gemeldet, nicht gelöscht.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| sha256 | TEXT FK | ja | Dokument. |
+| akte_key | TEXT | ja | `<bereich>/<akte>`. |
+
+- PK `(sha256, akte_key)`; `ON DELETE CASCADE` auf `sha256`. Index `(akte_key)`.
+
+### document_reference
+
+Referenzen, die auf dem Papier stehen (`[[referenzen]]`): Rechnungsnummer, Kundennummer, Aktenzeichen,
+Vertragsnummer.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| sha256 | TEXT FK | ja | Dokument. |
+| position | INTEGER | ja | Reihenfolge im Kopf, >= 1. |
+| kind | TEXT | ja | Art der Angabe (`art`), z. B. `Kundennummer`. |
+| value | TEXT | ja | Wert (`wert`). |
+
+- PK `(sha256, position)`; `ON DELETE CASCADE`. Index `(value)`.
+
+### document_fts
+
+Virtuelle FTS5-Tabelle für die Volltextsuche (`unicode61` mit `remove_diacritics 2`): Spalten `sha256`
+(`UNINDEXED`), `title`, `sender`, `summary`, `tags`, `refs`, `body` (die Abschrift). Wird mit dem Rest des
+Index gefüllt.
 
 ## Verknüpfungen (überleben einen Index-Neuaufbau)
 
 ### document_link
 
-Dokument <-> Buchung, z. B. Rechnung zur Abbuchung. Bewusst ohne FK auf `document`.
+Dokument <-> Buchung, z. B. Rechnung zur Abbuchung. **Wahrheitstabelle, nur in der DB** (Begleitdateien
+wissen nichts davon; `reindex` lässt sie unberührt, gesichert wird sie mit der DB). Bewusst ohne FK auf `document`.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | id | INTEGER PK | ja | Technischer Schlüssel. |
-| document_path | TEXT | ja | Wie `document.path`. |
-| document_sha256 | TEXT | ja | Hash des Dokuments; stellt den Link nach Umbenennung wieder her. |
+| document_path | TEXT | ja | Wie `document.path` (Archivpfad `dokumente/<jahr>/<datei>`). |
+| document_sha256 | TEXT | ja | Hash des Dokuments; hängt den Link wieder an, wenn der Pfad nicht mehr existiert (der Index sucht die Datei mit gleichem Inhalt). Zeigt auch der Hash ins Leere, meldet `reindex` die Verknüpfung. |
 | transaction_id | INTEGER FK | ja | Buchung (`bank_transaction.id`). |
 | linked_by | TEXT | ja | `manual` oder `auto`. |
 | rejected | INTEGER | ja | 0/1, Default 0. 1 = Gunnar hat die automatische Verknüpfung abgelehnt; die Zeile bleibt, damit der nächste Lauf sie nicht wieder vorschlägt. |
@@ -605,7 +676,9 @@ erDiagram
     bank_transaction |o--o{ contract_premium : "transaction_id (SET NULL)"
     contract ||--o{ contract_payee : "akte_key"
     contract ||--o{ contract_premium : "akte_key"
-    contract |o--o{ document : "akte_key (SET NULL)"
+    document ||--o{ document_tag : "sha256 (CASCADE)"
+    document ||--o{ document_akte : "sha256 (CASCADE)"
+    document ||--o{ document_reference : "sha256 (CASCADE)"
     account ||--o{ depot_snapshot : "account_id"
     import_file ||--o| depot_snapshot : "import_file_id"
     depot_snapshot ||--o{ depot_position : "snapshot_id (CASCADE)"
@@ -614,4 +687,6 @@ erDiagram
 
 Nicht als FK, sondern über stabile Schlüssel (gestrichelt gedacht):
 `contract_transaction.akte_key` ~ `contract.akte_key` und
-`document_link.document_path` / `document_sha256` ~ `document.path` / `document.sha256`.
+`document_link.document_path` / `document_sha256` ~ `document.path` / `document.sha256`,
+`document_akte.akte_key` ~ `contract.akte_key` (kein FK: ein unbekannter Akten-Schlüssel wird gemeldet) und
+`document_fts.sha256` ~ `document.sha256` (virtuelle Tabelle, ohne FK).

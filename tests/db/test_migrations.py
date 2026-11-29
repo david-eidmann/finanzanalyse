@@ -198,19 +198,60 @@ class CoreSchemaTest(TempDirTestCase):
     def test_index_tables_rebuild_keeps_links(self):
         a = self.account()
         t = self.tx(a, self.import_file(a), "k")
+        path = "dokumente/2026/2026-01-01_beispiel-police_cccccccc.pdf"
         self.db.execute("INSERT INTO contract (akte_key, area, title) VALUES ('versicherung/test_kfz', 'versicherung', 'Kfz')")
-        self.db.execute("INSERT INTO document (path, sha256, akte_key, kind, title, size_bytes) VALUES "
-                        "('akten/versicherung/test_kfz/dokumente/2026-01-01_police_x.pdf', ?, 'versicherung/test_kfz', 'police', 'x', 1)",
-                        ("c" * 64,))
+        self.db.execute("INSERT INTO document (sha256, path, sidecar_sha256, original_name, received_on, sender, title, "
+                        "summary, deadline_text, action, size_bytes, transcription_source, transcription_model, "
+                        "prompt_version, transcribed_on, input_tokens, output_tokens) VALUES "
+                        "(?, ?, ?, 'x.pdf', '2026-01-02', '', 'x', '', '', '', 1, 'lokal', '', 0, '2026-01-02', 0, 0)",
+                        ("c" * 64, path, "d" * 64))
+        for table, values in (("document_tag", "'police', 'police'"), ("document_akte", "'versicherung/test_kfz'"),
+                              ("document_reference", "1, 'Vertrag', 'V-1'")):
+            self.db.execute(f"INSERT INTO {table} VALUES (?, {values})", ("c" * 64,))
         self.db.execute("INSERT INTO document_link (document_path, document_sha256, transaction_id, linked_by) "
-                        "VALUES ('akten/versicherung/test_kfz/dokumente/2026-01-01_police_x.pdf', ?, ?, 'manual')", ("c" * 64, t))
+                        "VALUES (?, ?, ?, 'manual')", (path, "c" * 64, t))
         self.db.execute("INSERT INTO contract_transaction (akte_key, transaction_id, linked_by) "
                         "VALUES ('versicherung/test_kfz', ?, 'auto')", (t,))
         with self.db.transaction():
-            for table in ("document", "contract_premium", "contract_payee", "contract"):
+            for table in ("document_fts", "document", "contract_premium", "contract_payee", "contract"):
                 self.db.execute(f"DELETE FROM {table}")
         self.assertEqual(self.db.query_one("SELECT count(*) FROM document_link")[0], 1)
         self.assertEqual(self.db.query_one("SELECT count(*) FROM contract_transaction")[0], 1)
+        for table in ("document_tag", "document_akte", "document_reference"):
+            self.assertEqual(self.db.query_one(f"SELECT count(*) FROM {table}")[0], 0, f"{table} cascades")
+
+    def test_upgrade_to_the_archive_index_keeps_links(self):
+        """a DB with every migration but 0200 and rows in the old akten index: 0200 replaces the index,
+        document_link (truth) stays as it is"""
+        old = self.tmp / "vor_0200"
+        old.mkdir()
+        for sql in DEFAULT_DIR.glob("*.sql"):
+            if not sql.name.startswith("0200_"):
+                shutil.copy(sql, old / sql.name)
+        db = Database(self.tmp / "alt.db")
+        self.addCleanup(db.close)
+        MigrationRunner(db, old).migrate()
+        a = db.execute("INSERT INTO account (bank, account_number, kind, name, storage_key) "
+                       "VALUES ('Testbank', '1', 'giro', 'Test', 'testbank/1')").lastrowid
+        f = db.execute("INSERT INTO import_file (sha256, account_id, format, original_name, stored_path, size_bytes, "
+                       "row_count) VALUES (?, ?, 'test_csv', 'x.csv', 'bank/x.csv', 10, 1)", ("a" * 64, a)).lastrowid
+        t = db.execute("INSERT INTO bank_transaction (account_id, booking_date, amount_cents, source, import_file_id, "
+                       "dedup_key) VALUES (?, '2026-01-31', -1, 'csv', ?, 'k')", (a, f)).lastrowid
+        db.execute("INSERT INTO contract (akte_key, area, title) VALUES ('versicherung/test_kfz', 'versicherung', 'Kfz')")
+        old_path = "akten/versicherung/test_kfz/dokumente/2026-01-01_police_x.pdf"
+        db.execute("INSERT INTO document (path, sha256, akte_key, kind, title, size_bytes) VALUES "
+                   "(?, ?, 'versicherung/test_kfz', 'police', 'x', 1)", (old_path, "c" * 64))
+        db.execute("INSERT INTO document_link (document_path, document_sha256, transaction_id, linked_by, note) "
+                   "VALUES (?, ?, ?, 'manual', 'Beleg')", (old_path, "c" * 64, t))
+        applied = MigrationRunner(db).migrate()
+        self.assertEqual([m.filename for m in applied], ["0200_documents_archive.sql"])
+        self.assertEqual(db.query_one("SELECT count(*) FROM document")[0], 0)
+        self.assertIn("sidecar_sha256", [r["name"] for r in db.query("PRAGMA table_info(document)")])
+        self.assertEqual(tuple(db.query_one("SELECT document_path, document_sha256, transaction_id, note "
+                                            "FROM document_link")), (old_path, "c" * 64, t, "Beleg"))
+        self.assertLessEqual({"document_tag", "document_akte", "document_reference", "document_fts"},
+                             db.table_names())
+        self.assertEqual(db.integrity_problems(), [])
 
     def test_transaction_category_rule_consistency(self):
         a = self.account()

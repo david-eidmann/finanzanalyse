@@ -7,16 +7,21 @@ Datenhaltung und Modulgrenzen.
 ## Grundsätze
 
 1. **Alles an einem Ort, zwei Schutzklassen.** Das Repo ist privat (GitHub).
-   - `akten/` wird committet: Vertragsunterlagen, Policen, Rechnungen, Schriftverkehr, Stammdaten
-     und Notizen je Vertrag. Git ist dafür Versionierung und Sicherung zugleich.
-   - `daten/` ist per `.gitignore` gesperrt: Kontodaten, Kontoauszüge, die Datenbank, der
-     Mail-Index, Einstellungen. Gesichert wird dieser Ordner verschlüsselt in die Cloud.
+   - Committet werden Code, Doku, Regeln (`regeln/`) und die Akten (`akten/`: `akte.toml` und Notizen je
+     Vertrag oder Thema). **Dokumente verlassen git**: Policen, Rechnungen, Bescheide und Schriftverkehr
+     liegen im Dokumentenarchiv unter `daten/dokumente/`.
+   - `daten/` ist per `.gitignore` gesperrt: Kontodaten, Kontoauszüge, das Dokumentenarchiv, die
+     Datenbank, der Mail-Index, Einstellungen. Gesichert wird dieser Ordner **nur verschlüsselt** in die
+     Cloud; lokal ist nichts verschlüsselt (Festplattenverschlüsselung ist Gunnars Sache).
    - Schlüssel und Zugangsdaten liegen nie im Repo. `.gitignore` sperrt zusätzlich `/*.csv`,
-     `/*.CSV`, `*.db`, `*.eml`, `*.age` und `temp_*`.
+     `/*.CSV`, `*.db`, `*.eml`, `*.age`, `.env` und `temp_*`.
 2. **Klare Wahrheitsquellen.** Für Buchungen ist es die Datenbank; jede Auswertung liest aus ihr,
    nie direkt aus Exportdateien, und die Rohdateien bleiben unverändert liegen, damit sich die DB
-   neu aufbauen lässt. Für Verträge und Dokumente ist es der Ordnerbaum `akten/` (Dateien plus
-   `akte.toml`); die DB führt darüber nur einen Index, den `finanz akten sync` neu aufbaut.
+   neu aufbauen lässt. Für Verträge ist es der Ordnerbaum `akten/` (`akte.toml`), für Dokumente das
+   Archiv `daten/dokumente/` (Original plus Begleitdatei mit Kopf und Abschrift): **Dateien sind die
+   Wahrheit, die DB führt darüber nur einen neu aufbaubaren Index** (`finanz akten sync`, `finanz
+   dokumente reindex`). Nur in der DB steht die Wahrheit der Verknüpfungen (`document_link`,
+   `contract_transaction`).
 3. **Module mit klaren Grenzen.** Jedes Fachgebiet ist ein Unterpaket mit eigenen Tabellen, eigenen
    Kommandos und eigenen Tests. Ein Modul greift auf ein anderes nur über dessen Klassen zu, nicht
    über dessen Tabellen.
@@ -25,7 +30,10 @@ Datenhaltung und Modulgrenzen.
    Versicherungen werden deshalb aus wiederkehrenden Buchungen und aus den Mails erkannt, Dokumente
    aus Mail-Anhängen gezogen. Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
    Fehlliste (`finanz akten missing`): welches Dokument, wozu es gebraucht wird, wo es
-   vermutlich liegt. Gescannte Unterlagen kommen über `daten/inbox/` in die passende Akte.
+   vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
+   `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
+   verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`). Die API sieht nur, was
+   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner.
 6. **Python-Regeln:** objektbasiert, eine Klasse pro Datei, Exceptions mit knapper Fallinfo statt
    Loggen-und-Weitermachen, `logging` statt `print`, Dateien als `temp_<name>` schreiben und atomar
    umbenennen. Bezeichner im Code englisch; CLI-Ausgaben, Doku und Skills deutsch. Anrede: Gunnar.
@@ -41,20 +49,24 @@ finanzanalyse/
   .claude/skills/
     kontoauszuege/SKILL.md   /kontoauszuege: neue Exporte importieren, Vollständigkeit, Auffälligkeiten
     mails/SKILL.md           /mails: Finanzpost in Thunderbird finden, Anhänge ablegen, Fristen
+    dokumente/SKILL.md       /dokumente: neue Post ins Archiv, Handlungsbedarf und Fristen melden
   src/finanzanalyse/
     cli/                     Kommando-Rahmen (argparse), Registry
     core/                    Config, Datenverzeichnis, Logging, atomares Schreiben, Geldbetrag
     db/                      Database, MigrationRunner, migrations/NNNN_name.sql
     backup/                  Snapshot, Rotation, Verschlüsselung, Wiederherstellung
     banking/                 Konten, Buchungen, Importer (CSV, PDF-Auszug), Dedup, Saldenabgleich
-    documents/               Akten: Ordnerbaum lesen, Dokumente einsortieren, Index in der DB
+    documents/               Akten (Ordnerbaum, Index) und Dokumentenarchiv: archive/ (Ablage, Begleitdatei,
+                             Schlagwörter, Index, Suche, Fristen), intake/ (Eingang),
+                             transcription/ (Claude-API)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
     analysis/                Kategorien, Regeln, wiederkehrende Zahlungen, Berichte
     automation/              Bankabruf (FinTS o. ä.), Eingangsordner-Überwachung
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
-  docs/                      architecture.md, data_model.md, automation.md, backup.md
+  docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
+  regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml)
   akten/                     committet: eine Akte je Vertrag oder Thema (siehe unten)
   daten/                     gitignored: Datenverzeichnis (siehe unten)
 ```
@@ -71,14 +83,27 @@ akten/
       akte.toml              Stammdaten: Anbieter, Art, Vertragsnummer, Beginn, Laufzeit,
                              Kündigungsfrist, Zahlweise, Beiträge laut Unterlagen, IBAN/Gläubiger-ID
                              des Anbieters (verknüpft die Akte mit den Buchungen)
-      dokumente/             JJJJ-MM-TT_<art>_<kurztitel>.pdf  (art: police, rechnung, angebot,
-                             antrag, schreiben, kuendigung, bedingungen, sonstiges)
       notizen.md             Analyse, Entscheidungen, offene Punkte
 ```
 
-Datum, Art und Titel eines Dokuments stehen im Dateinamen, Bereich und Akte im Pfad. Mehr Metadaten
-braucht es nicht; die DB-Tabelle `document` wird daraus aufgebaut (Pfad, SHA-256, Datum, Art, Akte).
-Dokumente ohne erkennbare Akte landen in `akten/_unsortiert/`.
+Eine Akte besteht nur noch aus `akte.toml` und Notizen. **Dokumente verweisen auf Akten, nicht umgekehrt:**
+Die Begleitdatei eines Dokuments im Archiv nennt in `akten = [...]` seine Akte(n); die Dokumente einer
+Akte sind die Archivdokumente, die sie nennen. `quelle`-Angaben in `akte.toml` benennen ein Dokument der
+Akte im Archiv (`docs/akten.md`). Die früheren Ordner `dokumente/` und `_unsortiert/` gelten, solange
+sie noch in git liegen, als Altbestand: `finanz dokumente uebernehmen` holt ihn ins Archiv.
+
+## Dokumentenarchiv (`daten/dokumente/`, gitignored)
+
+```
+daten/dokumente/<jahr>/<datum>_<kurzname>_<hash8>.<endung>   Original, byte-identisch
+daten/dokumente/<jahr>/<datum>_<kurzname>_<hash8>.md         Begleitdatei: TOML-Kopf plus Abschrift
+```
+
+Die Begleitdatei ist die Wahrheit für alles über das Dokument (Titel, Absender, Datum, Schlagwörter,
+Akten, Betrag, Frist, Handlungsbedarf, Abschrift). Die Tabellen `document*` der DB sind ein Index, den
+jeder lesende Befehl auffrischt und `finanz dokumente reindex` neu aufbaut. Schlagwörter sind offen und
+flach; der Katalog `regeln/tags.toml` gibt ihnen Beschreibungen und Beziehungen. Format, Eingang,
+Suche und Fristen: `docs/archiv.md`.
 
 ## Datenverzeichnis (`daten/`, gitignored)
 
@@ -92,12 +117,19 @@ settings.toml        Einstellungen (Backup-Ziele, Thunderbird-Profil); nur Gunna
 state.toml           vom Programm geschriebener Zustand (Cloud-Kennung, Entscheidungen zu
                      Buchungsfällen); mit im Backup
 finanzanalyse.log    rotierendes Log
-inbox/               Eingang: neue Bankexporte und Scans; `finanz import --inbox` sortiert ein
+inbox/               Eingang der Bankexporte (nur Dateien direkt hier); `finanz import --inbox` sortiert ein
+inbox/dokumente/     Eingang des Dokumentenarchivs (API erlaubt); `finanz dokumente intake` legt ab
+inbox/dokumente/lokal/  Eingang für Vertrauliches: nie an die API
+inbox/mail/<ID>/     Mails und Anhänge aus `finanz mail extract`
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
+dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
 backups/             lokale Sicherungen der DB
 ```
 
-Achtung: `git clean -x` löscht gitignorierte Ordner, also auch `daten/`. Das Netz dagegen ist die
+Der API-Schlüssel für die Transkription steht nicht in `daten/`, sondern in `<Repo>/.env` (gitignored)
+oder in der Umgebungsvariablen `CLAUDE_API_KEY`.
+
+Achtung: `git clean -x` löscht gitignorierte Ordner, also auch `daten/` (und `.env`). Das Netz dagegen ist die
 verschlüsselte Cloud-Sicherung; `CLAUDE.md` verbietet `git clean -x` in diesem Repo.
 
 ## Datenbank
@@ -117,7 +149,9 @@ Kerntabellen (Details in `docs/data_model.md`):
 | `bank_transaction` | Buchung: Konto, Buchungstag, Valuta, Betrag, Buchungstext, Verwendungszweck, Gegenpartei (Name, IBAN, BIC), Gläubiger-ID, Mandatsreferenz, Bankkategorie, Quelle, Dedup-Schlüssel, Rohzeile |
 | `balance_checkpoint` | bekannter Kontostand an einem Tag (aus Auszug oder Export) für den Saldenabgleich |
 | `category`, `category_rule`, `transaction_category` | Kategorien, Zuordnungsregeln, Zuordnung (Regel oder von Hand) |
-| `document` | Index der Dokumente in `akten/`: Pfad, SHA-256, Art, Datum, Akte, optional Buchung |
+| `document` | Index des Dokumentenarchivs (aus den Begleitdateien): SHA-256, Pfad, Absender, Titel, Datum, Betrag, Frist, Handlungsbedarf, Transkriptionsangaben |
+| `document_tag`, `document_akte`, `document_reference`, `document_fts` | Index: Schlagwörter, Akten, Referenzen (Rechnungs-, Kundennummer, …), Volltext (FTS5) |
+| `document_link` | Wahrheit (nur DB): Dokument <-> Buchung, Gunnars Entscheidungen |
 | `contract`, `contract_premium` | Index der Akten (aus `akte.toml`) und Beitragsverlauf (laut Unterlagen und laut Buchungen) |
 
 ### Dedup
@@ -140,16 +174,19 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 
 ## Backup und Verschlüsselung
 
-- `daten/` liegt unverschlüsselt auf dem BitLocker-geschützten Laufwerk C:. `akten/` sichert Git.
+- `daten/` liegt unverschlüsselt auf dem BitLocker-geschützten Laufwerk C:. `akten/` und `regeln/` sichert Git.
 - Sicherung nach dem Muster der Stechuhr: Snapshot über die SQLite-Backup-API, `.part` und atomares
   Umbenennen, Tagesdateien, Rotation (10 Tage plus neueste Datei jedes älteren Monats).
 - Ziele: `<Datenverzeichnis>\backups` (unverschlüsselt, lokal) und ein Cloud-Ordner
   (`G:\My Drive\backups\finanzanalyse`). **In den Cloud-Ordner gehen nur verschlüsselte Dateien**:
-  DB-Snapshots, `settings.toml` und die Rohdateien aus `daten/bank/` (je Datei einmal, mit Manifest).
+  DB-Snapshots, `settings.toml`, `state.toml` und zwei gespiegelte Bäume, je Datei einmal mit Manifest: die
+  Rohdateien aus `daten/bank/` (unveränderlich) und das Dokumentenarchiv `daten/dokumente/` (veränderlich:
+  eine geänderte Begleitdatei wird neu hochgeladen).
 - Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung (`keyring`) und wird einmal
   ausgegeben, damit Gunnar ihn im Passwortmanager ablegt. Ohne ihn ist die Cloud-Sicherung wertlos.
 - `finanz backup run`, `finanz backup verify` (entschlüsselt die neueste Sicherung probeweise und
-  prüft die DB), `finanz backup restore`.
+  prüft die DB; kontrolliert, dass Bank- und Archivdateien gesichert sind), `finanz backup restore`
+  (`--bank`, `--dokumente` holen fehlende Dateien zurück). Einzelheiten: `docs/backup.md`.
 - Eine Sicherung läuft automatisch nach jedem Import, wenn die letzte älter als 6 Stunden ist.
 
 ## Kommandos (`finanz …`)
@@ -161,10 +198,16 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `status` | banking | Konten, abgedeckte Zeiträume, Lücken, Saldenabgleich |
 | `booking cases`, `merge`, `confirm`, `derive` | banking | gemeldete Dublettenfälle auflösen, abgeleitete Tabellen neu berechnen |
 | `depot import`, `depot status` | depot | Depotübersicht importieren, Bestand und Entwicklung |
-| `backup run`, `verify`, `restore`, `key` | backup | Sicherungen |
+| `backup run`, `verify`, `restore`, `key` | backup | Sicherungen (Datenbank, Einstellungen, Bankdateien, Dokumentenarchiv) |
 | `mail index`, `search`, `show`, `extract`, `status`, `checked` | mail | Thunderbird durchsuchen, Anhänge nach `daten/inbox/mail/` |
 | `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen |
-| `akten sync`, `list`, `new`, `add`, `missing` | documents, contracts | Akten indexieren, Dokument einsortieren, Fehlliste |
+| `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten, Akte anlegen, Fehlliste |
+| `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
+| `dokumente intake`, `uebernehmen` | documents | Eingang bzw. alte Akten-Dokumente transkribieren und ablegen |
+| `dokumente transkribieren` | documents | ein Dokument neu transkribieren, Handänderungen bleiben |
+| `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen; offene Fristen |
+| `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
+| `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
 
 Die Registry in `cli/` nennt Kommandos als Zeichenkette `modul:Klasse` und lädt sie erst beim
 Aufruf. Ein Modul liefert seine Kommandos mit, ohne dass andere Module angefasst werden.

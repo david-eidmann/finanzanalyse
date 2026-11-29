@@ -1,5 +1,5 @@
 """finanz backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
-[--settings] [--bank] [--cloud-dir PFAD] - works on an empty data dir (new machine)."""
+[--settings] [--bank] [--dokumente] [--cloud-dir PFAD] - works on an empty data dir (new machine)."""
 from __future__ import annotations
 
 import argparse
@@ -24,6 +24,9 @@ class BackupRestoreCommand(Command):
         parser.add_argument("--settings", action="store_true", help="auch settings.toml und state.toml zurückholen")
         parser.add_argument("--bank", action="store_true",
                             help="fehlende Bankdateien aus der Cloud zurückholen")
+        parser.add_argument("--dokumente", action="store_true",
+                            help="fehlende Dateien des Dokumentenarchivs (Originale und Begleitdateien) "
+                                 "aus der Cloud zurückholen; vorhandene werden nie überschrieben")
         parser.add_argument("--cloud-dir", help="Cloud-Ordner, falls settings.toml ihn (noch) nicht nennt")
 
     def run(self, args, ctx) -> int:
@@ -39,7 +42,8 @@ class BackupRestoreCommand(Command):
         service = BackupService(ctx.data_dir, config, ctx.key_store)
         report = BackupRestorer(service).restore(
             source=args.source, day=day, file=Path(args.file) if args.file else None,
-            with_settings=args.settings, with_bank=args.bank)
+            with_settings=args.settings,
+            trees=[name for name, wanted in (("bank", args.bank), ("dokumente", args.dokumente)) if wanted])
         return ctx.output.report(report, "Gunnar, die Wiederherstellung ist fertig - "
                                          "'finanz backup run' sichert den neuen Stand.",
                                  "Die Wiederherstellung ist nicht vollständig.")

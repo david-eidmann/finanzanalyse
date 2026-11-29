@@ -1,0 +1,97 @@
+"""Builds the sidecar of a transcription (design section 2): the model values over a base header,
+the fingerprints recorded ([transkription.stand]) - and only then the presets and matched Akten on
+top, so those count as hand-set. Tags are stored in their display form (TagCatalog.display),
+deduplicated by TagKey; a tag without letters or digits is dropped."""
+from __future__ import annotations
+
+import datetime as dt
+import logging
+from collections import Counter
+from typing import Iterable, Mapping
+
+from ..archive.document_header import DocumentHeader
+from ..archive.reference import Reference
+from ..archive.sidecar import Sidecar
+from ..archive.tag_catalog import TagCatalog
+from ..archive.tag_key import TagKey
+from ..archive.transcription_info import TranscriptionInfo
+from ..title_slug import TitleSlug
+from ..transcription.transcription_result import TranscriptionResult
+from .intake_presets import IntakePresets
+
+log = logging.getLogger("finanzanalyse.documents.intake")
+
+
+class HeaderBuilder:
+    FALLBACK_SLUG = "dokument"
+
+    def __init__(self, catalog: TagCatalog, today: dt.date, spellings: Mapping[str, Counter] | None = None):
+        self.catalog = catalog
+        self.today = today
+        self.spellings = spellings or {}
+
+    def base(self, sha256: str, original: str, local: bool) -> DocumentHeader:
+        """the fields of a new document that no transcription owns"""
+        info = TranscriptionInfo(quelle="lokal", modell="", prompt_version=0, datum=self.today)
+        return DocumentHeader(id=sha256, original=original, eingang=self.today, transkription=info,
+                              nur_lokal=local)
+
+    def transcribed(self, base: DocumentHeader, result: TranscriptionResult) -> Sidecar:
+        """every model-owned field from the result, everything else from base; stamped"""
+        info = TranscriptionInfo(quelle=result.quelle, modell=result.modell, prompt_version=result.prompt_version,
+                                 datum=self.today, input_tokens=result.input_tokens,
+                                 output_tokens=result.output_tokens)
+        header = base.replace(
+            datum=result.datum, absender=self._text(result.absender), titel=self._text(result.titel),
+            zusammenfassung=self._text(result.zusammenfassung), tags=self.tags(result.tags),
+            betrag_cent=result.betrag_cent, faellig=result.faellig, frist=result.frist,
+            frist_text=self._text(result.frist_text), handlungsbedarf=self._text(result.handlungsbedarf),
+            referenzen=[Reference(self._text(a), self._text(w)) for a, w in result.referenzen
+                        if self._text(a) and self._text(w)],
+            seiten=result.seiten if result.seiten is not None else base.seiten, transkription=info)
+        return Sidecar(header, result.text).stamped()
+
+    def with_presets(self, sidecar: Sidecar, presets: IntakePresets) -> Sidecar:
+        h = sidecar.header
+        changes = {}
+        if presets.akten:
+            changes["akten"] = self.akten(h.akten, presets.akten)
+        if presets.tags:
+            changes["tags"] = self.tags(presets.tags, start=h.tags)
+        if presets.datum is not None:
+            changes["datum"] = presets.datum
+        if presets.titel:
+            changes["titel"] = presets.titel.strip()
+        return Sidecar(h.replace(**changes), sidecar.text) if changes else sidecar
+
+    def tags(self, tags: Iterable[str], start: Iterable[str] = ()) -> tuple[str, ...]:
+        """start as it is, then each new tag in its display form unless its key is already there"""
+        result = list(start)
+        keys = {TagKey.of(t) for t in result if TagKey.is_valid(t)}
+        for tag in tags:
+            if not TagKey.is_valid(tag):
+                log.info("tag %r dropped: no letters or digits", tag)
+                continue
+            key = TagKey.of(tag)
+            if key not in keys:
+                keys.add(key)
+                result.append(self.catalog.display(tag, self.spellings))
+        return tuple(result)
+
+    @staticmethod
+    def akten(current: Iterable[str], more: Iterable[str]) -> tuple[str, ...]:
+        return tuple(dict.fromkeys([*current, *more]))
+
+    def slug(self, result: TranscriptionResult, presets: IntakePresets, original: str) -> str:
+        """the <slug> of the stored name: a preset title, else the model's kurzname, else its title,
+        else the original file name"""
+        for text in (presets.titel, result.kurzname, result.titel, original.rsplit(".", 1)[0]):
+            try:
+                return TitleSlug.make(text or "")
+            except ValueError:
+                continue
+        return self.FALLBACK_SLUG
+
+    @staticmethod
+    def _text(value) -> str:
+        return (value or "").strip()

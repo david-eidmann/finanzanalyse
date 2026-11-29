@@ -12,7 +12,8 @@ description: >-
 
 Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 (`.venv\Scripts\finanz …`). Doku: `docs/mail.md`. Thunderbird wird nur gelesen, nie beschrieben;
-`akten/` fasst dieser Skill nicht an (Einsortieren: `finanz akten add`, eigener Schritt).
+`akten/` fasst dieser Skill nicht an (Ablegen ins Dokumentenarchiv: `finanz dokumente intake`, Skill
+`/dokumente`, eigener Schritt).
 
 ## Ablauf
 
@@ -30,7 +31,8 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 5. **Anhänge sichern**, die aufzuheben sind (Police, Nachtrag, Beitragsrechnung, Jahresabrechnung,
    Steuerbescheid, Vertragsbestätigung, Kündigungsbestätigung – keine Werbe-PDFs, AGB nur wenn
    neu): `finanz mail extract <ID>… --attachments --type pdf`. Ziel
-   `daten/inbox/mail/<ID>/` mit `.json` daneben.
+   `daten/inbox/mail/<ID>/` mit `.json` daneben; `finanz dokumente intake daten/inbox/mail/<ID>/<Datei>`
+   (Skill `/dokumente`) legt sie ins Archiv.
 6. **Markieren:** Signal `preis` (Beitragsanpassung, Preiserhöhung) → alter und neuer Betrag, ab
    wann, Prozent. Signal `frist` oder Kündigungsrecht → Datum ausrechnen und nennen
    (Sonderkündigungsrecht meist 1 Monat ab Zugang der Mitteilung). Mahnungen und
@@ -51,6 +53,7 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 
 - Mailinhalte bleiben auf diesem Rechner: nichts an Webdienste schicken, keine Weiterleitung.
   Im Bericht Anbieter und Domains nennen, keine fremden Mailadressen.
-- Nichts löschen, nichts in Thunderbird oder `akten/` ändern.
+- Nichts löschen, nichts in Thunderbird oder `akten/` ändern. Die API-Transkription (`dokumente intake`)
+  schickt den Anhang an die Claude-API: nur auf Gunnars Anweisung, sonst `--lokal`.
 - Zu viel Rauschen oder fehlende Treffer → Vorschlag für `src/finanzanalyse/mail/finance_rules.toml`
   (Domain/Stichwort) in den Bericht, nicht ungefragt ändern.

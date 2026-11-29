@@ -1,6 +1,7 @@
 """backup verify: the newest local snapshot is checked, the newest cloud snapshot is decrypted
-into a temp folder inside the data dir and checked, the cloud settings parse, and every raw bank
-file has its encrypted copy (with full=True every copy is decrypted and its SHA-256 compared).
+into a temp folder inside the data dir and checked, the cloud settings parse, and every file of
+each mirrored tree (bank, dokumente) has its encrypted copy and manifest entry (with full=True
+every copy is decrypted and its SHA-256 compared).
 A cloud snapshot older than the newest local one is a problem too: the cloud target has been
 failing. Each part is checked on its own, one unreadable file does not hide the others."""
 from __future__ import annotations
@@ -17,6 +18,7 @@ from .age_cipher import AgeCipher
 from .backup_layout import BackupLayout
 from .backup_report import BackupReport
 from .backup_service import BackupService
+from .mirrored_tree import MirroredTree
 
 log = logging.getLogger("finanzanalyse.backup.verify")
 
@@ -67,10 +69,11 @@ class BackupVerifier:
                     part(report, cipher, Path(tmp))
                 except BackupError as e:
                     report.problem(f"Cloud: {e}")
-            try:
-                self._verify_bank(report, cipher, Path(tmp), full)
-            except BackupError as e:
-                report.problem(f"Cloud: {e}")
+            for tree in self.service.trees:
+                try:
+                    self._verify_tree(report, cipher, Path(tmp), full, tree)
+                except BackupError as e:
+                    report.problem(f"Cloud ({tree.name}): {e}")
 
     def _verify_cloud_db(self, report: BackupReport, cipher: AgeCipher, tmp: Path) -> None:
         cloud = BackupLayout.daily_files(self.layout.cloud_db_dir, BackupLayout.DB_DAILY)
@@ -107,31 +110,32 @@ class BackupVerifier:
         except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
             report.problem(f"Cloud {newest.name}: kein gültiges TOML ({e})")
 
-    def _verify_bank(self, report: BackupReport, cipher: AgeCipher, tmp: Path, full: bool) -> None:
-        current = self.service.bank_files()
-        manifest = self.service.load_manifest(cipher)
+    def _verify_tree(self, report: BackupReport, cipher: AgeCipher, tmp: Path, full: bool,
+                     tree: MirroredTree) -> None:
+        current = tree.files()
+        manifest = self.service.load_manifest(cipher, tree)
         missing = []
         for rel, (sha, _size) in current.items():
             entry = manifest.entries.get(rel)
-            if entry is None or entry.sha256 != sha or not self.layout.cloud_bank_blob(sha).is_file():
+            if entry is None or entry.sha256 != sha or not self.layout.cloud_tree_blob(tree, sha).is_file():
                 missing.append(rel)
         for rel in missing:
-            report.problem(f"Cloud: Bankdatei {rel} ist noch nicht (in diesem Stand) gesichert")
+            report.problem(f"Cloud: {tree.label} {rel} ist noch nicht (in diesem Stand) gesichert")
         checked = 0
         if full:
             for rel, entry in manifest.entries.items():
-                blob = self.layout.cloud_bank_blob(entry.sha256)
+                blob = self.layout.cloud_tree_blob(tree, entry.sha256)
                 if not blob.is_file():
-                    report.problem(f"Cloud: verschlüsselte Kopie von {rel} fehlt")
+                    report.problem(f"Cloud: verschlüsselte Kopie von {tree.name}/{rel} fehlt")
                     continue
                 try:
-                    plain = cipher.decrypt_file(blob, tmp / "bank.bin")
+                    plain = cipher.decrypt_file(blob, tmp / "tree.bin")
                 except BackupError as e:
-                    report.problem(f"Cloud: Kopie von {rel}: {e}")
+                    report.problem(f"Cloud: Kopie von {tree.name}/{rel}: {e}")
                     continue
                 if FileHash.sha256(plain) != entry.sha256:
-                    report.problem(f"Cloud: Kopie von {rel} passt nicht zu ihrem SHA-256")
+                    report.problem(f"Cloud: Kopie von {tree.name}/{rel} passt nicht zu ihrem SHA-256")
                 plain.unlink()
                 checked += 1
-        report.note(f"Cloud: {len(current) - len(missing)} von {len(current)} Bankdateien gesichert"
+        report.note(f"Cloud: {len(current) - len(missing)} von {len(current)} {tree.label_plural} gesichert"
                     + (f", {checked} entschlüsselt und geprüft." if full else "."))

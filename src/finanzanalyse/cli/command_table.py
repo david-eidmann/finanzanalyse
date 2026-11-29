@@ -14,7 +14,7 @@ COMMANDS: list[tuple[str, str, str]] = [
     ("backup verify", f"{C}.backup.commands.backup_verify_command:BackupVerifyCommand",
      "neueste Sicherungen probeweise entschlüsseln und prüfen"),
     ("backup restore", f"{C}.backup.commands.backup_restore_command:BackupRestoreCommand",
-     "Datenbank (und Einstellungen, Bankdateien) aus einer Sicherung zurückholen"),
+     "Datenbank (und Einstellungen, Bankdateien, Dokumentenarchiv) aus einer Sicherung zurückholen"),
     ("backup key create", f"{C}.backup.commands.backup_key_create_command:BackupKeyCreateCommand",
      "neuen Sicherungsschlüssel erzeugen und einmal anzeigen"),
     ("backup key show", f"{C}.backup.commands.backup_key_show_command:BackupKeyShowCommand",
@@ -40,11 +40,11 @@ COMMANDS: list[tuple[str, str, str]] = [
      "Berichte erzeugen"),
     # documents / contracts (akten)
     ("akten sync", f"{C}.documents.commands.akten_sync_command:AktenSyncCommand",
-     "Akten-Ordnerbaum in die Datenbank indexieren"),
+     "Akten (akte.toml) indexieren, Dokumentenarchiv auffrischen, Probleme zeigen"),
     ("akten list", f"{C}.documents.commands.akten_list_command:AktenListCommand",
-     "Akten und Dokumente auflisten"),
+     "Akten mit Fristen, Beitrag und Dokumentzahl auflisten"),
     ("akten add", f"{C}.documents.commands.akten_add_command:AktenAddCommand",
-     "Dokument in die passende Akte einsortieren"),
+     "Dokument ins Archiv aufnehmen und einer Akte zuordnen"),
     ("akten missing", f"{C}.contracts.commands.akten_missing_command:AktenMissingCommand",
      "Fehlliste: welche Unterlagen fehlen, wozu, wo sie vermutlich liegen"),
 ]

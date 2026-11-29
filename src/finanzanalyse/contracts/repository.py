@@ -1,11 +1,12 @@
 """DB access of the contracts module: the index tables contract, contract_payee, contract_premium
-and contract_note. They mirror akte.toml and are rebuilt by 'finanz akten sync' (AktenSync)."""
+and contract_note. They mirror akte.toml and are rebuilt by 'finanz akten sync' (AktenSync).
+document_path holds a quelle as written in akte.toml (a document of the Akte in the archive, by
+stored or original name; the documents module resolves it)."""
 from __future__ import annotations
 
 import datetime as dt
 
 from ..db.database import Database
-from .akte_layout import AkteLayout
 from .akte_record import AkteRecord
 from .contract_term import ContractTerm
 from .dated_note import DatedNote
@@ -20,7 +21,7 @@ class ContractRepository:
 
     # --- writing (inside the caller's transaction) -----------------------------------------------
     def clear(self) -> None:
-        """empty the index; documents point at contract with ON DELETE SET NULL"""
+        """empty the index (archived documents name Akten by key, without a foreign key)"""
         for table in ("contract_note", "contract_premium", "contract_payee", "contract"):
             self.db.execute(f"DELETE FROM {table}")
 
@@ -46,10 +47,10 @@ class ContractRepository:
             "INSERT INTO contract_premium (akte_key, valid_from, amount_cents, interval_months, source, "
             "document_path, note) VALUES (?, ?, ?, ?, 'akte', ?, ?)",
             [(r.akte_key, p.valid_from.isoformat(), p.amount_cents, p.interval_months,
-              self._doc(r.akte_key, p.source_document), p.note) for p in r.effective_premiums()])
+              p.source_document, p.note) for p in r.effective_premiums()])
         self.db.executemany(
             "INSERT INTO contract_note (akte_key, note_date, kind, text, document_path) VALUES (?, ?, ?, ?, ?)",
-            [(r.akte_key, n.date.isoformat(), n.kind, n.text, self._doc(r.akte_key, n.source_document))
+            [(r.akte_key, n.date.isoformat(), n.kind, n.text, n.source_document)
              for n in r.notes])
 
     # --- reading -----------------------------------------------------------------------------------
@@ -72,11 +73,11 @@ class ContractRepository:
         for row in self.db.query("SELECT * FROM contract_premium WHERE source = 'akte' ORDER BY valid_from"):
             premiums.setdefault(row["akte_key"], []).append(
                 Premium(self._date(row["valid_from"]), row["amount_cents"], row["interval_months"],
-                        source_document=AkteLayout.file_name(row["document_path"]), note=row["note"]))
+                        source_document=row["document_path"], note=row["note"]))
         for row in self.db.query("SELECT * FROM contract_note ORDER BY note_date, id"):
             notes.setdefault(row["akte_key"], []).append(
                 DatedNote(self._date(row["note_date"]), row["kind"], row["text"],
-                          AkteLayout.file_name(row["document_path"])))
+                          row["document_path"]))
         result = []
         for row in self.db.query("SELECT * FROM contract ORDER BY akte_key"):
             key = row["akte_key"]
@@ -109,10 +110,6 @@ class ContractRepository:
         after = t.first_term_end + dt.timedelta(days=1)
         months = (after.year - t.start.year) * 12 + after.month - t.start.month
         return months if months > 0 and Period(months=months).after(t.start) == after else None
-
-    @staticmethod
-    def _doc(akte_key: str, file_name: str | None) -> str | None:
-        return AkteLayout.document_path(akte_key, file_name) if file_name else None
 
     @staticmethod
     def _iso(day: dt.date | None) -> str | None:

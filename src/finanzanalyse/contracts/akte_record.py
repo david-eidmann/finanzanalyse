@@ -35,6 +35,10 @@ class AkteRecord:
     def has_toml(self) -> bool:
         return self.toml_sha256 is not None
 
+    def source_documents(self) -> list[str]:
+        """the quelle texts of premiums and dated notes, sorted, each once (documents module resolves them)"""
+        return sorted({x.source_document for x in (*self.premiums, *self.notes) if x.source_document})
+
     def effective_premiums(self) -> list[Premium]:
         """one premium per valid_from, the one set last wins; sorted by valid_from. A replaced one
         is named in the winner's note so the index keeps the information."""
