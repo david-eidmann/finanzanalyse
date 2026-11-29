@@ -48,7 +48,10 @@ in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `finanz dokume
 schreibt jede Datei einmal ab, vergibt Titel, Absender und Schlagwörter und beurteilt, ob etwas zu tun ist;
 Original und Abschrift liegen danach in `daten/dokumente/`. `finanz dokumente fristen` zeigt, was offen ist.
 Ein API-Aufruf kostet Geld (rund 0,02 USD je Seite) und braucht den Schlüssel `CLAUDE_API_KEY` in `.env`;
-mit `--dry-run` sieht man vorher, was ginge. Einzelheiten: `docs/archiv.md`.
+mit `--dry-run` sieht man vorher, was ginge. Der Endpunkt ist fest `https://api.anthropic.com`; nur die
+optionale Einstellung `[dokumente] api_url` ändert ihn. Fristen, die schon mehr als 90 Tage vor dem Eingang
+abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht offen, nur in
+`dokumente fristen --alle`. Einzelheiten: `docs/archiv.md`.
 
 ## Kommandos
 
@@ -77,13 +80,13 @@ mit `--dry-run` sieht man vorher, was ginge. Einzelheiten: `docs/archiv.md`.
 | | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`) |
 | | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |
 | | `dokumente suche` | Schlagwort- und Volltextsuche |
-| | `dokumente fristen` | offene Fristen, Zahlungen und Handlungsbedarf |
+| | `dokumente fristen` | offene Fristen, Zahlungen und Handlungsbedarf (`--alle`: auch erledigt, bezahlt, bei Eingang verstrichen) |
 | | `dokumente tag` | Schlagwörter setzen oder entfernen (`add`, `remove`; `erledigt`, `bezahlt`) |
 | | `dokumente tags` | alle Schlagwörter; `umbenennen <alt> <neu>` führt zusammen |
 | | `dokumente akte` | Dokument einer Akte zuordnen oder lösen (`--entfernen`) |
 | | `dokumente reindex` | Dokumentenindex aus den Begleitdateien neu aufbauen |
 | Akten | `akten add` | Datei ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`, mit Akte) |
-| | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten |
+| | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten (`--json`: `nicht_uebernommen` = Dateien im alten Ordner, noch nicht im Archiv) |
 | | `akten missing` | Fehlliste: welche Unterlagen fehlen, wozu, wo sie vermutlich liegen |
 | | `akten new` | neue Akte anlegen (`akte.toml` und `notizen.md`) |
 | | `akten sync` | Akten (`akte.toml`) indexieren, Dokumentenarchiv auffrischen, Probleme zeigen |

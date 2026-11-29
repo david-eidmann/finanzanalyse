@@ -7,6 +7,8 @@ import json
 
 from ...cli.command import Command
 from ..intake.retranscription import Retranscription
+from ..intake.retranscription_result import RetranscriptionResult
+from ..transcription.errors import TranscriptionError
 
 
 class DokumenteTranskribierenCommand(Command):
@@ -19,8 +21,17 @@ class DokumenteTranskribierenCommand(Command):
         parser.add_argument("--json", action="store_true", help="Ergebnis als JSON (für Agenten)")
 
     def run(self, args, ctx) -> int:
-        result = Retranscription(ctx, model=args.modell, replace_all=args.alles,
-                                 allow_api=args.api_erlauben).run(args.ref)
+        try:
+            result = Retranscription(ctx, model=args.modell, replace_all=args.alles,
+                                     allow_api=args.api_erlauben).run(args.ref)
+        except TranscriptionError as e:
+            if e.usage is not None:     # a paid call whose answer is not used: its cost is shown all the same
+                if args.json:
+                    ctx.output.line(json.dumps({"fehler": str(e), **RetranscriptionResult.usage_dict(e.usage)},
+                                               ensure_ascii=False, indent=1))
+                else:
+                    ctx.output.line(f"Kosten des fehlgeschlagenen Aufrufs: {e.usage.cost_text()}.")
+            raise
         ctx.backup_if_due()
         if args.json:
             ctx.output.line(json.dumps(result.to_dict(), ensure_ascii=False, indent=1))

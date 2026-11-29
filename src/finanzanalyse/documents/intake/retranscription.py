@@ -67,9 +67,7 @@ class Retranscription:
             header = header.replace(akten=builder.akten(header.akten, [m.akte for m in matches]))
         stored = session.store.rewrite(doc, header, text)
         session.index_document(stored)
-        cost = result.usage.cost()
         return RetranscriptionResult(
             sha256=stored.sha256, stored_path=stored.index_path, title=stored.header.titel,
-            replaced=[f for f in FieldFingerprint.MODEL_FIELDS if f in owned], kept=kept, model=result.modell,
-            input_tokens=result.input_tokens, output_tokens=result.output_tokens, cost_usd=cost,
+            replaced=[f for f in FieldFingerprint.MODEL_FIELDS if f in owned], kept=kept, usage=result.usage,
             matched_akten=[m.text() for m in matches])

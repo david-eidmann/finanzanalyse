@@ -1,16 +1,25 @@
-"""Where a source lies, judged on the resolved path (any depth, Windows case-insensitive) - never on
-the name or the way it was given (relative, '..', other case):
+"""Where a source lies, judged by file identity - never on the name or the spelling of the path
+(relative, '..', other case, 8.3 names, the '\\\\?\\' prefix, a UNC path to the same folder, junctions):
 - below daten/inbox/dokumente/lokal/ (at any depth): it never reaches the API;
 - below daten/dokumente/ (the archive): it is never taken in again, and never removed.
+
+A path is below a folder when any ancestor of the path as given (absolute, not resolved: a junction
+inside lokal/ that points elsewhere still counts as lokal/) or of the resolved path (a junction from
+outside into lokal/) is the same directory as that folder (os.path.samestat). An ancestor that does
+not exist cannot be the folder; any other error while asking counts as "below" - fail closed: a file
+whose place cannot be told stays local and is not taken in.
 
 The one place these two rules live: SourceCollector routes with it, and the intake checks it once
 more right before the transcriber is chosen (Intake.transcriber_for), so no caller can bypass it."""
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
 from ...core.data_dir import DataDir
+
+log = logging.getLogger("finanzanalyse.documents.intake")
 
 
 class SourceLocation:
@@ -25,14 +34,58 @@ class SourceLocation:
 
     def is_zone_child(self, path: Path) -> bool:
         """a file directly in the drop zone or directly in lokal/"""
-        parent = self._key(Path(path).resolve().parent)
-        return parent in (self._key(self.data_dir.documents_inbox), self._key(self.data_dir.documents_inbox_local))
+        parents = self._parent_candidates(path)
+        return any(self._same(parent, folder) for parent in parents
+                   for folder in (self.data_dir.documents_inbox, self.data_dir.documents_inbox_local))
 
+    # --- identity ------------------------------------------------------------------------------------
     @classmethod
     def _below(cls, path: Path, folder: Path) -> bool:
-        inner, outer = cls._key(path), cls._key(folder)
-        return inner != outer and inner.startswith(outer.rstrip(os.sep) + os.sep)
+        try:
+            folder_stat = os.stat(folder)
+        except FileNotFoundError:
+            return False                 # no such folder: nothing lies below it
+        except OSError as e:
+            log.warning("cannot stat %s (%s) - treated as below it", folder, e)
+            return True
+        try:
+            ancestors = cls._ancestors(path)
+        except (OSError, ValueError) as e:
+            log.warning("cannot place %s (%s) - treated as below %s", path, e, folder)
+            return True
+        return any(cls._is(ancestor, folder_stat) for ancestor in ancestors)
 
     @staticmethod
-    def _key(path: Path) -> str:
-        return os.path.normcase(str(Path(path).resolve()))
+    def _ancestors(path: Path) -> list[Path]:
+        """the parents of the path as given (absolute) and of the resolved path, nearest first"""
+        given = Path(os.path.abspath(path))
+        resolved = Path(path).resolve()
+        seen, result = set(), []
+        for ancestor in [*given.parents, *resolved.parents]:
+            key = os.path.normcase(str(ancestor))
+            if key not in seen:
+                seen.add(key)
+                result.append(ancestor)
+        return result
+
+    @staticmethod
+    def _parent_candidates(path: Path) -> list[Path]:
+        return [Path(os.path.abspath(path)).parent, Path(path).resolve().parent]
+
+    @staticmethod
+    def _same(directory: Path, folder: Path) -> bool:
+        """for is_zone_child only - an error means 'no': a zone child is moved, so it must be sure"""
+        try:
+            return os.path.samestat(os.stat(directory), os.stat(folder))
+        except OSError:
+            return False
+
+    @staticmethod
+    def _is(directory: Path, folder_stat: os.stat_result) -> bool:
+        try:
+            return os.path.samestat(os.stat(directory), folder_stat)
+        except FileNotFoundError:
+            return False                 # an ancestor that does not exist is not the folder
+        except OSError as e:
+            log.warning("cannot stat %s (%s) - treated as the folder", directory, e)
+            return True

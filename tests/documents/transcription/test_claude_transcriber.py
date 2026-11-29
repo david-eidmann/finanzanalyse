@@ -15,7 +15,8 @@ from documents.transcription.fake_sdk_client import (FakeSdkClient, answer, conn
 from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
 from finanzanalyse.documents.transcription.document_limits import DocumentLimits
 from finanzanalyse.documents.transcription.document_media_type import DocumentMediaType
-from finanzanalyse.documents.transcription.errors import (ApiCallError, DocumentTooLargeError,
+from finanzanalyse.documents.transcription.errors import (ApiAuthenticationError, ApiCallError,
+                                                          DocumentTooLargeError,
                                                           InvalidTranscriptionResponseError,
                                                           TranscriptionRefusedError,
                                                           TranscriptionTruncatedError,
@@ -179,6 +180,19 @@ class NamedErrorTest(TranscriberCase):
         for path in (bad_pdf, bad_png):
             with self.subTest(path=path.name), self.assertRaises(UnreadableDocumentError):
                 self.transcriber(message()).transcribe(self.request(path))
+
+    def test_a_refused_key_says_where_it_is_expected_and_never_the_key(self):
+        where = "CLAUDE_API_KEY in C:/erfunden/repo/.env"
+        for cls, status in ((anthropic.AuthenticationError, 401), (anthropic.PermissionDeniedError, 403)):
+            with self.subTest(status=status), self.assertRaises(ApiAuthenticationError) as cm:
+                error = status_error(cls, status, f"invalid x-api-key {INVENTED_KEY}")
+                self.transcriber(error, key_location=where).transcribe(self.request())
+            text = str(cm.exception)
+            self.assertIn(f"({status})", text)
+            self.assertIn(where, text)
+            self.assertNotIn("sk-ant-", text)
+            self.assertNotIn(INVENTED_KEY[-8:], text)
+            self.assertFalse(cm.exception.retryable)
 
     def test_api_errors_are_named_and_carry_no_key(self):
         cases = [

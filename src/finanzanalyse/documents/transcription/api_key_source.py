@@ -37,6 +37,11 @@ class ApiKeySource:
             f"{self.env_file} eintragen (die Datei ist von git ausgenommen) oder die Umgebungsvariable "
             f"{self.VARIABLE} setzen. Ohne API geht nur die lokale Ablage (--lokal).")
 
+    def where(self) -> str:
+        """where the key is expected (never the key itself) - for messages"""
+        return (f"{self.VARIABLE} in {self.env_file} (die Umgebungsvariable {self.VARIABLE} hat Vorrang, "
+                "falls gesetzt)")
+
     def _from_env_file(self) -> str:
         if not self.env_file.is_file():
             return ""

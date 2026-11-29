@@ -27,7 +27,7 @@ import logging
 
 from .document_limits import DocumentLimits
 from .document_media_type import DocumentMediaType
-from .errors import (ApiCallError, InvalidTranscriptionResponseError, TranscriptionError,
+from .errors import (ApiAuthenticationError, ApiCallError, InvalidTranscriptionResponseError, TranscriptionError,
                      TranscriptionIncompleteError, TranscriptionRefusedError, TranscriptionTruncatedError)
 from .local_text_extractor import LocalTextExtractor
 from .model_catalog import ModelCatalog
@@ -51,8 +51,9 @@ class ClaudeTranscriber(Transcriber):
 
     def __init__(self, client, model: str, max_tokens: int = DEFAULT_MAX_TOKENS,
                  scrubber: SecretScrubber | None = None, extractor: LocalTextExtractor | None = None,
-                 refusal_fallback: bool = True):
+                 refusal_fallback: bool = True, key_location: str = "CLAUDE_API_KEY"):
         self._client = client
+        self._key_location = key_location          # where the key is expected, for a 401/403 - never the key
         self._model = model
         self.max_tokens = max_tokens
         self._scrubber = scrubber or SecretScrubber()
@@ -166,10 +167,9 @@ class ClaudeTranscriber(Transcriber):
         import anthropic
 
         if isinstance(e, anthropic.AuthenticationError):
-            return ApiCallError(f"{name}: die API lehnt den Schlüssel ab (401) - CLAUDE_API_KEY prüfen",
-                                status=401)
+            return self._auth_error(name, "lehnt den Schlüssel ab", 401)
         if isinstance(e, anthropic.PermissionDeniedError):
-            return self._api_error(name, "keine Berechtigung", e, retryable=False)
+            return self._auth_error(name, "verweigert mit diesem Schlüssel den Zugriff", 403)
         if isinstance(e, anthropic.NotFoundError):
             return self._api_error(name, f"Modell {params['model']!r} oder Endpunkt unbekannt", e, retryable=False)
         if isinstance(e, anthropic.RateLimitError):
@@ -185,6 +185,13 @@ class ClaudeTranscriber(Transcriber):
         # APIResponseValidationError, an error event in the stream, anything else of the SDK
         return self._api_error(name, f"Antwort der API unbrauchbar oder abgebrochen ({type(e).__name__}) - "
                                "später erneut versuchen", e, retryable=True)
+
+    def _auth_error(self, name: str, what: str, status: int) -> ApiAuthenticationError:
+        """no detail of the SDK in the text: only where the key is expected, never the key"""
+        text = (f"{name}: die API {what} ({status}) - Lauf abgebrochen, kein weiterer Aufruf; der Schlüssel "
+                f"wird erwartet als {self._key_location}")
+        log.warning("%s", text)
+        return ApiAuthenticationError(text, status=status)
 
     def _connection_error(self, name: str, e) -> ApiCallError:
         text = self._scrubber.scrub(f"{name}: keine Verbindung zur API ({type(e).__name__}) - Netz prüfen, "

@@ -58,8 +58,27 @@ class PageCheckTest(ReviewCase):
         self.assertEqual(self.transcribe(message(full)).seiten, 3)
 
     def test_markers(self):
-        self.assertEqual(PageMarkers.missing("<!-- Seite 1 -->\nx <!-- Seite 2 --> im Satz\n", 2), [2])
+        self.assertEqual(PageMarkers.missing("<!-- Seite 1 -->\nx\n", 2), [2])
+        self.assertEqual(PageMarkers.missing("<!-- Seite 1 -->\n<!-- Seite 3 -->\n", 3), [2])
+        self.assertEqual(PageMarkers.missing("nur Text\n", 2), [1, 2])
         self.assertEqual(PageMarkers.marker(4), "<!-- Seite 4 -->")
+        self.assertEqual(PageMarkers.found(PageMarkers.marker(4)), {4})
+
+    def test_harmless_marker_variants_are_accepted(self):
+        text = ("<!-- Seite 1 von 3 -->\na\n  <!--  seite 2  -->  \nb\n"
+                "| Posten | Betrag | <!-- SEITE 3/3 --> |\nc\n")
+        self.assertEqual(PageMarkers.missing(text, 3), [])
+        self.assertEqual(PageMarkers.missing("x <!-- Seite 2 --> im Satz\n<!-- Seite 1 -->", 2), [])
+
+    def test_a_single_page_or_image_without_marker_is_complete(self):
+        self.assertEqual(PageMarkers.missing("Erfundener Text ohne Marker.\n", 1), [])
+        from PIL import Image
+        png = self.tmp / "quittung.png"
+        Image.new("RGB", (20, 10), "white").save(png)
+        transcriber = ClaudeTranscriber(FakeSdkClient(message(answer(transkript="Erfundene Quittung ohne Marker"))),
+                                        "claude-sonnet-5-5", scrubber=SecretScrubber(INVENTED_KEY))
+        request = TranscriptionRequest(png, DocumentMediaType.of(png), date(2026, 11, 20))
+        self.assertEqual(transcriber.transcribe(request).seiten, 1)
 
 
 class UnusedCallsCountTest(ReviewCase):
@@ -118,6 +137,26 @@ class DamagedPdfTest(ReviewCase):
                         LocalTextExtractor().extract(self.pdf)
                 self.assertIn("Mahnung.pdf: PDF lässt sich nicht lesen (", str(cm.exception))
                 self.assertIn(type(raised).__name__, str(cm.exception))
+
+    def test_an_error_of_close_never_replaces_the_result(self):
+        def broken_pdf(pages=None, text_error=None):
+            page = SimpleNamespace(extract_text=mock.Mock(side_effect=text_error, return_value="Erfundener Text"))
+            pdf = mock.Mock(close=mock.Mock(side_effect=TypeError("close kaputt")))
+            if pages is None:
+                type(pdf).pages = mock.PropertyMock(side_effect=ValueError("Seitenbaum kaputt"))
+            else:
+                pdf.pages = [page] * pages
+            return pdf
+
+        cases = [(broken_pdf(), "ValueError"), (broken_pdf(1, KeyError("Font")), "KeyError")]
+        for pdf, reason in cases:
+            with self.subTest(reason=reason), mock.patch("pdfplumber.open", return_value=pdf):
+                with self.assertRaises(UnreadableDocumentError) as cm:
+                    LocalTextExtractor().extract(self.pdf)
+                self.assertIn(reason, str(cm.exception))
+        with mock.patch("pdfplumber.open", return_value=broken_pdf(2)):
+            self.assertEqual(LocalTextExtractor().extract(self.pdf)[1], 2)
+            self.assertEqual(LocalTextExtractor().page_count(self.pdf), 2)
 
 
 class EndpointTest(TempDirTestCase):

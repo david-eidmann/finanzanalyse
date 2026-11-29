@@ -33,7 +33,8 @@ Datenhaltung und Modulgrenzen.
    vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`). Die API sieht nur, was
-   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner.
+   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner. Endpunkt fest
+   `https://api.anthropic.com`, nur über die optionale Einstellung `[dokumente] api_url` änderbar.
 6. **Python-Regeln:** objektbasiert, eine Klasse pro Datei, Exceptions mit knapper Fallinfo statt
    Loggen-und-Weitermachen, `logging` statt `print`, Dateien als `temp_<name>` schreiben und atomar
    umbenennen. Bezeichner im Code englisch; CLI-Ausgaben, Doku und Skills deutsch. Anrede: Gunnar.
@@ -203,11 +204,11 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen (`report --kategorie NAME`: Kategoriebericht) |
 | `recurring` | analysis | wiederkehrende Zahlungen: Intervall, Betrag, Jahreskosten, Preisstufen |
 | `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
-| `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten, Akte anlegen, Fehlliste |
+| `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten (`list --json`: `nicht_uebernommen`), Akte anlegen, Fehlliste |
 | `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
 | `dokumente intake`, `uebernehmen` | documents | Eingang bzw. alte Akten-Dokumente transkribieren und ablegen |
 | `dokumente transkribieren` | documents | ein Dokument neu transkribieren, Handänderungen bleiben |
-| `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen; offene Fristen |
+| `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen; offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
 

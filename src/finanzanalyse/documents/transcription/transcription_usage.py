@@ -26,6 +26,13 @@ class TranscriptionUsage:
         return cls(model=model, input_tokens=(usage.input_tokens or 0) + write + read,
                    output_tokens=usage.output_tokens or 0, cache_write_tokens=write, cache_read_tokens=read)
 
+    def cost_text(self) -> str:
+        """'N Eingabe- und M Ausgabe-Tokens, geschätzt X USD (model)' - the cost of one call in German"""
+        cost = self.cost()
+        priced = f", geschätzt {cost.quantize(Decimal('0.01'))} USD" if cost is not None else ""
+        return (f"{self.input_tokens} Eingabe- und {self.output_tokens} Ausgabe-Tokens{priced} "
+                f"({self.model or 'lokal'})")
+
     def cost(self) -> Decimal | None:
         """estimated USD; None when the model has no known price"""
         return ModelCatalog.cost(self.model, self.input_tokens, self.output_tokens, self.cache_write_tokens,

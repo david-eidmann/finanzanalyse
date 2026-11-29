@@ -231,6 +231,13 @@ aus dem Mail-Modul, Übernahme der alten Akten-Dokumente.
   Datei, nennt die Kosten und endet mit Code 1.
 - Dublette: nur die Vorgaben dieses Befehls (`--akte`, `--tag`) werden ergänzt; die Übernahme
   (`uebernehmen`) ändert eine vorhandene Begleitdatei nie - Gunnars Korrekturen bleiben, kein API-Aufruf.
+  Liegt dieselbe Datei in zwei Akten-Ordnern, bekommt das in diesem Lauf neu abgelegte Dokument alle diese
+  Akten (ein Aufruf). Eine Akte, die erst nach der Übernahme eine Kopie bekommt, ordnet Gunnar mit
+  `dokumente akte <id> <bereich/akte>` zu.
+- Lehnt die API den Schlüssel ab (401) oder verweigert sie mit ihm den Zugriff (403), **bricht der Lauf sofort
+  ab**: kein weiterer Aufruf, schon abgelegte Dateien bleiben abgelegt, der Rest bleibt liegen („nicht
+  versucht“), Code 1. Die Meldung nennt, wo der Schlüssel erwartet wird (`CLAUDE_API_KEY` in `<Repo>/.env`
+  bzw. die Umgebungsvariable) - nie den Schlüssel oder einen Teil davon. JSON: `abgebrochen`.
 
 **Ablauf je Datei** (zuerst ein reiner Lesedurchgang, dann je Datei der Schreibdurchgang):
 1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten).
@@ -302,7 +309,8 @@ alte Dateiname (`quelle`-Angaben in `akte.toml` verweisen darauf). **Die Quellen
 Entfernen aus git ist ein eigener Schritt. Der Befehl ist idempotent: ein zweiter Lauf meldet alles als
 „schon da“. Optionen wie bei `intake` (`--lokal`, `--modell`, `--limit`, `--dry-run`, `--json`).
 `finanz akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
-fehlen.
+fehlen; `finanz akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
+als Zahl `nicht_uebernommen`.
 
 ## Suche
 
@@ -382,17 +390,22 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
   `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft), Dateien mit `--lokal` und
   Dokumente mit `nur_lokal = true`
-  (Textebene lokal, keine Metadaten geraten). Der Eingang des Archivs ist vom Eingang der Bankimporte
+  (Textebene lokal, keine Metadaten geraten). Entschieden wird nach der Identität der Ordner, nicht nach
+  der Schreibweise: auch `\\?\C:\…`, ein UNC-Pfad auf denselben Ordner, eine Verknüpfung (Junction) in
+  `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
+  gilt die Datei als lokal. Der Eingang des Archivs ist vom Eingang der Bankimporte
   getrennt, damit ein Kontoauszug nicht aus Versehen bei der API landet. Antwortet wegen einer
   Verweigerung ein Ersatzmodell der API, steht dieses in `[transkription] modell`.
 - Echte API-Aufrufe gibt es nur auf Gunnars Anweisung; Tests laufen ohne Netz (`FakeTranscriber`).
 - Der Client spricht immer `https://api.anthropic.com` an; `ANTHROPIC_BASE_URL` und `ANTHROPIC_API_KEY` aus
   der Umgebung zählen nicht. Nur `[dokumente] api_url` ändert den Endpunkt.
 - Kosten: auch abgelehnte, abgeschnittene, unvollständige und unbrauchbare Antworten werden bezahlt und
-  zählen in den Kosten der Datei und des Laufs; Cache-Schreiben zum 1,25-fachen Eingabepreis, Cache-Lesen
+  zählen in den Kosten der Datei und des Laufs (`dokumente transkribieren` zeigt sie beim Fehlschlag als
+  „Kosten des fehlgeschlagenen Aufrufs“, in `--json` mit `fehler`); Cache-Schreiben zum 1,25-fachen Eingabepreis, Cache-Lesen
   zum Lesepreis des Modells.
-- Die Abschrift muss für jede Seite der Datei eine Zeile `<!-- Seite N -->` haben; fehlen Seiten, wird nichts
-  gespeichert („Abschrift unvollständig: Seite(n) … fehlen“), die Datei bleibt liegen - erneut versuchen,
+- Die Abschrift muss für jede Seite der Datei einen Marker `<!-- Seite N -->` haben (Groß-/Kleinschreibung,
+  „Seite 1 von 3“, „Seite 1/3“, Leerraum und Text daneben in derselben Zeile sind gleichgültig; ein Bild oder
+  eine einseitige Datei ganz ohne Marker ist vollständig); fehlen Seiten, wird nichts gespeichert („Abschrift unvollständig: Seite(n) … fehlen“), die Datei bleibt liegen - erneut versuchen,
   bei schwierigen Vorlagen mit `--modell claude-opus-5-5`.
 - Modelle: Standard `claude-sonnet-5-5`, `claude-opus-5-5` wählbar (`--modell`, Handschrift, schlechte
   Scans). Alle anderen werden abgelehnt.

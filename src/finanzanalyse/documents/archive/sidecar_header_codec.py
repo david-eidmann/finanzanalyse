@@ -184,6 +184,7 @@ class SidecarHeaderCodec:
     @staticmethod
     def _comment(text: str) -> str:
         """one comment line; anything that would break the header (a line break, a '+++' line)
-        cannot come from a read header, but a caller may build one"""
-        line = " ".join(str(text).splitlines()).rstrip()
+        cannot come from a read header, but a caller may build one. Only TOML's own line breaks
+        count: U+2028, U+2029, U+0085 and the like are ordinary characters of a comment and stay"""
+        line = " ".join(str(text).replace("\r\n", "\n").replace("\r", "\n").split("\n")).rstrip()
         return line if line.startswith("#") else "# " + line

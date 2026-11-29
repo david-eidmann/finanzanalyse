@@ -19,6 +19,8 @@ class IntakeOutput:
             out.line(json.dumps(report.to_dict(), ensure_ascii=False, indent=1))
         else:
             out.lines(IntakeReportText(report, empty_text).lines(), prefix="")
+        if report.aborted:
+            out.error(f"Gunnar, Lauf abgebrochen: {report.aborted}")
         if not report.ok:
             out.error(f"{len(report.failed)} Datei(en) nicht abgelegt - sie bleiben, wo sie sind.")
             return 1

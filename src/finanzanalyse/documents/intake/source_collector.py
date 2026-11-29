@@ -79,12 +79,12 @@ class SourceCollector:
         if path.is_dir():
             raise DocumentsError(f"{path}: ist ein Ordner - Dateien angeben (ohne Pfade: der Eingang)")
         resolved = path.resolve()
-        if self.location.in_archive(resolved):
+        if self.location.in_archive(path):
             raise IntakeError(f"{path.name}: liegt schon im Archiv ({self._shown(resolved)}) - nicht noch einmal "
                               "ablegen; einer Akte zuordnen mit 'finanz dokumente akte <id> <bereich/akte>', "
                               "Schlagworte mit 'finanz dokumente tag add <id> <tag>'")
-        local_zone = self.location.in_local_zone(resolved)
-        if self.location.is_zone_child(resolved):
+        local_zone = self.location.in_local_zone(path)
+        if self.location.is_zone_child(path):
             source = self._zone_source(resolved, self.local or local_zone)
             return source if hints is None else self._with_hints(source, hints)
         if local_zone:      # deeper below lokal/: local whatever the flags say

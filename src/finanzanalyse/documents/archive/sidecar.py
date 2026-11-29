@@ -83,8 +83,12 @@ class Sidecar:
         compared; only then renamed onto path. A failure leaves the previous file untouched."""
         path = Path(path)
         writer = AtomicWriter(path)
+        try:
+            content = self.checked_render()
+        except SidecarError as e:
+            raise SidecarError(f"{path.name}: {e}") from None
         with writer.temp_file() as tmp:
-            tmp.write_bytes(self.checked_render().encode("utf-8"))
+            tmp.write_bytes(content.encode("utf-8"))
             try:
                 again = self.read(tmp)
             except SidecarError as e:

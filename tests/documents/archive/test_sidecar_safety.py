@@ -55,3 +55,14 @@ class SidecarCommentTest(ArchiveCase):
         again = Sidecar.read(doc.sidecar_path)
         self.assertEqual(again.header.tags, ("haus", "erledigt"))
         self.assertEqual(again.render(), written, "canonical: a second write changes no byte")
+
+    def test_unicode_line_separators_in_a_hand_comment_do_not_block_writes(self):
+        doc = self.put(content(1), tags=("haus",))
+        raw = doc.sidecar_path.read_text("utf-8")
+        comment = "# Notiz zweite Zeile dritte\x85vierte"
+        doc.sidecar_path.write_text(raw.replace("+++\n", f"+++\n{comment}\n", 1), "utf-8", newline="\n")
+        TagService(self.store, CATALOG).add(doc.index_path, ["erledigt"])
+        again = Sidecar.read(doc.sidecar_path)
+        self.assertEqual(again.header.tags, ("haus", "erledigt"))
+        self.assertEqual(again.header.kommentare, (comment,))
+        self.assertEqual(again.render(), doc.sidecar_path.read_text("utf-8"))

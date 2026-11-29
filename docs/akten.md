@@ -196,6 +196,8 @@ keine Fehlermeldung: die Akte und Schlagwörter werden in das vorhandene Dokumen
 Fristen der Dokumente** der Akte (`frist` gesetzt, kein Schlagwort `erledigt`; die Zeile heißt `Dokument <id8>: <Text>`, überfällige tragen `(überfällig)`).
 In `--json` steht sie je Akte unter `dokument_fristen` (Liste mit `id`, `datei`, `art`, `datum`, `text`,
 `erledigt`, `ueberfaellig`, `titel`, `absender`, `betrag_cent`); die übrigen Schlüssel sind unverändert.
+`nicht_uebernommen` zählt die Dateien in `akten/<akte>/dokumente/`, die noch nicht ins Archiv übernommen sind
+(`finanz dokumente uebernehmen`); sie stecken nicht in `dokumente`.
 Alle offenen Fristen, auch die ohne Akte: `finanz dokumente fristen`.
 
 ## Fehlliste (`finanz akten missing`)

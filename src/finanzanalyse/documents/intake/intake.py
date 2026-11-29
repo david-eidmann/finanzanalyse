@@ -7,7 +7,8 @@ after this pass.
 
 Second pass (IntakeStep), per source; a failure is named, the source stays where it is, the run
 goes on - also an unexpected exception (its type and message in the report, the traceback in the
-log), so one damaged file never blocks the rest of the inbox:
+log), so one damaged file never blocks the rest of the inbox. Only a refused key (401/403) stops the
+run: what is stored stays stored, the rest is not tried (IntakeReport.aborted):
 - already in the store: no transcription; explicit presets (--akte, --tag) are merged into its
   sidecar, the takeover's presets never (what Gunnar corrected since stays corrected);
 - otherwise: transcribe (transcriber_for: local for lokal sources and for anything below
@@ -76,8 +77,10 @@ class Intake:
             self.transcriber(local=False)          # a missing key stops here, before the first file
         catalog = session.catalog
         step = IntakeStep(self, session, HeaderBuilder(catalog, self.today, session.repo.tag_spellings()),
-                          AkteMatcher(self.ctx.database), catalog.descriptions())
-        report.results = [step.process(p) for p in planned]
+                          AkteMatcher(self.ctx.database), catalog.descriptions(), self._takeover_akten(planned))
+        for p in planned:
+            report.results.append(step.skip(p) if report.aborted else step.process(p))
+            report.aborted = report.aborted or step.abort_reason
         stored = [r.sha256 for r in report.results if r.status == IntakeFileResult.STORED]
         report.deadlines = DeadlineList.for_intake(session.repo.by_shas(stored), self.today)
         return report
@@ -130,6 +133,16 @@ class Intake:
             except SidecarError as e:
                 raise IntakeError(f"{name}: liegt vermutlich schon im Archiv, aber {e} - erst die Begleitdatei "
                                   "reparieren ('finanz dokumente reindex' zeigt sie)") from None
+
+    @staticmethod
+    def _takeover_akten(planned: list[PlannedSource]) -> dict[str, tuple[str, ...]]:
+        """per content hash, the Akten of all takeover sources with that content in this run (the same
+        file in two Akten folders): a document stored new in this run gets all of them"""
+        akten: dict[str, list[str]] = {}
+        for p in planned:
+            if p.source.origin == IntakeSource.AKTE and p.sha256:
+                akten.setdefault(p.sha256, []).extend(p.source.presets.akten)
+        return {sha: tuple(dict.fromkeys(keys)) for sha, keys in akten.items() if keys}
 
     def _apply_limit(self, planned: list[PlannedSource]) -> None:
         if self.limit is None:

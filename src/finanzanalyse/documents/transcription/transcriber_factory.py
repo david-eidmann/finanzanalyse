@@ -40,13 +40,15 @@ class TranscriberFactory:
         settings = ctx.config.section(cls.SECTION)
         chosen = ModelCatalog.check_selectable(model or cls._setting_model(settings))
         max_tokens = cls._max_tokens(settings)
-        key = cls.key_source().read()
+        source = cls.key_source()
+        key = source.read()
         import anthropic  # loaded only for an API transcription
 
         url = cls._api_url(settings)
         client = anthropic.Anthropic(api_key=key, base_url=url)
         log.debug("Claude transcriber: %s, max_tokens %d, endpoint %s", chosen, max_tokens, url)
-        return ClaudeTranscriber(client, chosen, max_tokens=max_tokens, scrubber=SecretScrubber(key))
+        return ClaudeTranscriber(client, chosen, max_tokens=max_tokens, scrubber=SecretScrubber(key),
+                                 key_location=source.where())
 
     @classmethod
     def key_source(cls) -> ApiKeySource:

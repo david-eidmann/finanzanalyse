@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ...core.text_folding import TextFolding
 from ...db.database import Database
+from .folded_snippet import FoldedSnippet
 from .stored_document import StoredDocument
 from .tag_key import TagKey
 
@@ -60,7 +61,7 @@ class ArchiveIndexTables:
         columns = (h.titel, h.absender, h.zusammenfassung,
                    " ".join(dict.fromkeys([*h.tags, *keys])),   # spelling and key: 'Gärtnerei gaertnerei'
                    " ".join(f"{r.art} {r.wert}" for r in h.referenzen), doc.text)
-        joined = "\n".join(columns)
+        joined = FoldedSnippet.joined(columns)
         folded = TextFolding.fold(joined)
         self.db.execute(
             "INSERT INTO document_fts (sha256, title, sender, summary, tags, refs, body, folded) "

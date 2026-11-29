@@ -152,7 +152,8 @@ class ReportTest(IntakeCase):
         code, out, _ = self.finanz("dokumente", "intake", "--json")
         self.assertEqual(code, 1)
         data = json.loads(out)
-        self.assertEqual(set(data), {"probelauf", "anzahl", "dateien", "zu_tun", "kosten", "hinweise", "fehlgeschlagen"})
+        self.assertEqual(set(data), {"probelauf", "anzahl", "dateien", "zu_tun", "kosten", "hinweise", "fehlgeschlagen",
+                                     "abgebrochen"})
         self.assertEqual(data["anzahl"], {"fehlgeschlagen": 1, "gespeichert": 1})
         failed = next(f for f in data["dateien"] if f["status"] == "fehlgeschlagen")
         self.assertIn("kaputt.docx: Dateityp '.docx' wird nicht transkribiert", failed["grund"])

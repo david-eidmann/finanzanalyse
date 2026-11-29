@@ -4,7 +4,8 @@ Windows-1252); images have no text layer (None, 1 page).
 
 A PDF the parser cannot read - whatever pdfplumber/pdfminer raise on a damaged file, which is more
 than their own exception classes - is an UnreadableDocumentError naming the exception type and
-message (traceback in the log); the intake reports it for that file and goes on.
+message (traceback in the log); the intake reports it for that file and goes on. An error of
+close() on such a file never replaces that result (_close).
 
 Not banking's PdfTextExtractor: that one returns positioned words tuned for statement columns,
 drops rotated text and raises BankFileError; a document wants pdfplumber's reading-order text."""
@@ -32,15 +33,20 @@ class LocalTextExtractor:
         return None, 1
 
     def page_count(self, path: Path) -> int:
-        with self._open_pdf(path) as pdf:
+        pdf = self._open_pdf(path)
+        try:
             return len(pdf.pages)
+        finally:
+            self._close(pdf, path)
 
     def _pdf(self, path: Path) -> tuple[str | None, int]:
-        with self._open_pdf(path) as pdf:
-            try:
-                pages = [(page.extract_text() or "").strip() for page in pdf.pages]
-            except Exception as e:      # noqa: BLE001 - a damaged PDF raises nearly anything
-                raise self._unreadable(path, e) from None
+        pdf = self._open_pdf(path)
+        try:
+            pages = [(page.extract_text() or "").strip() for page in pdf.pages]
+        except Exception as e:      # noqa: BLE001 - a damaged PDF raises nearly anything
+            raise self._unreadable(path, e) from None
+        finally:
+            self._close(pdf, path)
         log.debug("%s: %d pages, %d with text", path.name, len(pages), sum(1 for p in pages if p))
         if not any(pages):
             return None, len(pages)
@@ -60,13 +66,22 @@ class LocalTextExtractor:
             len(pdf.pages)  # parses the page tree: a broken or encrypted file fails here, not later
             return pdf
         except OSError:
-            if pdf is not None:
-                pdf.close()
+            cls._close(pdf, path)
             raise
         except Exception as e:      # noqa: BLE001 - a damaged PDF raises nearly anything
-            if pdf is not None:
-                pdf.close()
+            cls._close(pdf, path)
             raise cls._unreadable(path, e) from None
+
+    @staticmethod
+    def _close(pdf, path: Path) -> None:
+        """close the parser; on a damaged file close() itself can raise - the text (or the reason it
+        could not be read) is already known then, so that error must not replace it"""
+        if pdf is None:
+            return
+        try:
+            pdf.close()
+        except Exception as e:      # noqa: BLE001 - a damaged PDF raises nearly anything, also here
+            log.debug("%s: closing the PDF failed (%s: %s)", Path(path).name, type(e).__name__, e)
 
     @staticmethod
     def _unreadable(path: Path, error: Exception) -> UnreadableDocumentError:

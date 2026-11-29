@@ -12,6 +12,7 @@ from ...db.database import Database
 from ..documents_error import DocumentsError
 from .archived_document import ArchivedDocument
 from .deadline_list import DeadlineList
+from .folded_snippet import FoldedSnippet
 from .reference import Reference
 from .sidecar import Sidecar
 
@@ -106,14 +107,18 @@ class ArchiveRepository:
 
     # --- full text -----------------------------------------------------------------------------------
     def fts(self, expression: str, among: set[str] | None = None) -> list[tuple[str, str]]:
-        """(sha256, snippet) of the FTS matches, best first; among: restrict to these ids"""
+        """(sha256, snippet) of the FTS matches, best first; among: restrict to these ids. The snippet
+        is in the document's own spelling, also when only the folded copy matched (FoldedSnippet)."""
+        s = FoldedSnippet
         try:
             rows = self.db.query(
-                "SELECT sha256, snippet(document_fts, -1, '[', ']', '…', 12) AS snip FROM document_fts "
-                "WHERE document_fts MATCH ? ORDER BY bm25(document_fts), sha256", (expression,))
+                f"SELECT sha256, snippet(document_fts, -1, ?, ?, ?, 12) AS snip, {', '.join(s.TEXT_COLUMNS)} "
+                "FROM document_fts WHERE document_fts MATCH ? ORDER BY bm25(document_fts), sha256",
+                (s.OPEN, s.CLOSE, s.ELLIPSIS, expression))
         except sqlite3.OperationalError as e:
             raise DocumentsError(f"Volltextsuche fehlgeschlagen ({e}) - Suchtext prüfen") from None
-        return [(r["sha256"], r["snip"]) for r in rows if among is None or r["sha256"] in among]
+        return [(r["sha256"], s.restore(r["snip"] or "", s.joined(r[c] for c in s.TEXT_COLUMNS)))
+                for r in rows if among is None or r["sha256"] in among]
 
     # --- loading -------------------------------------------------------------------------------------
     @staticmethod

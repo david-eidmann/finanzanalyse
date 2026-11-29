@@ -63,6 +63,11 @@ class ApiCallError(TranscriptionError):
         self.retryable = retryable
 
 
+class ApiAuthenticationError(ApiCallError):
+    """the API refused the key (401) or the access with it (403): no further call of this run can
+    succeed - the intake stops at once"""
+
+
 class ApiKeyMissingError(TranscriptionError):
     """CLAUDE_API_KEY is neither in the environment nor in <repo>/.env"""
 

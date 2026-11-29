@@ -16,6 +16,7 @@ class IntakeReport:
     results: list[IntakeFileResult] = dataclasses.field(default_factory=list)
     notes: list[str] = dataclasses.field(default_factory=list)
     deadlines: list[DeadlineEntry] = dataclasses.field(default_factory=list)
+    aborted: str | None = None       # why the run stopped early (a refused key); the rest was not tried
 
     def with_status(self, status: str) -> list[IntakeFileResult]:
         return [r for r in self.results if r.status == status]
@@ -26,7 +27,7 @@ class IntakeReport:
 
     @property
     def ok(self) -> bool:
-        return not self.failed
+        return not self.failed and not self.aborted
 
     @property
     def stored_any(self) -> bool:
@@ -63,4 +64,4 @@ class IntakeReport:
                 "kosten": {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                            "usd": str(self.cost_usd.quantize(Decimal("0.0001"))), "modelle": self.models,
                            "ohne_preis": self.unpriced_models},
-                "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed)}
+                "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed), "abgebrochen": self.aborted}

@@ -5,7 +5,8 @@ import datetime as dt
 import json
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError
+from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError, TranscriptionTruncatedError
+from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
 from support.fake_transcriber import FakeTranscriber
 
 NEW = FakeTranscriber.result(titel="Neuer Titel", tags=("vertrag",), zusammenfassung="Neue Zusammenfassung.",
@@ -68,6 +69,18 @@ class RetranscribeTest(IntakeCase):
         _, err = self.run_fails("dokumente", "transkribieren", self.sha256[:8])
         self.assertIn("abgelehnt", err)
         self.assertEqual(self.store.find(self.sha256).sidecar_path.read_bytes(), before)
+
+    def test_a_failed_paid_call_shows_its_cost(self):
+        usage = TranscriptionUsage("claude-sonnet-5-5", 9000, 64000)
+        self.api.default = TranscriptionTruncatedError("brief.txt: Grenze erreicht").with_usage(usage)
+        out, err = self.run_fails("dokumente", "transkribieren", self.sha256[:8])
+        self.assertIn("Grenze erreicht", err)
+        self.assertIn(f"Kosten des fehlgeschlagenen Aufrufs: {usage.cost_text()}.", out)
+        self.assertIn("9000 Eingabe- und 64000 Ausgabe-Tokens, geschätzt", out)
+        out, _ = self.run_fails("dokumente", "transkribieren", self.sha256[:8], "--json")
+        data = json.loads(out)
+        self.assertEqual((data["input_tokens"], data["output_tokens"]), (9000, 64000))
+        self.assertIn("Grenze erreicht", data["fehler"])
 
     def test_nur_lokal_needs_api_erlauben(self):
         secret = self.put(self.outside / "geheim.txt", "Erfundenes Geheimnis.\n")

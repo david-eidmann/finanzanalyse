@@ -14,7 +14,7 @@ from finanzanalyse.documents.intake.file_inspection import FileInspection
 from finanzanalyse.documents.intake.intake_source import IntakeSource
 from finanzanalyse.documents.intake.source_collector import SourceCollector
 from finanzanalyse.documents.intake.source_release import SourceRelease
-from finanzanalyse.documents.transcription.errors import TranscriptionTruncatedError
+from finanzanalyse.documents.transcription.errors import ApiAuthenticationError, TranscriptionTruncatedError
 from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
 from support.fake_transcriber import FakeTranscriber
 
@@ -106,6 +106,24 @@ class UnexpectedErrorTest(IntakeCase):
         self.assertEqual(self.api_names(), ["gut.txt"])
 
 
+class RefusedKeyTest(IntakeCase):
+    def test_a_refused_key_stops_the_run_and_keeps_what_was_stored(self):
+        for name in ("a.txt", "b.txt", "c.txt"):
+            self.drop(name, f"Erfundener Brief {name}.\n")
+        where = "CLAUDE_API_KEY in C:/erfunden/repo/.env"
+        self.api.results["b.txt"] = ApiAuthenticationError(
+            f"b.txt: die API lehnt den Schlüssel ab (401) - Lauf abgebrochen, kein weiterer Aufruf; der "
+            f"Schlüssel wird erwartet als {where}", status=401)
+        out, err = self.run_fails("dokumente", "intake")
+        self.assertEqual(self.api_names(), ["a.txt", "b.txt"], "no call after the refusal")
+        self.assertIn("Lauf abgebrochen: b.txt: die API lehnt den Schlüssel ab (401)", err)
+        self.assertIn(where, err)
+        self.assertIn("c.txt: nicht versucht", out)
+        self.assertFalse((self.zone / "a.txt").exists())
+        self.assertTrue((self.zone / "b.txt").exists() and (self.zone / "c.txt").exists())
+        self.assertEqual(len(self.indexed()), 1)
+
+
 class PaidFailureTest(IntakeCase):
     def test_tokens_of_an_unused_answer_count(self):
         self.drop("lang.txt", "Erfundener langer Brief.\n")
@@ -139,6 +157,22 @@ class TakeoverRerunTest(IntakeCase):
         self.assertIn("schon im Archiv", out)
         self.assertEqual(self.store.find(sha).sidecar_path.read_bytes(), before)
         self.assertEqual(len(self.api.requests), calls)
+
+    def test_the_same_file_in_two_akten_gets_both_and_a_removal_by_hand_stays(self):
+        self.akte(AKTE)
+        self.akte(OTHER)
+        name = "2025-01-01_police_beispiel.txt"
+        self.put(self.akten / AKTE / "dokumente" / name, "Erfundene Police.\n")
+        self.put(self.akten / OTHER / "dokumente" / name, "Erfundene Police.\n")
+        self.run_ok("dokumente", "uebernehmen")
+        sha = self.sha(b"Erfundene Police.\n")
+        self.assertEqual(set(self.sidecar(sha).header.akten), {AKTE, OTHER})
+        self.assertEqual(len(self.api.requests), 1)
+        self.run_ok("dokumente", "akte", sha[:8], OTHER, "--entfernen")
+        before = self.store.find(sha).sidecar_path.read_bytes()
+        self.run_ok("dokumente", "uebernehmen")
+        self.assertEqual(self.store.find(sha).sidecar_path.read_bytes(), before)
+        self.assertEqual(len(self.api.requests), 1)
 
     def test_explicit_presets_of_this_command_are_still_added(self):
         self.akte(AKTE)
