@@ -4,11 +4,11 @@ from __future__ import annotations
 from .coverage_section import CoverageSection
 from .findings_section import FindingsSection
 from .german_format import GermanFormat as G
+from .html_page import HtmlPage
 from .html_text import HtmlText as H
 from .insurance_section import InsuranceSection
 from .position_section import PositionSection
 from .recurring_section import RecurringSection
-from .report_styles import ReportStyles
 
 
 class HtmlReport:
@@ -17,19 +17,9 @@ class HtmlReport:
                           CoverageSection()]
 
     def render(self, data: dict) -> str:
-        title = data["title"]
-        nav = H.el("nav", H.el("ul", H.join(
-            H.el("li", H.el("a", s.TITLE, href=f"#{s.ID}")) for s in self._sections)))
-        header = H.el("header", H.join([
-            H.el("h1", title),
-            H.el("p", f"Stand {G.date(data['today'])} (erstellt {G.timestamp(data['generated_at'])})", "stand"),
-            H.el("p", self._summary(data["summary"]), "summary")]), "top")
-        main = H.el("main", H.join(s.render(data) for s in self._sections))
-        return ("<!DOCTYPE html>\n"
-                '<html lang="de"><head><meta charset="utf-8">'
-                '<meta name="viewport" content="width=device-width, initial-scale=1">'
-                f"<title>{H.esc(title)}</title><style>{ReportStyles.CSS}</style></head>"
-                f"<body>{header}{nav}{main}</body></html>\n")
+        main = H.join(s.render(data) for s in self._sections)
+        return HtmlPage().render(data, [self._summary(data["summary"])],
+                                 [(s.ID, s.TITLE) for s in self._sections], main)
 
     @staticmethod
     def _summary(s: dict) -> str:

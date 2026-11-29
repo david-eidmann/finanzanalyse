@@ -384,7 +384,7 @@ Zahlungsempfänger in `akte.toml` mit einer Abbuchung zu vergleichen oder die Ak
 | Kommando | Optionen | Wirkung |
 |---|---|---|
 | `finanz categorize` | `--explain ID`, `--set ID "Pfad"`, `--unset ID`, `--unclear [N]` (Standard 30), `--json` | Regeln anwenden und zusammenfassen (Anzahl per Regel, manuell, unklar nach Anzahl und Umsatz, größte unklare Gegenparteien, Regeln ohne Treffer); die Optionen schließen sich gegenseitig aus |
-| `finanz report` | `--json`, `--stichtag JJJJ-MM-TT` | wie `findings` zuerst Akten-Index abgleichen, kategorisieren und verknüpfen; Bericht berechnen; HTML schreiben oder die Daten als JSON ausgeben |
+| `finanz report` | `--json`, `--stichtag JJJJ-MM-TT`, `--kategorie NAME` | wie `findings` zuerst Akten-Index abgleichen, kategorisieren und verknüpfen; Bericht berechnen; HTML schreiben oder die Daten als JSON ausgeben; mit `--kategorie` den Kategoriebericht einer Oberkategorie (siehe Kategoriebericht) |
 | `finanz findings` | `[SCHLÜSSEL oder NR]`, `--json`, `--all`, `--decide gewollt/erledigt/falsch/offen`, `--note TEXT` | ohne Schlüssel die offenen Auffälligkeiten nach Rang, mit Schlüssel (auch Nummer oder eindeutiges Präfix) Detail und alle Belegbuchungen, `--decide` hält die Antwort fest |
 | `finanz recurring` | `--json`, `--all`, `--key SCHLÜSSEL oder NR` | laufende Serien, Abbuchungen zuerst (`--all` auch beendete); mit `--key` Buchungen, Preisstufen, Doppelzahlungen und ausgelassene Termine einer Serie |
 
@@ -408,6 +408,42 @@ dieselbe Datenstruktur wie im HTML. Oberste Ebene von `finanz report --json`:
 
 `finanz findings --json` liefert eine Liste (mit `rank`, `booking_ids`, `alt_keys`, `note`; mit Schlüssel zusätzlich
 `evidence`), `finanz recurring --json` eine Liste von Serien.
+
+### Kategoriebericht
+
+`finanz report --kategorie Lebensmittel` zeigt eine Oberkategorie aus `kategorien.toml` über den ganzen Datenzeitraum
+(Name ohne Rücksicht auf Groß/Klein; ein unbekannter Name oder eine Unterkategorie ist ein Fehler, der die möglichen
+Namen nennt; der Name wird vor dem Lauf geprüft). Das HTML liegt in
+`<Datenverzeichnis>/reports/kategorie_<name>_<JJJJ-MM-TT>.html` (Name klein, Umlaute umschrieben, z. B.
+`kategorie_haendler_unbekannt_…`), `--json` gibt die Daten aus. Code: `CategoryChoice` (Name), `CategorySpending`
+(Summen je Monat und Teil), `MonthCompleteness`, `CategoryCounterparties`, `CategoryOutside`, `CategoryReportBuilder`;
+Darstellung `CategoryHtmlReport` mit `CategoryChart`, `CategoryDetailSection`, `CategoryOutsideSection` und dem
+gemeinsamen Seitenrahmen `HtmlPage`.
+
+- **Beträge** sind Ausgaben abzüglich Erstattungen und Gutschriften in der Kategorie (ein Monat kann negativ sein); die
+  Seite nennt Anzahl und Summe der Gutschriften. **Teile** sind die Unterkategorien in Dateireihenfolge, dazu „<Name>
+  (ohne Unterkategorie)“ für Buchungen direkt auf der Oberkategorie; nur Teile mit Buchungen erscheinen.
+- **Zeitraum und vollständige Monate** (`MonthCompleteness`): betrachtet werden die Konten, auf denen die Kategorie
+  Buchungen hat (ohne solche: die Girokonten). Der Zeitraum reicht vom Monat des ersten bis zum Monat des letzten
+  Datentags dieser Konten; jeder Monat steht in der Liste, auch ohne Ausgaben. Vollständig ist ein Monat, wenn jedes
+  dieser Konten ihn abdeckt (`PositionPeriod.covers`) und seine Daten nicht in ihm beginnen oder enden; damit sind der
+  erste und der laufende Monat unvollständig (blass im Diagramm, mit Grund). Unvollständige Monate zählen in den
+  Summen, nicht in den Mittelwerten.
+- **Inhalt**: Säulen je Monat nach Teil (inline SVG, Tooltip per eingebettetem Skript, Werte als Tabelle); je Jahr
+  Summe, Monate (vollständig), Mittel pro vollständigem Monat und Veränderung dieses Mittels zum Vorjahr, je Teil
+  Summe und Mittel; die letzten 12 vollständigen Monate gegen die 12 davor (je Teil, „nicht voll vergleichbar“, wenn
+  einer der Monate unvollständig ist oder vor den Daten liegt); Gegenparteien (Summe, Anteil, Zahlungen, Mittel der
+  Abbuchungen, erste und letzte Buchung) über den ganzen Zeitraum und die letzten 12 Monate, die 15 größten, der
+  Rest in einer Zeile; die 15 größten Abbuchungen mit Id.
+- **Nicht enthalten** (`CategoryOutside`): Töpfe, deren Zweck die Daten nicht zeigen, für dieselben Zeiträume (gesamt,
+  je Jahr, letzte 12 Monate), ohne geschätzten Anteil: Rolle `haendler_unbekannt`, `bargeld`, `kreditkarte`, `unklar`
+  (nur Abgänge) und die Kategorie `Konsum/Onlinehandel`. Ein Topf, der zur gewählten Kategorie gehört, entfällt.
+
+Oberste Ebene von `finanz report --kategorie NAME --json`: `title`, `kind` (`category`), `generated_at`, `today`,
+`category` (`name`, `role`, `parts`), `summary` (Zeitraum, Monate, vollständige Monate, Summe, Abbuchungen,
+Gutschriften, Mittel, unvollständige Monate mit Grund), `accounts`, `months` (je Monat `complete`, `reason`,
+`total_cents`, `parts`, `bookings`), `years`, `comparison` (`recent`, `before`, `rows`, `comparable`),
+`counterparties` (`all`, `recent`), `largest`, `outside` (`periods`, `category`, `rows`).
 
 ## Tabellen
 
@@ -461,6 +497,9 @@ deterministisch und erklärbar. Die Abwägung, ob ein Sprachmodell einen Teil da
   `ContractRepository`, `DeadlineCalculator`, `DepotRepository`). Besser wäre eine Lese-API in `banking`.
 - Die Wahrheitstabelle `contract_transaction` (Kern) wird von genau einer Klasse des Moduls beschrieben
   (`ContractLinkStore`).
+- Der Kategoriebericht findet Onlinehandel über den Pfad `Konsum/Onlinehandel` statt über eine Rolle, weil die
+  Taxonomie dafür keine Rolle hat; benennt Gunnar die Kategorie um, steht der Topf als „keine Kategorie“ da. Sauberer
+  wäre eine Rolle `onlinehandel` (neue Rolle in `Category.ROLES` und `kategorien.toml`).
 - `docs/data_model.md` muss die Objekte aus `0300` beschreiben (Spalten von `category`, die neue `category_rule`,
   `finding_decision`); das ist noch nicht geschehen.
 
