@@ -24,6 +24,7 @@ der Nachtrag lag bis dahin in der Akte `versicherung/generali_kfz` (DA-X 1818).
 
 - [ ] Sind 560-K-144480637 (Nachtrag 2019) und 228708280 (Antrag 2025) derselbe Vertrag, nur umgestellt
       (Generali-Übernahme, Versicherungsnehmer Thomas Eidmann → Firma)?
-- [ ] Endete der Vertrag am 14.02.2025 („Fortfall“ des Fahrzeugs), oder lief er ohne Fahrzeug weiter?
+- [x] Endete der Vertrag am 14.02.2025 („Fortfall“ des Fahrzeugs), oder lief er ohne Fahrzeug weiter?
+      → Ende zum 14.02.2025 von Gunnar bestätigt (29.11.2026).
 - [ ] Vertragsbeginn unbekannt.
 - [ ] Wer hat die Beiträge gezahlt, von welchem Konto?
