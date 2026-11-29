@@ -33,6 +33,13 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
    neu): `finanz mail extract <ID>… --attachments --type pdf`. Ziel
    `daten/inbox/mail/<ID>/` mit `.json` daneben; `finanz dokumente intake daten/inbox/mail/<ID>/<Datei>`
    (Skill `/dokumente`) legt sie ins Archiv.
+   **Ablegen anbieten:** Nach der Liste der wichtigen Mails bietet die Routine an, deren Anhänge ins Archiv zu
+   legen, und zeigt die Vorschau: `finanz dokumente mails --ids <ID…> --dry-run` (Anhänge, Seiten, geschätzte
+   Kosten; nichts wird gesendet; Exit-Code 1 heißt dort: einige Anhänge würden scheitern). Der echte Lauf
+   (`finanz dokumente mails --ids <ID…>`, gedeckelt auf 10 USD, mehr nur mit `--budget USD` auf Gunnars Betrag)
+   **nur auf Gunnars Wort**: er kostet API-Geld und schickt die Dokumente an die Claude-API. Zwischenablage
+   `daten/inbox/mail/_archivlauf/` und die Laufsperre `daten/archivlauf.lock` fasst die Routine nicht an; Firmenabsender, die nie in Frage kommen, wären ein
+   Vorschlag für `regeln/archivquellen.toml` (nicht ungefragt ändern).
 6. **Markieren:** Signal `preis` (Beitragsanpassung, Preiserhöhung) → alter und neuer Betrag, ab
    wann, Prozent. Signal `frist` oder Kündigungsrecht → Datum ausrechnen und nennen
    (Sonderkündigungsrecht meist 1 Monat ab Zugang der Mitteilung). Mahnungen und
@@ -44,7 +51,9 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 - Eine Zeile: Zeitraum, Zahl der Kandidaten, davon relevant.
 - **Handeln** (nach Dringlichkeit): Fristen mit Datum, Preiserhöhungen mit Betrag alt → neu,
   Mahnungen.
-- **Abgelegt:** welche Dateien unter `daten/inbox/mail/` liegen (Anbieter, Dokumentart, Datum).
+- **Abgelegt:** welche Dateien unter `daten/inbox/mail/` liegen oder (nach Gunnars Ja) ins Archiv kamen
+  (Anbieter, Dokumentart, Datum); sonst die Frage, ob die Anhänge abgelegt werden sollen (mit Seiten und
+  geschätzten Kosten aus der Vorschau).
 - **Zur Kenntnis:** übrige Gruppen je eine Zeile.
 - Am Ende höchstens 3–5 konkrete Fragen („Soll ich den Kfz-Vertrag zum 26.12. kündigen?“,
   „Gehört Vertrag X noch zu dir?“) – keine allgemeinen.
@@ -53,7 +62,7 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 
 - Mailinhalte bleiben auf diesem Rechner: nichts an Webdienste schicken, keine Weiterleitung.
   Im Bericht Anbieter und Domains nennen, keine fremden Mailadressen.
-- Nichts löschen, nichts in Thunderbird oder `akten/` ändern. Die API-Transkription (`dokumente intake`)
-  schickt den Anhang an die Claude-API: nur auf Gunnars Anweisung, sonst `--lokal`.
+- Nichts löschen, nichts in Thunderbird oder `akten/` ändern. Die API-Transkription (`dokumente intake`,
+  `dokumente mails`) schickt den Anhang an die Claude-API: nur auf Gunnars Anweisung, sonst `--lokal`.
 - Zu viel Rauschen oder fehlende Treffer → Vorschlag für `src/finanzanalyse/mail/finance_rules.toml`
   (Domain/Stichwort) in den Bericht, nicht ungefragt ändern.

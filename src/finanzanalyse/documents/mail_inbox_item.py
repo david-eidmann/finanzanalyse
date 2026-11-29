@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..core.file_hash import FileHash
+from .archive.provenance import Provenance
 from .documents_error import DocumentsError
 
 
@@ -22,6 +23,10 @@ class MailInboxItem:
     date: dt.date | None
     subject: str | None
     original_name: str | None
+    message_id: str = ""             # Message-ID without <> (mail index message_key); "" in older JSON files
+    sender: str = ""                 # 'Name <adresse>' as the mail module wrote it ('from')
+    index_id: int | None = None      # numeric id in the mail index
+    content_type: str = ""           # MIME type of the attachment as the mail named it ("" if unknown)
 
     @classmethod
     def sidecar_of(cls, file: Path) -> Path:
@@ -61,8 +66,22 @@ class MailInboxItem:
         expected = data.get("sha256")
         if expected and FileHash.sha256(file) != expected:
             raise DocumentsError(f"{file}: Inhalt passt nicht zum sha256 in {sidecar.name}")
+        index_id = data.get("index_id")
+        if index_id is not None and (type(index_id) is not int or index_id < 0):
+            raise DocumentsError(f"{sidecar}: index_id {index_id!r} ist keine Mail-Nummer")
         return cls(file, sidecar, cls._date(data.get("date"), sidecar), data.get("subject") or None,
-                   data.get("original_name") or None)
+                   data.get("original_name") or None, message_id=cls._text(data, "message_id", sidecar),
+                   sender=cls._text(data, "from", sidecar), index_id=index_id,
+                   content_type=cls._text(data, "content_type", sidecar))
+
+    @staticmethod
+    def _text(data: dict, key: str, sidecar: Path) -> str:
+        value = data.get(key)
+        if value is None:
+            return ""
+        if not isinstance(value, str):
+            raise DocumentsError(f"{sidecar}: {key} {value!r} ist kein Text")
+        return value.strip()
 
     @staticmethod
     def _date(value, sidecar: Path) -> dt.date | None:
@@ -84,6 +103,12 @@ class MailInboxItem:
     def note(self) -> str | None:
         """for the transcription: where the file came from"""
         return f"Anhang der Mail mit dem Betreff „{self.subject}“" if self.subject else None
+
+    def provenance(self) -> Provenance:
+        """the mail this file came from, for [[herkunft]] (anhang: the name in the mail, else the file's)"""
+        return Provenance.mail(datum=self.date, absender=self.sender, betreff=self.subject or "",
+                               anhang=self.original_name or self.file.name, message_id=self.message_id,
+                               mail_id=self.index_id)
 
     def remove(self) -> None:
         """after the file left the inbox: drop its sidecar, and the mail folder once it is empty

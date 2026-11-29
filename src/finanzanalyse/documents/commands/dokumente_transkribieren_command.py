@@ -1,11 +1,13 @@
 """finanz dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben] [--json]: transcribe an
 archived document again. Replaces exactly the model-owned fields and keeps (and names) everything
-changed by hand since; --alles replaces all. A nur_lokal document only with --api-erlauben."""
+changed by hand since; --alles replaces all. A nur_lokal document only with --api-erlauben.
+It rewrites a sidecar, so it holds the archive run lock (ArchiveRunLock)."""
 from __future__ import annotations
 
 import json
 
 from ...cli.command import Command
+from ..intake.archive_run_lock import ArchiveRunLock
 from ..intake.retranscription import Retranscription
 from ..intake.retranscription_result import RetranscriptionResult
 from ..transcription.errors import TranscriptionError
@@ -22,8 +24,9 @@ class DokumenteTranskribierenCommand(Command):
 
     def run(self, args, ctx) -> int:
         try:
-            result = Retranscription(ctx, model=args.modell, replace_all=args.alles,
-                                     allow_api=args.api_erlauben).run(args.ref)
+            with ArchiveRunLock(ctx.data_dir, command="finanz dokumente transkribieren"):
+                result = Retranscription(ctx, model=args.modell, replace_all=args.alles,
+                                         allow_api=args.api_erlauben).run(args.ref)
         except TranscriptionError as e:
             if e.usage is not None:     # a paid call whose answer is not used: its cost is shown all the same
                 if args.json:

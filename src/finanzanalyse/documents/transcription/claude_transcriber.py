@@ -6,7 +6,8 @@ JPG/PNG as a base64 image block before the text, structured output via output_co
 streaming with get_final_message() (large max_tokens), adaptive thinking (the model default) at an
 explicit effort, the server-side refusal fallback ("default" routing, beta), and stop_reason
 checked before anything is read: 'refusal' -> TranscriptionRefusedError, 'max_tokens' ->
-TranscriptionTruncatedError - a half transcript is never returned.
+TranscriptionTruncatedError (with the limit of the call) - a half transcript is never returned. A file
+whose transcript is estimated not to fit into max_tokens is refused before the call (OutputLimit).
 
 Output budget: a dense 10-page PDF is ~30k characters, ~10-12k tokens of German text plus
 Markdown table syntax, plus metadata and thinking. 64000 tokens (the skill's streaming default,
@@ -31,6 +32,7 @@ from .errors import (ApiAuthenticationError, ApiCallError, InvalidTranscriptionR
                      TranscriptionIncompleteError, TranscriptionRefusedError, TranscriptionTruncatedError)
 from .local_text_extractor import LocalTextExtractor
 from .model_catalog import ModelCatalog
+from .output_limit import OutputLimit
 from .page_markers import PageMarkers
 from .secret_scrubber import SecretScrubber
 from .transcriber import Transcriber
@@ -73,6 +75,7 @@ class ClaudeTranscriber(Transcriber):
         model = request.model or self._model
         pages = self._pages(request)
         DocumentLimits.check(request.path, request.media_type, pages)
+        OutputLimit.check(name, pages, request.local_text, self.max_tokens)    # never pay for a cut-off answer
         prompt = TranscriptionPrompt(request.known_tags)
         params = self.build_params(request, prompt, model, pages)
         log.info("%s: transcribing with %s (%s pages)", name, model, pages if pages is not None else "?")
@@ -220,7 +223,7 @@ class ClaudeTranscriber(Transcriber):
             raise TranscriptionTruncatedError(
                 f"{name}: die Antwort hat die Grenze von {self.max_tokens} Ausgabe-Tokens erreicht und wäre "
                 "unvollständig - nichts gespeichert; [dokumente] max_output_tokens erhöhen (höchstens "
-                f"{self.MAX_TOKENS_LIMIT}) oder das Dokument teilen")
+                f"{self.MAX_TOKENS_LIMIT}) oder das Dokument teilen", max_tokens=self.max_tokens)
         if reason != "end_turn":
             raise InvalidTranscriptionResponseError(f"{name}: unerwarteter Abschluss der Antwort ({reason})")
         blocks = list(message.content)

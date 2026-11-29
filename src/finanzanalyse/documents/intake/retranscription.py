@@ -4,7 +4,8 @@ transcription recorded); every field changed by hand since - by 'tag add', an ed
 intake preset - is kept and named. --alles replaces all model fields. Akten, id, original, eingang
 and nur_lokal are never touched (matched Akten are only added).
 
-A nur_lokal document is refused unless allow_api. Any failure happens before the rewrite, so the
+A nur_lokal document is refused unless allow_api. A bank statement is refused always
+(BankStatementGuard on the archived original: recognised by banking or looking like one). Any failure happens before the rewrite, so the
 sidecar stays untouched; DocumentStore.rewrite itself refuses when the sidecar changed on disk
 while the transcription ran."""
 from __future__ import annotations
@@ -18,10 +19,12 @@ from ..transcription.transcriber_factory import TranscriberFactory
 from ..transcription.transcription_hints import TranscriptionHints
 from ..transcription.transcription_request import TranscriptionRequest
 from .akte_matcher import AkteMatcher
+from .bank_statement_guard import BankStatementGuard
 from .file_inspection import FileInspection
 from .header_builder import HeaderBuilder
 from .intake_error import IntakeError
 from .retranscription_result import RetranscriptionResult
+from .source_rules import SourceRules
 
 
 class Retranscription:
@@ -44,6 +47,7 @@ class Retranscription:
         owned = set(FieldFingerprint.MODEL_FIELDS) if self.replace_all else doc.sidecar.model_owned_fields()
         kept = [f for f in FieldFingerprint.MODEL_FIELDS if f not in owned]
         inspection = FileInspection.of(doc.original_path, api=True)
+        BankStatementGuard(SourceRules.load(self.ctx)).check(doc.original_path, inspection.local_text)
         # the old date is always a hint: it may come from the intake's hints (old file name, mail date)
         # when the paper only names a month - without it a re-transcription would lose it
         hints = TranscriptionHints(date=old.datum,

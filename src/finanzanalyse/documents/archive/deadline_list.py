@@ -9,7 +9,15 @@ the most urgent case and must not vanish. Older dates were history when the docu
 paperwork taken in later): the entry is 'bei Eingang verstrichen' - not open, never overdue, never
 'erledigt' (only Gunnar ticks that off); listed with include_closed (fristen --alle) and named in
 the intake report.
-Sorted by date (undated last), overdue marked."""
+Sorted by date (undated last), overdue marked.
+
+Versions (a link is a pointer only, docs/archiv.md): each file keeps its own frist, faellig,
+handlungsbedarf and its own erledigt/bezahlt - a tick on one file never closes another file's entry.
+A paper is listed once, through its main document (a valid version on its own gives no entries):
+per kind the entries of all its files are computed, and the paper shows the open one with the
+earliest date (it names the file that carries it - that file is the one to tick off); with none open,
+the main's closed entry (else the first version's). The paper is open while any file is open.
+for_intake lists what each stored file itself carries."""
 from __future__ import annotations
 
 import datetime as dt
@@ -22,18 +30,24 @@ from .deadline_entry import DeadlineEntry
 
 class DeadlineList:
     INTAKE_GRACE_DAYS = 90      # a date up to this many days before eingang is still open (overdue)
+    KINDS = ("frist", "handlungsbedarf", "faellig")
 
     @classmethod
     def of(cls, documents: Iterable[ArchivedDocument], today: dt.date,
            include_closed: bool = False) -> list[DeadlineEntry]:
         entries = [e for d in documents for e in cls.entries(d, today) if include_closed or not e.closed]
-        return sorted(entries, key=lambda e: (e.date is None, e.date or dt.date.max, e.document.path, e.kind))
+        return sorted(entries, key=cls._order)
 
     @classmethod
     def for_intake(cls, documents: Iterable[ArchivedDocument], today: dt.date) -> list[DeadlineEntry]:
-        """what the intake report names for the documents it stored: the open entries and those
-        that had lapsed before the intake (so Gunnar sees them once)"""
-        return [e for e in cls.of(documents, today, include_closed=True) if not e.done]
+        """what the intake report names for the documents it stored: their own open entries and those
+        that had lapsed before the intake (so Gunnar sees them once) - a stored version too"""
+        entries = [e for d in documents for e in cls.own_entries(d, today) if not e.done]
+        return sorted(entries, key=cls._order)
+
+    @staticmethod
+    def _order(e: DeadlineEntry) -> tuple:
+        return e.date is None, e.date or dt.date.max, e.document.path, e.kind
 
     @classmethod
     def lapsed(cls, date: dt.date, received_on: dt.date) -> bool:
@@ -41,6 +55,24 @@ class DeadlineList:
 
     @classmethod
     def entries(cls, d: ArchivedDocument, today: dt.date) -> list[DeadlineEntry]:
+        """the entries of the paper d stands for (see above); [] for a valid version"""
+        if d.is_version:
+            return []
+        if not d.version_files:
+            return cls.own_entries(d, today)
+        result = []
+        for kind in cls.KINDS:
+            of_kind = [e for m in d.members for e in cls.own_entries(m, today) if e.kind == kind]
+            open_ = [e for e in of_kind if not e.closed]
+            if open_:
+                result.append(min(open_, key=lambda e: (e.date is None, e.date or dt.date.max)))
+            elif of_kind:
+                result.append(of_kind[0])
+        return result
+
+    @classmethod
+    def own_entries(cls, d: ArchivedDocument, today: dt.date) -> list[DeadlineEntry]:
+        """the entries of this one file, with its own state tags"""
         done = d.has_tag(ArchivedDocument.DONE_TAG)
         paid = done or d.has_tag(ArchivedDocument.PAID_TAG)
         result = []

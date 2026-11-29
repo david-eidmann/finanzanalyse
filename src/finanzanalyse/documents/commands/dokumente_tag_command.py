@@ -1,6 +1,8 @@
 """finanz dokumente tag add|remove <ref> <tag>...: set or remove tags on one document (written into
 its sidecar in the display form). 'tag add <ref> erledigt' ticks a deadline off, 'bezahlt' a
-payment."""
+payment. Always the named file only - also a version (Fassung): a link is a pointer, each file keeps
+its own tags, and 'erledigt' on one file never closes another file's deadline (docs/archiv.md). A tag
+that only another file of the paper carries is named when it is not found."""
 from __future__ import annotations
 
 from ...cli.command import Command
@@ -32,4 +34,6 @@ class DokumenteTagCommand(Command):
                      + (f" (neu: {', '.join(new)})" if new and args.aktion == "add" else "") + ".")
         if change.unchanged:
             out.info(f"Gunnar, {doc.sha256[:8]} {none_text}: {', '.join(change.unchanged)}.")
+            if args.aktion == "remove":
+                out.lines(session.other_files_note(doc, "tag", change.unchanged), prefix="")
         return 0

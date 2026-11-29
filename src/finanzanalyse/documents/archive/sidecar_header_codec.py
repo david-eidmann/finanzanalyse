@@ -1,9 +1,11 @@
 """Strict reading and canonical writing of a sidecar header (TOML between the '+++' lines).
 
 Reading: an unknown key, a missing key, a wrong type, a bad date or an id that is not 64 hex is a
-SidecarError naming the file and the key. Writing: fixed key order, optional keys (datum,
-betrag_cent, faellig, frist, seiten, nur_lokal, referenzen, transkription.stand) omitted when
-empty, text keys written as "" - so read -> write of an untouched sidecar is byte-identical.
+SidecarError naming the file and the key ('herkunft[2].pfad'). Writing: fixed key order, optional
+keys (datum, betrag_cent, faellig, frist, seiten, nur_lokal, textabdruck, fassung_von,
+nicht_fassung_von, referenzen, herkunft, transkription.stand; in a [[herkunft]] every key but art
+and pfad) omitted when empty, required text keys written as "" - so read -> write of an untouched
+sidecar is byte-identical.
 Comments ('#', on their own line or after a value) are read into DocumentHeader.kommentare and
 written as comment lines at the top of the header: a hand note survives every program write, it
 only moves there. Integers must fit the index (signed 64 bit)."""
@@ -18,6 +20,7 @@ from ...core.toml_comments import TomlComments
 from ...core.toml_writer import TomlWriter
 from .document_header import DocumentHeader
 from .field_fingerprint import FieldFingerprint
+from .provenance import Provenance
 from .reference import Reference
 from .sidecar_error import SidecarError
 from .tag_key import TagKey
@@ -29,7 +32,8 @@ class SidecarHeaderCodec:
     FINGERPRINT = re.compile(r"^[0-9a-f]{" + str(FieldFingerprint.LENGTH) + r"}$")
     REQUIRED = ("id", "original", "eingang", "absender", "titel", "zusammenfassung", "tags", "akten",
                 "frist_text", "handlungsbedarf", "transkription")
-    OPTIONAL = ("datum", "betrag_cent", "faellig", "frist", "seiten", "nur_lokal", "referenzen")
+    OPTIONAL = ("datum", "betrag_cent", "faellig", "frist", "seiten", "nur_lokal", "textabdruck", "fassung_von",
+                "nicht_fassung_von", "referenzen", "herkunft")
     TRANSCRIPTION_KEYS = ("quelle", "modell", "prompt_version", "datum", "input_tokens", "output_tokens")
     INT_MIN, INT_MAX = -2 ** 63, 2 ** 63 - 1   # what the index (SQLite INTEGER) can hold
 
@@ -53,6 +57,10 @@ class SidecarHeaderCodec:
         nur_lokal = data.get("nur_lokal", False)
         if not isinstance(nur_lokal, bool):
             raise self._error("nur_lokal", "true oder false erwartet")
+        fassung_von = self._opt_sha(data, "fassung_von", sha)
+        nicht_fassung_von = self._sha_list(data, "nicht_fassung_von", sha)
+        if fassung_von and fassung_von in nicht_fassung_von:
+            raise self._error("nicht_fassung_von", f"{fassung_von[:8]}… steht auch in fassung_von")
         return DocumentHeader(
             id=sha, original=self._str(data, "original"), eingang=self._date(data, "eingang"),
             datum=self._opt_date(data, "datum"), absender=self._str(data, "absender"),
@@ -61,8 +69,74 @@ class SidecarHeaderCodec:
             faellig=self._opt_date(data, "faellig"), frist=self._opt_date(data, "frist"),
             frist_text=self._str(data, "frist_text"), handlungsbedarf=self._str(data, "handlungsbedarf"),
             referenzen=self._references(data), seiten=self._opt_int(data, "seiten", 0),
-            nur_lokal=nur_lokal, transkription=self._transcription(data),
-            kommentare=TomlComments.of(toml_text))
+            nur_lokal=nur_lokal, textabdruck=self._opt_sha(data, "textabdruck", None), fassung_von=fassung_von,
+            nicht_fassung_von=nicht_fassung_von, herkunft=self._provenances(data),
+            transkription=self._transcription(data), kommentare=TomlComments.of(toml_text))
+
+    def _opt_sha(self, data: dict, key: str, own: str | None) -> str:
+        """64 lower hex or "" (absent); own: the document's id, which the value must not be"""
+        if key not in data:
+            return ""
+        value = self._str(data, key)
+        if value and not self.SHA256.match(value):
+            raise self._error(key, "64 Hex-Zeichen (SHA-256, klein) erwartet")
+        if own is not None and value == own:
+            raise self._error(key, "verweist auf das Dokument selbst")
+        return value
+
+    def _sha_list(self, data: dict, key: str, own: str) -> tuple[str, ...]:
+        if key not in data:
+            return ()
+        values = self._str_list(data, key)
+        for value in values:
+            if not self.SHA256.match(value):
+                raise self._error(key, f"{value!r}: 64 Hex-Zeichen (SHA-256, klein) erwartet")
+            if value == own:
+                raise self._error(key, "verweist auf das Dokument selbst")
+        if len(set(values)) != len(values):
+            raise self._error(key, "eine id steht doppelt darin")
+        return tuple(values)
+
+    def _provenances(self, data: dict) -> tuple[Provenance, ...]:
+        raw = data.get("herkunft", [])
+        if not isinstance(raw, list) or not all(isinstance(x, dict) for x in raw):
+            raise self._error("herkunft", "Liste von [[herkunft]]-Tabellen erwartet")
+        return tuple(self._provenance(item, f"herkunft[{i}].") for i, item in enumerate(raw, 1))
+
+    def _provenance(self, item: dict, prefix: str) -> Provenance:
+        if "art" not in item:
+            raise self._error(prefix + "art", "fehlt")
+        art = self._str(item, "art", prefix)
+        if art not in Provenance.KINDS:
+            raise self._error(prefix + "art", f"{art!r}: erlaubt {', '.join(Provenance.KINDS)}")
+        allowed = Provenance.MAIL_KEYS if art == Provenance.MAIL else Provenance.PATH_KEYS
+        unknown = sorted(set(item) - {"art", *allowed})
+        if unknown:
+            raise self._error(prefix + unknown[0], f"bei art {art!r} nicht erlaubt (erlaubt: {', '.join(allowed)})")
+        if art == Provenance.MAIL:
+            return Provenance.mail(
+                datum=self._opt_date(item, "datum", prefix), absender=self._opt_str(item, "absender", prefix),
+                betreff=self._opt_str(item, "betreff", prefix), anhang=self._opt_str(item, "anhang", prefix),
+                message_id=self._opt_str(item, "message_id", prefix),
+                mail_id=self._opt_int(item, "mail_id", 0, prefix))
+        if "pfad" not in item:
+            raise self._error(prefix + "pfad", "fehlt")
+        pfad = self._str(item, "pfad", prefix)
+        if not pfad:
+            raise self._error(prefix + "pfad", "leer")
+        return Provenance(art, pfad=pfad, geaendert=self._opt_datetime(item, "geaendert", prefix))
+
+    def _opt_str(self, data: dict, key: str, prefix: str) -> str:
+        return self._str(data, key, prefix) if key in data else ""
+
+    def _opt_datetime(self, data: dict, key: str, prefix: str) -> dt.datetime | None:
+        if key not in data:
+            return None
+        value = data[key]
+        if type(value) is not dt.datetime or value.tzinfo is not None or value.microsecond:
+            raise self._error(prefix + key, "lokale Zeit JJJJ-MM-TTTHH:MM:SS (ohne Anführungszeichen, ohne "
+                                            "Zeitzone und Sekundenbruchteile) erwartet")
+        return value
 
     def _akten(self, data: dict) -> tuple[str, ...]:
         result = []
@@ -136,8 +210,8 @@ class SidecarHeaderCodec:
             raise self._error(prefix + key, "Datum JJJJ-MM-TT (ohne Anführungszeichen) erwartet")
         return value
 
-    def _opt_date(self, data: dict, key: str) -> dt.date | None:
-        return self._date(data, key) if key in data else None
+    def _opt_date(self, data: dict, key: str, prefix: str = "") -> dt.date | None:
+        return self._date(data, key, prefix) if key in data else None
 
     def _opt_int(self, data: dict, key: str, minimum: int | None, prefix: str = "") -> int | None:
         if key not in data:
@@ -171,8 +245,16 @@ class SidecarHeaderCodec:
             lines.append(f"seiten = {v(h.seiten)}")
         if h.nur_lokal:
             lines.append("nur_lokal = true")
+        for key in ("textabdruck", "fassung_von"):
+            if getattr(h, key):
+                lines.append(f"{key} = {v(getattr(h, key))}")
+        if h.nicht_fassung_von:
+            lines.append(f"nicht_fassung_von = {v(list(h.nicht_fassung_von))}")
         for ref in h.referenzen:
             lines += ["", "[[referenzen]]", f"art = {v(ref.art)}", f"wert = {v(ref.wert)}"]
+        for p in h.herkunft:
+            lines += ["", "[[herkunft]]", f"art = {v(p.art)}"]
+            lines += [f"{key} = {v(getattr(p, key))}" for key in p.keys() if getattr(p, key) not in (None, "")]
         t = h.transkription
         table = {"quelle": t.quelle, "modell": t.modell, "prompt_version": t.prompt_version, "datum": t.datum,
                  "input_tokens": t.input_tokens, "output_tokens": t.output_tokens}

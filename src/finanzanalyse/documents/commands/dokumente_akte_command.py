@@ -1,5 +1,7 @@
 """finanz dokumente akte <ref> <bereich/akte> [--entfernen]: assign a document to an Akte (or remove
-it) in its sidecar. Warns when the Akte is not in the Akten index ('finanz akten sync')."""
+it) in its sidecar. Warns when the Akte is not in the Akten index ('finanz akten sync'). Always the
+named file only - also a version (Fassung): a link is a pointer, each file keeps its own Akten; the
+paper belongs to every Akte of any of its files."""
 from __future__ import annotations
 
 from ...cli.command import Command
@@ -24,6 +26,7 @@ class DokumenteAkteCommand(Command):
         if args.entfernen:
             if akte not in akten:
                 out.info(f"Gunnar, {name} gehört nicht zur Akte {akte} - nichts geändert.")
+                out.lines(session.other_files_note(doc, "akte", [akte]), prefix="")
                 return 0
             akten.remove(akte)
             text = f"Gunnar, {name} gehört nicht mehr zur Akte {akte}."

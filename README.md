@@ -14,7 +14,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 |---|---|
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
 | `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `backups/`, Mail-Index |
-| `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`) |
+| `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
 | `src/finanzanalyse/` | Code, ein Unterpaket je Modul (banking, depot, documents, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
 | `docs/` | Doku je Modul, verbindlich: `architecture.md` |
@@ -48,7 +48,9 @@ in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `finanz dokume
 schreibt jede Datei einmal ab, vergibt Titel, Absender und Schlagwörter und beurteilt, ob etwas zu tun ist;
 Original und Abschrift liegen danach in `daten/dokumente/`. `finanz dokumente fristen` zeigt, was offen ist.
 Ein API-Aufruf kostet Geld (rund 0,02 USD je Seite) und braucht den Schlüssel `CLAUDE_API_KEY` in `.env`;
-mit `--dry-run` sieht man vorher, was ginge. Der Endpunkt ist fest `https://api.anthropic.com`; nur die
+mit `--dry-run` sieht man vorher, was ginge (Seiten, geschätzte Kosten), jeder Lauf hat einen Kostendeckel (10 USD, mehr nur mit `--budget USD`).
+Auch Ordnerbäume (`intake <ordner>`) und Mail-Anhänge (`dokumente mails`) laufen so ins Archiv; Kontoauszüge
+gehen nie an die API, dasselbe Papier in zwei Dateien wird als Fassung gezeigt (`dokumente dubletten`). Der Endpunkt ist fest `https://api.anthropic.com`; nur die
 optionale Einstellung `[dokumente] api_url` ändert ihn. Fristen, die schon mehr als 90 Tage vor dem Eingang
 abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht offen, nur in
 `dokumente fristen --alle`. Einzelheiten: `docs/archiv.md`.
@@ -74,12 +76,14 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `findings` | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | | `report` | Berichte erzeugen (`--json`, `--stichtag`) |
 | | `report --kategorie NAME` | Bericht zu einer Oberkategorie (z. B. Lebensmittel): pro Monat nach Unterkategorie, pro Jahr, letzte 12 Monate gegen die 12 davor, Gegenparteien, größte Buchungen, was nicht enthalten ist; HTML in `daten/reports/kategorie_<name>_<datum>.html`, `--json`, `--stichtag` |
-| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/` (oder Dateien) transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`) |
+| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/`, Dateien oder Ordnerbäume transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`, `--budget` (Standard 10 USD), `--parallel`, `--ohne`) |
+| | `dokumente mails` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`, `--ids`, `--dry-run` zuerst, `--budget` (Standard 10 USD), `--ohne-absender`; AGB/Widerruf/Datenschutz-Beipack bleibt draußen, `--mit-beipack` nimmt es) |
+| | `dokumente dubletten` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen`, `verknuepfen`, `trennen` |
 | | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`); Handänderungen bleiben |
-| | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen |
-| | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`) |
+| | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen (`--budget` (Standard 10 USD), `--parallel`, `--dry-run`) |
+| | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`, `--mit-fassungen`) |
 | | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |
-| | `dokumente suche` | Schlagwort- und Volltextsuche |
+| | `dokumente suche` | Schlagwort- und Volltextsuche (`--mit-fassungen`) |
 | | `dokumente fristen` | offene Fristen, Zahlungen und Handlungsbedarf (`--alle`: auch erledigt, bezahlt, bei Eingang verstrichen) |
 | | `dokumente tag` | Schlagwörter setzen oder entfernen (`add`, `remove`; `erledigt`, `bezahlt`) |
 | | `dokumente tags` | alle Schlagwörter; `umbenennen <alt> <neu>` führt zusammen |

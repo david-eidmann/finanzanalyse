@@ -1,7 +1,10 @@
 """Where a source lies, judged by file identity - never on the name or the spelling of the path
 (relative, '..', other case, 8.3 names, the '\\\\?\\' prefix, a UNC path to the same folder, junctions):
 - below daten/inbox/dokumente/lokal/ (at any depth): it never reaches the API;
-- below daten/dokumente/ (the archive): it is never taken in again, and never removed.
+- below daten/dokumente/ (the archive): it is never taken in again, and never removed;
+- below daten/inbox/: the only place a source may be deleted from after storing (SourceRelease);
+- a folder given to the intake (FolderSources) must not be or lie inside the inbox or the archive,
+  and a walk never enters the data dir.
 
 A path is below a folder when any ancestor of the path as given (absolute, not resolved: a junction
 inside lokal/ that points elsewhere still counts as lokal/) or of the resolved path (a junction from
@@ -31,6 +34,25 @@ class SourceLocation:
 
     def in_archive(self, path: Path) -> bool:
         return self._below(path, self.data_dir.documents)
+
+    def in_inbox(self, path: Path) -> bool:
+        """below daten/inbox/ - asked before a delete, so here an error means 'no': the source stays"""
+        try:
+            inbox_stat = os.stat(self.data_dir.inbox)
+            ancestors = self._ancestors(path)
+        except (OSError, ValueError):
+            return False
+        for ancestor in ancestors:
+            try:
+                if os.path.samestat(os.stat(ancestor), inbox_stat):
+                    return True
+            except OSError:
+                continue
+        return False
+
+    def folder_within(self, folder: Path, target: Path) -> bool:
+        """the folder is target itself or lies below it (identity, fail closed like _below)"""
+        return self._below(Path(folder) / "_", target)
 
     def is_zone_child(self, path: Path) -> bool:
         """a file directly in the drop zone or directly in lokal/"""

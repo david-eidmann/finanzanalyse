@@ -19,7 +19,7 @@ Schemaänderungen nur über `src/finanzanalyse/db/migrations/NNNN_name.sql`. Num
 |---|---|
 | 0001-0099 | Fundament (Kerntabellen) |
 | 0100-0199 | banking |
-| 0200-0299 | documents |
+| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen) |
 | 0300-0399 | analysis |
 | 0400-0499 | contracts |
 | 0500-0599 | depot |
@@ -37,7 +37,7 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 |---|---|---|
 | Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. |
 | Index-Tabellen (Akten) | `contract`, `contract_payee`, `contract_premium`, `contract_note` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
-| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts` | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `finanz dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
+| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` (nicht `document_truncated_call`, siehe unten) | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `finanz dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
 | Index-Tabelle (banking) | `booking_acknowledgement` | Angewandte Form der Entscheidungen aus `state.toml` (`[[banking.decisions]]`); wird bei jedem Import und von `finanz booking derive` komplett neu aufgebaut. |
 
 Damit eine Neuaufbau der Index-Tabellen nichts zerstört, verweist **keine Wahrheitstabelle per Fremdschlüssel
@@ -456,13 +456,17 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 - `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`; `ON DELETE SET NULL` auf `transaction_id`.
 - Der Vergleich `akte` gegen `buchung` deckt Beitragserhöhungen und Abweichungen zu den Unterlagen auf.
 
-## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migration `0200`, leerbar)
+## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` und `0201`, leerbar)
 
 Die Wahrheit liegt in den Dateien unter `daten/dokumente/` (`docs/archiv.md`): je Dokument das Original und
 die Begleitdatei `<name>.md` mit TOML-Kopf und Abschrift. Diese Tabellen sind nur ein Index davon;
 `finanz dokumente reindex` leert und füllt sie, jeder lesende Befehl frischt sie auf (neue oder geänderte
 Begleitdateien lesen, verschwundene entfernen). Die Migration `0200` hat die alte Tabelle `document` (Index
-der Dateien in `akten/`) gelöscht und neu angelegt: ein Index, es ging nichts verloren.
+der Dateien in `akten/`) gelöscht und neu angelegt: ein Index, es ging nichts verloren. Die Migration `0201`
+(nach `0200`) ergänzt zwei Spalten von `document` und die Tabellen `document_origin` und `document_distinct`;
+auch sie sind nur ein Spiegel der Begleitdateien (`[[herkunft]]`, `textabdruck`, `fassung_von`,
+`nicht_fassung_von`). Dazu kommt `document_truncated_call` - kein Spiegel, sondern ein Gedächtnis des
+Eingangs (siehe dort).
 
 ### document
 
@@ -494,9 +498,15 @@ Ein Dokument je Zeile. Die Spalten entsprechen den Kopfschlüsseln der Begleitda
 | input_tokens | INTEGER | ja | Eingabe-Tokens, >= 0. |
 | output_tokens | INTEGER | ja | Ausgabe-Tokens, >= 0. |
 | indexed_at | TEXT | ja | Zeitpunkt der Indizierung (UTC). |
+| text_fingerprint | TEXT | ja | `textabdruck`: Fingerabdruck der lokalen Textebene (64 Hex-Zeichen), `''` = keiner (Migration `0201`, Default `''`). |
+| version_of | TEXT | ja | `fassung_von`, wie die Begleitdatei es nennt: `id` des Hauptdokuments, `''` = kein Verweis (Migration `0201`, Default `''`). |
 
-- `CHECK`: Länge und Zeichen von `sha256` (Hex), Datumsspalten per `date(x) IS x`, Zahlenspalten typeof-geprüft.
-- Index `(document_date)`.
+- `CHECK`: Länge und Zeichen von `sha256` (Hex), Datumsspalten per `date(x) IS x`, Zahlenspalten typeof-geprüft;
+  `text_fingerprint` und `version_of` sind `''` oder 64 kleine Hex-Zeichen.
+- Index `(document_date)`; Teilindizes `ix_document_text_fingerprint` (`text_fingerprint`) und
+  `ix_document_version_of` (`version_of`), je nur für nicht leere Werte.
+- `version_of` ist der Verweis, wie die Begleitdatei ihn sagt, nicht geprüft: ob er gilt (Ziel im Index, selbst
+  keine Fassung), wertet die Leseseite aus (`docs/archiv.md`, „Fassungen“).
 
 ### document_tag
 
@@ -544,6 +554,56 @@ diese Texte noch einmal in der deutschen Faltung von `core/text_folding.py` (`M�
 `Straße` -> `Strasse`, Groß-/Kleinschreibung bleibt), leer, wenn die Faltung nichts ändert. Die Suche
 fragt jedes Wort wie getippt und gefaltet ab, so finden sich `müller`/`mueller` und `straße`/`strasse`
 gegenseitig. Wird mit dem Rest des Index gefüllt.
+
+### document_origin
+
+Fundorte eines Dokuments (`[[herkunft]]`): eine Zeile je Eintrag, in der Reihenfolge der Begleitdatei. Die Spalten
+der jeweils anderen Art bleiben `''` bzw. `NULL`.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| sha256 | TEXT FK | ja | Dokument (`document.sha256`). |
+| position | INTEGER | ja | Reihenfolge im Kopf, >= 1. |
+| kind | TEXT | ja | `art`: `mail`, `datei` oder `eingang`. |
+| mail_date | TEXT | nein | Bei `mail`: Tag der Mail (`datum`); `NULL` = unbekannt. |
+| sender | TEXT | ja | Bei `mail`: Absender (`absender`), sonst `''`. |
+| subject | TEXT | ja | Bei `mail`: Betreff (`betreff`), sonst `''`. |
+| attachment | TEXT | ja | Bei `mail`: Name des Anhangs in der Mail (`anhang`), sonst `''`. |
+| message_key | TEXT | ja | Bei `mail`: Message-ID ohne `<>` (`message_id`; gleich dem `message_key` des Mail-Index, überlebt dessen Neuaufbau), sonst `''`. |
+| mail_id | INTEGER | nein | Bei `mail`: Nummer im Mail-Index (`mail_id`); nur Bequemlichkeit, `NULL` = unbekannt, >= 0. |
+| path | TEXT | ja | Bei `datei`: Pfad, wie angegeben (`pfad`); bei `eingang`: Name im Eingang; sonst `''`. |
+| modified_at | TEXT | nein | Bei `datei` und `eingang`: Änderungszeit der Datei (`geaendert`, Ortszeit, `YYYY-MM-DDTHH:MM:SS`); sonst `NULL`. |
+
+- PK `(sha256, position)`; `ON DELETE CASCADE`. Teilindex `ix_document_origin_message` (`message_key`) für nicht leere Werte.
+- `CHECK`: `kind` in den drei Werten, `mail_date` per `date(x) IS x`, `modified_at` als Zeitstempel ohne Zone, `mail_id` Integer.
+
+### document_distinct
+
+Entscheidungen „nicht dasselbe Papier“ (`nicht_fassung_von`): eine Zeile je Eintrag. `dubletten suchen` schlägt
+ein solches Paar nie vor.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| sha256 | TEXT FK | ja | Dokument, dessen Begleitdatei die Entscheidung enthält (`document.sha256`). |
+| other_sha256 | TEXT | ja | `id` des anderen Dokuments, 64 kleine Hex-Zeichen, nicht gleich `sha256`. |
+
+- PK `(sha256, other_sha256)`; `ON DELETE CASCADE` auf `sha256`. **Kein FK auf `other_sha256`:** das andere
+  Dokument kann fehlen.
+
+### document_truncated_call
+
+Dateien, deren API-Aufruf an der Ausgabegrenze endete (`max_tokens`; bezahlt, nichts gespeichert): der nächste
+Eingang sendet sie nicht noch einmal („zu lang für einen Aufruf“), erst wenn die Ausgabegrenze des Modells über
+der vermerkten liegt (`intake/truncated_calls.py`, `docs/archiv.md`). **Nur in der DB** (die Datei ist ja nicht
+im Archiv), von `reindex` unberührt; geht sie verloren, kostet das höchstens einen Aufruf je Datei noch einmal.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| sha256 | TEXT PK | ja | SHA-256 der Quelldatei, 64 kleine Hex-Zeichen. Kein FK: die Datei ist nicht im Archiv. |
+| max_tokens | INTEGER | ja | Ausgabegrenze des abgeschnittenen Aufrufs, > 0. |
+| output_tokens | INTEGER | ja | Ausgabe-Tokens dieses Aufrufs, >= 0. |
+| cost_usd | TEXT | nein | Kosten des Aufrufs als Dezimaltext; `NULL` = Modell ohne Preis. |
+| failed_at | TEXT | ja | Tag des Aufrufs (`date(x) IS x`). |
 
 ## Verknüpfungen (überleben einen Index-Neuaufbau)
 
@@ -682,6 +742,8 @@ erDiagram
     document ||--o{ document_tag : "sha256 (CASCADE)"
     document ||--o{ document_akte : "sha256 (CASCADE)"
     document ||--o{ document_reference : "sha256 (CASCADE)"
+    document ||--o{ document_origin : "sha256 (CASCADE)"
+    document ||--o{ document_distinct : "sha256 (CASCADE)"
     account ||--o{ depot_snapshot : "account_id"
     import_file ||--o| depot_snapshot : "import_file_id"
     depot_snapshot ||--o{ depot_position : "snapshot_id (CASCADE)"
@@ -692,4 +754,6 @@ Nicht als FK, sondern über stabile Schlüssel (gestrichelt gedacht):
 `contract_transaction.akte_key` ~ `contract.akte_key` und
 `document_link.document_path` / `document_sha256` ~ `document.path` / `document.sha256`,
 `document_akte.akte_key` ~ `contract.akte_key` (kein FK: ein unbekannter Akten-Schlüssel wird gemeldet) und
-`document_fts.sha256` ~ `document.sha256` (virtuelle Tabelle, ohne FK).
+`document_fts.sha256` ~ `document.sha256` (virtuelle Tabelle, ohne FK), `document.version_of` und
+`document_distinct.other_sha256` ~ `document.sha256` (kein FK: das Ziel kann fehlen; ein `version_of` ohne Ziel
+meldet `reindex` als Problem `fassung`).

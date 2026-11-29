@@ -29,6 +29,16 @@ class FileInspection:
         return cls(media_type, path.stat().st_size, pages, text)
 
     @property
+    def pages_without_text(self) -> int:
+        """pages without a text layer (a scan, a photo, an image page in a PDF): what the local checks
+        (bank statement, same text) cannot read. A .txt has none; an image is one such page."""
+        if self.media_type == DocumentMediaType.TEXT:
+            return 0
+        if self.local_text is None:
+            return max(1, self.pages or 1)
+        return self.local_text.count(LocalTextExtractor.EMPTY_PAGE)
+
+    @property
     def kind(self) -> str:
         """short type for the output ('pdf', 'jpg', ...)"""
         return {DocumentMediaType.PDF: "pdf", DocumentMediaType.JPEG: "jpg", DocumentMediaType.PNG: "png",

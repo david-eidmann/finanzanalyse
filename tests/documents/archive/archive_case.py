@@ -83,6 +83,9 @@ class ArchiveCase(CliCase):
             "tag": [tuple(r) for r in self.db.query("SELECT * FROM document_tag ORDER BY sha256, tag_key")],
             "akte": [tuple(r) for r in self.db.query("SELECT * FROM document_akte ORDER BY sha256, akte_key")],
             "ref": [tuple(r) for r in self.db.query("SELECT * FROM document_reference ORDER BY sha256, position")],
+            "origin": [tuple(r) for r in self.db.query("SELECT * FROM document_origin ORDER BY sha256, position")],
+            "distinct": [tuple(r) for r in self.db.query(
+                "SELECT * FROM document_distinct ORDER BY sha256, other_sha256")],
             "fts": [tuple(r) for r in self.db.query(
                 "SELECT sha256, title, sender, summary, tags, refs, body FROM document_fts ORDER BY sha256")],
             "link": [tuple(r) for r in self.db.query("SELECT id, document_path, document_sha256 FROM document_link ORDER BY id")],

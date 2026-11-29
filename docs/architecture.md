@@ -28,12 +28,14 @@ Datenhaltung und Modulgrenzen.
 4. **Importe sind idempotent.** Dieselbe Datei oder derselbe Zeitraum zweimal importiert ändert nichts.
 5. **Das System sucht, Gunnar liefert nur gezielt nach.** Gunnar führt keine Ablage. Verträge und
    Versicherungen werden deshalb aus wiederkehrenden Buchungen und aus den Mails erkannt, Dokumente
-   aus Mail-Anhängen gezogen. Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
+   aus Mail-Anhängen gezogen (`finanz dokumente mails`: Mails wählen, Anhänge ziehen und ins Archiv
+   ablegen in einem Schritt; ein Kostendeckel und eine Vorschau schützen vor Überraschungen). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
    Fehlliste (`finanz akten missing`): welches Dokument, wozu es gebraucht wird, wo es
    vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`). Die API sieht nur, was
-   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner. Endpunkt fest
+   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner, Kontoauszüge nie
+   (`docs/archiv.md`). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text). Endpunkt fest
    `https://api.anthropic.com`, nur über die optionale Einstellung `[dokumente] api_url` änderbar.
 6. **Python-Regeln:** objektbasiert, eine Klasse pro Datei, Exceptions mit knapper Fallinfo statt
    Loggen-und-Weitermachen, `logging` statt `print`, Dateien als `temp_<name>` schreiben und atomar
@@ -58,8 +60,9 @@ finanzanalyse/
     backup/                  Snapshot, Rotation, Verschlüsselung, Wiederherstellung
     banking/                 Konten, Buchungen, Importer (CSV, PDF-Auszug), Dedup, Saldenabgleich
     documents/               Akten (Ordnerbaum, Index) und Dokumentenarchiv: archive/ (Ablage, Begleitdatei,
-                             Schlagwörter, Index, Suche, Fristen), intake/ (Eingang),
-                             transcription/ (Claude-API)
+                             Schlagwörter, Herkunft, Index, Suche, Fristen), intake/ (Eingang, Ordnerbäume,
+                             Budget, Kontoauszugsschutz), mailsource/ (`dokumente mails`: Mail-Anhänge),
+                             versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
@@ -67,7 +70,8 @@ finanzanalyse/
     automation/              Bankabruf (FinTS o. ä.), Eingangsordner-Überwachung
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
   docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
-  regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml)
+  regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml),
+                             Quellen-Regeln des Archivs (archivquellen.toml)
   akten/                     committet: eine Akte je Vertrag oder Thema (siehe unten)
   daten/                     gitignored: Datenverzeichnis (siehe unten)
 ```
@@ -122,6 +126,7 @@ inbox/               Eingang der Bankexporte (nur Dateien direkt hier); `finanz 
 inbox/dokumente/     Eingang des Dokumentenarchivs (API erlaubt); `finanz dokumente intake` legt ab
 inbox/dokumente/lokal/  Eingang für Vertrauliches: nie an die API
 inbox/mail/<ID>/     Mails und Anhänge aus `finanz mail extract`
+inbox/mail/_archivlauf/  Zwischenablage von `finanz dokumente mails`: nur während des Laufs, danach entfernt
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
 backups/             lokale Sicherungen der DB
@@ -150,8 +155,9 @@ Kerntabellen (Details in `docs/data_model.md`):
 | `bank_transaction` | Buchung: Konto, Buchungstag, Valuta, Betrag, Buchungstext, Verwendungszweck, Gegenpartei (Name, IBAN, BIC), Gläubiger-ID, Mandatsreferenz, Bankkategorie, Quelle, Dedup-Schlüssel, Rohzeile |
 | `balance_checkpoint` | bekannter Kontostand an einem Tag (aus Auszug oder Export) für den Saldenabgleich |
 | `category`, `category_rule`, `transaction_category` | Kategorien, Zuordnungsregeln, Zuordnung (Regel oder von Hand) |
-| `document` | Index des Dokumentenarchivs (aus den Begleitdateien): SHA-256, Pfad, Absender, Titel, Datum, Betrag, Frist, Handlungsbedarf, Transkriptionsangaben |
+| `document` | Index des Dokumentenarchivs (aus den Begleitdateien): SHA-256, Pfad, Absender, Titel, Datum, Betrag, Frist, Handlungsbedarf, Transkriptionsangaben, Textabdruck, Hauptdokument (`version_of`) |
 | `document_tag`, `document_akte`, `document_reference`, `document_fts` | Index: Schlagwörter, Akten, Referenzen (Rechnungs-, Kundennummer, …), Volltext (FTS5) |
+| `document_origin`, `document_distinct` | Index: Fundorte eines Dokuments (Mail, Datei, Eingang) und „nicht dasselbe Papier“-Entscheidungen |
 | `document_link` | Wahrheit (nur DB): Dokument <-> Buchung, Gunnars Entscheidungen |
 | `contract`, `contract_premium` | Index der Akten (aus `akte.toml`) und Beitragsverlauf (laut Unterlagen und laut Buchungen) |
 
@@ -206,9 +212,11 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten (`list --json`: `nicht_uebernommen`), Akte anlegen, Fehlliste |
 | `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
-| `dokumente intake`, `uebernehmen` | documents | Eingang bzw. alte Akten-Dokumente transkribieren und ablegen |
+| `dokumente intake`, `uebernehmen` | documents | Eingang, Dateien, Ordnerbäume bzw. alte Akten-Dokumente transkribieren und ablegen (`--dry-run` Vorschau, `--budget`, `--parallel`) |
+| `dokumente mails` | documents | Dokument-Anhänge ausgewählter Mails über den Mail-Index ins Archiv legen (Vorschau mit `--dry-run`) |
+| `dokumente dubletten` | documents | dasselbe Papier in zwei Dateien (Fassungen) zeigen, suchen, verknüpfen, trennen |
 | `dokumente transkribieren` | documents | ein Dokument neu transkribieren, Handänderungen bleiben |
-| `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen; offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
+| `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen (`--mit-fassungen`); offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
 

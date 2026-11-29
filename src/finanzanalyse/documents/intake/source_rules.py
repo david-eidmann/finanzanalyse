@@ -1,0 +1,156 @@
+"""The rules where documents may come from: regeln/archivquellen.toml (committed; the folder is the
+one the analysis module reads its rules from - RulesRoot: <repo>/regeln, or settings.toml
+[analysis] regeln - like regeln/tags.toml).
+
+    [mail]
+    ohne_absender = [...]     # company domains: 'dokumente mails' never takes their attachments
+    [ordner]
+    bankunterlagen = [...]    # folder names: a file below one never reaches the API
+    ausschluss = [...]        # folder or file names (globs): never read by a folder intake
+    [beipack]                 # optional: shop enclosures left out by file name (BoilerplateNames)
+    woerter = [...]           # words anywhere in the name ('agb', 'widerrufsbelehrung')
+    namen = [...]             # the whole name ('datenschutz')
+
+The file is required and read strictly, failing closed (it guards the bank folders): a missing or
+unreadable file, an unknown or a missing table or key, or a value that is not a list of texts is an
+IntakeError naming the file and the key - never "no rule". The one exception is [beipack]: a
+convenience list, so a missing table or key means "no patterns" (everything goes in - the safe
+direction); what stands there is checked as strictly as the rest. An empty list is a decision written into
+the file: 'ohne_absender = []' and 'ausschluss = []' as they stand; 'bankunterlagen = []' only together
+with 'keine_bankunterlagen = true' in [ordner] (and that flag with a non-empty list is an error too).
+
+Names are compared NFC-normalised and casefolded with fnmatch (matches): 'BANKENSCHEISSE' is
+'bankenscheiße', a pattern like '*_files' matches 'Rechnung_files'."""
+from __future__ import annotations
+
+import fnmatch
+import os
+import tomllib
+import unicodedata
+from dataclasses import dataclass
+from pathlib import Path, PurePosixPath
+from typing import Iterable
+
+from ...analysis.rules_root import RulesRoot
+from .boilerplate_names import BoilerplateNames
+from .intake_error import IntakeError
+
+
+@dataclass(frozen=True)
+class SourceRules:
+    FILE_NAME = "archivquellen.toml"
+    TABLES = {"mail": ("ohne_absender",), "ordner": ("bankunterlagen", "ausschluss"),
+              "beipack": ("woerter", "namen")}
+    OPTIONAL_TABLES = ("beipack",)                 # absent: no patterns (see the module docstring)
+    NO_BANK_FOLDERS = "keine_bankunterlagen"      # [ordner]: the one way to say 'bankunterlagen = []' on purpose
+
+    excluded_senders: tuple[str, ...] = ()
+    bank_folders: tuple[str, ...] = ()
+    excluded_folders: tuple[str, ...] = ()
+    boilerplate: BoilerplateNames = BoilerplateNames()
+
+    # --- loading -------------------------------------------------------------------------------------
+    @classmethod
+    def load(cls, ctx) -> "SourceRules":
+        return cls.from_file(RulesRoot.from_context(ctx).path / cls.FILE_NAME)
+
+    @classmethod
+    def from_file(cls, path: Path | str) -> "SourceRules":
+        path = Path(path)
+        try:
+            data = tomllib.loads(path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            raise IntakeError(f"{path}: fehlt - ohne die Regeln der Archivquellen (Bankordner, Ausschlüsse) läuft "
+                              "keine Aufnahme; die Datei aus dem Repository wiederherstellen") from None
+        except OSError as e:
+            raise IntakeError(f"{path}: nicht lesbar ({e.strerror or type(e).__name__}) - ohne die Regeln der "
+                              "Archivquellen läuft keine Aufnahme") from None
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+            raise IntakeError(f"{path.name}: kein gültiges TOML ({e})") from None
+        return cls.from_data(data, path.name)
+
+    @classmethod
+    def from_data(cls, data: dict, where: str = FILE_NAME) -> "SourceRules":
+        values: dict[str, tuple[str, ...]] = {}
+        no_bank_folders = False
+        for table, content in data.items():
+            if table not in cls.TABLES:
+                raise IntakeError(f"{where}: unbekannte Tabelle [{table}] (erlaubt: {', '.join(cls.TABLES)})")
+            if not isinstance(content, dict):
+                raise IntakeError(f"{where}: [{table}] muss eine Tabelle sein")
+            for key, value in content.items():
+                if table == "ordner" and key == cls.NO_BANK_FOLDERS:
+                    if not isinstance(value, bool):
+                        raise IntakeError(f"{where}: [ordner] {key}: true oder false erwartet")
+                    no_bank_folders = value
+                    continue
+                if key not in cls.TABLES[table]:
+                    raise IntakeError(f"{where}: [{table}] {key}: unbekannter Schlüssel "
+                                      f"(erlaubt: {', '.join(cls.TABLES[table])})")
+                if not isinstance(value, list) or not all(isinstance(v, str) and v.strip() for v in value):
+                    raise IntakeError(f"{where}: [{table}] {key}: Liste von Texten erwartet")
+                values[key] = tuple(v.strip() for v in value)
+        for table, keys in cls.TABLES.items():
+            if table in cls.OPTIONAL_TABLES:
+                continue
+            for key in keys:
+                if key not in values:
+                    raise IntakeError(f"{where}: [{table}] {key} fehlt - jeder Schlüssel muss in der Datei stehen "
+                                      "(eine leere Liste [] ist erlaubt)")
+        if not values["bankunterlagen"] and not no_bank_folders:
+            raise IntakeError(f"{where}: [ordner] bankunterlagen ist leer - damit wäre kein Bankordner geschützt; "
+                              f"wenn das gewollt ist, '{cls.NO_BANK_FOLDERS} = true' dazuschreiben")
+        if values["bankunterlagen"] and no_bank_folders:
+            raise IntakeError(f"{where}: [ordner] {cls.NO_BANK_FOLDERS} = true, aber bankunterlagen ist nicht leer - "
+                              "eines von beiden streichen")
+        try:
+            boilerplate = BoilerplateNames(words=values.get("woerter", ()), names=values.get("namen", ()))
+        except IntakeError as e:
+            raise IntakeError(f"{where}: {e}") from None
+        return cls(excluded_senders=values["ohne_absender"], bank_folders=values["bankunterlagen"],
+                   excluded_folders=values["ausschluss"], boilerplate=boilerplate)
+
+    # --- matching ------------------------------------------------------------------------------------
+    @staticmethod
+    def fold(text: str) -> str:
+        return unicodedata.normalize("NFC", text).casefold()
+
+    @classmethod
+    def matches(cls, name: str, patterns: Iterable[str]) -> str | None:
+        """the first pattern the name matches (NFC + casefold, fnmatch), else None"""
+        folded = cls.fold(name)
+        for pattern in patterns:
+            if fnmatch.fnmatchcase(folded, cls.fold(pattern)):
+                return pattern
+        return None
+
+    def is_bank_path(self, path: Path | str) -> str | None:
+        """the bank folder name one of whose folders the file lies below - checked on every folder of
+        the absolute path as given (literally, also before a '..'), normalised and resolved (a
+        junction does not hide it)"""
+        if not self.bank_folders:
+            return None
+        literal = Path(path).absolute()
+        given = Path(os.path.abspath(path))
+        try:
+            resolved = Path(path).resolve()
+        except (OSError, ValueError, RuntimeError):
+            resolved = given
+        for candidate in (literal, given, resolved):
+            for folder in candidate.parent.parts:
+                hit = self.matches(folder.rstrip("\\/"), self.bank_folders)
+                if hit is not None:
+                    return hit
+        return None
+
+    def is_excluded(self, relative_posix_path: str, extra: Iterable[str] = ()) -> str | None:
+        """the pattern (of [ordner] ausschluss or extra, e.g. --ohne) that matches a component of the
+        relative path or the whole relative path, else None"""
+        patterns = (*self.excluded_folders, *extra)
+        if not patterns:
+            return None
+        for part in PurePosixPath(relative_posix_path).parts:
+            hit = self.matches(part, patterns)
+            if hit is not None:
+                return hit
+        return self.matches(relative_posix_path, patterns)

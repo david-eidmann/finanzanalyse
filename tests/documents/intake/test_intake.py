@@ -153,7 +153,9 @@ class ReportTest(IntakeCase):
         self.assertEqual(code, 1)
         data = json.loads(out)
         self.assertEqual(set(data), {"probelauf", "anzahl", "dateien", "zu_tun", "kosten", "hinweise", "fehlgeschlagen",
-                                     "abgebrochen"})
+                                     "abgebrochen", "budget_usd", "budget_standard", "budget_stopp",
+                                     "geschaetzt_usd", "archiv_bisher_usd", "wiederholungen", "fassungen",
+                                     "vorschau", "wuerde_scheitern", "ohne_textschicht", "beipack_ausgelassen"})
         self.assertEqual(data["anzahl"], {"fehlgeschlagen": 1, "gespeichert": 1})
         failed = next(f for f in data["dateien"] if f["status"] == "fehlgeschlagen")
         self.assertIn("kaputt.docx: Dateityp '.docx' wird nicht transkribiert", failed["grund"])
@@ -181,7 +183,7 @@ class LimitAndDryRunTest(IntakeCase):
         self.create_calls.clear()
         no_key = ApiKeySource(self.tmp / "keine.env", environ={})
         with mock.patch.object(TranscriberFactory, "key_source", return_value=no_key):
-            out = self.run_ok("dokumente", "intake", "--dry-run")
+            out, _ = self.run_fails("dokumente", "intake", "--dry-run")     # files would fail: exit 1
         self.assertEqual(self.tree(), before)
         self.assertEqual(self.indexed(), rows)
         self.assertEqual(self.create_calls, [], "no transcriber, no API call")

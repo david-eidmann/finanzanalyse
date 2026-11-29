@@ -8,6 +8,12 @@ from decimal import Decimal
 @dataclasses.dataclass
 class IntakeFileResult:
     STORED, KNOWN, WAITING, FAILED, CHECKED = "gespeichert", "schon im Archiv", "wartet", "fehlgeschlagen", "geprüft"
+    # why a file waits (wait_reason)
+    WAIT_LIMIT, WAIT_BUDGET, WAIT_LEADER = "--limit", "Budget", "andere Datei"
+    # what the dry run expects for the file (preview, JSON 'vorschau')
+    PREVIEWS = (P_NEW, P_KNOWN, P_TWIN, P_VERSION, P_FAIL, P_TOO_LONG, P_WAIT) = (
+        "neu", "schon im Archiv", "doppelt im Lauf", "Fassung", "würde scheitern", "zu lang für einen Aufruf",
+        "wartet")
 
     source: str                        # the source path as given / found
     origin: str                        # IntakeSource.origin
@@ -22,6 +28,14 @@ class IntakeFileResult:
     added: list[str] = dataclasses.field(default_factory=list)           # duplicate: presets merged
     source_removed: bool = False
     reason: str | None = None          # failed: why; dry-run: why it would fail
+    wait_reason: str | None = None     # WAITING: WAIT_LIMIT, WAIT_BUDGET or WAIT_LEADER
+    note: str = ""                     # 'gleicher Inhalt wie a.pdf', 'wartet auf a.pdf (gleicher Text)'
+    version_of: str | None = None      # stored (or would be stored) as a version of this main document
+    bank_refused: bool = False         # refused as a bank statement (never to the API)
+    too_long: bool = False             # refused: the transcript would not fit into one answer (OutputLimit)
+    no_text_pages: int = 0             # for the API: pages without text layer - not checkable for a statement
+    estimated_usd: Decimal | None = None   # estimate of its API call (files that need one)
+    preview: str | None = None         # dry run only: one of PREVIEWS
     kind: str | None = None            # 'pdf', 'jpg', ...
     size_bytes: int | None = None
     pages: int | None = None
@@ -45,4 +59,10 @@ class IntakeFileResult:
                 "quelle_entfernt": self.source_removed, "grund": self.reason, "typ": self.kind,
                 "groesse": self.size_bytes, "seiten": self.pages, "modell": self.model,
                 "input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
-                "kosten_usd": str(self.cost_usd) if self.cost_usd is not None else None}
+                "kosten_usd": str(self.cost_usd) if self.cost_usd is not None else None,
+                "wartet_wegen": self.wait_reason, "hinweis": self.note or None, "fassung_von": self.version_of,
+                "kontoauszug_abgelehnt": self.bank_refused, "zu_lang": self.too_long,
+                "seiten_ohne_text": self.no_text_pages,
+                "vorschau": self.preview,
+                "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001")))
+                if self.estimated_usd is not None else None}

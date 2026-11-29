@@ -38,7 +38,7 @@ class TranscriberFactory:
         if local:
             return LocalTranscriber()
         settings = ctx.config.section(cls.SECTION)
-        chosen = ModelCatalog.check_selectable(model or cls._setting_model(settings))
+        chosen = cls.chosen_model(ctx, model)
         max_tokens = cls._max_tokens(settings)
         source = cls.key_source()
         key = source.read()
@@ -49,6 +49,18 @@ class TranscriberFactory:
         log.debug("Claude transcriber: %s, max_tokens %d, endpoint %s", chosen, max_tokens, url)
         return ClaudeTranscriber(client, chosen, max_tokens=max_tokens, scrubber=SecretScrubber(key),
                                  key_location=source.where())
+
+    @classmethod
+    def chosen_model(cls, ctx, model: str | None) -> str:
+        """the model an API transcription of this run uses: the given one, else [dokumente] modell,
+        else the default - checked (also for the cost estimate of a dry run, which needs no key)"""
+        return ModelCatalog.check_selectable(model or cls._setting_model(ctx.config.section(cls.SECTION)))
+
+    @classmethod
+    def max_output_tokens(cls, ctx) -> int:
+        """the output limit of one API answer ([dokumente] max_output_tokens, checked) - also for the
+        first pass of the intake, which needs no key"""
+        return cls._max_tokens(ctx.config.section(cls.SECTION))
 
     @classmethod
     def key_source(cls) -> ApiKeySource:

@@ -2,7 +2,8 @@
 akten/_unsortiert/ as IntakeSources. The scheme name JJJJ-MM-TT_<art>_<kurztitel>.<ext> gives the
 hints (date, title); the Akte and the <art> (except 'sonstiges') are presets; 'original' is the old
 file name (akte.toml 'quelle' lines refer to it). Sources are never deleted (remove_after False):
-removing them from git is Gunnar's step."""
+removing them from git is Gunnar's step. Provenance: the file's path (a new document records it; an
+existing sidecar is never changed by the takeover)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -10,6 +11,7 @@ from pathlib import Path
 from ...contracts.akte_layout import AkteLayout
 from ..akten_root import AktenRoot
 from ..archive.document_store import DocumentStore
+from ..archive.provenance import Provenance
 from ..document_name import DocumentName
 from ..transcription.transcription_hints import TranscriptionHints
 from .intake_presets import IntakePresets
@@ -69,7 +71,7 @@ class TakeoverScanner:
                 tags = (name.kind,)
         presets = IntakePresets(akten=(akte,) if akte else (), tags=tags)
         return IntakeSource(path, IntakeSource.AKTE, local=self.local, remove_after=False, hints=hints,
-                            presets=presets)
+                            presets=presets, provenance=Provenance.file(path))
 
     def _shown(self, path: Path) -> str:
         return self.root.index_path(path)

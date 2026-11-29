@@ -25,6 +25,10 @@ COMMANDS = [
      "Dokumente ins Archiv: Eingang inbox/dokumente/ (lokal/ nie an die API) oder Dateien; transkribiert, abgelegt"),
     ("dokumente transkribieren", _P + "dokumente_transkribieren_command:DokumenteTranskribierenCommand",
      "ein Dokument neu transkribieren; von Hand Geändertes bleibt (--alles ersetzt alles)"),
+    ("dokumente mails", _P + "dokumente_mails_command:DokumenteMailsCommand",
+     "Dokument-Anhänge ausgewählter Mails ins Archiv (Standard: PDFs aller Finanzmails; --dry-run zuerst)"),
     ("dokumente uebernehmen", _P + "dokumente_uebernehmen_command:DokumenteUebernehmenCommand",
      "Dokumente aus akten/**/dokumente/ und akten/_unsortiert/ ins Archiv übernehmen (Quellen bleiben)"),
+    ("dokumente dubletten", _P + "dokumente_dubletten_command:DokumenteDublettenCommand",
+     "dasselbe Papier in zwei Dateien: Fassungen zeigen, suchen, verknüpfen, trennen (nichts wird gelöscht)"),
 ]

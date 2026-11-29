@@ -22,6 +22,8 @@ log = logging.getLogger("finanzanalyse.documents.transcription")
 
 
 class LocalTextExtractor:
+    EMPTY_PAGE = "[kein Text auf dieser Seite]"     # stands for a page without text (TextFingerprint drops it)
+
     def extract(self, path: Path) -> tuple[str | None, int | None]:
         """(text or None when there is no text layer, pages or None when unknown)"""
         path = Path(path)
@@ -53,7 +55,7 @@ class LocalTextExtractor:
         parts = []
         for number, text in enumerate(pages, start=1):
             parts.append(PageMarkers.marker(number))
-            parts.append(text or "[kein Text auf dieser Seite]")
+            parts.append(text or self.EMPTY_PAGE)
         return "\n\n".join(parts) + "\n", len(pages)
 
     @classmethod

@@ -1,7 +1,9 @@
 """finanz dokumente fristen [--alle] [--stichtag D] [--json]: open deadlines, payments and things to
 do from the archive, sorted by date, overdue marked. --alle also lists the closed ones: ticked off
 by Gunnar (tag erledigt / bezahlt) and those already long past when the document came in ('bei
-Eingang verstrichen', DeadlineList.INTAKE_GRACE_DAYS)."""
+Eingang verstrichen', DeadlineList.INTAKE_GRACE_DAYS). Each paper once: per kind the earliest open
+entry of any of its files (main and versions); an entry carried by a version names that file - tick
+it off there."""
 from __future__ import annotations
 
 import json
@@ -22,7 +24,7 @@ class DokumenteFristenCommand(Command):
     def run(self, args, ctx) -> int:
         today = ArchiveSession.parse_day(args.stichtag)
         session = ArchiveSession(ctx, quiet=args.json)
-        entries = DeadlineList.of(session.repo.all(), today, include_closed=args.alle)
+        entries = DeadlineList.of(session.repo.papers(), today, include_closed=args.alle)
         out = ctx.output
         if args.json:
             out.line(json.dumps([e.to_dict() for e in entries], ensure_ascii=False, indent=1))
@@ -43,5 +45,5 @@ class DokumenteFristenCommand(Command):
             label = DeadlineEntry.KIND_LABELS[e.kind]
             doc = e.document
             head = " - ".join(t for t in (doc.sender, doc.title) if t) or doc.original_name
-            out.line(f"  {mark}{day:<10}  {label:<7}  {doc.sha256[:8]}  {head}: {e.text}")
+            out.line(f"  {mark}{day:<10}  {label:<7}  {doc.sha256[:8]}  {head}{doc.versions_note()}: {e.text}")
         return 0

@@ -3,7 +3,15 @@ the fingerprints recorded ([transkription.stand]) - and only then the presets an
 top, so those count as hand-set. Tags are stored in their display form (TagCatalog.display),
 deduplicated by TagKey; a tag without letters or digits is dropped. The model can never set the tag
 erledigt (it closes every deadline of the document): it is reserved for Gunnar and dropped from
-the model's tags; presets and hand edits may set it."""
+the model's tags; presets and hand edits may set it.
+
+base() also carries what no transcription owns: herkunft (where the file was found) and textabdruck
+(fingerprint of its local text). version() builds a further version ("Fassung") of an archived
+main document without any call: text from the local text layer, the descriptive fields copied from
+the main (datum, absender, titel, zusammenfassung, betrag_cent, referenzen), fassung_von - the link is
+a pointer only: tags (state tags erledigt/bezahlt stay per file), Akten and the deadlines
+faellig/frist/frist_text/handlungsbedarf are never copied; lists show the group's union. A copy of a
+nur_lokal main is nur_lokal itself (the same text must not reach the API through the copy)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -13,6 +21,7 @@ from typing import Iterable, Mapping
 
 from ..archive.archived_document import ArchivedDocument
 from ..archive.document_header import DocumentHeader
+from ..archive.provenance import Provenance
 from ..archive.reference import Reference
 from ..archive.sidecar import Sidecar
 from ..archive.tag_catalog import TagCatalog
@@ -33,11 +42,23 @@ class HeaderBuilder:
         self.today = today
         self.spellings = spellings or {}
 
-    def base(self, sha256: str, original: str, local: bool) -> DocumentHeader:
+    def base(self, sha256: str, original: str, local: bool, provenance: Provenance | None = None,
+             fingerprint: str = "") -> DocumentHeader:
         """the fields of a new document that no transcription owns"""
         info = TranscriptionInfo(quelle="lokal", modell="", prompt_version=0, datum=self.today)
         return DocumentHeader(id=sha256, original=original, eingang=self.today, transkription=info,
-                              nur_lokal=local)
+                              nur_lokal=local, textabdruck=fingerprint,
+                              herkunft=(provenance,) if provenance is not None else ())
+
+    def version(self, base: DocumentHeader, main: DocumentHeader, result: TranscriptionResult) -> Sidecar:
+        """a further version of main: local text, main's descriptive fields, fassung_von = main.id"""
+        info = TranscriptionInfo(quelle="lokal", modell="", prompt_version=0, datum=self.today)
+        header = base.replace(
+            datum=main.datum, absender=main.absender, titel=main.titel, zusammenfassung=main.zusammenfassung,
+            betrag_cent=main.betrag_cent, referenzen=main.referenzen, nur_lokal=base.nur_lokal or main.nur_lokal,
+            seiten=result.seiten if result.seiten is not None else base.seiten, transkription=info,
+            fassung_von=main.id)
+        return Sidecar(header, result.text).stamped()
 
     def transcribed(self, base: DocumentHeader, result: TranscriptionResult) -> Sidecar:
         """every model-owned field from the result, everything else from base; stamped"""
@@ -98,7 +119,11 @@ class HeaderBuilder:
     def slug(self, result: TranscriptionResult, presets: IntakePresets, original: str) -> str:
         """the <slug> of the stored name: a preset title, else the model's kurzname, else its title,
         else the original file name"""
-        for text in (presets.titel, result.kurzname, result.titel, original.rsplit(".", 1)[0]):
+        return self.slug_of(presets.titel, result.kurzname, result.titel, original.rsplit(".", 1)[0])
+
+    def slug_of(self, *texts: str | None) -> str:
+        """the slug of the first text that makes one, else FALLBACK_SLUG"""
+        for text in texts:
             try:
                 return TitleSlug.make(text or "")
             except ValueError:

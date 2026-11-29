@@ -7,12 +7,14 @@ import json
 from unittest import mock
 
 from documents.intake.intake_case import TODAY, IntakeCase
+from finanzanalyse.core.data_dir import DataDir
 from finanzanalyse.db.database import Database
 from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
 from finanzanalyse.documents.archive.deadline_list import DeadlineList
 from finanzanalyse.documents.intake.file_inspection import FileInspection
 from finanzanalyse.documents.intake.intake_source import IntakeSource
 from finanzanalyse.documents.intake.source_collector import SourceCollector
+from finanzanalyse.documents.intake.source_location import SourceLocation
 from finanzanalyse.documents.intake.source_release import SourceRelease
 from finanzanalyse.documents.transcription.errors import ApiAuthenticationError, TranscriptionTruncatedError
 from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
@@ -65,10 +67,12 @@ class ArchiveSourceTest(IntakeCase):
                 self.assertTrue(self.doc.original_path.is_file())
 
     def test_release_never_deletes_the_stored_original_itself(self):
-        source = IntakeSource(self.doc.original_path, IntakeSource.FILE, remove_after=True)
+        # explicit_move: even a caller that asked for a delete outside the inbox never deletes the original
+        source = IntakeSource(self.doc.original_path, IntakeSource.FILE, remove_after=True, explicit_move=True)
         db = Database(self.data / "finanz.db")
         try:
-            removed = SourceRelease(ArchiveRepository(db)).release(source, self.doc, self.doc.sha256)
+            release = SourceRelease(ArchiveRepository(db), SourceLocation(DataDir(self.data)))
+            removed = release.release(source, self.doc, self.doc.sha256)
         finally:
             db.close()
         self.assertFalse(removed)
@@ -114,7 +118,7 @@ class RefusedKeyTest(IntakeCase):
         self.api.results["b.txt"] = ApiAuthenticationError(
             f"b.txt: die API lehnt den Schlüssel ab (401) - Lauf abgebrochen, kein weiterer Aufruf; der "
             f"Schlüssel wird erwartet als {where}", status=401)
-        out, err = self.run_fails("dokumente", "intake")
+        out, err = self.run_fails("dokumente", "intake", "--parallel", "1")
         self.assertEqual(self.api_names(), ["a.txt", "b.txt"], "no call after the refusal")
         self.assertIn("Lauf abgebrochen: b.txt: die API lehnt den Schlüssel ab (401)", err)
         self.assertIn(where, err)

@@ -2,7 +2,11 @@
 deleted only after the stored original was re-hashed against the id, the sidecar was read back
 with that id and the index holds the document. Anything else raises IntakeError and the source
 stays - the next run finds the document in the archive and tries again. A source that is the
-stored original itself (same file, by file identity - not by name) is never deleted."""
+stored original itself (same file, by file identity - not by name) is never deleted.
+
+Nothing outside daten/inbox/ is ever deleted unless the caller asked for exactly that
+(IntakeSource.explicit_move: 'akten add --verschieben'): a source outside the inbox stays untouched
+whatever remove_after says (SourceLocation.in_inbox, by folder identity, fail closed)."""
 from __future__ import annotations
 
 import logging
@@ -15,13 +19,15 @@ from ..archive.sidecar_error import SidecarError
 from ..archive.stored_document import StoredDocument
 from .intake_error import IntakeError
 from .intake_source import IntakeSource
+from .source_location import SourceLocation
 
 log = logging.getLogger("finanzanalyse.documents.intake")
 
 
 class SourceRelease:
-    def __init__(self, repo: ArchiveRepository):
+    def __init__(self, repo: ArchiveRepository, location: SourceLocation):
         self.repo = repo
+        self.location = location
 
     def verify(self, source: IntakeSource, doc: StoredDocument, sha256: str) -> None:
         name = source.path.name
@@ -42,6 +48,9 @@ class SourceRelease:
         """True when the source was removed; False when it stays by design (copy, takeover)"""
         if not source.remove_after:
             return False
+        if not source.explicit_move and not self.location.in_inbox(source.path):
+            raise IntakeError(f"{source.path.name}: liegt nicht im Eingang daten/inbox/ - wird nicht gelöscht "
+                              "(abgelegt ist sie)")
         self.verify(source, doc, sha256)
         if FileHash.sha256(source.path) != sha256:
             raise IntakeError(f"{source.path.name}: hat sich während der Ablage geändert - die Quelle bleibt liegen")

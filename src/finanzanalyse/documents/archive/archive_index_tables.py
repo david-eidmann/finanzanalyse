@@ -1,5 +1,6 @@
 """Write side of the archive index (document, document_tag, document_akte, document_reference,
-document_fts): one stored document in, rows out. Runs inside the caller's transaction."""
+document_origin, document_distinct, document_fts): one stored document in, rows out. Runs inside the
+caller's transaction."""
 from __future__ import annotations
 
 from ...core.text_folding import TextFolding
@@ -10,7 +11,8 @@ from .tag_key import TagKey
 
 
 class ArchiveIndexTables:
-    TABLES = ("document_tag", "document_akte", "document_reference", "document")
+    TABLES = ("document_tag", "document_akte", "document_reference", "document_origin", "document_distinct",
+              "document")
 
     def __init__(self, db: Database):
         self.db = db
@@ -43,12 +45,12 @@ class ArchiveIndexTables:
             "INSERT INTO document (sha256, path, sidecar_sha256, original_name, received_on, document_date, "
             "sender, title, summary, amount_cents, due_date, deadline, deadline_text, action, pages, "
             "size_bytes, local_only, transcription_source, transcription_model, prompt_version, "
-            "transcribed_on, input_tokens, output_tokens) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
-            "?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "transcribed_on, input_tokens, output_tokens, text_fingerprint, version_of) VALUES (?, ?, ?, ?, ?, "
+            "?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (h.id, doc.index_path, doc.sidecar_sha256, h.original, iso(h.eingang), iso(h.datum), h.absender,
              h.titel, h.zusammenfassung, h.betrag_cent, iso(h.faellig), iso(h.frist), h.frist_text,
              h.handlungsbedarf, h.seiten, size_bytes, int(h.nur_lokal), t.quelle, t.modell, t.prompt_version,
-             iso(t.datum), t.input_tokens, t.output_tokens))
+             iso(t.datum), t.input_tokens, t.output_tokens, h.textabdruck, h.fassung_von))
         keys = {}
         for tag in h.tags:
             keys.setdefault(TagKey.of(tag), tag)          # the first spelling of a key wins
@@ -58,6 +60,13 @@ class ArchiveIndexTables:
                             [(h.id, k) for k in dict.fromkeys(h.akten)])
         self.db.executemany("INSERT INTO document_reference (sha256, position, kind, value) VALUES (?, ?, ?, ?)",
                             [(h.id, i, r.art, r.wert) for i, r in enumerate(h.referenzen, 1)])
+        self.db.executemany(
+            "INSERT INTO document_origin (sha256, position, kind, mail_date, sender, subject, attachment, "
+            "message_key, mail_id, path, modified_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            [(h.id, i, p.art, iso(p.datum), p.absender, p.betreff, p.anhang, p.message_id, p.mail_id, p.pfad,
+              iso(p.geaendert)) for i, p in enumerate(h.herkunft, 1)])
+        self.db.executemany("INSERT INTO document_distinct (sha256, other_sha256) VALUES (?, ?)",
+                            [(h.id, other) for other in h.nicht_fassung_von])
         columns = (h.titel, h.absender, h.zusammenfassung,
                    " ".join(dict.fromkeys([*h.tags, *keys])),   # spelling and key: 'Gärtnerei gaertnerei'
                    " ".join(f"{r.art} {r.wert}" for r in h.referenzen), doc.text)

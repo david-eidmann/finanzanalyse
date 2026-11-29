@@ -7,7 +7,8 @@ vollständig abgeschrieben, bekommt Titel, Absender, Schlagwörter und eine Zusa
 daraufhin beurteilt: Ist sie wichtig, muss Gunnar etwas tun, bis wann? Die Abschrift liegt als Textdatei
 neben dem Original und ist durchsuchbar. Gesucht und gelesen wird später in der Abschrift, das Original
 bleibt unverändert daneben. Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`,
-`transcription/`, `commands/`); die Verbindung zu den Akten steht in `docs/akten.md`.
+`transcription/`, `mailsource/`, `versions/`, `commands/`); die Verbindung zu den Akten steht in
+`docs/akten.md`.
 
 ## Grundsätze
 
@@ -29,10 +30,13 @@ bleibt unverändert daneben. Code: `src/finanzanalyse/documents/` (`archive/`, `
 ```
 daten/inbox/dokumente/            Eingang: Dateien hierhin, die API darf sie lesen
 daten/inbox/dokumente/lokal/      Eingang für Vertrauliches: nie an die API
+daten/inbox/mail/_archivlauf/     Zwischenablagen von `dokumente mails` (je Lauf ein Ordner, danach weg)
+daten/archivlauf.lock             Laufsperre eines schreibenden Archivlaufs (nur während des Laufs)
 daten/dokumente/<jahr>/           das Archiv
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.pdf   Original, byte-identisch
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.md    Begleitdatei: Kopf und Abschrift
 regeln/tags.toml                  Schlagwort-Katalog (committet)
+regeln/archivquellen.toml         Quellen-Regeln: Bankordner, Ausschlüsse, Mail-Absender (committet)
 ```
 
 - Name: `<datum>_<kurzname>_<hash8>.<endung>`. `datum` ist das Dokumentdatum, ist es unbekannt, der Tag des
@@ -74,10 +78,16 @@ frist = 2026-12-15
 frist_text = "Widerspruch bis 15.12.2026"
 handlungsbedarf = "Abschlag prüfen"
 seiten = 3
+textabdruck = "9c1e…64 Hex-Zeichen…"
 
 [[referenzen]]
 art = "Kundennummer"
 wert = "K-000123"
+
+[[herkunft]]
+art = "eingang"
+pfad = "Scan_0012.pdf"
+geaendert = 2026-11-29T08:15:00
 
 [transkription]
 quelle = "api"
@@ -111,14 +121,21 @@ Beispielwerke GmbH …
 | `handlungsbedarf` | Pflicht (Text). Was Gunnar tun muss, `""` = nichts. |
 | `seiten` | Seitenzahl (lokal gezählt); fehlt bei unbekannter Zahl. |
 | `nur_lokal` | Nur wenn `true`: diese Datei darf nie an die API (siehe „Der API-Schlüssel“). |
+| `textabdruck` | Fingerabdruck der lokalen Textebene des Originals (SHA-256, 64 Hex-Zeichen): Text ohne Seitenmarken, NFKC, kleingeschrieben, ohne jeden Leerraum. Fehlt bei weniger als 200 Zeichen Text (ein Scan ohne Textebene), das beweist keine Gleichheit. Gehört nie dem Modell: eine Neu-Transkription behält ihn. |
+| `fassung_von` | `id` (64 Hex-Zeichen) des Hauptdokuments: diese Datei ist eine weitere Fassung desselben Papiers (siehe „Fassungen“). Nie die eigene `id`. |
+| `nicht_fassung_von` | Liste von `id`s: Gunnar hat entschieden, dass es nicht dasselbe Papier ist (`dubletten trennen`); `dubletten suchen` schlägt das Paar nie wieder vor. |
 | `[[referenzen]]` | `art` und `wert`: Rechnungsnummer, Kundennummer, Aktenzeichen, Vertragsnummer, was auf dem Papier steht. |
+| `[[herkunft]]` | Wo die Datei gefunden wurde, eine Tabelle je Fundort (siehe „Quellen“): `art` = `mail`, `datei` oder `eingang`. Bei `mail`: `datum`, `absender`, `betreff`, `anhang` (Name in der Mail), `message_id` (Message-ID ohne `<>`, überlebt einen Neuaufbau des Mail-Index), `mail_id` (Nummer im Mail-Index, nur Bequemlichkeit). Bei `datei` und `eingang`: `pfad` (Pflicht; bei `eingang` der Name im Eingang) und `geaendert` (Änderungszeit, Ortszeit, Sekunden). Jede andere Angabe für die `art` ist ein Fehler. |
 | `[transkription]` | `quelle` (`api` oder `lokal`), `modell` (`""` bei lokal), `prompt_version` (0 bei lokal), `datum`, `input_tokens`, `output_tokens`. |
 | `[transkription.stand]` | Fingerabdrücke der zuletzt vom Modell geschriebenen Felder (siehe „Neu transkribieren“); Gunnar fasst die Tabelle nicht an. |
 
 Der Kopf wird streng gelesen wie `akte.toml`: unbekannter oder fehlender Schlüssel, falscher Typ, ungültiges
 Datum, eine ganze Zahl außerhalb von 64 Bit (was der Index fassen kann) oder eine `id` ohne 64 Hex-Zeichen
-ergibt einen Fehler mit Datei und Schlüssel. Eine unlesbare Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `betrag_cent`, `faellig`, `frist`,
-`seiten`, `nur_lokal`, `referenzen`, `stand`) fehlen, wenn sie leer sind. Geschrieben wird kanonisch
+ergibt einen Fehler mit Datei und Schlüssel (bei `[[herkunft]]` mit Stelle, z. B. `herkunft[2].pfad`;
+`fassung_von` und `nicht_fassung_von` brauchen 64 kleine Hex-Zeichen, nie die eigene `id`). Eine unlesbare
+Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `betrag_cent`, `faellig`, `frist`,
+`seiten`, `nur_lokal`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `referenzen`, `herkunft`, `stand`)
+fehlen, wenn sie leer sind; eine ältere Begleitdatei ohne sie bleibt beim Lesen und Schreiben byteidentisch. Geschrieben wird kanonisch
 (feste Reihenfolge, Datei als `temp_<name>` und atomar umbenannt): Lesen und Schreiben einer unberührten
 Begleitdatei ändert kein Byte. Jeder Text wird mit allen Escapes geschrieben, die TOML verlangt
 (Steuerzeichen, DEL); was sich gar nicht speichern lässt (ein einzelnes Ersatzzeichen/Surrogat), ist ein
@@ -141,7 +158,7 @@ Textebene des PDFs, ein Scan ohne Textebene hat eine leere Abschrift.
 
 | Was | Wahrheit | Index (`finanz.db`) |
 |---|---|---|
-| Original, Abschrift, Kopf, Schlagwörter, Aktenzuordnung | Dateien in `daten/dokumente/` | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts` |
+| Original, Abschrift, Kopf, Schlagwörter, Aktenzuordnung, Herkunft, Fassungen | Dateien in `daten/dokumente/` | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` |
 | Verknüpfung Dokument <-> Buchung | `document_link` (nur DB, Backup) | – |
 | Tag-Katalog, Beschreibungen, Beziehungen | `regeln/tags.toml` | zur Laufzeit gelesen |
 | Akten (Stammdaten) | `akten/**/akte.toml` | `contract*` |
@@ -159,7 +176,8 @@ id über das Original) oder seinem Dateinamen nennen die zu reparierende Begleit
 Jedes Dokument wird einzeln eingefügt: Eines, das der Index ablehnt, nimmt keinem anderen den Platz. `reindex` meldet und läuft weiter bei: unlesbarer
 Begleitdatei, Begleitdatei ohne Original, Original ohne Begleitdatei, Datei außerhalb des Namensschemas,
 `id` abweichend vom Hash im Namen, zwei Begleitdateien mit derselben `id`, Verweis auf eine Akte, die es
-nicht gibt, Verknüpfung ins Leere, liegengebliebene Zwischendatei `temp_*` (nach einem abgebrochenen
+nicht gibt, Verknüpfung ins Leere, ein `fassung_von`, das ins Leere oder auf eine weitere Fassung zeigt (Art
+`fassung`; das Dokument erscheint dann einzeln), liegengebliebene Zwischendatei `temp_*` (nach einem abgebrochenen
 Schreiben; prüfen und von Hand löschen). Mit `--pruefen` wird zusätzlich jedes Original neu gehasht und mit
 seiner `id` verglichen, und der Exit-Code ist 1, sobald irgendein Problem gemeldet wird. Zeigt ein `document_link` auf einen Pfad, den es nicht mehr gibt, hängt der Index
 ihn über den SHA-256 an die Datei mit gleichem Inhalt.
@@ -212,14 +230,16 @@ Art, Zustand und Thema. Das Modell vergibt auch neue.
 
 Gunnar legt Dateien in `daten/inbox/dokumente/` (für die API) oder in `daten/inbox/dokumente/lokal/`
 (nie an die API). Dann `finanz dokumente intake`, ohne Pfade der ganze Eingang, oder mit Pfaden einzelne
-Dateien. Alle Wege laufen durch **eine** Pipeline: Eingang, `--akte`-Voreinstellung, `akten add`, Anhänge
-aus dem Mail-Modul, Übernahme der alten Akten-Dokumente.
+Dateien oder Ordner. Alle Wege laufen durch **eine** Pipeline: Eingang, Dateien und Ordnerbäume,
+`--akte`-Voreinstellung, `akten add`, Anhänge aus dem Mail-Modul (auch `dokumente mails`), Übernahme der
+alten Akten-Dokumente.
 
-**Quellen.**
+**Quellen** (ausführlich im Abschnitt „Quellen und Herkunft“).
 - Eingangsordner und `lokal/`: werden **verschoben**. Andere Unterordner werden nicht gelesen, sondern als
   Hinweis genannt. `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` werden übergangen.
-- Ausdrückliche Pfade: werden **kopiert**, die Quelle bleibt. Liegt sie im Eingangsordner, wird sie wie
+- Ausdrückliche Dateien: werden **kopiert**, die Quelle bleibt. Liegt sie im Eingangsordner, wird sie wie
   dort verschoben.
+- Ein ausdrücklicher Ordner wird durchlaufen; seine Dateien werden gelesen, **nie verschoben oder geändert**.
 - Anhang des Mail-Moduls (`daten/inbox/mail/<ID>/<Datei>` mit JSON daneben, `docs/mail.md`): Datum und
   Titelvorschlag kommen als Hinweis aus dem JSON; die Datei wird verschoben, das JSON danach entfernt.
 - `--lokal`: gilt wie ein Ablegen in `lokal/`.
@@ -240,18 +260,32 @@ aus dem Mail-Modul, Übernahme der alten Akten-Dokumente.
   bzw. die Umgebungsvariable) - nie den Schlüssel oder einen Teil davon. JSON: `abgebrochen`.
 
 **Ablauf je Datei** (zuerst ein reiner Lesedurchgang, dann je Datei der Schreibdurchgang):
-1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten).
+1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten). Danach, noch vor
+   jedem API-Aufruf, der Textabdruck: hat ein archiviertes Dokument denselben, wird die Datei als **Fassung**
+   abgelegt (siehe „Dubletten und Fassungen“).
 2. Typ, Größe, Seitenzahl und Textebene prüfen. Für die API gelten ihre Grenzen, vorher lokal geprüft: PDF
    höchstens 600 Seiten und etwa 23,6 MB (Anfrage 32 MB, Base64 wächst um ein Drittel), Bild höchstens
-   7,5 MB und 8000 Pixel je Kante. Zu groß heißt: verkleinern oder `--lokal`.
-3. `--limit N`: höchstens N Transkriptionen, der Rest steht als „wartet“ für den nächsten Lauf.
+   7,5 MB und 8000 Pixel je Kante. Zu groß heißt: verkleinern oder `--lokal`. **Zu lang für einen Aufruf:**
+   die Abschrift eines Aufrufs darf höchstens die Ausgabegrenze des Modells haben (64.000 Tokens); geschätzt
+   werden 1.600 Tokens je Seite bzw. die Länge der Textebene, mit 4.000 Tokens Reserve (bei 64.000 also
+   höchstens 37 Seiten). Was darüber liegt, wird **lokal abgelehnt, ohne API-Aufruf** („zu lang für einen
+   Aufruf“, JSON `zu_lang`). Endet ein Aufruf trotzdem an der Grenze (`max_tokens`), wird der Hash mit der
+   Grenze in der Datenbank vermerkt (`document_truncated_call`): der nächste Lauf zahlt für diese Datei nicht
+   noch einmal, erst wenn das Modell mehr Ausgabe erlaubt. Lange Dokumente: teilen oder `--lokal`.
+3. `--limit N`: höchstens N Transkriptionen, der Rest steht als „wartet“ für den nächsten Lauf; jeder Lauf hat
+   einen Kostendeckel, ohne `--budget USD` 10 USD (siehe „Kosten, Budget, parallele Aufrufe“). Eine Datei, die ein Kontoauszug ist oder
+   in einem Bankordner liegt, wird hier abgelehnt (siehe „Kontoauszüge gehen nie an die API“).
    `--dry-run` hört hier auf: kein API-Aufruf, nichts geschrieben; je Datei Typ, Größe, Seiten,
-   Dublette, Route (`api` oder `lokal`) und ob sie scheitern würde.
+   Dublette, Route (`api` oder `lokal`) und ob sie scheitern würde, dazu die Kostenschätzung. Würde im echten
+   Lauf mindestens eine Datei scheitern, endet die Vorschau mit Exit-Code 1 und der Zeile „im echten Lauf
+   würden N Datei(en) scheitern“ (JSON `wuerde_scheitern`).
 4. Fehlt der API-Schlüssel und braucht mindestens eine Datei die API, bricht der Lauf **vor der ersten
    Datei** ab.
-5. Transkribieren (ein API-Aufruf je Datei, bei `lokal` nur die Textebene).
+5. Transkribieren (ein API-Aufruf je Datei, bei `lokal` nur die Textebene; mehrere Aufrufe laufen
+   gleichzeitig, geschrieben wird immer eine Datei nach der anderen).
 6. Kopf bauen: erst die Werte des Modells samt Fingerabdrücken, **danach** die Voreinstellungen
-   (`--akte`, `--tag`, `--datum`, `--titel`, Hinweise); diese zählen als von Hand gesetzt.
+   (`--akte`, `--tag`, `--datum`, `--titel`, Hinweise); diese zählen als von Hand gesetzt. Dazu kommen
+   `textabdruck` (wenn es eine Textebene gibt) und `[[herkunft]]`.
 7. Akte erkennen: entspricht ein Wert in `referenzen` der `vertragsnummer` einer Akte (ohne Leerzeichen und
    `-./`, ohne Groß-/Kleinschreibung, mindestens 5 Zeichen), kommt die Akte dazu; die Ausgabe sagt es.
 8. **Ablegen in sicherer Reihenfolge:** das Original als `temp_<name>` kopieren und atomar umbenennen, die
@@ -266,10 +300,15 @@ aus dem Mail-Modul, Übernahme der alten Akten-Dokumente.
 
 **Dubletten.** Ein Hash, der schon im Archiv liegt, wird nicht noch einmal transkribiert. Voreinstellungen
 (Akte, Schlagwörter) werden in die vorhandene Begleitdatei eingearbeitet, eine Quelle im Eingang wird nach
-der Prüfung entfernt, die Zeile heißt „schon da“. Das ist kein Fehler.
+der Prüfung entfernt, die Zeile heißt „schon da“. Das ist kein Fehler. Der Fundort wird als `[[herkunft]]`
+nachgetragen, wenn die Begleitdatei ihn noch nicht nennt (ohne dass ein Handeintrag oder Kommentar
+verloren geht); ein Zwilling im selben Lauf wird genauso behandelt. Die Übernahme alter Akten ändert eine
+vorhandene Begleitdatei auch dann nicht. Die beiden weiteren Stufen (gleicher Text, gleiches Papier) stehen
+unter „Dubletten und Fassungen“.
 
 **Fehler** sind je Datei benannt und deutsch: nicht unterstützter Typ, zu groß, nicht lesbar,
-API verweigert die Abschrift, Antwort wegen Ausgabegrenze abgeschnitten (es wird nichts gespeichert), API-
+API verweigert die Abschrift, zu lang für einen Aufruf, Antwort wegen Ausgabegrenze abgeschnitten (es wird
+nichts gespeichert, der Hash wird vermerkt, siehe oben), API-
 oder Netzfehler, fehlender Schlüssel, Dateifehler, unlesbare Begleitdatei eines schon abgelegten Dokuments. Die Datei bleibt, wo
 sie ist, nichts ist halb abgelegt, der Lauf geht mit den anderen weiter, der Exit-Code ist 1.
 
@@ -279,7 +318,362 @@ sie ist, nichts ist halb abgelegt, der Lauf geht mit den anderen weiter, der Exi
 Eingabepreis gerechnet, also eine Schätzung, die etwas zu hoch liegt), dann die Fehler. Gemessen (Probe mit
 61 Seiten, Sonnet 5.5): etwa 3.850 Eingabe- und 1.420 Ausgabe-Tokens je Seite, das sind rund 0,02 USD je
 Seite. Danach läuft die Sicherung, wenn sie fällig
-ist. `--json` liefert dasselbe maschinenlesbar.
+ist. Bei mehr als 40 Dateien ist der Text kompakt (Zahlen, Fehler, Zu tun gekürzt); `--ausfuehrlich` nennt
+jede Datei. Während ein echter Lauf arbeitet, erscheint je Datei eine Fortschrittszeile (nicht mit `--json`),
+z. B. `[12/1021] neu Rechnung.pdf 2 S. 0,04 USD (Summe 1,23 USD)`; die „Summe“ kann bei mehreren
+gleichzeitigen Aufrufen etwas vorauslaufen. `--json` liefert dasselbe maschinenlesbar; neu sind
+`budget_usd`, `budget_standard` (kein `--budget` angegeben), `budget_stopp`, `geschaetzt_usd`,
+`archiv_bisher_usd`, `wiederholungen`, `fassungen`, `vorschau` (nur im Probelauf: Anzahl je Vorschau-Ergebnis,
+sonst `null`), `wuerde_scheitern` (nur im Probelauf: Zahl der Dateien, die im echten Lauf scheitern würden,
+Kontoauszüge und „zu lang“ eingeschlossen; sonst `null`), `zu_lang`, `ohne_textschicht` (Pfade) und je Datei
+`wartet_wegen`, `hinweis`, `fassung_von`, `kontoauszug_abgelehnt`, `seiten_ohne_text`, `geschaetzt_usd`,
+`vorschau` (nur im Probelauf: `neu`, `schon im Archiv`, `doppelt im Lauf`, `Fassung`, `würde scheitern`,
+`zu lang für einen Aufruf` oder `wartet`; im Probelauf ist `status` „geprüft“ und `fehlgeschlagen` 0 -
+maßgeblich sind `wuerde_scheitern` und der Exit-Code, der Grund steht in `grund`) (`herkunft` je Datei ist
+die Art der Quelle, nicht der Eintrag `[[herkunft]]`).
+
+## Quellen und Herkunft
+
+Dateien kommen aus vier Quellen. Jede läuft durch dieselbe Pipeline (`Intake`); die Quelle bestimmt nur, was
+mit der Ausgangsdatei geschieht.
+
+| Quelle | Aufruf | Ausgangsdatei | `[[herkunft]]` |
+|---|---|---|---|
+| Eingang | `intake` ohne Pfade (`inbox/dokumente/`, `lokal/`) | wird nach der Prüfung **verschoben** | `art = "eingang"`, `pfad` = Name im Eingang |
+| Dateien | `intake <datei>…` | bleibt unverändert (liegt sie im Eingang, wird sie verschoben) | `art = "datei"`, `pfad` wie angegeben (nicht aufgelöst) |
+| Ordnerbäume | `intake <ordner>…` | bleibt **immer** unverändert | `art = "datei"` |
+| Mail-Anhänge | `dokumente mails` (oder `mail extract` und `intake <pfad>`) | die Kopie in der Zwischenablage wird entfernt, die Mail bleibt in Thunderbird | `art = "mail"` |
+
+**Ordnerbäume.** `finanz dokumente intake <ordner>…` läuft durch den Baum; Verknüpfungen und Junctions werden
+nicht verfolgt, `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` übergangen. Dateien eines
+Dokumenttyps (`.pdf`, `.jpg`, `.jpeg`, `.png`, `.txt`) werden Quellen, alles andere wird je Endung nur gezählt
+und nicht gelesen. Ordner und Dateien lassen sich auslassen: mit `--ohne MUSTER` (mehrfach, Muster wie
+`*_alt`) und mit `[ordner] ausschluss` in `regeln/archivquellen.toml` (siehe unten); verglichen wird mit
+jedem Pfadteil und mit dem relativen Pfad, ein ausgeschlossener Ordner wird gar nicht betreten. Ein Ordner im
+Datenverzeichnis (Eingang, Archiv, Bankdateien) wird abgelehnt: der Eingang hat seinen eigenen Weg, und was
+schon im Archiv liegt, wird nicht zweimal aufgenommen. **Beipack** (AGB, Widerruf, Datenschutz nach
+Dateinamen, `[beipack]` in `regeln/archivquellen.toml`, siehe dort) wird beim Durchlaufen ausgelassen und als
+eigene Gruppe gemeldet; `--mit-beipack` nimmt es in diesem Lauf mit. Eine ausdrücklich genannte Datei und der
+Eingang `daten/inbox/dokumente/` werden nie danach gefiltert: was Gunnar selbst übergibt, wird genommen.
+
+**Garantie (getestet):** eine Quelle außerhalb von `daten/inbox/` wird nie verschoben, geändert oder gelöscht,
+weder im Probelauf noch im echten Lauf, weder bei Erfolg noch bei Dublette, Fehler oder Budgetstopp: danach
+haben alle Dateien des Quellbaums dieselben Bytes und dieselbe Änderungszeit, und es ist keine Datei
+hinzugekommen. Die Löschung nach dem Ablegen (`SourceRelease`) verweigert alles, was nicht unter
+`daten/inbox/` liegt, es sei denn, Gunnar hat es mit `akten add --verschieben` ausdrücklich verlangt (die
+einzige Ausnahme).
+
+**Herkunft.** Jede abgelegte Datei trägt ihren Fundort als `[[herkunft]]` im Kopf: wo Gunnar sie gefunden
+hat, auch Jahre später (`dokumente zeige` nennt es als Zeile „Herkunft:“). Eine Mail-Herkunft nennt Datum,
+Absender, Betreff, Anhangname und die Message-ID; die Message-ID überlebt einen Neuaufbau des Mail-Index, die
+Nummer im Index (`mail_id`) nicht unbedingt. Ist die Datei schon im Archiv (gleicher Hash), kommt der neue
+Fundort als weiterer Eintrag dazu, außer er steht schon da: gleicher Ort heißt bei einer Mail gleiche
+Message-ID und gleicher Anhang, bei `datei` derselbe Pfad (Groß-/Kleinschreibung unter Windows egal), bei
+`eingang` derselbe Name mit derselben Änderungszeit. Der Index spiegelt die Einträge in `document_origin`.
+
+## Kosten, Budget, parallele Aufrufe
+
+Gilt für `intake`, `uebernehmen` und `mails`.
+
+- **Vorschau:** `--dry-run` sendet nichts und schreibt nichts. Sie nennt: Dateien, schon im Archiv, doppelt in
+  diesem Lauf (gleicher Inhalt wie eine frühere Datei des Laufs: wird beim echten Lauf als `[[herkunft]]` am
+  Dokument der ersten vermerkt), gleicher Text (als Fassung ohne API), neu mit Seiten und geschätzten Kosten, mit
+  dem Budget wie viele hineinpassen (übersteigt die Schätzung den Deckel, sagt sie es und nennt `--budget USD`),
+  Dateien, die scheitern würden (mit Grund; Exit-Code 1), als Kontoauszug abgelehnte Dateien, Dateien
+  „ohne Textschicht - nicht auf Bankunterlage prüfbar“ (Anzahl und Seiten, Pfade mit `--ausfuehrlich`
+  oder in JSON `ohne_textschicht`; siehe „Kontoauszüge gehen nie an die API“, Grenzen), übergangene Typen,
+  ausgelassene Ordner je Muster mit Zahl der Ordner und Dateien (auch die übergangenen Punktordner wie
+  `.venv`), das ausgelassene Beipack („Ausgelassen: Beipack (AGB, Widerruf, Datenschutz): N Datei(en)“, auch
+  im echten Lauf; Namen mit `--ausfuehrlich`, in JSON `beipack_ausgelassen`; kein Fehler, Exit-Code
+  unverändert). Dazu die Zeile „Archiv bisher: höchstens X USD“: aus den Tokens der
+  Begleitdateien, die keine Cache-Anteile kennen, also Cache-Lesen zum vollen Eingabepreis (eine Obergrenze,
+  etwa 20-25 % über der Rechnung) und ohne fehlgeschlagene Aufrufe. Bei einem Ordnerbaum oder dem Mail-
+  Rückstau **immer zuerst die Vorschau**.
+- **Schätzung:** je Seite 3.850 Eingabe- und 1.420 Ausgabe-Tokens zum Preis des Modells (die gemessene
+  61-Seiten-Probe); eine Datei zählt mindestens eine Seite, eine `.txt` nach Zeichen (3.000 je Seite). Sobald
+  Aufrufe des Laufs gemessen sind, gilt je Seite der größere Wert aus Standard und beobachtetem Mittel.
+- **Budget:** kein Lauf ohne Deckel: ohne `--budget USD` gilt **10 USD je Lauf** (`RunBudget.DEFAULT_USD`,
+  auch für `akten add`); mehr nur mit ausdrücklichem `--budget`. Vor jeder Datei muss gelten: gemessene Kosten
+  plus reservierte Kosten der laufenden Aufrufe plus Schätzung der nächsten Datei <= Budget; sonst werden keine
+  Dateien mehr abgeschickt, die laufenden Aufrufe werden abgewartet und abgelegt, und jede weitere Datei für die
+  API steht als „wartet (Budget)“ da. Der Bericht sagt, wie weit der Lauf kam (JSON `budget_stopp`). Auch
+  fehlgeschlagene Aufrufe kosten und zählen. Dubletten, Fassungen und lokale Dateien gehen auch nach dem Stopp
+  noch ein. Der nächste Lauf findet das Abgelegte über den Hash und macht weiter. Der Stopp liegt bei jedem
+  `--parallel` auf derselben Datei. Überschreiten kann der Lauf den Deckel nur um die Abweichung der schon
+  laufenden Aufrufe von ihrer Schätzung (gemessen bis etwa 2 USD bei `--parallel 3`, bis 5 USD bei 8): den
+  Deckel ein paar USD unter die echte Grenze legen.
+- **Parallel:** `--parallel N` (1 bis 8, Standard 3) gleichzeitige API-Aufrufe. Nur der Aufruf läuft in den
+  Arbeitern; Ablegen, Begleitdatei, Index, Löschen der Quelle und DB laufen auf dem Hauptfaden, eine Datei nach
+  der anderen, der Bericht in geplanter Reihenfolge. Derselbe Hash ist nie zweimal unterwegs (ein Zwilling
+  wartet auf seinen Vorgänger; scheitert der, steht er als „wartet (auf eine andere Datei)“ da).
+- **Wiederholung bei Überlastung:** Antwortet die API mit 429, 5xx/529 oder bricht die Verbindung ab, wird der
+  Aufruf bis zu fünfmal wiederholt, mit wachsender Pause (2 s, verdoppelt, höchstens 60 s, mit Zufallsanteil);
+  nach einem 429 pausieren alle Arbeiter gemeinsam. JSON: `wiederholungen`.
+- **Abbruch des Laufs:** 401/403 (Schlüssel), fünf API-Fehler in Folge (Guthaben aufgebraucht, Ausfall; nur
+  Dateien für die API zählen, jede andere Antwort setzt die Reihe zurück) und Strg+C. Die laufenden Aufrufe
+  werden trotzdem eingesammelt und abgelegt; alles Unfertige steht als „nicht versucht“, Exit-Code 1.
+- Die Grenzen der API (Größe, Seiten) werden nur für Dateien geprüft, die wirklich gesendet werden: eine zu
+  große Datei mit gleichem Text wie ein Archivdokument ist als Fassung kein Fehler.
+
+## Kontoauszüge gehen nie an die API
+
+Der Eingang des Archivs ist von dem der Bankimporte getrennt; trotzdem können Kontoauszüge in Ordnerbäumen
+und Mail-Anhängen stecken. Vier Regeln halten sie von der API fern (`intake/bank_statement_guard.py`,
+`intake/bank_copies.py`):
+
+1. **Ordnername:** die Datei liegt unter einem Ordner, dessen Name zu `[ordner] bankunterlagen` in
+   `regeln/archivquellen.toml` passt (jeder Pfadteil des angegebenen und des aufgelösten Pfads; NFC,
+   Groß-/Kleinschreibung egal, `fnmatch` mit `*` und `?`). Das Muster `*kontoausz*` ist absichtlich weit:
+   echte Ordner sind uneinheitlich geschrieben („kontoauszügge matchen“), und ein irrtümlich gesperrtes
+   Dokument lässt sich mit `--lokal` ablegen, ein irrtümlich gesendeter Auszug nicht zurückholen.
+2. **Banking erkennt ihn:** nur über die Klassen von `banking`. Ein PDF mit Textebene: `LayoutDetector` findet
+   einen Parser, oder er meldet einen Auszug in unbekanntem Layout (beides: Kontoauszug); „kein Kontoauszug“
+   lässt die Datei durch; jeder andere Fehler beim Prüfen lehnt ab (im Zweifel gesperrt, mit Fehlertext). Eine
+   `.txt`: ein CSV-Importer erkennt sie, oder die erste Zeile ist der alte Sparkasse-Kopf.
+3. **Verdacht (`StatementSuspicion`)** für Banken, die `banking` nicht kennt, und für Scans ohne Textebene:
+   - **Dateiname:** der Name der Datei (bei einem Mail-Anhang auch der Anhangname; Groß-/Kleinschreibung egal,
+     Umlaute auch als ae/oe/ue, Leerzeichen, `_`, `-`, `.` zählen nicht) enthält „Kontoauszug“, „Kontoauszüge“,
+     „Kontoabschluss“, „Rechnungsabschluss“, „Umsatzübersicht“, „Umsatzliste“, „Umsatzanzeige“, „Umsätze“,
+     „Kontoübersicht“, „Finanzstatus“, „Finanzreport“, „Depotauszug“, „Depotübersicht“, „Depotaufstellung“,
+     „Kreditkartenabrechnung“, „Account Statement“, „Bank Statement“ oder „Statement of Account“;
+   - **Textebene, alle Seiten** (nicht nur die erste - ein Auszug hinter einem Anschreiben oder einer leeren
+     Seite): ein Titel („Kontoauszug“, „Umsatzübersicht“, „Kontoumsätze“, „Depotauszug“, „Finanzstatus“,
+     „Rechnungsabschluss“, „Kontoabschluss“, „Kreditkartenabrechnung“, „account statement“ …) **und** ein Konto
+     (IBAN, „Konto-Nr“, „Kontonummer“, „Depotnummer“, „Kartennummer“, „Darlehensnummer“, „account number“ …)
+     **und** ein Stand („Kontostand“, „Saldo“, „Kurswert“, „Depotwert“, „Restschuld“, „balance“ …).
+   Die Meldung heißt „sieht nach einem Kontoauszug aus (Grund) - geht nie an die API; nur mit --lokal
+   ablegen“. Ein Fehler beim Prüfen lehnt ebenso ab. Ein Bankbrief oder eine Rechnung, die nur eines davon
+   nennt (etwa die IBAN des Absenders in der Fußzeile), geht durch.
+4. **Gleiche Bytes:** geprüft wird der Inhalt, nicht nur der Pfad. Bei einem Ordnerlauf werden zuerst alle
+   Dateien unter Bankordnern des Baums gehasht; eine Datei anderswo mit demselben SHA-256 wird abgelehnt
+   („Kopie einer Bankunterlage“). Ebenso jede Quelle (Ordner, Eingang, Mail-Anhang), deren SHA-256 der einer
+   Datei ist, die der Bankimport gespeichert hat (über `BankingRepository.import_file_by_sha`).
+
+Geprüft wird im ersten Durchgang für jede Quelle, die an die API ginge (alle Wege), ein zweites Mal im
+letzten Tor (`Intake.transcriber_for`) und bei `dokumente transkribieren`. Eine abgelehnte Datei ist ein
+benannter Fehler dieser Datei (`kontoauszug_abgelehnt`; in der Vorschau „würde scheitern“), der Lauf geht
+weiter; sie lässt sich nur mit `--lokal` ablegen (nur Textebene).
+
+**Grenzen:** `banking` kennt nur Sparkasse-Layouts; für andere Banken trägt allein die Regel 3, ein reines
+Stichwortverfahren (ein Fehlalarm lässt sich mit `--lokal` ablegen). Ein **Scan ohne Textebene** ist am
+Inhalt nicht erkennbar: für ihn zählen nur der Ordnername, der Dateiname und die gleichen Bytes (Regeln 1, 3
+und 4). Die Vorschau führt
+solche Dateien als eigene Gruppe „ohne Textschicht - nicht auf Bankunterlage prüfbar“ (PDFs mit mindestens einer
+Seite ohne Textebene, Bilder; mit Zahl, Seiten und Pfaden): Gunnar sieht vor dem echten Lauf, was davon an die
+API ginge. Bankordner gehören deshalb in `regeln/archivquellen.toml`.
+
+## Dubletten und Fassungen
+
+Drei Stufen, immer in dieser Reihenfolge, die ersten beiden vor dem ersten API-Aufruf:
+
+1. **Gleicher Hash** (`sha256`): schon im Archiv, nur der Fundort kommt dazu (siehe „Herkunft“).
+2. **Gleicher Text:** `TextFingerprint.of` bildet aus der lokalen Textebene (ohne Seitenmarken, NFKC,
+   kleingeschrieben, ohne jeden Leerraum, damit Zeilenumbrüche und Silbentrennung nichts ändern) einen
+   SHA-256, wenn mindestens 200 Zeichen bleiben. Hat ein archiviertes Dokument (oder eine frühere Datei
+   desselben Laufs) denselben `textabdruck` **und ist es sicher dasselbe Papier**, geht **kein API-Aufruf**
+   raus: die Datei wird als Fassung abgelegt. Sicher heißt: gleiche Seitenzahl, **jede** Seite beider Dateien
+   hat eine Textebene, die Textebene beider ist **gehaltvoll** (im Mittel mindestens 40 Wörter je Seite,
+   `PaperShape.MIN_WORDS_PER_PAGE`, Seitenmarken nicht gezählt - eine bloße Fußzeile der Scan-App auf jeder
+   Seite beweist nichts), gleiche Anmerkungen und Formularfeldwerte, und kein `nicht_fassung_von` trennt die
+   Datei vom Treffer oder von einem Dokument seiner Gruppe. Sonst (ausgefülltes Formular, Brief plus
+   Bildseiten, Scan mit Fußzeile der Scan-App, …) geht sie den normalen Weg über die API; der Hinweis nennt
+   den Grund („gleicher Text wie …, aber … - normaler Weg“). Die Abschrift der Fassung ist die lokale
+   Textebene (`quelle = "lokal"`); vom Hauptdokument übernommen werden nur die beschreibenden Felder
+   (`datum`, `absender`, `titel`, `zusammenfassung`, `betrag_cent`, `referenzen`), **nicht** Schlagwörter,
+   Akten, Fristen, Fälligkeit, Handlungsbedarf oder Erledigt/Bezahlt (Listen zeigen die Gruppe beim Lesen
+   zusammen, siehe „Fassung“), dazu `fassung_von`, `textabdruck`, `herkunft`. Ist eine der beiden Dateien
+   `nur_lokal`, ist es auch die Fassung. Ist der Treffer selbst eine
+   Fassung, gilt sein Hauptdokument; ist das Hauptdokument in diesem Lauf nicht abgelegt worden (Fehler,
+   Budget), wartet die Datei. Der Bericht nennt es „als Fassung abgelegt“ (JSON `fassung_von`).
+3. **Dasselbe Papier, anderer Text** (Scan neben dem PDF-Original, neu gedruckt, anders gespeichert): der
+   Abgleich `VersionMatcher`. Nach dem Ablegen wird nur **aufgelistet**; verknüpft wird erst mit
+   `dubletten suchen` oder von Hand (siehe unten).
+
+**Fassung.** Das Dokument, das `fassung_von` nennt, ist eine Fassung des Hauptdokuments. Eine Verknüpfung ist
+**nur ein Zeiger**: gespeichert wird `fassung_von` in der Begleitdatei der Fassung (und `nicht_fassung_von`, wo
+Gunnar „nicht dasselbe“ entschieden hat). Nichts wird zwischen den Begleitdateien kopiert, nichts gelöscht: jede
+Datei behält ihre Schlagwörter, Akten, Fristen, ihren Handlungsbedarf und ihr `erledigt`/`bezahlt`. Was die
+Listen für das Papier zeigen, wird beim Lesen berechnet; `trennen` stellt daher den Zustand vor dem Verknüpfen
+genau wieder her (nur `nicht_fassung_von` kommt dazu).
+
+- **Hauptdokument:** ein Original mit Textebene (hat einen `textabdruck`) geht vor einem Scan; bei Gleichstand
+  das früher eingegangene, dann die kleinere `id`. Ein vorhandenes Hauptdokument bleibt, außer es ist ein Scan
+  und ein Original kommt dazu. Von Hand bleibt das genannte Hauptdokument. Eine Fassung zeigt nie auf eine
+  Fassung: Ketten werden beim Verknüpfen verflacht. Die Begleitdatei des Hauptdokuments wird nur geschrieben,
+  wenn es selbst ein `fassung_von` verliert (oder mit `--trotzdem` ein `nicht_fassung_von`).
+- **Gezeigt wird das Papier einmal**, über das Hauptdokument mit „(+N Fassung/en)“: `liste`, `suche`,
+  `liste --offen`, `fristen`, die Zahlen und Fristen von `akten list` und die Fehlliste der Akten.
+  - **Schlagwörter und Akten** sind die Vereinigung aller Dateien des Papiers: ein Schlagwort oder eine Akte
+    einer Fassung findet das Papier in `liste --tag/--akte`, `suche --tag` und den Akten; die Listenzeile zeigt
+    alle Schlagwörter (JSON `papier_tags`, `papier_akten`; `tags`, `akten` sind die der Datei).
+  - **Fristen:** jede Datei hat ihre eigenen Einträge mit ihrem eigenen `erledigt`/`bezahlt`. Je Art (Frist,
+    zu tun, fällig) zeigt `fristen` den offenen Eintrag mit dem frühesten Datum aus allen Dateien des Papiers
+    und nennt die Datei, die ihn trägt (bei einer Fassung „(Fassung von …)“, JSON `hauptdokument`) - dort wird
+    er abgehakt. `erledigt` oder `bezahlt` auf einer Datei schließt **nie** den offenen Eintrag einer anderen;
+    ist danach noch einer offen, erscheint er. Ist nichts offen, zeigt `--alle` den Eintrag des Hauptdokuments.
+    Das Papier ist offen (`liste --offen`), solange eine seiner Dateien offen ist. Die Zu-tun-Liste des
+    Eingangs nennt, was jede abgelegte Datei selbst trägt.
+  - Ein Treffer in der Abschrift einer Fassung zeigt das Hauptdokument (`gefunden_in_fassung` in JSON).
+    `--mit-fassungen` bei `liste` und `suche` zeigt und filtert jede Datei für sich.
+  - `zeige` und Nachschlagen über `id` oder Dateiname finden auch Fassungen. `tag` und `akte` wirken immer
+    auf die genannte Datei, auch auf eine Fassung; fehlt beim Entfernen ein Schlagwort oder eine Akte, das nur
+    eine andere Datei des Papiers trägt, nennt die Ausgabe diese Datei.
+- **Ungültige Verweise:** ein `fassung_von`, das auf kein indiziertes Dokument oder auf eine weitere Fassung
+  zeigt, ist ein Problem von `reindex` (Art `fassung`); das Dokument erscheint dann einzeln.
+
+**Abgleich (`VersionMatcher`)**, bewusst vorsichtig. **Sicher dasselbe Papier** (nur solche Paare verknüpft
+`dubletten suchen`) ist ein Paar nur, wenn **alles** gilt:
+- die Abschriften sind fast gleich: Wortähnlichkeit (Dice) >= 0,95, jede hat mindestens 40 Wörter, und kein
+  Wort ist **ersetzt** - Wörter nur auf einer Seite (Eingangsstempel, handschriftliche Notiz) sind erlaubt, ein
+  Wort auf jeder Seite, das kein Lesefehler des anderen ist, nicht (Lesefehler: höchstens ein Zeichen je
+  angefangene 8 Buchstaben, „Kundenserv1ce“ = „Kundenservice“; Zahlen nie) - etwa ein anderer Empfänger oder
+  „Zahlungserinnerung“ statt „Rechnung“;
+- die Zahlen stimmen: alle Zahlen der einen Abschrift stehen in der anderen (Zahl = Ziffernfolge mit inneren
+  Trennzeichen, ab 2 Ziffern: volle Daten wie `01.10.2026`, Beträge wie `39,99`, Rechnungsnummern), und
+  mindestens 3 sind gemeinsam;
+- nichts, was beide angeben, widerspricht sich: Absender (gefaltet ohne Rechtsform; gleich oder ein Name ganz
+  im anderen), Dokumentdatum, Betrag, `faellig`, `frist`, Seitenzahl (`seiten`, sonst die Seitenmarken der
+  Abschrift; unbekannt auf einer Seite = nicht sicher), die Art aus Titel und ersten Zeilen (Mahnung,
+  Erinnerung, Gutschrift, Korrektur, Storno), und jede Referenz jeder Seite steht in den Referenzen oder im
+  Text der anderen;
+- beide haben Absender und Dokumentdatum - außer der `textabdruck` ist gleich (dann zählen auch weniger als 3
+  gemeinsame Zahlen nicht als Zweifel).
+
+Gegen die Gegenbeispiele der Prüfung getestet (zwei Bestellungen eines Tages, Zahlungserinnerung zur Rechnung,
+Gutschrift, Rechnungskorrektur, Jahresrechnungen mit gleichem `datum`, zwei Verträge eines Versicherers, ein
+Brief an zwei Personen, zwei Fahrkarten, zwei Kassenbons): keines wird verknüpft. Scan gegen Original (Tests;
+Probelauf: Text 98-100 %, Zahlen 100 %) wird verknüpft; ebenso ein Scan mit handschriftlicher Notiz.
+
+**Mögliche Dublette** (nur gelistet, nie verknüpft): gleicher Absender, gemeinsame Referenz oder gleicher
+`textabdruck`, **kein** nachgewiesener Unterschied (zwei verschiedene Daten, zwei verschiedene Beträge,
+widersprüchliche Referenz), Wortähnlichkeit und Zahlenähnlichkeit (Jaccard) je >= 0,80, aber eine Bedingung
+von „sicher“ fehlt - der Grund steht dabei („andere Zahlen (…)“, „nur eines ist erinnerung“, „Datum fehlt“, …).
+Monatsrechnungen mit gleichem Layout (anderes Datum, andere Nummer) werden nie verknüpft und nie vorgeschlagen
+(getestet). Paare in derselben Gruppe oder mit `nicht_fassung_von` werden nie verglichen. Gemessen mit 2.050
+erfundenen Dokumenten: Auflistung 4,3 s (davon 1,5 s Indexauffrischung), `suchen` 6,4 s.
+
+**Befehle** (`finanz dokumente dubletten`):
+- `[liste] [--json]`: verknüpfte Gruppen, sichere noch nicht verknüpfte und mögliche Paare.
+- `suchen [--dry-run] [--json]`: das ganze Archiv; ergänzt fehlende `textabdruck` aus den Originalen (nur
+  Originale, ein Scan ohne Textebene wird bei jedem Lauf neu gelesen), verknüpft sichere Paare, listet mögliche.
+  `--dry-run` zeigt nur. Exit-Code 1, wenn eine Gruppe nicht geschrieben werden konnte. Neben `verknuepfen` die
+  einzige Stelle, die verknüpft (und der Eingang für textgleiche Dateien, Stufe 2).
+- `verknuepfen <haupt> <fassung> [--trotzdem]`: von Hand verknüpfen; `--trotzdem` auch ein Paar, das als
+  verschieden vermerkt ist (die Einträge zwischen den Gruppenmitgliedern werden dann entfernt).
+- `trennen <a> <b>`: ein verknüpftes Paar lösen und „nicht dasselbe“ in `nicht_fassung_von` der Fassung
+  vermerken; bei einem noch nicht verknüpften Paar wird nur das vermerkt (in der Begleitdatei von `a`). Zwei
+  Fassungen desselben Hauptdokuments ergeben einen benannten Fehler.
+
+Am Ende jedes echten Eingangs (auch `mails` und Ordnerläufe) läuft der Abgleich für die neu abgelegten
+Dokumente (`VersionLinker.after_intake`) und **listet nur**: der Bericht nennt sichere und mögliche Paare als
+Hinweis (JSON `fassungen`: `sicher_noch_nicht_verknuepft`, `moegliche_dubletten`; `verknuepft` bleibt leer),
+geschrieben wird nichts. Ein Fehler dabei wird eine Zeile im Bericht (`fassungen.fehlgeschlagen`), der Bericht
+des Laufs geht nie verloren. `zeige --json` hat `fassungen` (ids) und `verknuepfungen`; `liste`/`suche` in JSON
+haben `herkunft`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `hauptdokument`, `anzahl_fassungen`,
+`papier_tags`, `papier_akten`; `fristen --json` hat `hauptdokument` (die id des Hauptdokuments, wenn der Eintrag
+von einer Fassung stammt).
+
+## Mail-Anhänge ablegen (`finanz dokumente mails`)
+
+Ein Schritt statt `mail extract` plus `intake`: wählt Mails im Mail-Index, zieht ihre Dokument-Anhänge und legt
+sie durch dieselbe Pipeline ins Archiv.
+
+```
+finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--since D] [--until D]
+  [--account A] [--folder F] [--class K] [--level hoch|mittel] [--alle-mails] [--ids ID…] [--bilder]
+  [--bild-min-kb N] [--ohne-absender TEIL]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N]
+  [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]
+```
+
+- **Auswahl:** Standard sind die PDF-Anhänge der finanzrelevanten Mails (Vorfilter wie `mail search --finance`,
+  `docs/mail.md`); `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
+  `--since`, `--until`, `--account`, `--folder`, `--class`, `--level`) gelten wie bei `mail search`. `--ids`
+  nimmt genau diese Mails (IDs aus `finanz mail search`) und erlaubt keinen weiteren Suchfilter. Gelöschte
+  Mails nimmt die Suche nie, `--ids` nimmt sie. `--bilder` nimmt auch JPEG und PNG ab `--bild-min-kb` (Standard
+  30, 1 kB = 1000 Byte; kleinere sind meist Logos). Ein Anhang ohne Dokumentendung, aber mit Typ PDF/JPEG/PNG
+  bekommt die Endung in der Zwischenablage.
+- **Absender auslassen:** `--ohne-absender TEIL` (mehrfach) und `[mail] ohne_absender` in
+  `regeln/archivquellen.toml`: Teil der Adresse (nie des Anzeigenamens, Groß-/Kleinschreibung egal), gilt
+  auch mit `--ids`. Das sind Firmenadressen, nie Privatpersonen; deren Anhänge werden nicht einmal gelesen.
+- **Beipack auslassen:** Anhänge, deren Name nach `[beipack]` in `regeln/archivquellen.toml` AGB, Widerruf,
+  Rücksendeformular oder Datenschutz ist (z. B. `Widerrufsbelehrung.pdf`, `PEARL_AGB.pdf`), werden nicht
+  genommen - auch mit `--ids`. Sie stehen als eigene Gruppe in Vorschau und Bericht („Ausgelassen: Beipack
+  (AGB, Widerruf, Datenschutz): N Datei(en)“), mit `--ausfuehrlich` und in JSON (`beipack_ausgelassen`,
+  „Name (Mail ID)“) mit Namen; kein Fehler. `--mit-beipack` nimmt sie in diesem Lauf mit.
+- **Ablauf:** nur über die Klassen des Mail-Moduls (`docs/mail.md`); der Index muss existieren (sonst Fehler
+  des Mail-Moduls, es wird nichts angelegt). Die Anhänge liegen für den Lauf in
+  `daten/inbox/mail/_archivlauf/lauf-<Rechner>-<Prozess>-<Zeit>-<Zufall>/<ID>/` (mit JSON daneben): jeder
+  Lauf, auch `--dry-run`, hat seinen eigenen Ordner und rührt den eines anderen nie an; am Ende wird er
+  entfernt. Beim Start werden nur Reste abgestürzter Läufe dieses Rechners entfernt (deren Prozess nicht mehr
+  läuft). Ein echter Lauf nimmt vor der Zwischenablage die Laufsperre (siehe „Laufsperre“). Alle gewählten Anhänge werden
+  vor dem Lauf auf die Platte gezogen (damit Dubletten, Budget und Bericht über alle Quellen planen können;
+  beim ganzen Rückstau etwa 310 MB), eine Mail nach der anderen. Danach läuft **ein** `Intake` (Budget,
+  parallele Aufrufe, Kontoauszugsregeln, Fassungen wie oben). Die Herkunft jedes Dokuments ist die Mail. Die
+  Berichtszeilen nennen den Pfad in der Zwischenablage, der nach dem Lauf nicht mehr existiert.
+- **Vorschau:** `--dry-run` nennt die gewählten Mails und Anhänge, die ausgelassenen (anderer Typ, kleines Bild,
+  ausgeschlossener Absender), die Vorschau des Eingangs und die häufigsten Absender-Domains mit Zahl, Seiten
+  und geschätzten Kosten (Grundlage für `--ohne-absender`). Die Domaintabelle steht im Text nur in der
+  Vorschau oder mit `--ausfuehrlich`, in `--json` immer.
+- **Fehler:** eine Mail, die sich nicht lesen lässt, ist ein benannter Fehler dieser Mail, der Lauf geht weiter;
+  Exit-Code 1, wenn eine Datei oder Mail scheiterte.
+- **JSON:** Schlüssel `mails` (`auswahl`, `mails_gefunden`, `mails_gelesen`, `mails_ohne_passenden_anhang`,
+  `mails_absender_ausgeschlossen`, `anhaenge_ausgewaehlt`, `anhaenge_ausgelassen`, `mails_nicht_lesbar`,
+  `absender_domains`) neben den Schlüsseln des Eingangs (darunter `beipack_ausgelassen`).
+- **Kosten:** wie `intake`: ein echter Lauf schickt die Dokumente an die API und kostet Geld, nur auf Gunnars
+  Anweisung, davor `--dry-run`. Mit `--lokal` geht nichts an die API.
+
+## Die Regeldatei `regeln/archivquellen.toml`
+
+Committet und **Pflicht**: fehlt sie, ist sie unlesbar oder fehlt eine Tabelle oder ein Schlüssel, bricht jeder
+Lauf, der sie braucht, mit Fehler ab - nie „keine Regel“. Streng gelesen (unbekannter Schlüssel ist ein
+Fehler); Ort wie bei `tags.toml` (`<Repo>/regeln` oder `[analysis] regeln`). Eine leere Liste
+`bankunterlagen = []` gilt nur zusammen mit `keine_bankunterlagen = true` in `[ordner]` (absichtlich ohne
+Bankordner); `keine_bankunterlagen = true` mit nicht leerer Liste ist ein Fehler.
+
+```toml
+[mail]
+ohne_absender = []       # Firmen-Domains, nie Privatpersonen: 'dokumente mails' nimmt deren Anhänge nie
+[ordner]
+bankunterlagen = ["Beispiel Bank", "*kontoausz*"]   # Ordnernamen (Muster): Inhalt geht nie an die API
+ausschluss = [".git", ".venv", "node_modules", "*_files"]   # Ordnernamen: nie gelesen
+```
+
+`bankunterlagen` und `ausschluss` sind Muster für einzelne Ordnernamen (NFC, Groß-/Kleinschreibung egal,
+`fnmatch`), `ohne_absender` Teile einer Adresse.
+
+**`[beipack]`** (freiwillig: fehlt die Tabelle oder ein Schlüssel, gibt es keine Muster und alles geht hinein;
+was dasteht, wird so streng geprüft wie der Rest): Dateinamen von Shop-Beipack, das nicht ins Archiv muss
+(AGB, Widerrufsbelehrung/-formular/-recht, Rücksendeformular, Datenschutzerklärung/-hinweise). Gilt für die
+Anhänge von `dokumente mails` und für Ordnerläufe, nie für ausdrücklich genannte Dateien und den Eingang.
+
+```toml
+[beipack]
+woerter = ["agb", "geschäftsbedingungen", "widerrufsbelehrung", "rücksende formular", ...]   # irgendwo im Namen
+namen = ["datenschutz"]                                                                    # der ganze Name
+```
+
+Verglichen wird **nach ganzen Wörtern, nie als Teilzeichenkette**: der Name ohne Endung wird an allem, was kein
+Buchstabe ist (Trenner, Ziffern), und an Binnenmajuskeln (`OnlineAGB` → `Online`, `AGB`) in Wörter geteilt, jedes
+Wort gefaltet wie die Schlagwörter (NFC, Groß-/Kleinschreibung egal, ä/ö/ü/ß = ae/oe/ue/ss); ein Muster ebenso.
+`woerter`: die Wörter des Musters stehen hintereinander irgendwo im Namen (`agb` trifft `Media_Markt_OnlineAGB.PDF`,
+nicht `Auftragbestaetigung.pdf`); `namen`: sie sind der ganze Name (`datenschutz` trifft `Datenschutz.pdf`, nicht
+`Datenschutz-Auskunft.pdf`). `Versicherungsbedingungen`, `Widerspruch` oder `Widerrufsbestaetigung` treffen
+nichts. Im Zweifel ein Wort weglassen: eine Datei zu viel kostet Cent, eine verlorene mehr.
+
+## Laufsperre
+
+Zwei schreibende Archivläufe gleichzeitig zerstören sich gegenseitig (früher leerte z. B. ein zweiter
+`dokumente mails` die Zwischenablage des laufenden). Deshalb hält jeder echte Lauf von `intake`, `mails`,
+`uebernehmen` und `akten add` die Sperrdatei `daten/archivlauf.lock` (JSON: Prozess, Rechner, Befehl, seit),
+exklusiv angelegt. Ein zweiter Lauf bricht vor dem ersten Schritt ab: „es läuft schon ein Archivlauf:
+'finanz dokumente mails' (Prozess N, seit …) - nichts getan“ (Exit-Code 1). Eine Sperre, deren Prozess auf
+diesem Rechner nicht mehr läuft (Absturz), wird erkannt und übernommen. Eine Sperre eines anderen Rechners
+oder mit unlesbarem Inhalt wird nie übernommen; läuft sicher kein Lauf mehr, löscht Gunnar die Datei. Eine
+Vorschau (`--dry-run`) nimmt keine Sperre und läuft auch neben einem echten Lauf. Dieselbe Sperre nehmen die
+Befehle, die Begleitdateien umschreiben: `dokumente transkribieren`, `dubletten suchen` (ohne `--dry-run`),
+`dubletten verknuepfen` und `dubletten trennen`; läuft schon ein Archivlauf, brechen sie ebenso mit „es läuft
+schon ein Archivlauf … - nichts getan“ ab. `dubletten` (`liste`) und `dubletten suchen --dry-run` lesen nur
+und nehmen keine Sperre. `tag` und `akte` nehmen sie (noch) nicht.
 
 ## Neu transkribieren und Handänderungen
 
@@ -307,7 +701,8 @@ einmalig ins Archiv: Datum und Titel aus dem Schemanamen (`JJJJ-MM-TT_<art>_<kur
 Hinweise, die Akte ist voreingestellt, die `<art>` wird Schlagwort (außer `sonstiges`), `original` ist der
 alte Dateiname (`quelle`-Angaben in `akte.toml` verweisen darauf). **Die Quellen werden nie gelöscht**; das
 Entfernen aus git ist ein eigener Schritt. Der Befehl ist idempotent: ein zweiter Lauf meldet alles als
-„schon da“. Optionen wie bei `intake` (`--lokal`, `--modell`, `--limit`, `--dry-run`, `--json`).
+„schon da“. Optionen wie bei `intake` (`--lokal`, `--modell`, `--limit`, `--budget`, `--parallel`, `--dry-run`,
+`--ausfuehrlich`, `--json`).
 `finanz akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
 fehlen; `finanz akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
 als Zahl `nicht_uebernommen`.
@@ -360,12 +755,14 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
 
 | Kommando | Zweck |
 |---|---|
-| `dokumente intake [pfade…] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--dry-run] [--json]` | Eingang (oder Dateien) transkribieren und ablegen |
+| `dokumente intake [pfade…] [--akte K] [--tag T]… [--ohne MUSTER]… [--mit-beipack] [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]` | Eingang, Dateien oder Ordnerbäume transkribieren und ablegen; Vorschau mit `--dry-run` |
+| `dokumente mails [wörter…] [Filter] [--alle-mails] [--ids ID…] [--bilder] [--ohne-absender TEIL]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`) |
+| `dokumente dubletten [liste\|suchen\|verknuepfen <haupt> <fassung>\|trennen <a> <b>] [--dry-run] [--trotzdem] [--json]` | dasselbe Papier in zwei Dateien: Fassungen zeigen, suchen, verknüpfen, trennen |
 | `dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben] [--json]` | neu transkribieren; Handänderungen bleiben |
-| `dokumente uebernehmen [--lokal] [--modell ID] [--limit N] [--dry-run] [--json]` | alte `akten/**/dokumente/` einmalig übernehmen (Quellen bleiben) |
-| `dokumente liste [--tag T]… [--akte K] [--offen] [--json]` | Dokumente auflisten |
-| `dokumente zeige <ref> [--text] [--json]` | ein Dokument mit allen Angaben |
-| `dokumente suche <wörter…> [--tag T]… [--json]` | Schlagwort- und Volltextsuche mit Erweiterung |
+| `dokumente uebernehmen [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]` | alte `akten/**/dokumente/` einmalig übernehmen (Quellen bleiben) |
+| `dokumente liste [--tag T]… [--akte K] [--offen] [--mit-fassungen] [--json]` | Dokumente auflisten |
+| `dokumente zeige <ref> [--text] [--json]` | ein Dokument mit allen Angaben, Herkunft und Fassungen |
+| `dokumente suche <wörter…> [--tag T]… [--mit-fassungen] [--json]` | Schlagwort- und Volltextsuche mit Erweiterung |
 | `dokumente fristen [--alle] [--stichtag D] [--json]` | offene Fristen, Zahlungen, Handlungsbedarf |
 | `dokumente tag add\|remove <ref> <tag>…` | Schlagwörter setzen oder entfernen (`erledigt`, `bezahlt`) |
 | `dokumente tags [--json]` | alle Schlagwörter mit Anzahl, Beschreibung, `neu` |
@@ -383,8 +780,8 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
 - **Er erscheint nie** in Ausgabe, Log, Fehlermeldung oder Test; ein kaputtes `.env` wird nur mit
   Zeilennummer gemeldet. Fehlt er, sagt der Fehler, wohin er gehört. Agenten zeigen, lesen oder kopieren
   `.env` nie.
-- An die API gehen nur Dateien, die `dokumente intake`, `dokumente transkribieren`, `dokumente
-  uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
+- An die API gehen nur Dateien, die `dokumente intake`, `dokumente mails`, `dokumente transkribieren`,
+  `dokumente uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
   Dokument selbst (PDF, Bild; eine `.txt` als Text), der Katalog der Schlagwörter mit Beschreibungen, das
   heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). **Nie** an die API gehen
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
@@ -394,7 +791,8 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
   der Schreibweise: auch `\\?\C:\…`, ein UNC-Pfad auf denselben Ordner, eine Verknüpfung (Junction) in
   `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
   gilt die Datei als lokal. Der Eingang des Archivs ist vom Eingang der Bankimporte
-  getrennt, damit ein Kontoauszug nicht aus Versehen bei der API landet. Antwortet wegen einer
+  getrennt, damit ein Kontoauszug nicht aus Versehen bei der API landet; Kontoauszüge in Ordnerbäumen und
+  Mail-Anhängen halten die drei Regeln aus „Kontoauszüge gehen nie an die API“ fern. Antwortet wegen einer
   Verweigerung ein Ersatzmodell der API, steht dieses in `[transkription] modell`.
 - Echte API-Aufrufe gibt es nur auf Gunnars Anweisung; Tests laufen ohne Netz (`FakeTranscriber`).
 - Der Client spricht immer `https://api.anthropic.com` an; `ANTHROPIC_BASE_URL` und `ANTHROPIC_API_KEY` aus
@@ -431,7 +829,7 @@ der frühere Stand bleibt in der Cloud. Einzelheiten und Wiederherstellung: `doc
 ## Grenzen
 
 - Die Sicherung hasht bei jedem Lauf das ganze Archiv neu; bei sehr vielen Dokumenten wird das spürbar.
-- Ein Stapellauf (Batch-API) für einen Rückstau ist noch nicht gebaut.
+- Ein Stapellauf (Batch-API) ist noch nicht gebaut; ein Rückstau läuft über `--budget` und `--parallel`.
 - Frühere Stände geänderter Begleitdateien bleiben in der Cloud für immer liegen; ein Aufräumen alter
   Blobs gibt es noch nicht.
 - Mail-Modul und Archiv haben je eine eigene FTS-Abfrage; eine gemeinsame Klasse für beide steht aus.
@@ -439,3 +837,12 @@ der frühere Stand bleibt in der Cloud. Einzelheiten und Wiederherstellung: `doc
 - Fremde `temp_*`-Dateien im Archiv werden ignoriert und nie aufgeräumt; `reindex` nennt sie.
 - `dokumente tags umbenennen` überspringt Begleitdateien, die lesbar, aber nicht im Index sind
   (Dubletten).
+- Kontoauszüge: `banking` kennt nur Sparkasse-Layouts, andere Banken fängt nur der Stichwortverdacht; ein Scan
+  ohne Textebene nur der Ordnername und die Vorschau (siehe „Kontoauszüge gehen nie an die API“).
+- Ein Textabdruck braucht mindestens 200 Zeichen Textebene; Scan neben Original erkennt nur der
+  `VersionMatcher`, der vorsichtig ist (sonst von Hand: `dubletten verknuepfen`). `dubletten suchen` liest
+  Scans ohne Textebene bei jedem Lauf neu (es gibt keinen Negativ-Merker).
+- `zeige` kennzeichnet ein ungültiges `fassung_von` nur als „(nicht im Archiv)“ bzw. mit dem Ziel; die
+  Meldung steht in `reindex`. Löst man eine Verknüpfung, bleiben die ins Hauptdokument übernommenen Werte.
+- Strg+C im Lauf ist nur über einen im Arbeiter ausgelösten Abbruch getestet, nicht über eine echte Konsole.
+- `dokumente mails` zieht vor dem Lauf alle gewählten Anhänge auf die Platte (beim ganzen Rückstau etwa 310 MB).

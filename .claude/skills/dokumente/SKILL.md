@@ -15,20 +15,35 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 (`.venv\Scripts\finanz …`; in Git Bash vorher `PYTHONIOENCODING=utf-8`). Doku: `docs/archiv.md`
 (Archiv, Schlagwörter, Eingang, Suche, Fristen), `docs/akten.md`, `docs/backup.md`. Gunnar führt keine
 Ablage: Er legt Dateien in `daten\inbox\dokumente\`, der Agent erledigt den Rest und fragt nur gezielt.
-Mails mit Anhängen: Skill `/mails`; deren Anhänge erkennt `intake` (`daten\inbox\mail\<ID>\`).
+Mails mit Anhängen: Skill `/mails`; deren Anhänge legt `finanz dokumente mails` ab (oder `intake` erkennt sie in
+`daten\inbox\mail\<ID>\`). Gunnar kann auch einen Ordner nennen (`finanz dokumente intake <ordner>`): der Baum
+wird gelesen, nie verschoben oder geändert.
 
 ## Ablauf
 
-1. **Eingang ansehen:** `finanz dokumente intake --dry-run`. Je Datei: Typ, Größe, Seiten, Dublette,
-   Route (`api` oder `lokal`), ob sie scheitern würde. Nennen, was wartet, wie viele Seiten insgesamt
-   und welche Dateien an die API gingen. Liegt nichts im Eingang, weiter mit Schritt 4. Fehlt der
+1. **Eingang ansehen:** `finanz dokumente intake --dry-run` (mit einem Ordner: `intake <ordner> --dry-run`).
+   Die Vorschau sendet nichts: Dateien, schon im Archiv, gleicher Text (kommt als Fassung ohne API), neu mit
+   Seiten und geschätzten Kosten, was scheitern würde (dann Exit-Code 1 - kein Programmfehler, die Gründe
+   stehen in der Vorschau), was als Kontoauszug abgelehnt würde, was „zu lang für einen Aufruf“ ist und
+   welche Dateien „ohne Textschicht“ nicht auf Kontoauszug prüfbar sind (diese Gunnar nennen). Nennen, was
+   wartet, wie viele Seiten insgesamt, welche Dateien an die API gingen und die geschätzten Kosten. Liegt nichts im Eingang, weiter mit Schritt 4. Fehlt der
    API-Schlüssel, sagt der Lauf, wohin er gehört (`.env`); den Schlüssel nie anzeigen.
 2. **Ablegen:** nur wenn Gunnar die Routine gestartet hat (oder ausdrücklich darum bat), ohne `--dry-run`:
-   `finanz dokumente intake` (bei vielen Seiten erst `--limit N`). Das ist ein echter API-Aufruf und
+   `finanz dokumente intake` (jeder Lauf ist auf 10 USD gedeckelt; mehr nur mit `--budget USD`, wenn Gunnar
+   den Betrag genannt hat; `--parallel N` bleibt beim Standard 3). **Ein Ordnerbaum oder ein Rückstau nur
+   nach Gunnars ausdrücklichem Ja zu genau dieser Vorschau** (Dateien, Seiten, Kosten, Budget).
+   Meldet der Lauf „es läuft schon ein Archivlauf“, nicht die Sperrdatei löschen: Gunnar fragen.
+   Stoppt das Budget, steht der Rest als „wartet (Budget)“ da: berichten und Gunnar fragen, nicht selbst
+   erhöhen. Das ist ein echter API-Aufruf und
    kostet Geld; Gunnars Start der Routine gilt als Anweisung, ein bloßes Nachfragen nach dem Stand nicht.
 3. **Je neues Dokument berichten:** Was es ist (Absender, Titel, Datum, Betrag), was Gunnar bis wann tun
    muss (`handlungsbedarf`, `frist`, `faellig`), welche Akte erkannt wurde. Details: `finanz dokumente
    zeige <ref>` (`--text` nur, wenn die Abschrift gebraucht wird). Dubletten („schon da“) sind kein Fehler.
+   Auch nennen: Dateien, die als **Fassung** (gleicher Text wie ein Archivdokument, ohne API) abgelegt wurden,
+   und die sicheren und möglichen Dubletten aus dem Bericht (der Eingang verknüpft nie, er listet nur). Für mögliche Paare im ganzen Archiv:
+   `finanz dokumente dubletten` (Liste), `dubletten suchen --dry-run`, erst auf Gunnars Wort `suchen` oder
+   `verknuepfen <haupt> <fassung>` bzw. `trennen <a> <b>`; Fassungen zeigt `liste`/`suche` nur mit
+   `--mit-fassungen`.
 4. **Alles Offene:** `finanz dokumente fristen` (nach Datum, Überfälliges zuerst nennen; `--alle` nur auf
    Wunsch). Die Fristen der Verträge liefert `finanz akten list`.
 5. **Akten zuordnen**, wo es eindeutig ist: `finanz dokumente akte <ref> <bereich/akte>`. Gibt es für
@@ -43,10 +58,14 @@ Mails mit Anhängen: Skill `/mails`; deren Anhänge erkennt `intake` (`daten\inb
 
 ## Bericht an Gunnar (deutsch, knapp)
 
-- Eine Zeile: wie viele Dokumente abgelegt, wie viele schon da, wie viele fehlgeschlagen.
+- Eine Zeile: wie viele Dokumente abgelegt, wie viele schon da (davon als Fassung abgelegt oder verknüpft),
+  wie viele fehlgeschlagen, ob das Budget gestoppt hat.
 - **Handeln** nach Dringlichkeit: was, bis wann, Betrag, Überfälliges zuerst.
 - **Neu abgelegt:** je Dokument eine Zeile (Absender, Titel, Akte).
-- **Fehlgeschlagen:** welche Datei, warum; sie bleibt im Eingang liegen.
+- **Fehlgeschlagen:** welche Datei, warum; sie bleibt im Eingang liegen. Ein als Kontoauszug abgelehntes
+  Dokument wird gemeldet und nie erzwungen (kein `--lokal`, nicht umbenennen oder verschieben); ob es mit
+  `--lokal` abgelegt werden soll, entscheidet Gunnar.
+- **Mögliche Dubletten:** Paare, die Gunnar prüfen soll (verknüpft wird nichts ohne sein Wort).
 - **Kostenzeile** aus der Ausgabe von `intake` (Tokens und geschätzte USD; eine Schätzung, etwas hoch).
 - Am Ende höchstens 3–5 konkrete Fragen („Gehört das Schreiben von X zur Akte Y?“, „Ist die Rechnung
   vom 14.11. bezahlt?“), keine allgemeinen.
@@ -56,6 +75,9 @@ Mails mit Anhängen: Skill `/mails`; deren Anhänge erkennt `intake` (`daten\inb
 - Keine Anlage- oder Rechtsberatung: Fakten, Beträge und Fristen nennen und die Entscheidung benennen,
   die bei Gunnar liegt („Widerspruch bis 15.12. möglich – Entscheidung: einlegen oder nicht“).
 - Den API-Schlüssel (`CLAUDE_API_KEY`, `.env`) nie lesen, anzeigen, kopieren oder ausgeben.
+- Kontoauszüge gehen nie an die API (Ordner aus `regeln/archivquellen.toml`, von `banking` erkannte Auszüge,
+  Stichwortverdacht). Ein Scan ohne Textebene lässt sich nicht erkennen: Bankordner nie als Ordnerbaum
+  einlesen und in der Vorschau auf Bankdateien achten. `regeln/archivquellen.toml` nur vorschlagen, nicht ändern.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
   ausdrücklich.

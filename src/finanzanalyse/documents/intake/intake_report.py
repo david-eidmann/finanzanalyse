@@ -7,6 +7,7 @@ import dataclasses
 from decimal import Decimal
 
 from ..archive.deadline_entry import DeadlineEntry
+from ..versions.version_report import VersionReport
 from .intake_file_result import IntakeFileResult
 
 
@@ -16,7 +17,14 @@ class IntakeReport:
     results: list[IntakeFileResult] = dataclasses.field(default_factory=list)
     notes: list[str] = dataclasses.field(default_factory=list)
     deadlines: list[DeadlineEntry] = dataclasses.field(default_factory=list)
-    aborted: str | None = None       # why the run stopped early (a refused key); the rest was not tried
+    aborted: str | None = None       # why the run stopped early (refused key, API errors in a row, Ctrl+C)
+    budget: Decimal | None = None    # the cap of the run in USD (--budget, else RunBudget.DEFAULT_USD)
+    budget_default: bool = False     # the cap is the default (no --budget given)
+    budget_stop: str | None = None   # how far the run got before the budget stopped it
+    archive_cost_usd: Decimal | None = None   # dry-run: estimated cost of everything archived so far
+    retries: int = 0                 # API calls retried after a rate limit / server / network error
+    versions: VersionReport | None = None    # real run: VersionLinker.after_intake (only listed, never linked)
+    boilerplate: list[str] = dataclasses.field(default_factory=list)   # left out as Beipack (BoilerplateNames)
 
     def with_status(self, status: str) -> list[IntakeFileResult]:
         return [r for r in self.results if r.status == status]
@@ -26,8 +34,21 @@ class IntakeReport:
         return self.with_status(IntakeFileResult.FAILED)
 
     @property
+    def without_text(self) -> list[IntakeFileResult]:
+        """files for the API (sent, or to be sent) with pages without a text layer: the bank statement
+        guard could not read them (scans, photos, image pages) - only the bank folder rule held"""
+        return [r for r in self.results if r.no_text_pages and r.route == "api" and r.status != IntakeFileResult.FAILED
+                and r not in self.would_fail]
+
+    @property
+    def would_fail(self) -> list[IntakeFileResult]:
+        """dry run: the files the run would not store (preview 'würde scheitern', bank refusals included)"""
+        return [r for r in self.results if r.preview in (IntakeFileResult.P_FAIL, IntakeFileResult.P_TOO_LONG)]
+
+    @property
     def ok(self) -> bool:
-        return not self.failed and not self.aborted
+        """no file failed (a dry run: none would fail) and the run was not stopped"""
+        return not self.failed and not self.aborted and not self.would_fail
 
     @property
     def stored_any(self) -> bool:
@@ -52,16 +73,35 @@ class IntakeReport:
         return sorted({r.model for r in self.results if r.output_tokens and r.cost_usd is None})
 
     @property
+    def estimated_usd(self) -> Decimal:
+        """sum of the estimates of the files that need (or needed) an API call"""
+        return sum((r.estimated_usd for r in self.results if r.estimated_usd is not None), Decimal(0))
+
+    @property
     def models(self) -> list[str]:
         return sorted({r.model for r in self.results if r.model})
+
+    def preview_counts(self) -> dict[str, int]:
+        """dry run: files per IntakeFileResult preview label (all labels, 0 included)"""
+        return {label: sum(1 for r in self.results if r.preview == label) for label in IntakeFileResult.PREVIEWS}
 
     def to_dict(self) -> dict:
         counts = {}
         for r in self.results:
             counts[r.status] = counts.get(r.status, 0) + 1
-        return {"probelauf": self.dry_run, "anzahl": counts, "dateien": [r.to_dict() for r in self.results],
+        return {"probelauf": self.dry_run, "anzahl": counts,
+                "vorschau": self.preview_counts() if self.dry_run else None, "dateien": [r.to_dict() for r in self.results],
                 "zu_tun": [e.to_dict() for e in self.deadlines],
                 "kosten": {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                            "usd": str(self.cost_usd.quantize(Decimal("0.0001"))), "modelle": self.models,
                            "ohne_preis": self.unpriced_models},
-                "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed), "abgebrochen": self.aborted}
+                "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed),
+                "wuerde_scheitern": len(self.would_fail) if self.dry_run else None,
+                "ohne_textschicht": [r.source for r in self.without_text], "abgebrochen": self.aborted,
+                "budget_usd": str(self.budget) if self.budget is not None else None,
+                "budget_standard": self.budget_default, "budget_stopp": self.budget_stop,
+                "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001"))),
+                "archiv_bisher_usd": str(self.archive_cost_usd.quantize(Decimal("0.0001")))
+                if self.archive_cost_usd is not None else None, "wiederholungen": self.retries,
+                "fassungen": self.versions.to_dict() if self.versions is not None else None,
+                "beipack_ausgelassen": list(self.boilerplate)}

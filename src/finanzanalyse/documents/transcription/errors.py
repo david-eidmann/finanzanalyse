@@ -42,7 +42,17 @@ class TranscriptionRefusedError(TranscriptionError):
 
 
 class TranscriptionTruncatedError(TranscriptionError):
-    """the answer hit max_tokens: the transcript would be incomplete, so nothing is stored"""
+    """the answer hit max_tokens: the transcript would be incomplete, so nothing is stored. max_tokens:
+    the limit of that call (None: not known) - the intake remembers the paid failure per sha256"""
+
+    def __init__(self, message: str, max_tokens: int | None = None):
+        super().__init__(message)
+        self.max_tokens = max_tokens
+
+
+class DocumentTooLongError(TranscriptionError):
+    """the document is estimated to need more output tokens than one answer may have (pages or local
+    text length) - refused locally, before a call is paid ('zu lang für einen Aufruf')"""
 
 
 class InvalidTranscriptionResponseError(TranscriptionError):

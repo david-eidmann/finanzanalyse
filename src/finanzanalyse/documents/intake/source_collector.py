@@ -4,8 +4,16 @@ drop zone (moved, lokal/ stays local) or are a mail extract with its JSON (moved
 A given file anywhere below lokal/ (any depth) is local; a file inside the archive
 (daten/dokumente/) is refused (SourceLocation).
 
+A folder given as a path is walked by FolderSources (paths); for 'akten add' (file) a folder stays
+an error. Boilerplate names ([beipack], BoilerplateNames) are left out of a folder walk only - into
+`boilerplate` for the report -, never of a file given by name or of the drop zone.
+
 Ignored as in the store: temp_* (a copy still running), dot files, desktop.ini, Thumbs.db. Other
-sub-folders of the drop zone are not read but named in the notes."""
+sub-folders of the drop zone are not read but named in the notes.
+
+Every source carries its provenance: drop zone (and lokal/) -> Provenance.inbox, an explicit file ->
+Provenance.file, a mail extract -> the mail of its JSON (MailInboxItem.provenance). A file that does
+not exist gets none here; the intake names it as missing."""
 from __future__ import annotations
 
 import dataclasses
@@ -14,13 +22,17 @@ from pathlib import Path
 
 from ...core.data_dir import DataDir
 from ..archive.document_store import DocumentStore
+from ..archive.provenance import Provenance
 from ..documents_error import DocumentsError
 from ..mail_inbox_item import MailInboxItem
 from ..transcription.transcription_hints import TranscriptionHints
 from .intake_error import IntakeError
 from .intake_presets import IntakePresets
+from .boilerplate_names import BoilerplateNames
+from .folder_sources import FolderSources
 from .intake_source import IntakeSource
 from .source_location import SourceLocation
+from .source_rules import SourceRules
 
 log = logging.getLogger("finanzanalyse.documents.intake")
 
@@ -34,6 +46,7 @@ class SourceCollector:
         self.local = local
         self.location = SourceLocation(data_dir)
         self.notes: list[str] = []
+        self.boilerplate: list[str] = []          # files left out as Beipack (folder walks, mail attachments)
 
     @property
     def zone(self) -> Path:
@@ -67,9 +80,26 @@ class SourceCollector:
     def _zone_source(self, path: Path, local: bool) -> IntakeSource:
         in_local_zone = self.location.in_local_zone(path)
         origin = IntakeSource.LOCAL_ZONE if in_local_zone else IntakeSource.DROP_ZONE
-        return IntakeSource(path, origin, local=local or in_local_zone, remove_after=True, presets=self.presets)
+        return IntakeSource(path, origin, local=local or in_local_zone, remove_after=True, presets=self.presets,
+                            provenance=self._provenance(path, Provenance.inbox))
 
-    # --- explicit files ------------------------------------------------------------------------------
+    # --- explicit paths ------------------------------------------------------------------------------
+    def paths(self, paths: list[str], rules: SourceRules, excluded: tuple[str, ...] = (),
+              boilerplate: BoilerplateNames | None = None) -> list[IntakeSource]:
+        """files and folders in the order given; a folder is walked (FolderSources), its note goes
+        into the notes; boilerplate (None: --mit-beipack) is left out of the walk, never of a file"""
+        folders = FolderSources(self.data_dir, rules, self.presets, local=self.local, excluded=excluded,
+                                boilerplate=boilerplate)
+        sources: list[IntakeSource] = []
+        for text in paths:
+            if Path(text).is_dir():
+                sources += folders.sources(Path(text))
+            else:
+                sources += self.files([text])
+        self.notes += folders.notes
+        self.boilerplate += folders.left_out
+        return sources
+
     def files(self, paths: list[str], move: bool = False) -> list[IntakeSource]:
         """explicit paths; move: delete the source after storing (akten add --verschieben)"""
         return [self.file(Path(p), move) for p in paths]
@@ -89,11 +119,13 @@ class SourceCollector:
             return source if hints is None else self._with_hints(source, hints)
         if local_zone:      # deeper below lokal/: local whatever the flags say
             return IntakeSource(path, IntakeSource.LOCAL_ZONE, local=True, remove_after=move,
-                                hints=hints or TranscriptionHints(), presets=self.presets)
+                                hints=hints or TranscriptionHints(), presets=self.presets,
+                                provenance=self._provenance(path, Provenance.inbox), explicit_move=move)
         if self._in_mail_inbox(resolved) and MailInboxItem.sidecar_of(resolved).is_file():
             return self.mail(MailInboxItem.load(resolved), hints)
         return IntakeSource(path, IntakeSource.FILE, local=self.local, remove_after=move,
-                            hints=hints or TranscriptionHints(), presets=self.presets)
+                            hints=hints or TranscriptionHints(), presets=self.presets,
+                            provenance=self._provenance(path, Provenance.file), explicit_move=move)
 
     def mail(self, item: MailInboxItem, hints: TranscriptionHints | None = None) -> IntakeSource:
         """a mail extract: hints from its JSON (given hints win), moved, JSON removed afterwards"""
@@ -102,7 +134,11 @@ class SourceCollector:
                                     sender=given.sender, tags=given.tags, note=given.note or item.note())
         return IntakeSource(item.file, IntakeSource.MAIL, local=self.local, remove_after=True,
                             original_name=Path(item.original_name).name if item.original_name else "",
-                            hints=merged, presets=self.presets, mail_item=item)
+                            hints=merged, presets=self.presets, mail_item=item, provenance=item.provenance())
+
+    @staticmethod
+    def _provenance(path: Path, make) -> Provenance | None:
+        return make(path) if path.is_file() else None
 
     def _in_mail_inbox(self, path: Path) -> bool:
         return (self.data_dir.inbox / self.MAIL_DIR).resolve() in path.parents

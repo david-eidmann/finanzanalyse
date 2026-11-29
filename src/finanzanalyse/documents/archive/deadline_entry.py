@@ -44,4 +44,4 @@ class DeadlineEntry:
                 "datum": self.date.isoformat() if self.date else None, "text": self.text,
                 "status": self.state, "erledigt": self.done, "bei_eingang_verstrichen": self.lapsed,
                 "ueberfaellig": self.overdue, "titel": self.document.title, "absender": self.document.sender,
-                "betrag_cent": self.document.amount_cents}
+                "betrag_cent": self.document.amount_cents, "hauptdokument": self.document.main_sha or None}

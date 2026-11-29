@@ -74,6 +74,15 @@ einen Mailanhang (Datei in `inbox/mail/<ID>/` mit JSON daneben), nimmt Datum und
 JSON, legt ihn ins Dokumentenarchiv und entfernt danach das JSON; `finanz akten add --from-inbox` funktioniert
 weiter und legt ebenfalls ins Archiv ab (`docs/archiv.md`).
 
+**Der Ein-Schritt-Weg:** `finanz dokumente mails` macht beides auf einmal. Es wählt Mails mit denselben Filtern
+wie `search` (`--ids` für genau diese Mails), zieht deren Dokument-Anhänge (Standard: PDFs der
+finanzrelevanten Mails; `--bilder` auch JPEG/PNG) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
+und legt sie durch die Pipeline des Archivs ab; die Herkunft (Absender, Betreff, Anhang, Message-ID) steht
+danach in der Begleitdatei. Zuerst `--dry-run`: Vorschau mit Seiten, geschätzten Kosten und den häufigsten
+Absender-Domains, nichts wird gesendet. Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
+Geld (`--budget USD` als Deckel). Absender lassen sich auslassen (`--ohne-absender`, `regeln/archivquellen.toml`).
+Der Mail-Index wird nur gelesen. Alles Weitere: `docs/archiv.md`, Abschnitt „Mail-Anhänge ablegen“.
+
 ## Regeldatei (Finanz-Vorfilter)
 
 `src/finanzanalyse/mail/finance_rules.toml` – eine Datei, frei editierbar, Format im Kopf der

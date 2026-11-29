@@ -177,7 +177,7 @@ class DokumenteCommandsTest(ArchiveCase):
         self.assertEqual([(e["art"], e["ueberfaellig"]) for e in data], [("faellig", False), ("frist", False)])
         self.assertEqual(set(data[0]), {"id", "datei", "art", "datum", "text", "status", "erledigt",
                                         "bei_eingang_verstrichen", "ueberfaellig", "titel", "absender",
-                                        "betrag_cent"})
+                                        "betrag_cent", "hauptdokument"})
         self.ok("tag", "add", SHA_A[:8], "bezahlt")
         self.assertEqual([e["art"] for e in self.js("fristen", "--stichtag", "2026-12-10")], ["frist"])
         self.ok("tag", "add", SHA_A[:8], "erledigt")

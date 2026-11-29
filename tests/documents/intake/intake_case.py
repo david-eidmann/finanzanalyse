@@ -1,6 +1,7 @@
 """Test base for the intake: an initialised data dir and an akten/ tree below the temp dir (never the
 real daten/), TranscriberFactory.create patched - an API FakeTranscriber for local=False and a
-recording LocalTranscriber for local=True - so no test reaches the network or reads a key."""
+recording LocalTranscriber for local=True - so no test reaches the network or reads a key; the
+back-off of RetryingTranscriber records its sleeps instead of waiting."""
 import datetime as dt
 import hashlib
 from pathlib import Path
@@ -10,6 +11,7 @@ from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from finanzanalyse.db.database import Database
 from finanzanalyse.documents.archive.document_store import DocumentStore
 from finanzanalyse.documents.archive.sidecar import Sidecar
+from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
 from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
 from finanzanalyse.core.data_dir import DataDir
 from documents.intake.recording_local_transcriber import RecordingLocalTranscriber
@@ -35,10 +37,20 @@ class IntakeCase(CliCase):
         patcher = mock.patch.object(TranscriberFactory, "create", side_effect=self._create)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.sleeps: list[float] = []       # the back-off never waits in a test: a fake clock it advances
+        self.clock = [1000.0]
+        for name, fake in (("wait", self._sleep), ("now", lambda: self.clock[0])):
+            patcher = mock.patch.object(RetryingTranscriber, name, side_effect=fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
         self.zone = self.data / "inbox" / "dokumente"
         self.local_zone = self.zone / "lokal"
         self.outside = self.tmp / "quelle"
         self.outside.mkdir()
+
+    def _sleep(self, seconds: float) -> None:
+        self.sleeps.append(seconds)
+        self.clock[0] += seconds
 
     def _create(self, ctx, model, local):
         self.create_calls.append((model, local))

@@ -22,6 +22,7 @@ from ...contracts.repository import ContractRepository
 from ...core.file_hash import FileHash
 from ..repository import DocumentRepository
 from .archive_index_tables import ArchiveIndexTables
+from .archive_repository import ArchiveRepository
 from .archive_problem import ArchiveProblem
 from .document_store import DocumentStore
 from .index_report import IndexReport
@@ -150,6 +151,8 @@ class ArchiveIndex:
             if row["akte_key"] not in akten:
                 report.problems.append(ArchiveProblem("akte", row["path"], f"Akte {row['akte_key']} unbekannt "
                                                       "('finanz akten sync' gelaufen?)"))
+        report.problems += [ArchiveProblem("fassung", path, f"fassung_von {main[:8]}… {reason}")
+                            for path, main, reason in ArchiveRepository(db).invalid_versions()]
         report.documents = self._count()
 
     def _count(self) -> int:

@@ -14,6 +14,7 @@ from .document_store import DocumentStore
 from .hidden_document_lookup import HiddenDocumentLookup
 from .index_report import IndexReport
 from .stored_document import StoredDocument
+from .tag_key import TagKey
 from .tag_catalog import TagCatalog
 
 
@@ -60,6 +61,21 @@ class ArchiveSession:
                 raise DocumentsError(f"{ref.strip()!r} ist {hidden.path}, steht aber nicht im Index - "
                                      f"{hidden.text}. Bitte die Begleitdatei reparieren.")
         return repo.get(ref)
+
+    def other_files_note(self, doc: ArchivedDocument, kind: str, values: list[str]) -> list[str]:
+        """kind 'tag' or 'akte': for each value doc lacks, the other files of its paper (main or
+        versions) that carry it - each file keeps its own tags and Akten (a link is a pointer only)"""
+        main = self.repo.find_sha(doc.main_sha) if doc.is_version else doc
+        others = [m for m in (main.members if main is not None else ()) if m.sha256 != doc.sha256]
+        lines = []
+        for value in values:
+            for m in others:
+                if (TagKey.of(value) in m.tag_keys) if kind == "tag" else (value in m.akten):
+                    remove = (f"tag remove {m.sha256[:8]} {value}" if kind == "tag"
+                              else f"akte {m.sha256[:8]} {value} --entfernen")
+                    lines.append(f"Gunnar, {value} steht auf {m.sha256[:8]} {m.file_name} (dasselbe Papier) - "
+                                 f"dort entfernen: 'finanz dokumente {remove}'.")
+        return lines
 
     @staticmethod
     def akte_key(text: str) -> str:

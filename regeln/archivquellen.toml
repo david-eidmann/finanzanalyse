@@ -1,0 +1,27 @@
+[mail]
+ohne_absender = []                # company domains (never private persons): 'dokumente mails' never takes their attachments
+[ordner]
+# Every key must stand here (fail closed: a missing file or key stops every intake). An empty bankunterlagen list
+# would switch the bank folder protection off and is refused unless 'keine_bankunterlagen = true' stands beside it.
+# bankunterlagen: folder names (fnmatch wildcards * ? allowed; NFC + casefold, matched against EVERY folder of the
+# path): nothing below such a folder ever reaches the API. '*kontoausz*' is deliberately wide: real folder names
+# are spelled inconsistently ('kontoauszügge matchen'), and a bank statement sent by mistake costs more than a
+# document refused by mistake (that one can still go in with --lokal).
+bankunterlagen = ["bankenscheiße", "4_Spaka", "*kontoausz*"]
+ausschluss = [".git", ".venv", "venv", "__pycache__", "site-packages", "node_modules", "*_files", "*.files"]   # never read
+[beipack]
+# Shop enclosures that need not go into the archive (AGB, Widerruf, Rücksendung, Datenschutz): left out by file
+# name - for 'dokumente mails' the attachment name - in 'dokumente mails' and in folder walks ('dokumente intake
+# <ordner>'), never for files named on the command line or put into daten/inbox/dokumente/. Shown as their own
+# group "Beipack" with the count (names with --ausfuehrlich and in JSON); --mit-beipack takes them for one run.
+# Whole words only (separators, digits and camel case cut words; NFC, casefold, ä/ö/ü/ß = ae/oe/ue/ss), never a
+# substring: 'agb' matches 'Media_Markt_OnlineAGB.PDF', not 'Auftragbestaetigung.pdf'. Optional: a missing
+# table or key means no patterns. When in doubt leave a word out - a file too many costs cents, a lost one more.
+# woerter: the words stand anywhere in the name, consecutive.
+woerter = ["agb", "geschäftsbedingungen", "nutzungsbedingungen", "lieferbedingungen", "verkaufsbedingungen",
+           "widerrufsbelehrung", "widerrufs belehrung", "widerrufsformular", "widerrufs formular",
+           "widerrufsrecht", "rücksendeformular", "rücksende formular",
+           "datenschutzerklärung", "datenschutz erklärung", "datenschutzhinweis", "datenschutzhinweise",
+           "datenschutz hinweise"]
+# namen: the words are the whole name ('Datenschutz.pdf' yes, 'Datenschutz-Auskunft.pdf' no).
+namen = ["datenschutz"]

@@ -1,76 +1,186 @@
-"""The intake report for Gunnar: what came in (one line per file), what he has to do and by when,
-what it cost, what failed - in this order."""
+"""The intake report for Gunnar: what came in (one line per file), the certain and possible
+duplicates among the stored files - only listed, never linked (VersionReportText) -, what he has to
+do and by when, what it cost, what failed - in this order. A dry run adds the preview: what is archived already,
+what is text-identical, what is new with pages and estimated cost, with --budget how much fits,
+what would fail, the refused bank statements, and what the archive has cost so far.
+
+Above COMPACT_ABOVE files the text is compact unless detailed (--ausfuehrlich): counts instead of a
+line per file, the "Zu tun" list capped at TODO_CAP, the refused bank statements as one line with a
+few names; every other failure is still named. --json always has everything.
+
+The files left out as Beipack (BoilerplateNames: shop AGB, Widerruf, Datenschutz) are one group line
+with the count, in a preview and in a run; their names only with --ausfuehrlich. Never a failure."""
 from __future__ import annotations
 
 from decimal import Decimal
 
 from ..archive.deadline_entry import DeadlineEntry
 from ..archive.deadline_list import DeadlineList
+from ..versions.version_report_text import VersionReportText
+from .boilerplate_names import BoilerplateNames
+from .cost_estimate import CostEstimate
 from .intake_file_result import IntakeFileResult
 from .intake_report import IntakeReport
 
 
 class IntakeReportText:
-    def __init__(self, report: IntakeReport, empty_text: str):
+    COMPACT_ABOVE = 40
+    TODO_CAP = 15
+    BANK_NAMES_SHOWN = 5
+
+    def __init__(self, report: IntakeReport, empty_text: str, detailed: bool = False):
         self.report = report
         self.empty_text = empty_text
+        self.detailed = detailed
+        self.compact = len(report.results) > self.COMPACT_ABOVE and not detailed
 
     def lines(self) -> list[str]:
         r = self.report
         if not r.results:
-            return [self.empty_text] + [f"Hinweis: {n}" for n in r.notes]
+            return [self.empty_text] + self._boilerplate() + [f"Hinweis: {n}" for n in r.notes]
         lines = [self._summary()]
-        for result in r.results:
-            if result.status != IntakeFileResult.FAILED:
-                lines += self._file(result)
-        due = [e for e in r.deadlines if not e.lapsed]
-        lapsed = [e for e in r.deadlines if e.lapsed]
-        if due:
-            lines.append("Zu tun (abhaken mit 'finanz dokumente tag add <id> erledigt', Zahlung: bezahlt):")
-            lines += [self._deadline(e) for e in due]
-        if lapsed:
-            lines.append(f"Bei Eingang schon verstrichen (mehr als {DeadlineList.INTAKE_GRACE_DAYS} Tage vor dem "
-                         "Eingang - nicht als offen geführt; prüfen, ob noch etwas zu tun ist):")
-            lines += [self._deadline(e) for e in lapsed]
+        if r.dry_run:
+            lines += self._preview()
+        lines += self._boilerplate()
+        if not self.compact:
+            for result in r.results:
+                if result.status != IntakeFileResult.FAILED:
+                    lines += self._file(result)
+        elif not r.dry_run:
+            lines.append("  (eine Zeile je Datei mit --ausfuehrlich)")
+        if r.budget_stop:
+            lines.append(f"Gunnar, {r.budget_stop}" + (f" ({self._budget_origin().strip(' ()')})"
+                                                       if r.budget_default else "") + ".")
+        if r.versions is not None:
+            lines += VersionReportText(r.versions).run_lines()
+        lines += self._todo()
         if r.output_tokens or r.input_tokens:
             lines.append(self._cost())
+        if r.retries:
+            lines.append(f"API-Aufrufe wiederholt (Ratenlimit, Server- oder Netzfehler): {r.retries}.")
         lines += [f"Hinweis: {n}" for n in r.notes]
-        if r.failed:
-            lines.append("Fehlgeschlagen (die Dateien bleiben, wo sie sind):")
-            lines += [f"  {f.source}: {f.reason}" for f in r.failed]
+        lines += self._failures()
         return lines
 
+    # --- summary and preview -------------------------------------------------------------------------
     def _summary(self) -> str:
         r = self.report
         S = IntakeFileResult
         if r.dry_run:
-            would = sum(1 for x in r.results if x.status == S.CHECKED and not x.reason)
-            parts = [f"{would} würde(n) gespeichert"]
-            for label, n in (("schon im Archiv", len(r.with_status(S.KNOWN))),
-                             ("würden scheitern", sum(1 for x in r.results if x.reason)),
-                             ("warten (--limit)", len(r.with_status(S.WAITING)))):
+            counts = r.preview_counts()
+            parts = [f"{counts[S.P_NEW] + counts[S.P_VERSION]} würde(n) gespeichert"]
+            for label, n in (("schon im Archiv", counts[S.P_KNOWN]), ("doppelt in diesem Lauf", counts[S.P_TWIN]),
+                             ("würden scheitern", counts[S.P_FAIL]),
+                             (f"{S.P_TOO_LONG} (würden scheitern)", counts[S.P_TOO_LONG]), *self._waiting_counts()):
                 if n:
                     parts.append(f"{n} {label}")
             return f"Gunnar, Probelauf ohne API und ohne Schreiben: {len(r.results)} Datei(en) - {', '.join(parts)}."
         parts = [f"{len(r.with_status(S.STORED))} neu im Archiv"]
-        for label, status in (("schon im Archiv", S.KNOWN), ("warten (--limit)", S.WAITING),
-                              ("fehlgeschlagen", S.FAILED)):
-            if r.with_status(status):
-                parts.append(f"{len(r.with_status(status))} {label}")
-        return f"Gunnar, {len(r.results)} Datei(en): {', '.join(parts)}."
+        for label, n in (("schon im Archiv", len(r.with_status(S.KNOWN))), *self._waiting_counts(),
+                         ("fehlgeschlagen", len(r.with_status(S.FAILED)))):
+            if n:
+                parts.append(f"{n} {label}")
+        versions = sum(1 for x in r.with_status(S.STORED) if x.version_of)
+        tail = f" (davon {versions} als Fassung ohne API)" if versions else ""
+        return f"Gunnar, {len(r.results)} Datei(en): {', '.join(parts)}{tail}."
 
+    def _waiting_counts(self) -> list[tuple[str, int]]:
+        S = IntakeFileResult
+        waiting = self.report.with_status(S.WAITING)
+        return [(f"warten ({label})", sum(1 for x in waiting if x.wait_reason == reason))
+                for reason, label in ((S.WAIT_LIMIT, "--limit"), (S.WAIT_BUDGET, "Budget"),
+                                      (S.WAIT_LEADER, "auf eine andere Datei"))]
+
+    def _preview(self) -> list[str]:
+        r = self.report
+        S = IntakeFileResult
+        usd = CostEstimate.text
+        versions = [x for x in r.results if x.preview == S.P_VERSION]
+        new = [x for x in r.results if x.preview == S.P_NEW]
+        api = [x for x in new if x.route == "api"]
+        lines = ["Vorschau:"]
+        lines.append(f"  schon im Archiv: {len(r.with_status(S.KNOWN))}")
+        lines.append(f"  doppelt in diesem Lauf (gleicher Inhalt, wird als Herkunft vermerkt): "
+                     f"{sum(1 for x in r.results if x.preview == S.P_TWIN)}")
+        lines.append(f"  gleicher Text wie ein Dokument (Fassung, ohne API): {len(versions)}")
+        pages = sum(x.pages or 1 for x in api)
+        lines.append(f"  neu: {len(new)}, davon an die API {len(api)} mit {pages} Seite(n), geschätzt "
+                     f"{usd(sum((x.estimated_usd or Decimal(0) for x in api), Decimal(0)))}")
+        budget_wait = [x for x in r.with_status(S.WAITING) if x.wait_reason == S.WAIT_BUDGET]
+        if r.budget is not None:
+            lines.append(f"  mit Budget {usd(r.budget)}{self._budget_origin()}: {len(api)} passen, "
+                         f"{len(budget_wait)} warten (zusammen geschätzt {usd(r.estimated_usd)})")
+            if budget_wait:
+                lines.append(f"  Gunnar, die Schätzung {usd(r.estimated_usd)} übersteigt das Budget {usd(r.budget)} - "
+                             f"{len(budget_wait)} Datei(en) warten auf einen nächsten Lauf; für mehr in einem Lauf "
+                             "'--budget USD' angeben.")
+        lines += self._without_text()
+        too_long = [x for x in r.results if x.preview == S.P_TOO_LONG]
+        if too_long:
+            lines.append(f"  {S.P_TOO_LONG} (nichts gesendet; teilen, --lokal oder max_output_tokens erhöhen): "
+                         f"{len(too_long)}")
+        failing = [x for x in r.results if x.preview == S.P_FAIL]
+        bank = [x for x in failing if x.bank_refused]
+        lines.append(f"  würden scheitern: {len(failing) - len(bank)}; als Kontoauszug abgelehnt (nie an die API): "
+                     f"{len(bank)}")
+        if self.compact:            # MINOR 10: the compact preview names them too (no line per file there)
+            lines += [f"    {x.source}: {x.reason}" for x in [*too_long, *failing] if not x.bank_refused]
+            if bank:
+                lines.append(f"    abgelehnt: {self._some_names(bank)} - '--ausfuehrlich' nennt alle mit Grund")
+        if r.archive_cost_usd is not None:
+            lines.append(f"Archiv bisher: höchstens {usd(r.archive_cost_usd)} (aus den Tokens der Begleitdateien, "
+                         "Cache-Lesen zum vollen Eingabepreis; ohne fehlgeschlagene Aufrufe).")
+        return lines
+
+    def _boilerplate(self) -> list[str]:
+        files = self.report.boilerplate
+        if not files:
+            return []
+        lines = [f"Ausgelassen: {BoilerplateNames.LABEL}: {len(files)} Datei(en) - kein Fehler, mitnehmen mit "
+                 f"{BoilerplateNames.FLAG}" + (":" if self.detailed else " ('--ausfuehrlich' nennt sie)")]
+        if self.detailed:
+            lines += [f"  {name}" for name in files]
+        return lines
+
+    def _without_text(self) -> list[str]:
+        """M5: what goes to the API unchecked for being a statement - always counted, named in detail"""
+        files = self.report.without_text
+        if not files:
+            return []
+        pages = sum(x.no_text_pages for x in files)
+        lines = [f"  ohne Textschicht - nicht auf Bankunterlage prüfbar, gingen an die API: {len(files)} Datei(en) "
+                 f"mit {pages} Seite(n) ohne Text" + (" ('--ausfuehrlich' nennt sie)" if self.compact else ":")]
+        if not self.compact:
+            lines += [f"    {x.source}" for x in files]
+        return lines
+
+    def _budget_origin(self) -> str:
+        return " (Standard, mehr nur mit --budget USD)" if self.report.budget_default else " (--budget)"
+
+    # --- one line per file ---------------------------------------------------------------------------
     def _file(self, x: IntakeFileResult) -> list[str]:
         S = IntakeFileResult
         if x.status == S.WAITING:
-            return [f"  wartet      {x.source} ({x.route}) - nächster Lauf"]
+            why = x.note or {S.WAIT_BUDGET: "Budget erreicht", S.WAIT_LIMIT: "--limit"}.get(x.wait_reason, "")
+            return [f"  wartet      {x.source} ({x.route}) - nächster Lauf" + (f" ({why})" if why else "")]
         if x.status == S.CHECKED:
             facts = ", ".join(t for t in (x.kind, self._size(x.size_bytes),
                                           f"{x.pages} S." if x.pages else None, x.route) if t)
-            verdict = f"würde scheitern: {x.reason}" if x.reason else "würde gespeichert"
+            if x.reason:
+                verdict = f"würde scheitern: {x.reason}"
+            elif x.preview == S.P_TWIN:
+                verdict = f"doppelt in diesem Lauf ({x.note}) - wird als Herkunft vermerkt"
+            elif x.preview == S.P_VERSION:
+                target = x.note or f"Dokument {x.version_of[:8]}"
+                verdict = f"würde als Fassung abgelegt ({target}, ohne API)"
+            else:
+                verdict = "würde gespeichert" + (f", geschätzt {CostEstimate.text(x.estimated_usd)}"
+                                                  if x.estimated_usd is not None else "") + (f" ({x.note})" if x.note else "")
             return [f"  {x.source} ({facts}) - {verdict}"]
         id8 = (x.sha256 or "")[:8]
         if x.status == S.KNOWN:
-            text = f"  schon da    {id8}  {x.source} = {x.stored_path}"
+            target = x.stored_path or x.note
+            text = f"  schon da    {id8}  {x.source} = {target}"
             if x.added:
                 text += f" (ergänzt: {', '.join(x.added)})"
             if x.source_removed:
@@ -81,8 +191,50 @@ class IntakeReportText:
         lines = [f"  neu         {id8}  {x.stored_path.rsplit('/', 1)[-1]}  {x.title or '(ohne Titel)'}{tags}{akten}",
                  f"              aus {x.source}" + (" (entfernt)" if x.source_removed else "")
                  + (" - nur lokal, nie an die API" if x.route == "lokal" else "")]
+        if x.version_of:
+            lines.append(f"              Fassung von {x.version_of[:8]} (gleicher Text, ohne API)")
         lines += [f"              Akte erkannt: {m}" for m in x.matched_akten]
         return lines
+
+    # --- to do, cost, failures -----------------------------------------------------------------------
+    def _todo(self) -> list[str]:
+        r = self.report
+        lines = []
+        due = [e for e in r.deadlines if not e.lapsed]
+        lapsed = [e for e in r.deadlines if e.lapsed]
+        if due:
+            lines.append("Zu tun (abhaken mit 'finanz dokumente tag add <id> erledigt', Zahlung: bezahlt):")
+            lines += self._capped([self._deadline(e) for e in due])
+        if lapsed:
+            lines.append(f"Bei Eingang schon verstrichen (mehr als {DeadlineList.INTAKE_GRACE_DAYS} Tage vor dem "
+                         "Eingang - nicht als offen geführt; prüfen, ob noch etwas zu tun ist):")
+            lines += self._capped([self._deadline(e) for e in lapsed])
+        return lines
+
+    def _capped(self, lines: list[str]) -> list[str]:
+        if not self.compact or len(lines) <= self.TODO_CAP:
+            return lines
+        return lines[:self.TODO_CAP] + [f"  ... und {len(lines) - self.TODO_CAP} weitere ('finanz dokumente "
+                                        "fristen' zeigt alle)"]
+
+    def _failures(self) -> list[str]:
+        r = self.report
+        failed = r.failed
+        if not failed:
+            return []
+        lines = ["Fehlgeschlagen (die Dateien bleiben, wo sie sind):"]
+        bank = [f for f in failed if f.bank_refused]
+        shown = [f for f in failed if not (self.compact and f.bank_refused)]
+        lines += [f"  {f.source}: {f.reason}" for f in shown]
+        if self.compact and bank:
+            lines.append(f"  {len(bank)} Kontoauszug/-auszüge abgelehnt (nie an die API): {self._some_names(bank)} - "
+                         "'--ausfuehrlich' nennt alle mit Grund")
+        return lines
+
+    def _some_names(self, results: list[IntakeFileResult]) -> str:
+        names = ", ".join(x.file_name for x in results[:self.BANK_NAMES_SHOWN])
+        more = len(results) - self.BANK_NAMES_SHOWN
+        return names + (f" und {more} weitere" if more > 0 else "")
 
     @staticmethod
     def _deadline(e: DeadlineEntry) -> str:

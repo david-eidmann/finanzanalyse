@@ -17,6 +17,7 @@ class ArchiveProblem:
         "inhalt": "Original passt nicht mehr zu seiner id (Inhalt verändert)",
         "akte": "verweist auf eine Akte, die nicht im Akten-Index steht",
         "verknuepfung": "Buchungs-Verknüpfung zeigt ins Leere",
+        "fassung": "fassung_von zeigt auf kein Hauptdokument (das Dokument wird für sich gezeigt)",
         "index": "Begleitdatei lesbar, aber nicht in den Index übernehmbar",
         "zwischendatei": "liegengebliebene Zwischendatei temp_* (abgebrochenes Schreiben; prüfen und löschen)",
     }

@@ -76,8 +76,9 @@ Vertrag:
 Solange Modul oder Klasse fehlen, meldet `finanz <kommando>` „noch nicht implementiert“ (Exit 3).
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
-`dokumente` (`intake`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`, `fristen`, `tag`, `tags`,
-`akte`, `reindex`). `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
+`dokumente` (`intake`, `mails`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
+`fristen`, `tag`, `tags`, `akte`, `reindex`). `dubletten` ist ein Kommando mit Unterwort als Argument
+(`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
 
 **Weitere Kommandos** liefert das Modul selbst in `src/finanzanalyse/<modul>/cli_commands.py`:
@@ -110,8 +111,9 @@ denselben Pfad, behält ihn das alphabetisch erste, das zweite gilt als kaputt. 
 - Datei `src/finanzanalyse/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
   0001–0099 Fundament, 0100–0199 banking, 0200–0299 documents, 0300–0399 analysis,
   0400–0499 contracts, 0500–0599 depot, 0600–0699 mail, 0700–0799 automation.
-- Das Dokumentenarchiv (`0200_documents_archive.sql`) ist die Migration des Bereichs 0200–0299; ihre Tabellen
-  stehen in `docs/data_model.md`.
+- Das Dokumentenarchiv (`0200_documents_archive.sql`) ist die erste Migration des Bereichs 0200–0299, danach kam
+  `0201_documents_origin.sql` (Herkunft, Textabdruck, Fassungen; muss nach `0200` laufen); ihre Tabellen stehen
+  in `docs/data_model.md`.
 - Migrationen sind reines SQL: eine Änderung, die Python braucht (z. B. `dedup_key`-Hashes neu berechnen), kann keine Migration sein; dafür braucht das Modul ein eigenes Wartungskommando.
 - Tabellen eines Moduls dürfen nur auf Kerntabellen aus `0001` verweisen, nicht auf Tabellen aus dem Bereich eines anderen Moduls (Dateien können außer der Reihe ankommen).
 - Reines SQL, **ohne** `BEGIN`/`COMMIT`: der `MigrationRunner` führt jede Datei in einer Transaktion
@@ -144,6 +146,10 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
 - Kein Test ruft das Netz oder die echte Claude-API: Die Transkription läuft nur über `TranscriberFactory.create`;
   Tests ersetzen es mit `mock.patch.object(TranscriberFactory, "create", return_value=FakeTranscriber(…))`
   (`tests/support/fake_transcriber.py`: Ergebnisse je Dateiname, merkt sich die Anfragen, kann Fehler auslösen).
+  Die Tests des Eingangs (`tests/documents/intake/`) nutzen dafür `IntakeCase` mit `scripted_transcriber.py` und
+  setzen die Pausen der Wiederholung (`RetryingTranscriber.wait`/`now`) auf eine falsche Uhr; `tests/documents/
+  mailsource/` (`mails_case.py`: kleiner Mail-Index mit echten kleinen PDFs in `<data>/mail_index.db`) und
+  `tests/documents/versions/` (`versions_case.py`) haben eigene Fälle.
 - `tests/support/backup_fixture.py` (`BackupFixture`) liefert ein initialisiertes Datenverzeichnis mit Fake-Keyring und Cloud-Ordner.
 - CLI-Test: `support.cli_case.CliCase` – `code, out, err = self.finanz("init")` (Datenverzeichnis
   `self.data`, Cloud-Ordner `self.cloud`, Fake-Keyring); von Hand:

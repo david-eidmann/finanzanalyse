@@ -221,12 +221,12 @@ class CoreSchemaTest(TempDirTestCase):
             self.assertEqual(self.db.query_one(f"SELECT count(*) FROM {table}")[0], 0, f"{table} cascades")
 
     def test_upgrade_to_the_archive_index_keeps_links(self):
-        """a DB with every migration but 0200 and rows in the old akten index: 0200 replaces the index,
-        document_link (truth) stays as it is"""
+        """a DB with every migration but those of the archive (0200 and the documents migrations built
+        on it) and rows in the old akten index: 0200 replaces the index, document_link (truth) stays"""
         old = self.tmp / "vor_0200"
         old.mkdir()
         for sql in DEFAULT_DIR.glob("*.sql"):
-            if not sql.name.startswith("0200_"):
+            if not sql.name.startswith("02"):
                 shutil.copy(sql, old / sql.name)
         db = Database(self.tmp / "alt.db")
         self.addCleanup(db.close)
@@ -244,7 +244,8 @@ class CoreSchemaTest(TempDirTestCase):
         db.execute("INSERT INTO document_link (document_path, document_sha256, transaction_id, linked_by, note) "
                    "VALUES (?, ?, ?, 'manual', 'Beleg')", (old_path, "c" * 64, t))
         applied = MigrationRunner(db).migrate()
-        self.assertEqual([m.filename for m in applied], ["0200_documents_archive.sql"])
+        self.assertEqual([m.filename for m in applied][0], "0200_documents_archive.sql")
+        self.assertTrue(all(m.filename.startswith("02") for m in applied))
         self.assertEqual(db.query_one("SELECT count(*) FROM document")[0], 0)
         self.assertIn("sidecar_sha256", [r["name"] for r in db.query("PRAGMA table_info(document)")])
         self.assertEqual(tuple(db.query_one("SELECT document_path, document_sha256, transaction_id, note "
