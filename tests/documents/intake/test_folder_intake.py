@@ -25,7 +25,8 @@ class SourceRulesTest(IntakeCase):
         self.assertEqual(rules.excluded_folders, (".git", ".venv", "venv", "__pycache__", "site-packages",
                                                   "node_modules", "*_files", "*.files"))
         self.assertEqual(rules.excluded_senders, ())
-        self.assertEqual(rules.released_bank_files, (), "no bank document released: the normal state")
+        for sha in rules.released_bank_files:  # Gunnar's explicit releases: content hashes, nothing else
+            self.assertRegex(sha, r"^[0-9a-f]{64}$")
 
     MIXED = {"bankunterlagen_gemischt": []}
     FREE = {"freigabe": {"bankunterlagen_sha256": []}}

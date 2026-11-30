@@ -4,6 +4,7 @@ statement look-alike, bank export (BankRule), copy - and is named in the preview
 sidecar; a statement not on the list stays refused, with its copies; a malformed list stops the run.
 Invented data only."""
 import json
+import re
 import shutil
 from pathlib import Path
 from unittest import mock
@@ -21,7 +22,8 @@ from finanzanalyse.documents.intake.bank_statement_guard import BankStatementGua
 from finanzanalyse.documents.intake.source_rules import SourceRules
 
 REPO = Path(__file__).resolve().parents[3]
-EMPTY = "bankunterlagen_sha256 = []"
+# the committed list, whatever Gunnar has released by now (empty, or entries with comments over several lines)
+COMMITTED_LIST = re.compile(r"^bankunterlagen_sha256 = \[[^\]]*\]", re.MULTILINE)
 
 
 class BankReleaseTest(IntakeCase):
@@ -31,9 +33,9 @@ class BankReleaseTest(IntakeCase):
         shutil.copytree(REPO / "regeln", rules)
         path = rules / SourceRules.FILE_NAME
         text = path.read_text(encoding="utf-8")
-        self.assertIn(EMPTY, text)
+        self.assertEqual(len(COMMITTED_LIST.findall(text)), 1, "exactly one release list in the committed file")
         entries = raw if raw is not None else "[" + ", ".join(f'"{h}"' for h in hashes) + "]"
-        path.write_text(text.replace(EMPTY, f"bankunterlagen_sha256 = {entries}"), encoding="utf-8")
+        path.write_text(COMMITTED_LIST.sub(lambda _: f"bankunterlagen_sha256 = {entries}", text), encoding="utf-8")
         settings = self.data / "settings.toml"
         settings.write_bytes(settings.read_bytes() + f'\n[analysis]\nregeln = "{rules.as_posix()}"\n'.encode())
 
