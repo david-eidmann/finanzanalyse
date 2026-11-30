@@ -140,7 +140,8 @@ class Intake:
         self.sleep = sleep                  # the back-off's sleep (tests inject one that does not wait)
         self.retry_paid = retry_paid        # --nochmal: send contents again that failed after a paid call
         self.store = DocumentStore(ctx.data_dir)
-        self.location = SourceLocation(ctx.data_dir)
+        self.quick_inbox = ctx.quick_inbox          # its lokal/ is a local zone, its files may be released
+        self.location = SourceLocation(ctx.data_dir, self.quick_inbox)
         self.rules = SourceRules.load(ctx)
         self.bank_copies = BankCopies(BankingRepository(ctx.database))
         self.guard = BankRule(BankStatementGuard(self.rules), self.bank_copies)     # the bank rule of every type
@@ -324,8 +325,8 @@ class Intake:
             raise IntakeError(f"{source.path.name}: interner Fehler - die Anfrage gilt einer anderen Datei "
                               f"({request.file_name}); nichts gesendet")
         if self.location.in_local_zone(source.path) and not source.local:
-            raise IntakeError(f"{source.path.name}: liegt unter inbox/dokumente/lokal/ und darf nicht an die "
-                              "API - nichts gesendet")
+            raise IntakeError(f"{source.path.name}: liegt unter einem lokal/-Ordner des Eingangs und darf nicht an "
+                              "die API - nichts gesendet")
         if not source.local:
             self.guard.check(source.path, request.local_text, source.original_name, request.local_unreadable,
                              extracted=request.extracted, container_name=source.container)

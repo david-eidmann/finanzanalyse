@@ -27,18 +27,23 @@ class InboxImport:
         return sorted(p for p in inbox.iterdir() if p.is_file() and not p.name.startswith("temp_"))
 
     def run(self, service: ImportService) -> list[FileImportResult]:
-        results = []
-        for path in self.waiting():
-            result = service.try_import(path)
-            if result.stored:
-                # the inbox file is the last original: it goes only if the archive holds the same bytes
-                archived = service.store.absolute(result.stored_path)
-                if not archived.is_file():
-                    raise OSError(f"Archivkopie {result.stored_path} fehlt - {path} bleibt im Eingang")
-                if FileHash.sha256(archived) != FileHash.sha256(path):
-                    raise OSError(f"Archivkopie {result.stored_path} weicht von {path.name} ab - "
-                                  "die Datei bleibt im Eingang")
-                path.unlink()
-                log.info("removed %s from the inbox (archived as %s)", path.name, result.stored_path)
-            results.append(result)
-        return results
+        return [self.import_one(service, path) for path in self.waiting()]
+
+    @staticmethod
+    def import_one(service: ImportService, path: Path) -> FileImportResult:
+        """import one inbox file and remove it once the import is committed and the raw-file archive holds
+        the same bytes (also for a file imported before); a rejected or skipped file stays. The caller
+        passes only a file of an inbox (daten/inbox/, or a file 'papierkram eingang' found in the quick
+        inbox) - this removes what it is given"""
+        result = service.try_import(path)
+        if result.stored:
+            # the inbox file is the last original: it goes only if the archive holds the same bytes
+            archived = service.store.absolute(result.stored_path)
+            if not archived.is_file():
+                raise OSError(f"Archivkopie {result.stored_path} fehlt - {path} bleibt im Eingang")
+            if FileHash.sha256(archived) != FileHash.sha256(path):
+                raise OSError(f"Archivkopie {result.stored_path} weicht von {path.name} ab - "
+                              "die Datei bleibt im Eingang")
+            path.unlink()
+            log.info("removed %s from the inbox (archived as %s)", path.name, result.stored_path)
+        return result

@@ -5,8 +5,8 @@ Stand der Recherche: 2026-11-27. Entscheidungsdokument, keine Implementierungsbe
 ## Zweck
 
 Kontoumsätze sollen automatisch (oder mit minimalem Handgriff) in die Datenbank gelangen, statt per
-manuellem Export aus dem Online-Banking. Zuständig wäre ein Modul `automation/` (Bankabruf,
-Eingangsordner-Überwachung), das es noch nicht gibt; der Import selbst liegt im Modul `banking`. Sicherung und Restore sind in
+manuellem Export aus dem Online-Banking. Zuständig wäre das Modul `automation/` (Bankabruf, Eingangsordner-Überwachung); angelegt ist bisher nur
+`papierkram eingang` (Sortierer für den schnellen Eingang `inbox/`, `archiv.md`), der Bankabruf fehlt noch; der Import selbst liegt im Modul `banking`. Sicherung und Restore sind in
 [backup.md](backup.md) beschrieben, die Gesamtstruktur in [architecture.md](architecture.md).
 
 Kennzeichnung unten: **verifiziert** = durch eine gelesene Quelle belegt, **unverifiziert** = nicht

@@ -1,10 +1,12 @@
 """Where a source lies, judged by file identity - never on the name or the spelling of the path
 (relative, '..', other case, 8.3 names, the '\\\\?\\' prefix, a UNC path to the same folder, junctions):
-- below daten/inbox/dokumente/lokal/ (at any depth): it never reaches the API;
+- below daten/inbox/dokumente/lokal/ or below lokal/ of the quick inbox (core/quick_inbox.py), at any
+  depth: it never reaches the API;
 - below daten/dokumente/ (the archive): it is never taken in again, and never removed;
-- below daten/inbox/: the only place a source may be deleted from after storing (SourceRelease);
-- a folder given to the intake (FolderSources) must not be or lie inside the inbox or the archive,
-  and a walk never enters the data dir.
+- below daten/inbox/ or the quick inbox: the only places a source may be deleted from after storing
+  (SourceRelease);
+- a folder given to the intake (FolderSources) must not be or lie inside the inbox, the quick inbox or
+  the archive, and a walk never enters the data dir.
 
 A path is below a folder when any ancestor of the path as given (absolute, not resolved: a junction
 inside lokal/ that points elsewhere still counts as lokal/) or of the resolved path (a junction from
@@ -21,25 +23,44 @@ import os
 from pathlib import Path
 
 from ...core.data_dir import DataDir
+from ...core.quick_inbox import QuickInbox
 
 log = logging.getLogger("papierkram.documents.intake")
 
 
 class SourceLocation:
-    def __init__(self, data_dir: DataDir):
+    def __init__(self, data_dir: DataDir, quick_inbox: Path | None = None):
+        """quick_inbox: Gunnar's quick inbox (AppContext.quick_inbox), None when the data dir has none"""
         self.data_dir = data_dir
+        self.quick_inbox = Path(quick_inbox) if quick_inbox is not None else None
+
+    @property
+    def local_zones(self) -> tuple[Path, ...]:
+        """the folders whose files never reach the API, at any depth"""
+        zones = (self.data_dir.documents_inbox_local,)
+        return zones + ((QuickInbox.local(self.quick_inbox),) if self.quick_inbox is not None else ())
+
+    @property
+    def inboxes(self) -> tuple[Path, ...]:
+        """the folders a stored source may be deleted from: daten/inbox/ and the quick inbox"""
+        return (self.data_dir.inbox,) + ((self.quick_inbox,) if self.quick_inbox is not None else ())
 
     def in_local_zone(self, path: Path) -> bool:
-        return self._below(path, self.data_dir.documents_inbox_local)
+        return any(self._below(path, zone) for zone in self.local_zones)
 
     def in_archive(self, path: Path) -> bool:
         return self._below(path, self.data_dir.documents)
 
     def in_inbox(self, path: Path) -> bool:
-        """below daten/inbox/ - asked before a delete, so here an error means 'no': the source stays"""
+        """below daten/inbox/ or the quick inbox - asked before a delete, so here an error means 'no': the
+        source stays"""
+        return any(self._below_for_delete(path, inbox) for inbox in self.inboxes)
+
+    @classmethod
+    def _below_for_delete(cls, path: Path, folder: Path) -> bool:
         try:
-            inbox_stat = os.stat(self.data_dir.inbox)
-            ancestors = self._ancestors(path)
+            inbox_stat = os.stat(folder)
+            ancestors = cls._ancestors(path)
         except (OSError, ValueError):
             return False
         for ancestor in ancestors:

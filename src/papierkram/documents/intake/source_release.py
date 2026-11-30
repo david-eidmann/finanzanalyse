@@ -4,7 +4,8 @@ with that id and the index holds the document. Anything else raises IntakeError 
 stays - the next run finds the document in the archive and tries again. A source that is the
 stored original itself (same file, by file identity - not by name) is never deleted.
 
-Nothing outside daten/inbox/ is ever deleted unless the caller asked for exactly that
+Nothing outside daten/inbox/ and the quick inbox (core/quick_inbox.py) is ever deleted unless the
+caller asked for exactly that
 (IntakeSource.explicit_move: 'akten add --verschieben'): a source outside the inbox stays untouched
 whatever remove_after says (SourceLocation.in_inbox, by folder identity, fail closed).
 

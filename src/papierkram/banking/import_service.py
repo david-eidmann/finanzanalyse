@@ -62,6 +62,30 @@ class ImportService:
             log.info("rejected %s: %s", path, e)
             return FileImportResult(path.name, FileImportResult.REJECTED, reason=str(e))
 
+    def preview(self, path: Path) -> FileImportResult:
+        """what try_import would do, writing nothing: already imported (by its hash; a missing archive copy
+        is not restored here), rejected or skipped with the import's reason, or 'würde importiert' with
+        format, bookings and balances (parsed and checked like the import, not merged)"""
+        path = Path(path)
+        try:
+            if not path.is_file():
+                raise UserError(f"{path}: Datei nicht gefunden")
+            known = self.repo.import_file_by_sha(FileHash.sha256(path))
+            if known is not None:
+                account = self.repo.account(known["account_id"])
+                return FileImportResult(path.name, FileImportResult.KNOWN, format=known["format"],
+                                        account=f"{account['name']} {account['bank']} {account['account_number']}",
+                                        rows=known["row_count"], stored_path=known["stored_path"])
+            parsed = self.catalog.detect(path).parse(path)
+            self._check_booking_days(path, parsed)
+        except NotAStatementError as e:
+            return FileImportResult(path.name, FileImportResult.SKIPPED, reason=str(e))
+        except UserError as e:
+            return FileImportResult(path.name, FileImportResult.REJECTED, reason=str(e))
+        return FileImportResult(path.name, FileImportResult.WOULD_IMPORT, format=parsed.format,
+                                rows=len(parsed.bookings), pending=parsed.pending_count,
+                                balances=len(parsed.balances), warnings=list(parsed.warnings))
+
     def import_file(self, path: Path) -> FileImportResult:
         path = Path(path)
         if not path.is_file():

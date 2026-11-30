@@ -33,6 +33,8 @@ Code: `src/papierkram/documents/` (`archive/`, `intake/`, `transcription/`, `fil
 ## Ablage und Namen
 
 ```
+inbox/                            schneller Eingang für alles (Repo-Ordner, gitignored): `papierkram eingang`
+inbox/lokal/                      darin Vertrauliches (jede Tiefe): nie an die API
 daten/inbox/dokumente/            Eingang: Dateien hierhin, die API darf sie lesen
 daten/inbox/dokumente/lokal/      Eingang für Vertrauliches: nie an die API
 daten/inbox/mail/_archivlauf/     Zwischenablagen von `dokumente mails` (je Lauf ein Ordner, danach weg)
@@ -60,9 +62,11 @@ regeln/archivquellen.toml         Quellen-Regeln: Bankordner, Ausschlüsse, Mail
 - Ignoriert im Archiv: `temp_*` (Zwischendateien des atomaren Schreibens), Punktdateien, `desktop.ini`,
   `Thumbs.db`.
 - Ein eigener Unterordner des Eingangs statt `daten/inbox/` selbst: `papierkram import --inbox` nimmt nur
-  Dateien direkt in `daten/inbox/`, `papierkram mail extract` schreibt nach `daten/inbox/mail/<ID>/`. Ein
-  gemeinsamer Eingang ließe sich nicht so bauen, dass ein nicht erkannter Kontoauszug nie bei der API landet.
-  Den Eingang legt der erste `intake`-Lauf ohne Pfade an (`papierkram init` nicht).
+  Dateien direkt in `daten/inbox/`, `papierkram mail extract` schreibt nach `daten/inbox/mail/<ID>/`. Der
+  gemeinsame Eingang ist `inbox/` im Repo-Ordner, den nur `papierkram eingang` liest: Er prüft jede Datei zuerst auf
+  Bankdaten (Abschnitt „Der Eingang für alles“), sodass ein Kontoauszug nie bei der API landet.
+  Den Eingang `inbox/dokumente/` legt der erste `intake`-Lauf ohne Pfade an (`papierkram init` nicht), `inbox/lokal/`
+  und `daten/inbox/dokumente/lokal/` ein echter `eingang`-Lauf.
 
 ## Begleitdatei (`<name>.md`)
 
@@ -259,6 +263,47 @@ alten Akten-Dokumente.
   Titelvorschlag kommen als Hinweis aus dem JSON; die Datei wird verschoben, das JSON danach entfernt.
 - `--lokal`: gilt wie ein Ablegen in `lokal/`.
 
+## Der Eingang für alles (`papierkram eingang`)
+
+Gunnar wirft alles in **einen** Ordner: `inbox/` im Repo-Ordner (gitignored). `papierkram eingang` sortiert es: Bankdateien
+werden importiert, alles andere läuft durch die Pipeline von `dokumente intake`. Das Kommando gehört dem Modul `automation`
+(`InboxSorter`); der Pfad kommt von der Kernklasse `QuickInbox` (`ctx.quick_inbox`), `documents` kennt ihn nur, um `inbox/lokal/`
+als lokal zu behandeln und abgelegte Dateien daraus entfernen zu dürfen.
+
+- **Ort:** Einstellung `[eingang] ordner` (voller Pfad, `""` schaltet ihn ab). Ohne Einstellung `<Repo>/inbox`, aber nur, wenn das
+  Datenverzeichnis das Standardverzeichnis `<Repo>/daten` ist; mit `--data-dir` oder `PAPIERKRAM_DATA_DIR` gibt es keinen
+  schnellen Eingang, solange er nicht eingestellt ist. Er darf das Datenverzeichnis weder enthalten noch darin liegen.
+- **Was gelesen wird:** Dateien direkt in `inbox/`; jede Datei unter `inbox/lokal/` in jeder Tiefe (nie an die API, auch am
+  letzten Tor des Eingangs noch einmal geprüft). Andere Unterordner von `inbox/` und jede Verknüpfung (Symlink, Junction)
+  werden genannt und nicht gelesen (Liste „nicht aufgenommen“, `ordnermuster`); ein Ordner `lokal` an anderer Stelle
+  (`inbox/x/lokal/`) ist nur ein ungelesener Unterordner. Dazu, damit es eine Routine gibt: Dateien direkt in `daten/inbox/`
+  und der Eingang `daten/inbox/dokumente/` mit `lokal/` (Regeln unverändert). `daten/inbox/mail/` und Laufordner bleiben
+  unberührt. Ein echter Lauf legt `inbox/lokal/` und `daten/inbox/dokumente/lokal/` an.
+- **Weg je Datei, Banking zuerst:** `BankFileRecognition` (CSV-Importer-Erkennung, alter Sparkasse-Kopf, Layout eines
+  PDF-Kontoauszugs). Eine importierbare Bankdatei geht in den Bankimport (`InboxImport.import_one`); sie wird erst aus dem
+  Eingang entfernt, nachdem der Import festgeschrieben ist und das Rohdatei-Archiv dieselben Bytes hält (schon importiert:
+  ebenfalls entfernt). Bankdateien in `lokal/` werden ebenso importiert (so oder so keine API). Eine Bankdatei, die Banking
+  nicht importieren kann (alte 11-Spalten-CSV, mehrere Formate, Kontoauszug in unbekanntem Layout, Import lehnt ab), bleibt
+  liegen, wird genannt, kommt nie ins Archiv und macht den Exit-Code 1. Eine nicht lesbare Datei bleibt liegen. Alles andere
+  geht durch `dokumente intake` mit allen seinen Regeln (Bankregel, auch für Tabellen, Freigabeliste, Beipack, private Namen
+  nur lokal, ZIP, Typen, Budget, Liste „nicht aufgenommen“) und wird erst entfernt, nachdem `SourceRelease` das gespeicherte
+  Original geprüft hat; was der Eingang nicht ablegt, bleibt liegen (auch „bewusst ausgelassen“). Eine Bankdatei in einem
+  ZIP wird nicht importiert: der Eingang lehnt sie als Bankunterlage ab, das ZIP bleibt.
+- **Harte Regel:** erst Banking, und was Banking nicht erkennt, durchläuft trotzdem die Bankregel des Eingangs; ein Bankexport,
+  ein erkannter Auszug und etwas Ähnliches gehen also nie an die API. Die **Grenzen** sind dieselben wie bei
+  `inbox/dokumente/` (Abschnitt „Kontoauszüge gehen nie an die API“): Scans ohne Textschicht und fremde Layouts, die zu keinem
+  Stichwort passen, kann keine Regel erkennen; dafür gehört Vertrauliches nach `lokal/`.
+- **Vorschau `--dry-run`:** je Datei der Weg (Bankimport / ins Archiv über die API, mit Kostenschätzung / ins Archiv ohne API
+  (lokal) / schon im Archiv / wartet / bleibt liegen mit Grund). Nichts wird importiert, verschoben oder gesendet; nur die Liste
+  „nicht aufgenommen“ wird wie bei `dokumente intake --dry-run` aufgefrischt.
+- **Optionen:** `--dry-run` und die unverändert durchgereichten Optionen von `intake`: `--lokal`, `--budget`, `--limit`,
+  `--parallel`, `--modell`, `--nochmal`, `--ausfuehrlich`, `--json` (der JSON-Block von `intake` plus der Schlüssel `eingang` mit
+  `dateien` (je Datei `datei`, `weg`, `grund`, `geschaetzt_usd`, `entfernt`) und `bank`). Nicht angeboten: `--akte`, `--tag`,
+  `--ohne`, `--mit-beipack` (gemischter Eingang; ein Eingang filtert nie Beipack).
+- **Sperre und Sicherung:** ein echter Lauf nimmt die Laufsperre (`ArchiveRunLock`) einmal für den ganzen Lauf, bevor irgendetwas
+  gesammelt wird; danach läuft die Sicherung, falls etwas importiert oder abgelegt wurde.
+- `import --inbox` und `dokumente intake` bleiben unverändert.
+
 **Lokal ohne Abschrift.** Mit `--lokal` (und in `lokal/`, auch bei `dokumente mails --lokal`) wird auch eine
 Datei abgelegt, von der es keinen lokalen Text gibt: ein Scan ohne Textschicht, ein Bild (Foto eines
 Papiers), ein PDF, das der lokale Leser nicht öffnet, ein PDF mit Passwortschutz, eine beschädigte Datei. Das
@@ -422,7 +467,7 @@ mit der Ausgangsdatei geschieht.
 
 | Quelle | Aufruf | Ausgangsdatei | `[[herkunft]]` |
 |---|---|---|---|
-| Eingang | `intake` ohne Pfade (`inbox/dokumente/`, `lokal/`) | wird nach der Prüfung **verschoben** | `art = "eingang"`, `pfad` = Name im Eingang |
+| Eingang | `intake` ohne Pfade (`inbox/dokumente/`, `lokal/`); `eingang` (zusätzlich `inbox/`, `inbox/lokal/`, `daten/inbox/`) | wird nach der Prüfung **verschoben** | `art = "eingang"`, `pfad` = Name im Eingang |
 | Dateien | `intake <datei>…` | bleibt unverändert (liegt sie im Eingang, wird sie verschoben) | `art = "datei"`, `pfad` wie angegeben (nicht aufgelöst) |
 | Ordnerbäume | `intake <ordner>…` | bleibt **immer** unverändert | `art = "datei"` |
 | Mail-Anhänge | `dokumente mails` (oder `mail extract` und `intake <pfad>`) | die Kopie in der Zwischenablage wird entfernt, die Mail bleibt in Thunderbird | `art = "mail"` |
@@ -443,12 +488,12 @@ Dateinamen, `[beipack]` in `regeln/archivquellen.toml`, siehe dort) wird beim Du
 eigene Gruppe gemeldet und steht als `beipack` auf der Liste „nicht aufgenommen“; `--mit-beipack` nimmt es in diesem Lauf mit. Eine ausdrücklich genannte Datei und der
 Eingang `daten/inbox/dokumente/` werden nie danach gefiltert: was Gunnar selbst übergibt, wird genommen.
 
-**Garantie (getestet):** eine Quelle außerhalb von `daten/inbox/` wird nie verschoben, geändert oder gelöscht,
+**Garantie (getestet):** eine Quelle außerhalb von `daten/inbox/` und des schnellen Eingangs `inbox/` (Repo-Ordner, `papierkram eingang`) wird nie verschoben, geändert oder gelöscht,
 weder im Probelauf noch im echten Lauf, weder bei Erfolg noch bei Dublette, Fehler oder Budgetstopp: danach
 haben alle Dateien des Quellbaums dieselben Bytes und dieselbe Änderungszeit, und es ist keine Datei
 hinzugekommen. Die Löschung nach dem Ablegen (`SourceRelease`) verweigert alles, was nicht unter
-`daten/inbox/` liegt, es sei denn, Gunnar hat es mit `akten add --verschieben` ausdrücklich verlangt (die
-einzige Ausnahme).
+`daten/inbox/` oder dem schnellen Eingang `inbox/` liegt, es sei denn, Gunnar hat es mit `akten add --verschieben`
+ausdrücklich verlangt (die einzige Ausnahme).
 
 **Herkunft.** Jede abgelegte Datei trägt ihren Fundort als `[[herkunft]]` im Kopf: wo Gunnar sie gefunden
 hat, auch Jahre später (`dokumente zeige` nennt es als Zeile „Herkunft:“). Eine Mail-Herkunft nennt Datum,
@@ -1347,7 +1392,7 @@ nichts. Im Zweifel ein Wort weglassen: eine Datei zu viel kostet Cent, eine verl
 
 Zwei schreibende Archivläufe gleichzeitig zerstören sich gegenseitig (früher leerte z. B. ein zweiter
 `dokumente mails` die Zwischenablage des laufenden). Deshalb hält jeder echte Lauf von `intake`, `mails`,
-`uebernehmen` und `akten add` die Sperrdatei `daten/archivlauf.lock` (JSON: Prozess, Rechner, Befehl, seit),
+`uebernehmen`, `akten add` und `eingang` die Sperrdatei `daten/archivlauf.lock` (JSON: Prozess, Rechner, Befehl, seit),
 exklusiv angelegt. Ein zweiter Lauf bricht vor dem ersten Schritt ab: „es läuft schon ein Archivlauf:
 'papierkram dokumente mails' (Prozess N, seit …) - nichts getan“ (Exit-Code 1). Eine Sperre, deren Prozess auf
 diesem Rechner nicht mehr läuft (Absturz), wird erkannt und übernommen. Eine Sperre eines anderen Rechners
@@ -1534,6 +1579,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 
 | Kommando | Zweck |
 |---|---|
+| `eingang [--dry-run] [--lokal] [--budget USD] [--limit N] [--parallel N] [--modell ID] [--nochmal] [--ausfuehrlich] [--json]` | alles aus `inbox/` einsortieren: Bankdateien importieren, Dokumente ablegen; zuerst `--dry-run` (Abschnitt „Der Eingang für alles“) |
 | `dokumente intake [pfade…] [--akte K] [--tag T]… [--ohne MUSTER]… [--mit-beipack] [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Eingang, Dateien oder Ordnerbäume transkribieren und ablegen; Vorschau mit `--dry-run` (nichts gesendet, nichts abgelegt; nur die Liste „nicht aufgenommen“ wird aufgefrischt) |
 | `dokumente mails [wörter…] [Filter] [--alle-mails] [--ids ID…] [--bilder] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… \| [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`) |
 | `dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]… [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Mail-Schriftwechsel (der Text der Mails nach `regeln/mailtexte.toml`) als Dokumente, ein Gespräch je Dokument; Vorschau, Zurückhalten, `--limit` als Probe (Abschnitt „Mail-Texte als Dokumente“) |
@@ -1608,6 +1654,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `[dokumente] api_url` | Endpunkt der API (https), Standard `https://api.anthropic.com` |
 | `[analysis] regeln` | Ordner der Regeln, in dem auch `tags.toml` liegt (sonst `<Repo>/regeln`) |
 | `[akten] verzeichnis` | Ort von `akten/` (für die Übernahme und die Akten-Prüfung) |
+| `[eingang] ordner` | voller Pfad des schnellen Eingangs für `papierkram eingang` (`""` schaltet ihn ab); ohne Angabe `<Repo>/inbox`, nur beim Standard-Datenverzeichnis |
 | `[privat] nur_lokal`, `familienname` | Namen, deren Träger nie an die API gehen (siehe „Private Namen“) |
 
 Alle Schlüssel sind optional; Standardwerte stehen im Code.

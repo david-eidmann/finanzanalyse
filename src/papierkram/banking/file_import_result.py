@@ -7,6 +7,7 @@ import dataclasses
 @dataclasses.dataclass
 class FileImportResult:
     IMPORTED, KNOWN, REJECTED, SKIPPED = "importiert", "bereits importiert", "abgelehnt", "übersprungen"
+    WOULD_IMPORT = "würde importiert"   # ImportService.preview: parsed and checked, nothing written
 
     file_name: str
     status: str
@@ -63,6 +64,9 @@ class FileImportResult:
         if self.status == self.KNOWN:
             text = f"{self.file_name}: bereits importiert ({self.account}), nichts geändert"
             return [text + ("; fehlende Archivkopie wiederhergestellt" if self.archive_restored else "")]
+        if self.status == self.WOULD_IMPORT:
+            return [f"{self.file_name}: würde importiert ({self.format}, {self.rows} Buchungen"
+                    + (f", {self.balances} Kontostand/-stände" if self.balances else "") + ")"]
         head = f"{self.file_name}: {self.account}" + (" (neu angelegt)" if self.account_created else "")
         lines = [head,
                  f"  {self.rows} Buchungen: {self.new} neu, {self.known} bereits bekannt"

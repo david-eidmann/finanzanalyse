@@ -19,6 +19,9 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
 
 ## Ablauf
 
+0. **Zuerst `papierkram eingang --dry-run`:** zeigt für Gunnars schnellen Eingang `inbox\` (und `daten\inbox\`) je Datei den Weg
+   (Bankimport, Archiv, bleibt liegen mit Grund) und ändert nichts. Ein echtes `papierkram eingang` (ohne `--dry-run`, ohne `--lokal`)
+   nur auf Gunnars Anweisung (es kann Dokumente an die API senden und kostet Geld); Bankdateien allein importiert weiter `import --inbox`.
 1. **Neue Bankdateien finden.** Suchen in `daten\inbox\` und in `%USERPROFILE%\Downloads`:
    - Sparkasse-Export: `*-umsatz*.CSV` (Format CSV-CAMT)
    - Sparkasse-Kontoauszug als PDF: `Konto_*-Auszug_*.pdf`, `…Jahresauszug…` (Darlehen)

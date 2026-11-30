@@ -17,16 +17,23 @@ Explicit paths are all checked before the first folder is walked (a folder insid
 file inside the archive): a refused path stops the run before anything was looked at, so no entry
 of the list is collected and then lost.
 
-Every source carries its provenance: drop zone (and lokal/) -> Provenance.inbox, an explicit file ->
+For 'papierkram eingang' two more inboxes, moved like the drop zone: the files directly in daten/inbox/
+(bank_inbox - what the bank import did not take) and Gunnar's quick inbox (quick, core/quick_inbox.py):
+the files directly in it and every file below its lokal/ at any depth (local); its other sub-folders and
+every link in it are named, not read.
+
+Every source carries its provenance: drop zone (and lokal/), the other inboxes -> Provenance.inbox, an explicit file ->
 Provenance.file, a mail extract -> the mail of its JSON (MailInboxItem.provenance). A file that does
 not exist gets none here; the intake names it as missing."""
 from __future__ import annotations
 
 import dataclasses
 import logging
+import os
 from pathlib import Path
 
 from ...core.data_dir import DataDir
+from ...core.quick_inbox import QuickInbox
 from ..archive.document_store import DocumentStore
 from ..archive.provenance import Provenance
 from ..documents_error import DocumentsError
@@ -49,11 +56,17 @@ log = logging.getLogger("papierkram.documents.intake")
 class SourceCollector:
     MAIL_DIR = "mail"
 
-    def __init__(self, data_dir: DataDir, presets: IntakePresets | None = None, local: bool = False):
+    SUBFOLDER_TEXT = "Unterordner werden nicht gelesen - Dateien direkt in den Eingang (oder nach lokal/) legen"
+    LINK_TEXT = "Verknüpfung nicht verfolgt - die Dateien selbst in den Eingang legen"
+
+    def __init__(self, data_dir: DataDir, presets: IntakePresets | None = None, local: bool = False,
+                 quick_inbox: Path | None = None):
+        """quick_inbox: Gunnar's quick inbox (AppContext.quick_inbox) - its lokal/ is local at any depth"""
         self.data_dir = data_dir
         self.presets = presets or IntakePresets()
         self.local = local
-        self.location = SourceLocation(data_dir)
+        self.quick_inbox = Path(quick_inbox) if quick_inbox is not None else None
+        self.location = SourceLocation(data_dir, self.quick_inbox)
         self.notes: list[str] = []
         self.boilerplate: list[str] = []          # files left out as Beipack (folder walks, mail attachments)
         # entries of the list 'nicht aufgenommen' left out before the intake (folder walks, drop-zone
@@ -76,23 +89,82 @@ class SourceCollector:
     def drop_zone(self) -> list[IntakeSource]:
         sources = []
         for folder, local in ((self.zone, self.local), (self.local_zone, True)):
-            if not folder.is_dir():
-                continue
-            for entry in sorted(folder.iterdir()):
-                if DocumentStore.is_ignored(entry.name):
-                    ignored = IgnoredNameEntry.of(entry, self._provenance(entry, Provenance.inbox, entry.is_dir()))
-                    if ignored is not None:
-                        self.not_filed.append(ignored)
-                    continue
-                if entry.is_dir():
-                    if entry != self.local_zone:
-                        text = "Unterordner werden nicht gelesen - Dateien direkt in den Eingang (oder nach lokal/) legen"
-                        self.notes.append(f"{self._shown(entry)}/: {text}")
-                        self.not_filed.append(NotFiledEntry.folder(entry, NotFiledReason.FOLDER_PATTERN, text,
-                                                                   self._provenance(entry, Provenance.inbox, True)))
-                    continue
-                sources.append(self._zone_source(entry, local))
+            sources += self._zone_files(folder, local, read_folders=(self.local_zone,))
         return sources
+
+    # --- the other inboxes ('papierkram eingang') ----------------------------------------------------
+    def bank_inbox(self) -> list[IntakeSource]:
+        """the files directly in daten/inbox/ (the bank import's drop zone), moved like the drop zone's; its
+        sub-folders are other inboxes (dokumente/, mail/, the run folders) and are not named"""
+        return self._zone_files(self.data_dir.inbox, self.local, name_folders=False)
+
+    def quick(self) -> list[IntakeSource]:
+        """Gunnar's quick inbox (core/quick_inbox.py): the files directly in it and every file below its
+        lokal/ at any depth (local, never to the API); other sub-folders are named and not read, links
+        (symlinks, junctions) are named and never followed. All moved like the drop zone's. Nothing when
+        there is no quick inbox or the folder does not exist"""
+        if self.quick_inbox is None:
+            return []
+        local_zone = QuickInbox.local(self.quick_inbox)
+        if self._is_link(self.quick_inbox):
+            self._name_folder(self.quick_inbox, self.LINK_TEXT)
+            return []
+        sources = self._zone_files(self.quick_inbox, self.local, read_folders=(local_zone,), links=True)
+        if local_zone.is_dir() and not self._is_link(local_zone):
+            sources += self._local_tree(local_zone)
+        return sources
+
+    def _local_tree(self, folder: Path) -> list[IntakeSource]:
+        """the files of a lokal/ folder of the quick inbox and of all its sub-folders (links not followed)"""
+        sources = self._zone_files(folder, True, name_folders=False, links=True)
+        for entry in sorted(folder.iterdir()):
+            if DocumentStore.is_ignored(entry.name) or self._is_link(entry) or not entry.is_dir():
+                continue
+            sources += self._local_tree(entry)
+        return sources
+
+    def _zone_files(self, folder: Path, local: bool, read_folders: tuple[Path, ...] = (),
+                    name_folders: bool = True, links: bool = False) -> list[IntakeSource]:
+        """the files directly in an inbox folder, as moved sources; ignored names get their entry of the
+        list; a sub-folder not in read_folders is named as not read (name_folders); links: every link
+        (file or folder) is named and not read (the quick inbox)"""
+        sources = []
+        if not folder.is_dir():
+            return sources
+        for entry in sorted(folder.iterdir()):
+            if DocumentStore.is_ignored(entry.name):
+                ignored = IgnoredNameEntry.of(entry, self._provenance(entry, Provenance.inbox, entry.is_dir()))
+                if ignored is not None:
+                    self.not_filed.append(ignored)
+                continue
+            if links and self._is_link(entry):
+                self._name_folder(entry, self.LINK_TEXT)
+                continue
+            if entry.is_dir():
+                if name_folders and not any(self._same_dir(entry, f) for f in read_folders):
+                    self._name_folder(entry, self.SUBFOLDER_TEXT)
+                continue
+            sources.append(self._zone_source(entry, local))
+        return sources
+
+    @staticmethod
+    def _same_dir(a: Path, b: Path) -> bool:
+        try:
+            return os.path.samefile(a, b)
+        except OSError:
+            return False
+
+    def _name_folder(self, entry: Path, text: str) -> None:
+        self.notes.append(f"{self._shown(entry)}/: {text}")
+        self.not_filed.append(NotFiledEntry.folder(entry, NotFiledReason.FOLDER_PATTERN, text,
+                                                   self._provenance(entry, Provenance.inbox, True)))
+
+    @staticmethod
+    def _is_link(path: Path) -> bool:
+        try:
+            return path.is_symlink() or path.is_junction()
+        except OSError:
+            return True         # cannot tell: not followed
 
     def _zone_source(self, path: Path, local: bool) -> IntakeSource:
         in_local_zone = self.location.in_local_zone(path)
@@ -107,7 +179,7 @@ class SourceCollector:
         into the notes; boilerplate (None: --mit-beipack) is left out of the walk, never of a file.
         Every path is checked (FolderSources.check, file) before the first walk"""
         folders = FolderSources(self.data_dir, rules, self.presets, local=self.local, excluded=excluded,
-                                boilerplate=boilerplate)
+                                boilerplate=boilerplate, quick_inbox=self.quick_inbox)
         checked: list[Path | IntakeSource] = []          # a folder to walk or a file's source
         for text in paths:
             if Path(text).is_dir():

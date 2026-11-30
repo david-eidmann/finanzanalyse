@@ -37,7 +37,7 @@ log = logging.getLogger("papierkram.documents.intake")
 class FolderSources:
     def __init__(self, data_dir: DataDir, rules: SourceRules, presets: IntakePresets | None = None,
                  local: bool = False, excluded: tuple[str, ...] = (),
-                 boilerplate: BoilerplateNames | None = None):
+                 boilerplate: BoilerplateNames | None = None, quick_inbox: Path | None = None):
         self.data_dir = data_dir
         self.rules = rules
         self.presets = presets or IntakePresets()
@@ -45,7 +45,7 @@ class FolderSources:
         self.excluded = tuple(excluded)
         self.boilerplate = boilerplate
         self.left_out: list[str] = []                  # boilerplate files not taken (paths)
-        self.location = SourceLocation(data_dir)
+        self.location = SourceLocation(data_dir, quick_inbox)
         self.notes: list[str] = []
         self.not_filed: list[NotFiledEntry] = []       # entries of the list 'nicht aufgenommen' (FolderWalk)
 
@@ -65,6 +65,8 @@ class FolderSources:
             raise IntakeError(f"{folder}: Ordner nicht gefunden")
         for target, what in ((self.data_dir.inbox, "im Eingang daten/inbox/ (dafür 'papierkram dokumente intake' "
                                                     "ohne Pfade)"),
+                             *(((self.location.quick_inbox, "im Eingang (dafür 'papierkram eingang')"),)
+                               if self.location.quick_inbox is not None else ()),
                              (self.data_dir.documents, "im Archiv"),
                              (self.data_dir.root, "im Datenordner (Bankdateien, Datenbank)")):
             if self.location.folder_within(folder, target):

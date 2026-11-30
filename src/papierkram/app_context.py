@@ -13,6 +13,7 @@ from .cli.output import Output
 from .core.config import Config
 from .core.data_dir import DataDir
 from .core.errors import MigrationError
+from .core.quick_inbox import QuickInbox
 from .db.database import Database
 from .db.migration_runner import DEFAULT_DIR, MigrationRunner
 
@@ -38,6 +39,12 @@ class AppContext:
             path = self.data_dir.settings_path
             self._config = Config.load(path) if path.exists() else Config()
         return self._config
+
+    @property
+    def quick_inbox(self) -> Path | None:
+        """Gunnar's quick inbox for everything ('papierkram eingang'), None when this data dir has none
+        (core/quick_inbox.py: [eingang] ordner, by default <repo>/inbox for the default data dir only)"""
+        return QuickInbox.of(self.data_dir, self.config)
 
     def reload_config(self) -> Config:
         self._config = None

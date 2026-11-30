@@ -12,13 +12,13 @@ Repo-Ordner behält seinen alten Namen).
   `daten/` (gitignored), nirgends sonst im Repo.
 - **Nie `git clean -x`** (auch nicht `-X`/`-fdx`) – es löscht `daten/` mit DB und Rohdateien.
 - **Nie von Hand in `daten/` schreiben** (Datenbank, Rohdateien, `state.toml`): nur über `papierkram`.
-  Dateien in den Eingang `daten/inbox/` (auch `inbox/dokumente/`) legen ist erlaubt. Unter
+  Dateien in den Eingang `daten/inbox/` (auch `inbox/dokumente/`) und in den schnellen Eingang `inbox/` im Repo-Ordner (auch `inbox/lokal/`) legen ist erlaubt, daraus löschen nie (das tut nur `papierkram eingang` nach der Ablage). Unter
   `daten/dokumente/` ändern Agenten nichts von Hand: Originale nie, Begleitdateien (`.md`) nur über
   `papierkram` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
 - **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
-- **Echte API-Aufrufe** (`dokumente intake`, `dokumente mails`, `dokumente mailtexte`, `dokumente transkribieren`, `dokumente uebernehmen`,
+- **Echte API-Aufrufe** (`eingang` ohne `--dry-run`/`--lokal`, `dokumente intake`, `dokumente mails`, `dokumente mailtexte`, `dokumente transkribieren`, `dokumente uebernehmen`,
   `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
-  Dokument an die API. Dateien in `inbox/dokumente/lokal/` (jede Tiefe) gehen nie an die API.
+  Dokument an die API. Dateien in `inbox/dokumente/lokal/` und `inbox/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
   ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`).
 - **`dokumente entfernen --ja`** (löscht Original und Begleitdatei aus dem Archiv) nur auf Gunnars ausdrückliche
@@ -42,6 +42,7 @@ Repo-Ordner behält seinen alten Namen).
 - `regeln/tags.toml` (Schlagwort-Katalog), `regeln/kategorien.toml`, `regeln/regeln.toml`: committet.
   Wahrheit für Kategorien (manuelle
   Zuordnungen `categorize --set` liegen dagegen in der DB und werden nie überschrieben).
+- `inbox/` (Repo-Ordner, gitignored): Gunnars schneller Eingang für alles, sortiert von `papierkram eingang` (`docs/archiv.md`).
 - `src/papierkram/<modul>/`, Tests `tests/<modul>/`, Doku `docs/`, Skills `.claude/skills/`.
 - PDFs/CSVs im Repo-Wurzelverzeichnis ignoriert Git.
 

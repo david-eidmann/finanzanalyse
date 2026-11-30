@@ -45,7 +45,7 @@ class AktenAddCommand(Command):
         tags = (args.art,) if args.art and args.art != TakeoverScanner.NO_TAG_KIND else ()
         presets = IntakePresets(akten=akten, tags=tags, datum=date, titel=args.titel)
         hints = TranscriptionHints(date=date, title=args.titel)
-        collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
+        collector = SourceCollector(ctx.data_dir, presets, local=args.lokal, quick_inbox=ctx.quick_inbox)
         intake = Intake(ctx, model=args.modell)
         with intake.run_lock():         # busy: stops before anything is collected (and lost)
             if args.from_inbox:

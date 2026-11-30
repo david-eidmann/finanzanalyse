@@ -14,6 +14,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 | Ordner | Inhalt |
 |---|---|
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
+| `inbox/` | gitignored: Gunnars schneller Eingang für alles (`inbox/lokal/` für Vertrauliches, nie an die API); `papierkram eingang` sortiert ein |
 | `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `backups/`, Mail-Index |
 | `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
 | `src/papierkram/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
@@ -55,6 +56,14 @@ Daten bleiben, wie sie sind (`finanz.db`, Sicherungen, Cloud-Ordner, Schlüssel)
 - `/mails` – Finanzpost in Thunderbird: Dokumente, Fristen, Preiserhöhungen.
 - `/dokumente` – neue Post und Unterlagen: Eingang ablegen, offene Fristen, Akten zuordnen, Papiere suchen.
 
+## Der Eingang für alles
+
+Gunnar wirft alles in `inbox/` im Repo-Ordner (Kontoauszüge, Bankexporte, Post, Scans; Vertrauliches nach `inbox/lokal/`, das nie an die
+API geht). Dann `papierkram eingang --dry-run` (zeigt je Datei den Weg: Bankimport, ins Archiv über die API mit Kostenschätzung, ins Archiv ohne API,
+schon im Archiv, wartet, bleibt liegen mit Grund; nichts wird importiert, verschoben oder gesendet) und, wenn es passt, `papierkram eingang`.
+Bankdateien werden importiert, alles andere läuft durch den Eingang des Dokumentenarchivs (`docs/archiv.md`, „Der Eingang für alles“);
+dieselbe Routine nimmt auch Dateien direkt in `daten/inbox/` und `daten/inbox/dokumente/` mit. Einstellung `[eingang] ordner` (`docs/archiv.md`).
+
 ## Dokumente
 
 Gunnar führt keine Ablage: Er legt eine Datei (PDF, Foto, Scan) in `daten/inbox/dokumente/` (Vertrauliches
@@ -89,6 +98,7 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | Modul | Kommando | Zweck |
 |---|---|---|
 | Start | `init` | Datenverzeichnis, Einstellungen und Datenbank anlegen |
+| Eingang | `eingang` | alles aus `inbox/` einsortieren: Bankdateien importieren, Dokumente ins Archiv (`--dry-run` zuerst; dazu `--lokal`, `--budget`, `--limit`, `--parallel`, `--modell`, `--nochmal`, `--ausfuehrlich`, `--json` wie bei `dokumente intake`; ohne `--akte`, `--tag`, `--ohne`, `--mit-beipack`) |
 | Banking | `import` | Bankdateien importieren und ablegen (Dateien oder `--inbox`) |
 | | `status` | Konten, abgedeckte Zeiträume, Lücken, Saldenabgleich |
 | | `booking cases` | gemeldete Buchungen mit Belegen auflisten |

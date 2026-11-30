@@ -32,7 +32,7 @@ class DokumenteIntakeCommand(Command):
     def run(self, args, ctx) -> int:
         presets = IntakePresets(akten=(ArchiveSession.akte_key(args.akte),) if args.akte else (),
                                 tags=tuple(args.tag))
-        collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
+        collector = SourceCollector(ctx.data_dir, presets, local=args.lokal, quick_inbox=ctx.quick_inbox)
         intake = IntakeOptions.intake(ctx, args)
         boilerplate = IntakeOptions.boilerplate(intake, args)
         with intake.run_lock():         # busy: stops before anything is collected (and lost)

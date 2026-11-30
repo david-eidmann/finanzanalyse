@@ -92,6 +92,11 @@ Solange Modul oder Klasse fehlen, meldet `papierkram <kommando>` „noch nicht i
 Das Modul `ui` liefert über `ui/cli_commands.py` das Kommando `ui` (Unterlagen im Browser, nur lesen; `--port`,
 `--kein-browser`, `--verknuepfung`, `--verknuepfung-ordner`, `docs/ui.md`) und braucht nichts vorab Registriertes.
 
+Das Modul `automation` liefert über `automation/cli_commands.py` das Kommando `eingang` (Sortierer für den schnellen Eingang `inbox/`,
+`docs/archiv.md`, „Der Eingang für alles“) und besitzt den Ordner; es greift auf `banking` nur über dessen Einstiegspunkte
+`BankFileRecognition`, `ImportService.preview` und `InboxImport.import_one` zu, auf `documents` über die Pipeline des Eingangs
+(`SourceCollector.quick()`/`bank_inbox()`). Seine Tests liegen in `tests/automation/`.
+
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
 `dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
 `fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`). `dubletten` ist ein Kommando mit Unterwort als Argument

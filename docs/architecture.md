@@ -35,7 +35,7 @@ Datenhaltung und Modulgrenzen.
    `papierkram dokumente mailtexte` als ein Dokument je Gespräch ab). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
    Fehlliste (`papierkram akten missing`): welches Dokument, wozu es gebraucht wird, wo es
    vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
-   `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
+   `daten/inbox/dokumente/` oder den schnellen Eingang `inbox/` (`papierkram eingang`: Bankdateien zuerst zum Import, nie zur API) ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`); bei Office-Dateien, Tabellen,
    Webseiten und ähnlichen Typen liest ein Programm den Text lokal und die API sieht **nur diesen Text** (höchstens die
    ersten 60.000 Zeichen, bei einem Mail-Gespräch die letzten, für den Kopf), nie die Datei. Welcher Typ welchen Weg geht, steht an einer Stelle
@@ -80,12 +80,13 @@ finanzanalyse/
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
     analysis/                Kategorien, Regeln, wiederkehrende Zahlungen, Berichte
-    (automation/)            geplant, noch nicht angelegt: Bankabruf (FinTS o. ä.), Eingangsordner-Überwachung
+    automation/              `papierkram eingang`: der Sortierer für den schnellen Eingang `inbox/` (Bankdateien importieren, Dokumente ablegen); Bankabruf (FinTS o. ä.) bleibt geplant
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
   docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
   regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml),
                              Quellen-Regeln des Archivs (archivquellen.toml), Auswahl der Mail-Texte (mailtexte.toml)
   akten/                     committet: eine Akte je Vertrag oder Thema (siehe unten)
+  inbox/                     gitignored: schneller Eingang für alles (`papierkram eingang`), darin `inbox/lokal/` (nie an die API)
   daten/                     gitignored: Datenverzeichnis (siehe unten)
 ```
 
@@ -126,7 +127,9 @@ Suche und Fristen: `docs/archiv.md`; Ansicht im Browser: `docs/ui.md`.
 ## Datenverzeichnis (`daten/`, gitignored)
 
 Standard ist `<Repo>/daten`, überschreibbar mit `--data-dir` oder der Umgebungsvariable
-`PAPIERKRAM_DATA_DIR` (ist sie nicht gesetzt, gilt der frühere Name `FINANZ_DATA_DIR`).
+`PAPIERKRAM_DATA_DIR` (ist sie nicht gesetzt, gilt der frühere Name `FINANZ_DATA_DIR`). Der schnelle Eingang `<Repo>/inbox`
+(Einstellung `[eingang] ordner`) liegt bewusst außerhalb von `daten/` und nur beim Standard-Datenverzeichnis; er gehört dem Modul `automation`,
+den Pfad liefert die Kernklasse `QuickInbox`.
 
 ```
 finanz.db            die Datenbank
@@ -217,6 +220,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | Kommando | Modul | Zweck |
 |---|---|---|
 | `init` | core | Datenverzeichnis, Einstellungen und DB anlegen |
+| `eingang` | automation | alles aus `inbox/` einsortieren: Bankdateien importieren (Banking erkennt zuerst), Dokumente ins Archiv (`--dry-run` zuerst) |
 | `import <Dateien>` / `import --inbox` | banking | Bankdateien importieren und archivieren |
 | `status` | banking | Konten, abgedeckte Zeiträume, Lücken, Saldenabgleich |
 | `booking cases`, `merge`, `confirm`, `derive` | banking | gemeldete Dublettenfälle auflösen, abgeleitete Tabellen neu berechnen |

@@ -44,7 +44,7 @@ class LocalZoneTest(IntakeCase):
         wrong = IntakeSource(secret, IntakeSource.FILE, local=False)          # a future caller's mistake
         with mock.patch.object(SourceCollector, "files", return_value=[wrong]):
             out, _ = self.run_fails("dokumente", "intake", str(secret))
-        self.assertIn("bescheid.txt: liegt unter inbox/dokumente/lokal/ und darf nicht an die API", out)
+        self.assertIn("bescheid.txt: liegt unter einem lokal/-Ordner des Eingangs und darf nicht an die API", out)
         self.assertEqual((self.api_names(), self.store_files()), ([], []))
         self.assertTrue(secret.exists())
 

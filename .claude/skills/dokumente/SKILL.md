@@ -28,6 +28,11 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
 
 ## Ablauf
 
+0. **Alles auf einmal:** die Routine beginnt mit `papierkram eingang --dry-run`: Gunnars schneller Eingang `inbox\` (Repo-Ordner,
+   Vertrauliches in `inbox\lokal\`) plus `daten\inbox\` und `daten\inbox\dokumente\`; je Datei der Weg (Bankimport, Archiv mit
+   API und Kostenschätzung, lokal, schon da, wartet, bleibt liegen mit Grund). Ein echtes `papierkram eingang` (ohne `--dry-run`,
+   ohne `--lokal`) nur auf Gunnars Anweisung (kostet Geld, sendet an die API; importiert auch Bankdateien). Agenten dürfen Dateien
+   in `inbox\` legen, nie daraus löschen. Doku: `docs/archiv.md`, „Der Eingang für alles“.
 1. **Eingang ansehen:** `papierkram dokumente intake --dry-run` (mit einem Ordner: `intake <ordner> --dry-run`).
    Die Vorschau sendet nichts und legt nichts ab (sie frischt nur die Liste „nicht aufgenommen“ auf): Dateien, schon im Archiv, gleicher Text (kommt als Fassung ohne API), neu mit
    Seiten und geschätzten Kosten, was scheitern würde (dann Exit-Code 1 - kein Programmfehler, die Gründe

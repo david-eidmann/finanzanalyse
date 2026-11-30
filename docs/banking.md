@@ -262,6 +262,10 @@ nachträglich verknüpft.
     Befehl und die Datei bleibt liegen. Abgelehnte Dateien bleiben liegen und werden gemeldet. Ein PDF, das kein Kontoauszug ist
     (Schreiben, Text-loses PDF), wird als "übersprungen" gemeldet und bleibt unverändert im Eingang (es gehört
     zum Akten-Modul); es ist kein Fehler, der Rückgabewert bleibt 0.
+  - `papierkram eingang`: nimmt Bankdateien aus `inbox/` (Repo-Ordner, schneller Eingang, auch `inbox/lokal/`), aus `daten/inbox/` und
+    aus den Eingängen des Dokumentenarchivs genauso an wie `import --inbox` (Erkennung `BankFileRecognition`, Import
+    `InboxImport.import_one`, Entfernen erst nach dem Hashvergleich der Archivkopie); alles andere geht ins Dokumentenarchiv
+    (`docs/archiv.md`, „Der Eingang für alles“). Eine Bankdatei, die Banking nicht importieren kann, bleibt liegen und geht nie dorthin.
   - Entweder Dateien oder `--inbox`, nicht beides.
   - `--json`: Ergebnis maschinenlesbar (für Agenten).
 - Pro Datei wird gemeldet: Format, Konto, Zeilen, neue Buchungen, bereits bekannte, vorgemerkte (übersprungen),
