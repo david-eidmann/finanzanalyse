@@ -28,6 +28,7 @@ class LocalTextReaders:
         "xls": "xls_reader:XlsReader",
         "doc": "doc_reader:DocReader",
         "ppt": "ppt_reader:PptReader",
+        "mailtext": "mail_conversation_reader:MailConversationReader",
     }
 
     @classmethod

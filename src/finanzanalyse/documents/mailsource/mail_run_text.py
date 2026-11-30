@@ -24,6 +24,9 @@ class MailRunText:
             skipped.append(f"{r.mails_excluded} Mail(s) von ausgeschlossenen Absendern")
         if skipped:
             lines.append(f"Ausgelassen: {', '.join(skipped)}.")
+        if r.mails_address_excluded:
+            lines.append(f"{r.mails_address_excluded} Mail(s) von oder an gemeinsame Postfächer "
+                         "([mail] ohne_adresse) ausgelassen - nichts davon gelesen, abgelegt oder gesendet.")
         return lines
 
     def tail(self) -> list[str]:

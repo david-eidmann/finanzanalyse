@@ -20,7 +20,7 @@ log = logging.getLogger("finanzanalyse.ui.original")
 @dataclass(frozen=True)
 class OriginalFile:
     TYPES = {".pdf": "application/pdf", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png",
-             ".txt": "text/plain; charset=utf-8"}
+             ".txt": "text/plain; charset=utf-8", ".mailtext": "text/plain; charset=utf-8"}
     DOWNLOAD = "application/octet-stream"
     UNSAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
 

@@ -17,11 +17,13 @@ from ...mail.mail_context import MailContext
 from ...mail.mail_extractor import MailExtractor
 from ...mail.mail_search import MailSearch
 from ...mail.message_reader import MessageReader
+from ...mail.repository import MailRepository
 from ..intake.archive_run_lock import ArchiveRunLock
 from ..intake.intake import Intake
 from ..intake.intake_report import IntakeReport
 from ..intake.intake_source import IntakeSource
 from ..intake.source_collector import SourceCollector
+from .address_exclusion import AddressExclusion
 from .attachment_filter import AttachmentFilter
 from .mail_attachment_stager import MailAttachmentStager
 from .mail_run_report import MailRunReport
@@ -42,6 +44,7 @@ class MailArchiveRun:
         self.selection = selection
         self.filter = attachment_filter
         self.exclusion = SenderExclusion([*excluded_senders, *intake.rules.excluded_senders])
+        self.addresses = AddressExclusion(intake.rules.excluded_addresses)
         self.collector = collector
         self.intake = intake
         self.progress = progress
@@ -56,7 +59,8 @@ class MailArchiveRun:
                 stack.enter_context(ArchiveRunLock(self.ctx.data_dir))
             staging = stack.enter_context(MailStaging(self.ctx.data_dir))
             stager = MailAttachmentStager(MailExtractor(search, MessageReader(index)), staging, self.filter,
-                                          self.exclusion, self.collector, report)
+                                          self.exclusion, self.collector, report, self.addresses,
+                                          MailRepository(index).addresses_by_key(h.message_id for h in hits))
             if hits:
                 self._say(f"Gunnar, ich lese die Anhänge aus {len(hits)} Mail(s) nach {staging.path} "
                           "(beim ersten Lauf über alle Finanzmails dauert das einige Minuten) ...")

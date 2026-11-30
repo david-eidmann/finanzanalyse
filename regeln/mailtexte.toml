@@ -1,0 +1,206 @@
+# Welche Mail-TEXTE als Dokumente ins Archiv kommen ('finanz dokumente mailtexte'), Gunnar.
+#
+# Die Datei ist Pflicht und wird streng gelesen: eine fehlende Tabelle oder ein fehlender Schlüssel, ein unbekannter
+# Schlüssel oder ein regulärer Ausdruck, der sich nicht übersetzen lässt, stoppt den Lauf mit einer Meldung, die Datei
+# und Schlüssel nennt. Eine leere Liste [] ist erlaubt und heißt "keine".
+#
+# So wird eine Mail beurteilt (die erste passende Stelle gilt):
+#  - Gelöschte Mails und Mails, deren Anhang schon im Archiv liegt, werden nie selbst ausgewählt (der Anhang ist dann
+#    das Dokument). Mails an oder von [mail] ohne_adresse (archivquellen.toml) fallen ganz heraus.
+#  - Betreff ohne "Re:", "AW:", "WG:" usw. Passt ein Wort aus [werbung] betreff, ist es Werbung.
+#  - Ein Werbeabsender ([werbung] absender_muster / absender) macht jede aufgenommene Art außer den "starken" zur
+#    Werbung - außer du hast die Mail selbst geschrieben (eine Kopie liegt in einem Ordner aus [eigene_mails]).
+#  - Dann die Arten [[art]] von oben nach unten; die erste, deren Stichwort im Betreff vorkommt, gilt.
+#  - Passt keine Art: eine Finanzmail (Vorfilter des Mail-Index), die du geschrieben hast oder die eine Antwort ist,
+#    ist "korrespondenz"; alles andere bleibt draußen ("keine_regel").
+#
+# Stichwörter sind Bruchstücke regulärer Ausdrücke (Python), ohne Groß-/Kleinschreibung, und müssen an einem
+# Wortanfang beginnen: 'rechnung' findet "Rechnung" und "Rechnungskopie"; '\w*rechnung' auch "Abschlagsrechnung".
+# In TOML in einfache Anführungszeichen setzen, dann bleibt der Rückstrich, wie er ist.
+#
+# [[art]]:
+#   name            Name der Art (erscheint in der Vorschau als Grund)
+#   betreff         Liste der Stichwörter
+#   aufnehmen       true = solche Mails werden Dokumente, false = bleiben draußen
+#   massenabsender  "auch" = auch von Massenabsendern ([massenabsender]) aufnehmen, "nicht" = von ihnen nicht
+#   nur_finanzmails true = die Art gilt nur für Mails, die der Vorfilter des Mail-Index als Finanzmail erkannt hat
+#   stark           true = schlägt den Werbeabsender (eine Kündigung von news.example.de bleibt eine Kündigung)
+
+[eigene_mails]
+# "Gunnar hat sie geschrieben": eine Kopie liegt in einem Ordner, dessen Name einen dieser Teile enthält
+ordner = ["sent", "gesendet"]
+
+[werbung]
+# Stichwörter im Betreff, die eine Mail zur Werbung machen (vor allen Arten geprüft)
+betreff = ['newsletter', 'angesagt', 'gefallen', 'entdeck', '\d+\s?%', 'rabatt', 'gutschein', '\bsale\b',
+           'deals?\b', 'geschenk', 'black friday', 'gewinnspiel', 'bis zu \d', '€ extra', 'sparen',
+           'sparpreis', 'nur bis', 'letzte chance', 'tipps?\b', 'umfrage', 'software downloaden',
+           'neuerscheinung', 'punkte', 'wir vermissen', 'zahlen zu viel', 'stornierbar', 'jetzt wechseln',
+           'so einfach', 'lohnt sich', 'maximaler erstattung', 'neuigkeit', 'vorteil', 'angebot',
+           'empfehl', 'inspiration', 'bestseller', 'vergleich', 'aktion\b', 'forum aktuell',
+           'steuern, geld', 'ihr geld im', 'webinar', 'veranstaltung', 'seminar', 'einladung',
+           'diese titel sind enthalten', 'serien', 'kostenlos', 'gratis', 'mehr erfahren', 'nicht verpassen']
+# Werbe-Unterdomains: der erste Teil der Absenderdomain (vor dem ersten Punkt), als regulärer Ausdruck
+absender_muster = ['news', 'info', 'mailing', 'mailings', 'newsletter', 'email', 'e-mail', 'e\.', 'communication',
+                   'kommunikation', 'members', 'reply\d*', 'mkt', 'promo', 'marketing', 'campaign', 'mail']
+# Werbeabsender: die ganze Absenderdomain
+absender = ["check24.de", "gmxnet.de", "audible.de", "studentensteuererklaerung.de", "wundertax.de",
+            "mystipendium.de", "campact.de", "deoffer.pro", "mlp.de"]
+
+[massenabsender]
+# Absenderdomains (auch ihre Unterdomains: 'amazon.de' gilt für 'marketplace.amazon.de'), deren Rechnungen und
+# Bestellbestätigungen nicht aufgenommen werden (die Zahlung steht ohnehin auf dem Konto). Gilt nie für deine Mails.
+domains = ["amazon.de", "amazon.com", "ebay.de", "ebay.com", "paypal.de", "paypal.com", "audible.de", "google.com",
+           "youtube.com", "rmv.de"]
+
+[[art]]
+name = "kuendigung"
+betreff = ['\w*(?<!an)k(ü|ue)ndig', 'austritt', 'abmeldung', 'widerruf(?!srecht|sbelehrung)', 'storn',
+           'cancel+ation', 'vertragsende']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = true
+
+[[art]]
+name = "preis_frist"
+betreff = ['beitragsanpass', 'preisanpass', 'preiserh(ö|oe)h', 'preis(ä|ae)nderung', 'tarifanpass', 'beitragserh',
+           '\w*mahnung', 'zahlungserinnerung', 'inkasso', 'f(ä|ae)llig', 'sepa-?vorabank', 'vorabinformation',
+           'zahlungsaufforderung']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = true
+
+[[art]]
+name = "bescheid_steuer"
+betreff = ['\w*bescheid', 'steuererkl', 'einkommensteuer', 'elster', 'finanzamt', 'lohnsteuer', 'zuwendungsbest',
+           'spendenquitt', 'steuerbescheinigung', 'bescheinigung', 'grundsteuer']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = true
+
+[[art]]
+name = "vertrag"
+betreff = ['\w*vertrag', '\w*vertr(ä|ae)g', 'police(?!\s+officer)', 'versicherungsschein', 'auftragsbest',
+           'auftragseingang', 'auftragserteilung', 'mitgliedschaft', 'tarifwechsel', 'vertragsverl(ä|ae)ngerung',
+           'abonnement', '\babo\b', 'subscription', 'mandat(?!o)', 'darlehen', 'bausparvertrag', 'zinsanpass',
+           'konditionen', 'kontoer(ö|oe)ffnung', 'depoter(ö|oe)ffnung', 'versicherungsbest', 'angebot nr',
+           'kostenvoranschlag', '\bangebot\s+\d']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = true
+
+[[art]]
+name = "vertrag_schwach"
+betreff = ['nachtrag', 'willkommen', 'welcome', 'antrag', 'registrierungsbest', 'verl(ä|ae)ngerung', 'er(ö|oe)ffnung']
+aufnehmen = true
+massenabsender = "nicht"
+nur_finanzmails = true
+stark = false
+
+[[art]]
+name = "versand"
+betreff = ['versandt', 'versendet', 'verschickt', 'dispatched', 'shipped', 'zugestellt', 'delivered', 'unterwegs',
+           'sendung', 'paket', 'lieferung', 'lieferdatum', 'abholbereit', 'gebot', 'h(ö|oe)chstbiet', '(ü|ue)berboten',
+           'auktion', 'artikel verkauft', 'bewerten sie', 'wie war', 'feedback', 'tracking', 'zustellung',
+           'nicht erhalten', 'versandbest', 'versandinfo', 'lieferschein', 'retoure', 'r(ü|ue)cksend', 'abholung',
+           'bereit f(ü|ue)r', 'technik-check', 'r(ü|ue)ckgabe', 'angebot vorbereitet', 'endend']
+aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "hinweis_postfach"
+betreff = ['neue dokumente', 'post-box', 'postbox', 'elektronischen postfach', 'online abrufbar']
+aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "rechnung_beleg"
+betreff = ['\w*rechnung', 'invoice', 'beleg(?!t)', 'receipt', 'quittung', 'abrechnung', 'zahlungsbest',
+           'zahlungseingang', 'best(ä|ae)tigung ihrer zahlung', 'gutschrift', 'erstattung', 'r(ü|ue)ckzahlung',
+           'refund', 'kontoabschluss', 'zahlung an', 'zahlung autorisiert', 'zahlung .*autorisiert', 'payment']
+aufnehmen = true
+massenabsender = "nicht"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "bestellung_buchung"
+betreff = ['bestell\w*\s.*(best(ä|ae)tig|eingang|eingegangen)', '\w*bestellbest', 'order confirmation', '\w*buchung',
+           'booking', 'reservier', '(bahn|handy|online-?|e-)ticket', 'fahrkarte', 'kauf best(ä|ae)tigt', 'kaufbest',
+           'ihr auftrag', 'online-auftrag', '(ihre|deine) bestellung(\s*(nr\.?|bei|vom|#)|\s*\d|\s*$)']
+aufnehmen = true
+massenabsender = "nicht"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "bestellung_sonst"
+betreff = ['bestell', '\border\b', 'kauf']
+aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "hinweis_postfach"
+betreff = ['neue dokumente', 'neue nachricht', 'postfach', 'post-box', 'postbox', 'online abrufbar', 'steht bereit',
+           'ist da\b', 'verf(ü|ue)gbar']
+aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "konto_sicherheit"
+betreff = ['passwort', 'password', 'sicherheit', 'security', 'anmeld', 'login', 'limit', 'sch(ü|ue)tz', 'verifi',
+           'best(ä|ae)tigen sie', 'tan\b', 'zugang', 'code', 'e-mail-adresse', 'ger(ä|ae)t', 'betrug']
+aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "agb_datenschutz"
+betreff = ['nutzungsbedingungen', 'datenschutz', '\bagb', 'bedingungen', 'privacy', 'terms']
+aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[korrespondenz]
+# Finanzmails ohne passende Art, die du geschrieben hast oder die eine Antwort sind (Re:/AW:/WG: ...)
+aufnehmen = true
+
+[gespraech]
+# Ein Gespräch = gleicher Betreff (ohne Re:/AW:/WG:) mit derselben Gegenseite (deren Domain, ohne Unterdomain).
+# Eine Mail ohne Re:/AW:/WG: beginnt ein neues Gespräch; nach einer Pause von mehr als pause_tage Tagen auch.
+pause_tage = 120
+# Domains privater Postfächer: hier ist die Gegenseite die ganze Adresse (zwei Leute bei web.de sind zwei Gespräche)
+postfach_domains = ["web.de", "gmx.de", "gmx.net", "gmx.at", "gmx.ch", "gmail.com", "googlemail.com", "t-online.de",
+                    "freenet.de", "yahoo.de", "yahoo.com", "outlook.com", "outlook.de", "hotmail.com", "hotmail.de",
+                    "live.de", "live.com", "icloud.com", "me.com", "aol.com", "posteo.de", "mailbox.org", "arcor.de",
+                    "online.de", "email.de", "vodafone.de", "1und1.de", "kabelmail.de"]
+
+[zurueckhalten]
+# Gespräche, die NIE an die API gehen (auch nicht teilweise): trifft eine Zeile EINE Mail eines Gesprächs, bleibt das
+# ganze Gespräch zurück. Die Vorschau zählt je Muster, was es zurückhält. Lokal ablegen geht trotzdem:
+# 'finanz dokumente mailtexte --nur-zurueckgehaltene --lokal'.
+# message_ids: Message-IDs (ohne <>), überstehen einen Neuaufbau des Mail-Index
+message_ids = []
+# betreff: Muster mit * und ? auf den Betreff ohne Re:/AW:/WG:, ohne Groß-/Kleinschreibung. Umlaute stehen
+# beidemal da (ä und ae). '*lohn*' trifft auch Lohnabrechnung und Lohnsteuer, '*gehalt*' auch Gehaltsabrechnung,
+# '*ausweis*' auch Personalausweis.
+betreff = ["*lohn*", "*löhne*", "*loehne*", "*gehalt*", "*steuerbescheid*", "*geburtsurkunde*", "*ausweis*",
+           "*krankmeldung*", "*arbeitsunfähig*", "*arbeitsunfaehig*", "*befund*", "*diagnose*"]
+# absender: Teil einer Adresse (Absender ODER Empfänger), z. B. eine Domain
+absender = []
+# konten: Teil des Mailkontos (z. B. 'imap.strato.de')
+konten = []

@@ -1,6 +1,6 @@
 """GET /api/dokument/<id> - one file with everything (works for versions too): the index entry (ArchivedDocument.
 to_dict, 'original' = the delivered file name; the URL is 'original_url'), its deadline entries, provenance as
-lines, the transcription facts of its sidecar, its paper (main / other files), the 'not the same paper' decisions,
+lines, the transcription facts of its sidecar, its paper (main / other files), the documents of the same mail ('zugehoerig', same rows), the 'not the same paper' decisions,
 its booking links and its transcript as stored (Markdown; the page renders it safely)."""
 from __future__ import annotations
 
@@ -48,6 +48,7 @@ class DocumentRoute(Route):
                 "papier": {"hauptdokument": papers.of(main) if doc.is_version and main is not None else None,
                            "fassungen": papers.many(others),
                            "fassung_hinweis": self.version_note(doc)},
+                "zugehoerig": papers.many(repo.related_by_mail(sha)),
                 "getrennt_von": [{"id": other, "titel": titles.get(other)} for other in doc.not_version_of],
                 "verknuepfungen": [{"transaction_id": link["transaction_id"], "linked_by": link["linked_by"],
                                     "rejected": bool(link["rejected"])} for link in reader.booking_links(sha)],

@@ -1,5 +1,5 @@
 """finanz dokumente zeige <ref> [--text] [--json]: one archived document with all header fields,
-where it was found (Herkunft), its version link (Fassung von / Fassungen), its booking links and
+where it was found (Herkunft), its version link (Fassung von / Fassungen), the documents of the same mail (Gehört zusammen), its booking links and
 (with --text) the transcript. ref = id prefix (>= 4 hex) or file name."""
 from __future__ import annotations
 
@@ -23,10 +23,12 @@ class DokumenteZeigeCommand(Command):
         links = DocumentRepository(ctx.database).links_of(doc.sha256)
         main = session.repo.find_sha(doc.version_of) if doc.version_of else None
         versions = session.repo.versions_of(doc.sha256)
+        related = session.repo.related_by_mail(doc.sha256)
         text = session.store.open(doc.path).text if args.text else None
         out = ctx.output
         if args.json:
-            data = {**doc.to_dict(), "fassungen": [v.sha256 for v in versions], "verknuepfungen": links}
+            data = {**doc.to_dict(), "fassungen": [v.sha256 for v in versions],
+                    "zugehoerig": [d.sha256 for d in related], "verknuepfungen": links}
             if text is not None:
                 data["text"] = text
             out.line(json.dumps(data, ensure_ascii=False, indent=1))
@@ -53,6 +55,10 @@ class DokumenteZeigeCommand(Command):
                  for l in links]
         width = max(len(k) for k, _ in rows)
         out.lines(f"{k:<{width}}  {v}" for k, v in rows if v)
+        if related:
+            out.line()
+            out.line("Gehört zusammen (dieselbe Mail):")
+            out.lines(f"  {d.sha256[:8]}  {d.file_name}  {d.title}".rstrip() for d in related)
         if text is not None:
             out.line()
             out.line(text.rstrip("\n"))

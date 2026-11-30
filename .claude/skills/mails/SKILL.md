@@ -48,6 +48,16 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    Anweisung. Zwischenablage
    `daten/inbox/mail/_archivlauf/` und die Laufsperre `daten/archivlauf.lock` fasst die Routine nicht an; Firmenabsender, die nie in Frage kommen, wären ein
    Vorschlag für `regeln/archivquellen.toml` (nicht ungefragt ändern).
+5b. **Mail-Texte** (der Schriftwechsel selbst, nach den Anhängen): `finanz dokumente mailtexte --dry-run` (Auswahl nach
+   `regeln/mailtexte.toml`, ein Gespräch = ein Dokument). Ansehen: was **zurückgehalten** wird (Lohn, Steuerbescheid, Ausweis,
+   Gesundheit …: nie an die API; Griffe `--ohne-id`/`--ohne-betreff`/`--ohne-absender`/`--ohne-konto` oder `[zurueckhalten]` nur
+   vorschlagen), was gesendet würde (Zeilen je Gespräch, Kostenzeile). Der echte Lauf (`finanz dokumente mailtexte`, ein
+   Rückstau mit `--limit 20` als Probe und `--budget USD` auf Gunnars Betrag) **nur auf Gunnars Wort**: er kostet API-Geld und
+   schickt Mailtexte an die Claude-API. Zurückgehaltene Gespräche legt nur Gunnars Wort lokal ab
+   (`--nur-zurueckgehaltene --lokal`, nichts wird gesendet; Gespräche mit Mails gemeinsamer Postfächer, Griff `adresse`, nie).
+   Zurückgehaltene (auch „über den gleichen Betreff“ oder `adresse`), `entfernt` (von Gunnar entfernt, nie wieder) und
+   `bankunterlage` (Kontoauszugs-Optik, geht nur mit `--lokal` und auf Gunnars Wort) sind keine Fehler, die man „behebt“;
+   nur nennen. Ein Zurückhalten nach Mail-ID, das nichts trifft („hält in diesem Lauf nichts zurück“), Gunnar melden. Doku: `docs/archiv.md`, „Mail-Texte als Dokumente“.
 6. **Markieren:** Signal `preis` (Beitragsanpassung, Preiserhöhung) → alter und neuer Betrag, ab
    wann, Prozent. Signal `frist` oder Kündigungsrecht → Datum ausrechnen und nennen
    (Sonderkündigungsrecht meist 1 Monat ab Zugang der Mitteilung). Mahnungen und

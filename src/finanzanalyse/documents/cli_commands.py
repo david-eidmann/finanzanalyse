@@ -27,6 +27,8 @@ COMMANDS = [
      "ein Dokument neu transkribieren; von Hand Geändertes bleibt (--alles ersetzt alles)"),
     ("dokumente mails", _P + "dokumente_mails_command:DokumenteMailsCommand",
      "Dokument-Anhänge ausgewählter Mails ins Archiv (Standard: PDFs aller Finanzmails; --dry-run zuerst)"),
+    ("dokumente mailtexte", _P + "dokumente_mailtexte_command:DokumenteMailtexteCommand",
+     "Mail-Schriftwechsel (Text der Mails, regeln/mailtexte.toml) als Dokumente ins Archiv (--dry-run zuerst)"),
     ("dokumente uebernehmen", _P + "dokumente_uebernehmen_command:DokumenteUebernehmenCommand",
      "Dokumente aus akten/**/dokumente/ und akten/_unsortiert/ ins Archiv übernehmen (Quellen bleiben)"),
     ("dokumente dubletten", _P + "dokumente_dubletten_command:DokumenteDublettenCommand",

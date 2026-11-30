@@ -38,9 +38,10 @@ class MailsCase(IntakeCase):
 
     @staticmethod
     def mail(key: str, subject: str, sender: str, attachments: list, date: str = "Thu, 26 Nov 2026 12:00:00 +0000",
-             body: str = "Anbei Ihre Rechnung zum Vertrag.", status: str = "0001") -> bytes:
+             body: str = "Anbei Ihre Rechnung zum Vertrag.", status: str = "0001",
+             to: str = "gunnar@example.de") -> bytes:
         return make_message(key, subject, sender=sender, body=body, date=date, attachments=attachments,
-                            status=status)
+                            status=status, to=to)
 
     def index(self, *messages: bytes) -> None:
         """the messages into the profile's INBOX and the mail index of the data dir"""

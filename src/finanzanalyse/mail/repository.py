@@ -83,11 +83,17 @@ class MailRepository:
                 f"SELECT message_key, from_addr, to_addrs FROM message WHERE message_key IN "
                 f"({', '.join('?' * len(chunk))})", chunk)
             for row in rows:
-                found = {a.strip().lower() for a in (row["to_addrs"] or "").split(",") if a.strip()}
-                if row["from_addr"]:
-                    found.add(row["from_addr"].strip().lower())
-                result[row["message_key"]] = found
+                result[row["message_key"]] = self.addresses_of(row["from_addr"], row["to_addrs"])
         return result
+
+    @staticmethod
+    def addresses_of(from_addr: str | None, to_addrs: str | None) -> set[str]:
+        """every address of one mail as the index holds it - sender, To and Cc, lower case: the one
+        definition of 'the addresses of a mail' (addresses_by_key, MailCatalogEntry.addresses)"""
+        found = {a.strip().lower() for a in (to_addrs or "").split(",") if a.strip()}
+        if from_addr and from_addr.strip():
+            found.add(from_addr.strip().lower())
+        return found
 
     def attachments(self, message_id: int) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM attachment WHERE message_id = ? ORDER BY position",
@@ -120,6 +126,19 @@ class MailRepository:
             self.conn.execute(f"DELETE FROM message_fts WHERE rowid IN ({marks})", part)
             self.conn.execute(f"DELETE FROM message WHERE id IN ({marks})", part)
         return len(ids)
+
+    # --- catalog (MailCatalog) ------------------------------------------------------------------
+    PLACE_SEP, PLACES_SEP = "\x1f", "\x1e"      # inside one place / between places (never in a folder name)
+
+    def catalog_rows(self, message_id: int | None = None) -> list[sqlite3.Row]:
+        """every message (or one) with its live places (account SEP folder, joined): ONE query, by id"""
+        where, params = ("WHERE m.id = ?", (message_id,)) if message_id is not None else ("", ())
+        return self.conn.execute(
+            "SELECT m.id, m.message_key, m.date, m.from_name, m.from_addr, m.from_domain, m.to_addrs, m.subject, "
+            "m.attachment_count, m.finance_class, m.parse_error, "
+            "(SELECT group_concat(f.account || char(31) || f.folder, char(30)) FROM copy c "
+            " JOIN mbox_file f ON f.id = c.file_id WHERE c.message_id = m.id AND c.deleted = 0) AS places "
+            f"FROM message m {where} ORDER BY m.id", params).fetchall()
 
     # --- finance classification ------------------------------------------------------------
     def classification_inputs(self, after_id: int, limit: int) -> list[sqlite3.Row]:

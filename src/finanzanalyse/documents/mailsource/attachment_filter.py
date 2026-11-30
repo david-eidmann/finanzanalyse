@@ -16,6 +16,12 @@ Shop boilerplate by attachment name (BoilerplateNames, [beipack] of regeln/archi
 Widerruf, Datenschutz, Terms of Service) is skipped with the reason BOILERPLATE - only an otherwise
 wanted attachment, of any wanted type, and not when boilerplate is None (--mit-beipack).
 
+Gunnar's own hold-back by attachment name (--ohne-anhang MUSTER: a matching name is left out;
+--nur-anhang MUSTER: a name matching no pattern is left out; a ZIP is held back whole by --ohne-anhang
+(its members cannot be checked) and taken by --nur-anhang only when its own name matches; fnmatch on the NFC-normalised, casefolded
+name; both together are an error) is judged last, only for an attachment that would be taken otherwise:
+reason HELD_BACK, text from held_back().
+
 The same rule judges the index's attachment list (before a mail is read at all: which mails are
 selected, see selects) and the extracted files (after): reason() returns None for a wanted
 attachment, else why it is skipped (the group the report counts); not_filed() gives its class and
@@ -25,6 +31,7 @@ from __future__ import annotations
 from ..filetypes.file_category import FileCategory
 from ..filetypes.file_types import FileTypes
 from ..intake.boilerplate_names import BoilerplateNames
+from ..intake.source_rules import SourceRules
 from ..notfiled.not_filed_reason import NotFiledReason
 from .mail_source_error import MailSourceError
 
@@ -35,24 +42,31 @@ class AttachmentFilter:
     OTHER_TYPE, IMAGE_NOT_ASKED, SMALL_IMAGE = "anderer Typ", "Bild (nur mit --bilder)", "kleines Bild"
     NOT_PAPERWORK, DECORATION = "keine Unterlage", "Grafik (Logo, Dekoration)"
     BOILERPLATE = BoilerplateNames.LABEL      # reported by name as its own group, not with the counts above
+    HELD_BACK = "zurückgehalten (--ohne-anhang/--nur-anhang)"   # Gunnar's own pattern; its own group in the report
     # a LEFT_OUT type's reason code (FileTypes) -> its group
     LEFT_OUT_GROUPS = {FileTypes.NOT_PAPERWORK: NOT_PAPERWORK, FileTypes.IMAGE: DECORATION}
     # the groups judged by the type alone: their list text is the table's refusal (with its hint)
     TYPE_GROUPS = (OTHER_TYPE, *LEFT_OUT_GROUPS.values())
     # the verdicts that make a mail worth looking at (selects)
-    SELECTING = (None, BOILERPLATE, OTHER_TYPE)
+    SELECTING = (None, BOILERPLATE, OTHER_TYPE, HELD_BACK)
     # skip reason -> its class on the list 'nicht aufgenommen'
     NOT_FILED = {OTHER_TYPE: NotFiledReason.of_code(FileTypes.FILE_TYPE), IMAGE_NOT_ASKED: NotFiledReason.IMAGE,
                  SMALL_IMAGE: NotFiledReason.IMAGE, BOILERPLATE: NotFiledReason.BOILERPLATE,
+                 HELD_BACK: NotFiledReason.HELD_BACK,
                  **{group: NotFiledReason.of_code(code) for code, group in LEFT_OUT_GROUPS.items()}}
 
     def __init__(self, images: bool = False, image_min_kb: int = DEFAULT_IMAGE_MIN_KB,
-                 boilerplate: BoilerplateNames | None = None):
+                 boilerplate: BoilerplateNames | None = None, without: tuple[str, ...] = (),
+                 only: tuple[str, ...] = ()):
         if image_min_kb < 0:
             raise MailSourceError(f"--bild-min-kb {image_min_kb}: 0 oder mehr erwartet")
         self.images = images
         self.image_min_bytes = image_min_kb * 1000       # kB as in the reports (1000 bytes)
         self.boilerplate = boilerplate
+        if without and only:
+            raise MailSourceError("--ohne-anhang und --nur-anhang schließen sich aus - nur eines von beiden angeben")
+        self.without = tuple(without)
+        self.only = tuple(only)
 
     def reason(self, name: str, content_type: str, size: int) -> str | None:
         """None: wanted; else the skip reason (one of the groups above)"""
@@ -68,6 +82,23 @@ class AttachmentFilter:
                 return self.SMALL_IMAGE
         if self.boilerplate is not None and self.boilerplate.match(name) is not None:
             return self.BOILERPLATE
+        if self.held_back(name, content_type) is not None:
+            return self.HELD_BACK
+        return None
+
+    def held_back(self, name: str, content_type: str = "") -> str | None:
+        """why Gunnar's --ohne-anhang / --nur-anhang leaves this attachment out (flag and pattern), else None.
+        The members of a ZIP are never seen by the patterns (the intake unpacks it afterwards): with
+        --ohne-anhang every ZIP is held back whole (fail closed); with --nur-anhang a ZIP is taken only when
+        its own name matches (an explicit choice: all its members go in)"""
+        if self.without and FileTypes.of_attachment(name, content_type).category == FileCategory.ARCHIVE:
+            return (f"--ohne-anhang {' '.join(self.without)}: ZIP-Inhalt nicht prüfbar - von Hand entpacken "
+                    "oder in einem Lauf ohne diese Option aufnehmen")
+        if self.without:
+            pattern = SourceRules.matches(name, self.without)
+            return None if pattern is None else f"--ohne-anhang {pattern}"
+        if self.only and SourceRules.matches(name, self.only) is None:
+            return f"--nur-anhang {' '.join(self.only)}: nicht gewählt"
         return None
 
     def selects(self, attachments: list[dict]) -> bool:
@@ -79,13 +110,14 @@ class AttachmentFilter:
         return any(self.reason(a["filename"], a["content_type"], a["size"]) in self.SELECTING
                    for a in attachments)
 
-    @classmethod
-    def not_filed(cls, name: str, content_type: str, reason: str) -> tuple[NotFiledReason, str]:
+    def not_filed(self, name: str, content_type: str, reason: str) -> tuple[NotFiledReason, str]:
         """a skipped attachment on the list 'nicht aufgenommen': its class and the text - for a type
         reason the table's sentence (why left out, or how the file gets in), else the skip reason"""
-        if reason in cls.TYPE_GROUPS:
-            return cls.NOT_FILED[reason], FileTypes.of_attachment(name, content_type).refusal(name)
-        return cls.NOT_FILED[reason], reason
+        if reason in self.TYPE_GROUPS:
+            return self.NOT_FILED[reason], FileTypes.of_attachment(name, content_type).refusal(name)
+        if reason == self.HELD_BACK:
+            return self.NOT_FILED[reason], self.held_back(name, content_type) or reason
+        return self.NOT_FILED[reason], reason
 
     @staticmethod
     def staged_name(name: str, content_type: str) -> str:

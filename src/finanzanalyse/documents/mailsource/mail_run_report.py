@@ -14,12 +14,14 @@ from .mail_failure import MailFailure
 @dataclass
 class MailRunReport:
     EXCLUDED_SENDER = "Absender ausgeschlossen"
+    EXCLUDED_ADDRESS = "Postfach ausgeschlossen"
 
     selection: str                                   # MailSelection.describe()
     mails_found: int = 0                             # mails with a wanted attachment the selection found
     mails_read: int = 0                              # read and staged
     mails_without: int = 0                           # no wanted attachment (not read at all)
     mails_excluded: int = 0                          # sender excluded
+    mails_address_excluded: int = 0                  # sent or received by a shared mailbox ([mail] ohne_adresse)
     skipped: dict[str, int] = field(default_factory=dict)   # attachments skipped, by reason
     failures: list[MailFailure] = field(default_factory=list)
     domains: dict[Path, str] = field(default_factory=dict)    # staged attachment -> its sender domain
@@ -36,5 +38,6 @@ class MailRunReport:
     def to_dict(self) -> dict:
         return {"auswahl": self.selection, "mails_gefunden": self.mails_found, "mails_gelesen": self.mails_read,
                 "mails_ohne_passenden_anhang": self.mails_without, "mails_absender_ausgeschlossen": self.mails_excluded,
+                "mails_adresse_ausgeschlossen": self.mails_address_excluded,
                 "anhaenge_ausgewaehlt": self.attachments, "anhaenge_ausgelassen": dict(self.skipped),
                 "mails_nicht_lesbar": [f.to_dict() for f in self.failures]}

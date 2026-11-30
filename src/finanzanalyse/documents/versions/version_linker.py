@@ -15,7 +15,8 @@ a nicht_fassung_von naming a member.
   and possible pairs - it never links: linking is by hand only (Gunnar decides, 'verknuepfen');
 - listing(): existing groups, links that point nowhere, possible pairs and certain pairs not yet
   linked - nothing written;
-- link(main, version, force): by hand; the named main stays main, chains are flattened;
+- link(main, version, force, reason): by hand (or by a command that knows the pair, e.g. 'dokumente
+  mailtexte': a conversation that grew); the named main stays main, chains are flattened;
 - separate(a, b): unlink (or only record) 'not the same paper' (nicht_fassung_von)."""
 from __future__ import annotations
 
@@ -74,10 +75,12 @@ class VersionLinker:
         return VersionListing(self.session.repo)
 
     # --- by hand -------------------------------------------------------------------------------------
-    def link(self, main_ref: str, version_ref: str, force: bool = False) -> tuple[list[VersionLink], list[str]]:
-        """(links written, notes); [] when the version already belongs to that main"""
+    def link(self, main_ref: str, version_ref: str, force: bool = False,
+             reason: str = BY_HAND) -> tuple[list[VersionLink], list[str]]:
+        """(links written, notes); [] when the version already belongs to that main; reason: why
+        (VersionLink.reason), default by hand"""
         main, version = self.session.document(main_ref), self.session.document(version_ref)
-        return self._link(main, version, self.BY_HAND, force)
+        return self._link(main, version, reason, force)
 
     def _link(self, main: ArchivedDocument, version: ArchivedDocument, reason: str,
               force: bool) -> tuple[list[VersionLink], list[str]]:

@@ -318,6 +318,39 @@ class ArchiveRepository:
             "SELECT transcription_cost_usd AS cost FROM document WHERE transcription_source = 'api' "
             "AND transcription_cost_usd IS NOT NULL")), Decimal(0))
 
+    # --- mail origins (document_origin kind mail: an attachment, or with attachment '' the mail's text) ---
+    def mail_attachment_keys(self) -> frozenset[str]:
+        """the message keys of the mails one of whose attachments is archived"""
+        return frozenset(r["message_key"] for r in self.db.query(
+            "SELECT DISTINCT message_key FROM document_origin WHERE kind = ? AND attachment <> '' "
+            "AND message_key <> ''", (Provenance.MAIL,)))
+
+    def mail_text_holders(self, message_keys: Iterable[str]) -> dict[str, frozenset[str]]:
+        """the archived documents holding any of these mails as text (an origin without attachment):
+        id -> the message keys of ALL its text origins"""
+        keys = list(dict.fromkeys(k for k in message_keys if k))
+        shas: set[str] = set()
+        for part in (keys[i:i + 500] for i in range(0, len(keys), 500)):
+            shas.update(r["sha256"] for r in self.db.query(
+                f"SELECT DISTINCT sha256 FROM document_origin WHERE kind = ? AND attachment = '' "
+                f"AND message_key IN ({', '.join('?' * len(part))})", (Provenance.MAIL, *part)))
+        result: dict[str, set[str]] = {sha: set() for sha in shas}
+        ordered = sorted(shas)
+        for part in (ordered[i:i + 500] for i in range(0, len(ordered), 500)):
+            for r in self.db.query(f"SELECT sha256, message_key FROM document_origin WHERE kind = ? AND attachment = '' "
+                                   f"AND message_key <> '' AND sha256 IN ({', '.join('?' * len(part))})",
+                                   (Provenance.MAIL, *part)):
+                result[r["sha256"]].add(r["message_key"])
+        return {sha: frozenset(found) for sha, found in result.items()}
+
+    def related_by_mail(self, sha256: str) -> list[ArchivedDocument]:
+        """the other archived documents that share a mail (message key, as attachment or as text) with
+        this one - an attachment and the conversation it came with"""
+        return self._load("d.sha256 <> ? AND d.sha256 IN (SELECT o.sha256 FROM document_origin o WHERE o.kind = ? "
+                          "AND o.message_key <> '' AND o.message_key IN (SELECT message_key FROM document_origin "
+                          "WHERE sha256 = ? AND kind = ? AND message_key <> ''))",
+                          (sha256, Provenance.MAIL, sha256, Provenance.MAIL))
+
     # --- tags ----------------------------------------------------------------------------------------
     def tag_spellings(self) -> dict[str, Counter]:
         """tag key -> Counter of the spellings used in the sidecars (one count per document)"""

@@ -5,12 +5,16 @@ the header fields, the transcript is that text.
 Shared with the transcript prompt (TranscriptionPrompt, the one place of these parts): the field
 rules, the tag rules, the tag list, the hint lines and the schema fields besides `transkript`. Own:
 the purpose (system, static and cached like the transcript's) and the user text - ONE text block with
-file name, the type's label (FileTypes), today, the hints, what the extracted text is, and the first
-HEADER_TEXT_CHARS characters of the text, cut at a line end; a cut text ends with a line that says so.
+file name, the type's label (FileTypes), today, the hints, what the extracted text is (the note of the
+type's reader in NOTES, else EXTRACTION_NOTE), and the first HEADER_TEXT_CHARS characters of the text,
+cut at a line end; a cut text ends with a line that says so. The note sits in the user text, so the
+cached system text stays the same for every type. A text whose newest part is last
+(ExtractedText.newest_last: a mail conversation) is shown by its END instead (tail, cut at a heading or
+line start; the cut line in front, the sidecar note says 'aus den letzten N von M Zeichen').
 
 VERSION goes into the sidecar ([transkription] prompt_version) of a document made by this call; it is
-counted apart from the transcript prompt's (101 = header prompt, wording 1). Raise it whenever the
-wording or the schema changes.
+counted apart from the transcript prompt's (101 = header prompt, wording 1; 102 = the note for mail
+conversations). Raise it whenever the wording or the schema changes.
 
 Size of the call (next to the prompt, for the cost estimate - CostEstimate.header uses them, nothing
 else does its own sums): INPUT_OVERHEAD_TOKENS (system text with a tag catalogue, schema, frame of the
@@ -43,9 +47,22 @@ sind Rohwerte mit Dezimalpunkt (1234.5 bedeutet 1.234,50), Daten stehen als JJJJ
 `<!-- Blatt N: Name -->` und `<!-- Folie N -->` markieren Tabellenblätter und Folien. Schreib nichts ab, \
 fülle nur die Felder."""
 
+MAIL_CONVERSATION_NOTE = """\
+Den folgenden Text hat ein Programm auf Gunnars Rechner aus seinem Postfach zusammengestellt: einen \
+Mail-Schriftwechsel, die Mails nach Datum geordnet, jede mit einer Überschrift `## Mail N von M - Datum` \
+und den Zeilen Von, An, Betreff und Anhänge. Text, der schon in einer früheren Mail steht (Zitate), ist \
+weggelassen; die Zeile `[… N Zeilen ausgelassen …]` steht an seiner Stelle. Mails mit der Zeile \
+„Von Gunnar gesendet.“ hat Gunnar selbst geschrieben. Fülle die Felder für den Vorgang als Ganzes: \
+`absender` ist die Gegenseite, nie Gunnar; `datum` ist das Datum der letzten Mail; der Titel sagt, worum \
+es geht und wie der Stand ist; die Zusammenfassung erzählt Verlauf und Ergebnis; `faellig`, `frist`, \
+`frist_text` und `handlungsbedarf` nur für das, was nach der letzten Mail noch offen ist. Schreib nichts \
+ab, fülle nur die Felder."""
+
+NOTES = {"mailtext": MAIL_CONVERSATION_NOTE}     # FileType.reader -> note; every other type: EXTRACTION_NOTE
+
 
 class HeaderPrompt:
-    VERSION = 101
+    VERSION = 102
     HEADER_TEXT_CHARS = 60_000
     MAX_TOKENS = 16_000
     INPUT_OVERHEAD_TOKENS = 4_000
@@ -63,11 +80,20 @@ class HeaderPrompt:
         label = FileTypes.of(request.path).label or "Datei"
         lines = [f"Dokument: {request.file_name} ({label}). Heute ist der {request.today.isoformat()}."]
         lines.extend(TranscriptionPrompt.hint_lines(request.hints))
-        lines += [EXTRACTION_NOTE, "", "Text der Datei:", "", self.shown(extracted.text).rstrip("\n")]
-        if self.seen_part(extracted):
-            lines += ["", f"[… gekürzt: die ersten {self._count(self.sent_chars(extracted))} von "
-                          f"{self._count(extracted.total_chars)} Zeichen]"]
+        lines += [self.note(request), "", "Text der Datei:", ""]
+        cut = [f"[… gekürzt: die {self._which(extracted)} {self._count(self.sent_chars(extracted))} von "
+               f"{self._count(extracted.total_chars)} Zeichen]"] if self.seen_part(extracted) else []
+        shown = [self.shown_of(extracted).rstrip("\n")]
+        if cut and extracted.newest_last:
+            lines += cut + [""] + shown           # the cut line where the text is missing: in front
+        else:
+            lines += shown + ([""] + cut if cut else [])
         return "\n".join(lines)
+
+    @staticmethod
+    def note(request: TranscriptionRequest) -> str:
+        """what the extracted text is: the note of the file's reader, EXTRACTION_NOTE for every other type"""
+        return NOTES.get(FileTypes.of(request.path).reader, EXTRACTION_NOTE)
 
     @staticmethod
     def schema() -> dict:
@@ -84,8 +110,28 @@ class HeaderPrompt:
         return text[:cut if cut > 0 else cls.HEADER_TEXT_CHARS]
 
     @classmethod
+    def tail(cls, text: str) -> str:
+        """the last HEADER_TEXT_CHARS characters of text at most, beginning at a line start: at the first
+        heading line ('## ' - a mail of a conversation) inside them, else at the first line start (at the
+        limit itself when that part has no line end)"""
+        if len(text) <= cls.HEADER_TEXT_CHARS:
+            return text
+        start = len(text) - cls.HEADER_TEXT_CHARS
+        heading = text.find("\n## ", start - 1)
+        line = text.find("\n", start - 1)
+        if heading >= 0:
+            return text[heading + 1:]
+        return text[line + 1:] if 0 <= line < len(text) - 1 else text[start:]
+
+    @classmethod
+    def shown_of(cls, extracted: ExtractedText) -> str:
+        """the part of the text the call sees: its end for a text whose newest part is last
+        (ExtractedText.newest_last - a mail conversation), else its beginning"""
+        return cls.tail(extracted.text) if extracted.newest_last else cls.shown(extracted.text)
+
+    @classmethod
     def sent_chars(cls, extracted: ExtractedText) -> int:
-        return len(cls.shown(extracted.text))
+        return len(cls.shown_of(extracted))
 
     @classmethod
     def seen_part(cls, extracted: ExtractedText) -> bool:
@@ -98,7 +144,7 @@ class HeaderPrompt:
         of the text, which part the header was made from"""
         if not cls.seen_part(extracted):
             return extracted.notes
-        return extracted.notes + (f"Kopfdaten (Titel, Datum, Betrag, Schlagwörter) aus den ersten "
+        return extracted.notes + (f"Kopfdaten (Titel, Datum, Betrag, Schlagwörter) aus den {cls._which(extracted)} "
                                   f"{cls._count(cls.sent_chars(extracted))} von "
                                   f"{cls._count(extracted.total_chars)} Zeichen erstellt.",)
 
@@ -108,6 +154,10 @@ class HeaderPrompt:
         """the estimated input tokens of a header call on a text of `chars` characters"""
         sent = min(max(0, chars), cls.HEADER_TEXT_CHARS)
         return cls.INPUT_OVERHEAD_TOKENS + math.ceil(Decimal(sent) / cls.CHARS_PER_TOKEN)
+
+    @staticmethod
+    def _which(extracted: ExtractedText) -> str:
+        return "letzten" if extracted.newest_last else "ersten"
 
     @staticmethod
     def _count(n: int) -> str:

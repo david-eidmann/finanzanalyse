@@ -6,6 +6,8 @@ back (drop zone, mail extracts, --verschieben); otherwise it stays (explicit fil
 mail_item: a mail extract whose JSON sidecar (and empty folder) goes with it.
 provenance: where the file was found ([[herkunft]]): a new document gets it in its header, a
 duplicate gets it appended (unless the same place is recorded already).
+more_provenance: further places of the same file, recorded like provenance (a mail conversation of
+'dokumente mailtexte': provenance = its first mail, more_provenance = the other mails).
 explicit_move: the caller asked to delete a source outside daten/inbox/ after storing it (only
 'akten add --verschieben'); SourceRelease deletes nothing outside the inbox without it.
 container: a member of a ZIP archive (ZipExpansion): the archive's display name ('Rechnungen.zip',
@@ -48,6 +50,7 @@ class IntakeSource:
     presets: IntakePresets = field(default_factory=IntakePresets)
     mail_item: MailInboxItem | None = None
     provenance: Provenance | None = None
+    more_provenance: tuple[Provenance, ...] = ()
     explicit_move: bool = False
     same_name_index: int = 1         # mail: the n-th attachment of this name in its mail (NotFiledKey)
     container: str = ""              # a ZIP member: the archive's display name (see above)
@@ -57,9 +60,11 @@ class IntakeSource:
 
     def not_filed(self, reason: NotFiledReason, reason_text: str, sha256: str = "") -> NotFiledEntry:
         """this source as an entry of the list 'nicht aufgenommen' (its key: source_key of the entry;
-        a ZIP member keeps its own name and the key of its place in the archive, not of the staged file)"""
+        a ZIP member keeps its own name and the key of its place in the archive, not of the staged file;
+        a mail text - a mail provenance without attachment name - is named by its original_name)"""
+        mail_text = self.provenance is not None and self.provenance.art == Provenance.MAIL and not self.provenance.anhang
         entry = NotFiledEntry.of_path(self.provenance, self.path, reason, reason_text, sha256=sha256,
-                                      name=self.original_name if self.container else "",
+                                      name=self.original_name if self.container or mail_text else "",
                                       same_name_index=self.same_name_index)
         if self.list_path is None:
             return entry
@@ -69,6 +74,11 @@ class IntakeSource:
         object.__setattr__(self, "path", Path(self.path))
         if not self.original_name:
             object.__setattr__(self, "original_name", self.path.name)
+
+    @property
+    def provenances(self) -> tuple[Provenance, ...]:
+        """provenance and more_provenance (none without a provenance)"""
+        return (self.provenance, *self.more_provenance) if self.provenance is not None else tuple(self.more_provenance)
 
     @property
     def list_path(self) -> Path | None:

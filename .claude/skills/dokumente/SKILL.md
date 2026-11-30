@@ -18,6 +18,13 @@ Ablage: Er legt Dateien in `daten\inbox\dokumente\`, der Agent erledigt den Rest
 Mails mit Anhängen: Skill `/mails`; deren Anhänge legt `finanz dokumente mails` ab (oder `intake` erkennt sie in
 `daten\inbox\mail\<ID>\`). Gunnar kann auch einen Ordner nennen (`finanz dokumente intake <ordner>`): der Baum
 wird gelesen, nie verschoben oder geändert.
+Den Mail-Schriftwechsel selbst (den Text der Mails, ein Gespräch = ein Dokument) legt `finanz dokumente mailtexte` ab:
+erst die Anhänge (`dokumente mails`), dann `dokumente mailtexte --dry-run`, ansehen, was zurückgehalten wird
+(nie an die API) und was gesendet würde; ein echter Lauf nur auf Gunnars Wort (Geld, Mailtexte gehen an die API;
+Probe mit `--limit 20`, `--budget USD` auf Gunnars Betrag), Zurückgehaltene nur auf sein Wort lokal
+(`--nur-zurueckgehaltene --lokal`; nie Gespräche mit Mails gemeinsamer Postfächer, Griff `adresse`). Zurückgehaltene,
+`entfernte` (von Gunnar entfernt, auch mit `--lokal` nie wieder; `--wiederzulassen <id>` nur auf sein Wort) und von der
+Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein Wort) sind keine Fehler, die man behebt. Doku: `docs/archiv.md`, „Mail-Texte als Dokumente“.
 
 ## Ablauf
 
@@ -76,7 +83,7 @@ wird gelesen, nie verschoben oder geändert.
 8. **Entfernen**, nur wenn Gunnar es für benannte Dokumente oder eine benannte Auswahl verlangt (z. B. „alles aus
    dem Postfach info@…“): erst die Vorschau `finanz dokumente entfernen <ref>… | --mail-adresse ADRESSE` zeigen
    (offene Fristen und „bleibt, weil auch aus …“ nennen), dann auf sein Wort `… --ja --grund "<sein Grund>"`. Was so
-   entfernt wurde, lässt der Eingang danach aus (Grund `entfernt`); zurück nur auf sein Wort mit
+   entfernt wurde, lässt der Eingang danach aus (Grund `entfernt`; auch `dokumente mailtexte` nimmt dieses Gespräch samt Zuwachs nicht mehr); zurück nur auf sein Wort mit
    `finanz dokumente entfernen --wiederzulassen <id>` (`--liste` zeigt den Vermerk).
 9. **Bericht** (unten). Importe sichern selbst; sonst nichts weiter anstoßen.
 

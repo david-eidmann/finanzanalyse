@@ -11,7 +11,7 @@ Abfragen stehen im Modul `documents`. Das Modul `ui` hat keine eigenen Tabellen 
 |---|---|
 | Übersicht | Zahlen (Papiere, Dateien, Fassungen, Seiten), Papiere je Jahr, Schlagwort, Absender, Akte und Herkunft, die zuletzt eingegangenen Papiere, die nächsten offenen Einträge, Kosten der Transkription |
 | Suche | Volltext und Schlagwörter wie `dokumente suche`, dazu Filter (Schlagwort, Akte, Absender, Jahr oder Zeitraum, Herkunft, nur mit Frist, nur mit Handlungsbedarf, Status), Sortierung, Seiten |
-| Dokument | Angaben, Abschrift (gelesen oder roh), Original daneben (PDF, Bild, Text; jede andere Dateiart nur als Download, siehe Sicherheit), Herkunft, Fassungen, Einträge zu Fristen, Verknüpfungen mit Buchungen |
+| Dokument | Angaben, Abschrift (gelesen oder roh; beim Mail-Schriftwechsel, `endung` `mailtext`, bleiben die Zeilenumbrüche der Absätze erhalten, „Rohtext“ unverändert), Original daneben (PDF, Bild, Text; jede andere Dateiart nur als Download, siehe Sicherheit), Herkunft, Fassungen, „Gehört zusammen (dieselbe Mail)“ (Mail-Schriftwechsel und seine Anhänge, in beide Richtungen; leer = nichts angezeigt), Einträge zu Fristen, Verknüpfungen mit Buchungen |
 | Fristen | dieselbe Liste wie `dokumente fristen` (`alle`, `stichtag`) |
 | Mögliche Dubletten | vorhandene Fassungen und ungültige Verknüpfungen sofort; mögliche und sichere Paare nach „Jetzt berechnen“ |
 | Nicht aufgenommen | Probleme des Index vom Start und die Liste der Quellen, die nicht ins Archiv kamen (gescheitert nach Grund; bewusst ausgelassene zugeklappt), Filter nach Grund und Quelle, Seiten |
@@ -118,7 +118,7 @@ jeweiligen Klasse unter `src/finanzanalyse/ui/routes/`; Schlüssel deutsch, Fehl
 | `/api/uebersicht` | – | Zahlen, Verteilungen, neueste Papiere, „zu tun“, Kosten (`OverviewRoute`) |
 | `/api/filter` | – | alle Auswahlwerte der Filter mit Anzahl Papiere (`FilterRoute`) |
 | `/api/dokumente` | `q`, `tag` (mehrfach, UND), `akte`, `absender` (Schlüssel aus `/api/filter`), `jahr`, `von`, `bis` (JJJJ-MM-TT), `herkunft` (`mail`, `datei`, `eingang`, `ohne`), `frist=1`, `zu_tun=1`, `status` (`offen`, `ueberfaellig`, `erledigt`), `sort` (`relevanz`, `datum_ab`, `datum_auf`, `eingang_ab`), `seite`, `groesse` (10 bis 100, Standard 25) | eine Seite Papiere; Treffer mit `ausschnitt` (Stücke mit `treffer`-Kennzeichen) und `gefunden_in_fassung`; `suche` nennt Stufe und Hinweise zu Schlagwörtern (`DocumentsRoute`) |
-| `/api/dokument/<id>` | – | eine Datei mit allem (u. a. `endung`, `dateiart`, `anzeigbar`, `mime`): Angaben, Einträge, Herkunft, Transkriptionsangaben, Papier (Hauptdokument, Fassungen), getrennt von, Verknüpfungen, Abschrift (`DocumentRoute`) |
+| `/api/dokument/<id>` | – | eine Datei mit allem (u. a. `endung`, `dateiart`, `anzeigbar`, `mime`): Angaben, Einträge, Herkunft, Transkriptionsangaben, Papier (Hauptdokument, Fassungen), `zugehoerig` (Dokumente derselben Mail, Zeilenform wie die Fassungen), getrennt von, Verknüpfungen, Abschrift (`DocumentRoute`) |
 | `/original/<id>` | – | die Bytes des Originals (`OriginalRoute`) |
 | `/api/fristen` | `alle=0\|1`, `stichtag` | genau `dokumente fristen`, gleiche Reihenfolge (`DeadlinesRoute`) |
 | `/api/dubletten` | – | Zustand der Berechnung, Gruppen, ungültige Verknüpfungen, Ergebnis (`DuplicatesRoute`) |

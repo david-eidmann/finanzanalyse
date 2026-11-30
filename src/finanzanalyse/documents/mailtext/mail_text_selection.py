@@ -1,0 +1,97 @@
+"""Which mails of the index are selected (seeds) for 'dokumente mailtexte': rule 2 of the study, all
+words and lists from regeln/mailtexte.toml (MailTextRules).
+
+A mail is a seed when it is not deleted, no attachment of it is archived (by message key), no
+address of it is excluded ([mail] ohne_adresse - AddressExclusion) and its kind is taken. Every other
+mail gets ONE reason: adresse_ausgeschlossen, geloescht, anhang_im_archiv, werbung, the kind's name,
+massenabsender, korrespondenz (when [korrespondenz] aufnehmen = false) or keine_regel.
+
+The pool for grouping holds every mail that is not deleted and not address-excluded (seeds and the
+possible companions); address-excluded mails are only counted."""
+from __future__ import annotations
+
+from collections import Counter
+
+from ...mail.mail_catalog_entry import MailCatalogEntry
+from ..mailsource.address_exclusion import AddressExclusion
+from .conversation_member import ConversationMember
+from .mail_text_rules import MailTextRules
+from .subject_line import SubjectLine
+
+
+class MailTextSelection:
+    ADDRESS_DROPPED = "adresse_ausgeschlossen"
+    DELETED = "geloescht"
+    ARCHIVED = "anhang_im_archiv"
+    ADVERTISING = "werbung"
+    MASS_SENDER = "massenabsender"
+    CORRESPONDENCE = "korrespondenz"
+    NO_RULE = "keine_regel"
+
+    def __init__(self, rules: MailTextRules, addresses: AddressExclusion, archived_attachment_keys: frozenset[str]):
+        self.rules = rules
+        self.addresses = addresses
+        self.archived = archived_attachment_keys
+
+    def kind_of(self, entry: MailCatalogEntry, own: bool) -> tuple[str, bool | None]:
+        """(kind, keep) exactly as the study's kinds.py: advertising words first; a marketing sender
+        demotes every kept kind that is not strong unless Gunnar wrote the mail; then the kinds in
+        order (finance-only kinds only for finance mails); then correspondence"""
+        kind, keep, _ = self._classify(entry, own)
+        return kind, keep
+
+    def _classify(self, entry: MailCatalogEntry, own: bool) -> tuple[str, bool | None, bool]:
+        """(kind, keep, also from mass senders)"""
+        rules = self.rules
+        subject = SubjectLine(entry.subject)
+        bare = subject.bare
+        if rules.ad_subject is not None and rules.ad_subject.search(bare):
+            return self.ADVERTISING, False, True
+        marketing = rules.is_marketing_sender(entry.from_domain)
+        finance = bool(entry.finance_class)
+        for kind in rules.kinds:
+            if kind.matches(bare, finance):
+                if kind.take and marketing and not own and not kind.strong:
+                    return self.ADVERTISING, False, True
+                return kind.name, kind.take, kind.from_mass_senders
+        if marketing and not own:
+            return self.ADVERTISING, False, True
+        if finance and (own or subject.is_reply):
+            return self.CORRESPONDENCE, rules.take_correspondence, True
+        return "sonstiges", None, True
+
+    def reason(self, entry: MailCatalogEntry, own: bool) -> str | None:
+        """None for a seed, else the one reason it is not selected"""
+        if self.addresses.match(entry.addresses) is not None:
+            return self.ADDRESS_DROPPED
+        if entry.deleted:
+            return self.DELETED
+        if entry.message_key in self.archived:
+            return self.ARCHIVED
+        kind, keep, from_mass_senders = self._classify(entry, own)
+        if keep is None:
+            return self.NO_RULE
+        if not keep:
+            return kind
+        if not from_mass_senders and not own and self.rules.is_mass_sender(entry.from_domain):
+            return self.MASS_SENDER
+        return None
+
+    def select(self, entries: list[MailCatalogEntry]
+               ) -> tuple[list[ConversationMember], Counter, list[tuple[ConversationMember, str]]]:
+        """(pool: every mail that is neither deleted nor address-excluded, with its seed flag; the reasons
+        of all mails that are not seeds; the address-excluded mails with their address - they hold back
+        conversations of the same subject, ConversationHoldSpread)"""
+        pool, reasons, dropped = [], Counter(), []
+        for entry in entries:
+            own = self.rules.is_own(entry)
+            reason = self.reason(entry, own)
+            if reason is not None:
+                reasons[reason] += 1
+            if reason == self.ADDRESS_DROPPED:
+                dropped.append((ConversationMember(entry=entry, seed=False, own=own),
+                                self.addresses.match(entry.addresses)))
+            if reason in (self.ADDRESS_DROPPED, self.DELETED):
+                continue
+            pool.append(ConversationMember(entry=entry, seed=reason is None, own=own))
+        return pool, reasons, dropped

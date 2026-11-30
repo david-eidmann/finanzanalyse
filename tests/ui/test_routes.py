@@ -81,6 +81,7 @@ class RoutesTest(UiCase):
         cases = {"Scan.pdf": ("application/pdf", "inline"), "Foto.JPG": ("image/jpeg", "inline"),
                  "Bild.jpeg": ("image/jpeg", "inline"), "Bild.png": ("image/png", "inline"),
                  "Notiz.txt": ("text/plain; charset=utf-8", "inline"),
+                 "Schriftwechsel.mailtext": ("text/plain; charset=utf-8", "inline"),
                  "Seite.html": ("application/octet-stream", "attachment"),
                  "Brief.docx": ("application/octet-stream", "attachment"),
                  **{n: ("application/octet-stream", "attachment") for n in (

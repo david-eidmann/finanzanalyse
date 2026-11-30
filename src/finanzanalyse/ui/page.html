@@ -201,6 +201,7 @@ mark { background: var(--mark); color: var(--text); border-radius: 2px; padding:
 /* ---------- transcript (output of the safe Markdown renderer) */
 .transcript { max-width: 80ch; overflow-wrap: anywhere; }
 .transcript p { margin: 0 0 10px; }
+.mail-lines .transcript p { white-space: pre-line; }
 .transcript h3, .transcript h4, .transcript h5 { margin: 14px 0 6px; }
 .transcript ul, .transcript ol { margin: 0 0 10px; padding-left: 22px; }
 .transcript blockquote { margin: 0 0 10px; padding-left: 10px; border-left: 3px solid var(--border); color: var(--text-2); }
@@ -1034,6 +1035,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         DocumentView.entries(d),
         DocumentView.provenance(d),
         DocumentView.versions(data),
+        DocumentView.related(data),
         DocumentView.bookings(data.verknuepfungen || []),
         DocumentView.actions(id));
       main.append(
@@ -1115,6 +1117,12 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       if (!parts.length) parts.push(h('p', { class: 'muted' }, 'Keine weiteren Fassungen.'));
       return h('section', { class: 'card', 'aria-label': 'Fassungen' }, h('h2', null, 'Fassungen'), parts);
     },
+    related(data) {
+      const list = data.zugehoerig || [];
+      if (!list.length) return null;
+      return h('section', { class: 'card', 'aria-label': 'Gehört zusammen' }, h('h2', null, 'Gehört zusammen (dieselbe Mail)'),
+        h('ul', { class: 'rows' }, list.map((f) => paperRow(f))));
+    },
     bookings(list) {
       return h('section', { class: 'card', 'aria-label': 'Verknüpfte Buchungen' }, h('h2', null, 'Verknüpfte Buchungen'),
         list.length ? h('table', { class: 'data' },
@@ -1138,7 +1146,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       const initial = DocumentView.VIEWS.includes(requested) ? requested : (String(text || '').trim() ? 'abschrift' : 'original');
       const sw = switcher('Ansicht', [
         { key: 'original', text: 'Original', build: () => DocumentView.original(d, src) },
-        { key: 'abschrift', text: 'Abschrift', build: () => h('div', { class: 'reader' }, transcriptView(text, false)) },
+        { key: 'abschrift', text: 'Abschrift', build: () => h('div', { class: d.endung === 'mailtext' ? 'reader mail-lines' : 'reader' }, transcriptView(text, false)) },
         { key: 'roh', text: 'Rohtext', build: () => h('div', { class: 'reader' }, transcriptView(text, true)) },
       ], initial, (key) => history.replaceState(null, '', urls.doc(id) + '?ansicht=' + key));
       return h('section', { 'aria-label': 'Original und Abschrift' },

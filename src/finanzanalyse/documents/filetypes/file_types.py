@@ -63,6 +63,7 @@ class FileTypes:
         + _local("XML-Datei", "xml", ".xml")
         + _local("Kalendereintrag", "ics", ".ics")
         + _local("Wallet-Karte", "pkpass", ".pkpass")
+        + _local("Mail-Schriftwechsel", "mailtext", ".mailtext")
         # --- containers ---------------------------------------------------------------------------------
         + [FileType(".zip", FileCategory.ARCHIVE, "ZIP-Archiv")]
         # --- no paperwork: left out on purpose --------------------------------------------------------

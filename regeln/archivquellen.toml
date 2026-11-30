@@ -1,5 +1,8 @@
 [mail]
 ohne_absender = []                # company domains (never private persons): 'dokumente mails' never takes their attachments
+# Whole addresses of shared company mailboxes: a mail they sent or received is nobody's private paperwork -
+# never archived, never sent, not even with --lokal. Required key (an empty list is allowed).
+ohne_adresse = ["it@coramaps.com", "info@coramaps.com"]
 [ordner]
 # Every key must stand here (fail closed: a missing file or key stops every intake). An empty bankunterlagen list
 # would switch the bank folder protection off and is refused unless 'keine_bankunterlagen = true' stands beside it.

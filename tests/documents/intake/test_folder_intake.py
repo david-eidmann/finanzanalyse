@@ -30,7 +30,8 @@ class SourceRulesTest(IntakeCase):
 
     MIXED = {"bankunterlagen_gemischt": []}
     FREE = {"freigabe": {"bankunterlagen_sha256": []}}
-    FULL = {"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["bank"], **MIXED, "ausschluss": []}, **FREE}
+    FULL = {"mail": {"ohne_absender": [], "ohne_adresse": []},
+            "ordner": {"bankunterlagen": ["bank"], **MIXED, "ausschluss": []}, **FREE}
 
     def test_fails_closed_missing_file_missing_key_or_an_empty_bank_list_is_an_error(self):
         with self.assertRaisesRegex(IntakeError, "fehlt - ohne die Regeln"):
@@ -39,11 +40,11 @@ class SourceRulesTest(IntakeCase):
             SourceRules.from_file(self.tmp)          # a folder: unreadable as a file
         mixed = self.MIXED
         for data, fragment in (({}, "[mail] ohne_absender fehlt"),
-                               ({"mail": {"ohne_absender": []}, "ordner": {**mixed, "ausschluss": []}},
+                               ({"mail": {"ohne_absender": [], "ohne_adresse": []}, "ordner": {**mixed, "ausschluss": []}},
                                 "[ordner] bankunterlagen fehlt"),
-                               ({"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["b"], "ausschluss": []}},
+                               ({"mail": {"ohne_absender": [], "ohne_adresse": []}, "ordner": {"bankunterlagen": ["b"], "ausschluss": []}},
                                 "[ordner] bankunterlagen_gemischt fehlt"),
-                               ({"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["b"], **mixed}},
+                               ({"mail": {"ohne_absender": [], "ohne_adresse": []}, "ordner": {"bankunterlagen": ["b"], **mixed}},
                                 "[ordner] ausschluss fehlt"),
                                ({**self.FULL, "freigabe": {}}, "[freigabe] bankunterlagen_sha256 fehlt"),
                                ({k: v for k, v in self.FULL.items() if k != "freigabe"},

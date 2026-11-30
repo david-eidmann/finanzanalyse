@@ -11,6 +11,8 @@ total_chars: length of the full text before it was cut to MAX_TEXT_CHARS (== len
 notes: German sentences that belong into the sidecar in front of the transcript (LocalTextNotes),
   e.g. that the transcript was cut or that a sheet was left out - what a reader of the sidecar must
   know to not take the transcript for the whole file.
+newest_last: the text runs from old to new and its END carries the current state (a mail conversation):
+  a header call that cannot see the whole text sees its end (HeaderPrompt). False for every file type.
 
 Built so that a text which is not a file's content at all (later: the body of a mail) can be fed
 into the same path: such a source makes its ExtractedText itself and hands it on."""
@@ -26,6 +28,7 @@ class ExtractedText:
     parts: int | None = None
     total_chars: int = 0
     notes: tuple[str, ...] = ()
+    newest_last: bool = False
 
     def __post_init__(self):
         if not self.text.strip():

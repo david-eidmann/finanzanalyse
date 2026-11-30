@@ -85,13 +85,14 @@ class Provenance:
         return self.MAIL_KEYS if self.art == self.MAIL else self.PATH_KEYS
 
     def line(self) -> str:
-        """one German line for 'dokumente zeige'"""
+        """one German line for 'dokumente zeige' (a mail without attachment name: the mail's text,
+        'Mailtext' - a conversation of 'dokumente mailtexte')"""
         changed = f" (geändert {self.geaendert:%d.%m.%Y %H:%M})" if self.geaendert else ""
         if self.art == self.FILE:
             return f"Datei {self.pfad}{changed}"
         if self.art == self.INBOX:
             return f"Eingang {self.pfad}{changed}"
-        parts = ["Mail"]
+        parts = ["Mail" if self.anhang else "Mailtext"]
         if self.datum:
             parts.append(f"vom {self.datum:%d.%m.%Y}")
         if self.absender:

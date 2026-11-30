@@ -1,6 +1,9 @@
 """Turns one selected mail into intake sources, one mail at a time (only that mail's bytes are read;
 its attachments go to disk, never all into memory):
 
+0. a mail from or to a shared mailbox ([mail] ohne_adresse, AddressExclusion on the mail's addresses
+   from the index - sender, To, Cc: MailRepository.addresses_by_key, one query per run) -> nothing read, own counter; its wanted attachments (boilerplate included) are listed
+   as 'absender' naming the address - also with --lokal and --ids;
 1. sender excluded (SenderExclusion) -> nothing read; its wanted attachments (boilerplate included)
    count as skipped;
 2. the index's attachment list judged by AttachmentFilter; the skipped ones are counted by reason,
@@ -20,7 +23,7 @@ collector.not_filed (one per attachment, from the index data - name, size, type;
 for it, no sha256; MailAttachmentPlace builds the same provenance an extract gets): excluded sender
 ('absender', the attachments the counts name), a type nothing reads ('dateityp', text with the hint),
 a type left out on purpose ('keine_unterlage', 'bild' for GIF/ICO), image not asked for / small
-('bild'), boilerplate ('beipack'), every wanted attachment of a mail that cannot be read
+('bild'), boilerplate ('beipack'), left out by Gunnar's --ohne-anhang / --nur-anhang ('zurueckgehalten'), every wanted attachment of a mail that cannot be read
 ('nicht_lesbar'), and a file judged unwanted after extraction. The counts above stay as they are."""
 from __future__ import annotations
 
@@ -37,6 +40,7 @@ from ..intake.source_collector import SourceCollector
 from ..mail_inbox_item import MailInboxItem
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
+from .address_exclusion import AddressExclusion
 from .attachment_filter import AttachmentFilter
 from .mail_attachment_place import MailAttachmentPlace
 from .mail_failure import MailFailure
@@ -49,19 +53,30 @@ log = logging.getLogger("finanzanalyse.documents.mailsource")
 
 class MailAttachmentStager:
     def __init__(self, extractor: MailExtractor, staging: MailStaging, attachment_filter: AttachmentFilter,
-                 exclusion: SenderExclusion, collector: SourceCollector, report: MailRunReport):
+                 exclusion: SenderExclusion, collector: SourceCollector, report: MailRunReport,
+                 addresses: AddressExclusion = AddressExclusion(()),
+                 mail_addresses: dict[str, set[str]] | None = None):
         self.extractor = extractor
         self.staging = staging
         self.filter = attachment_filter
         self.exclusion = exclusion
         self.collector = collector
         self.report = report
+        self.addresses = addresses
+        self.mail_addresses = mail_addresses or {}     # message key -> sender, To, Cc (addresses_by_key)
 
     def stage(self, hit: SearchHit) -> list[IntakeSource]:
         report = self.report
         verdicts = [self.filter.reason(a["filename"], a["content_type"], a["size"]) for a in hit.attachments]
         wanted = verdicts.count(None)
         place = MailAttachmentPlace(hit)
+        address = self.addresses.match(self.mail_addresses.get(hit.message_id, {hit.from_addr}))
+        if address:
+            report.mails_address_excluded += 1
+            report.skip(MailRunReport.EXCLUDED_ADDRESS, wanted + verdicts.count(AttachmentFilter.BOILERPLATE))
+            self._left_out(place, [(NotFiledReason.SENDER, f"{MailRunReport.EXCLUDED_ADDRESS} ({address})")
+                                   if v is None or v == AttachmentFilter.BOILERPLATE else None for v in verdicts])
+            return []
         if self.exclusion.match(hit.from_addr):
             report.mails_excluded += 1
             report.skip(MailRunReport.EXCLUDED_SENDER, wanted + verdicts.count(AttachmentFilter.BOILERPLATE))

@@ -30,7 +30,8 @@ Datenhaltung und Modulgrenzen.
 5. **Das System sucht, Gunnar liefert nur gezielt nach.** Gunnar führt keine Ablage. Verträge und
    Versicherungen werden deshalb aus wiederkehrenden Buchungen und aus den Mails erkannt, Dokumente
    aus Mail-Anhängen gezogen (`finanz dokumente mails`: Mails wählen, Anhänge ziehen und ins Archiv
-   ablegen in einem Schritt; ein Kostendeckel und eine Vorschau schützen vor Überraschungen). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
+   ablegen in einem Schritt; ein Kostendeckel und eine Vorschau schützen vor Überraschungen; den Schriftwechsel selbst legt
+   `finanz dokumente mailtexte` als ein Dokument je Gespräch ab). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
    Fehlliste (`finanz akten missing`): welches Dokument, wozu es gebraucht wird, wo es
    vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
@@ -82,7 +83,7 @@ finanzanalyse/
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
   docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
   regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml),
-                             Quellen-Regeln des Archivs (archivquellen.toml)
+                             Quellen-Regeln des Archivs (archivquellen.toml), Auswahl der Mail-Texte (mailtexte.toml)
   akten/                     committet: eine Akte je Vertrag oder Thema (siehe unten)
   daten/                     gitignored: Datenverzeichnis (siehe unten)
 ```
@@ -226,6 +227,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
 | `dokumente intake`, `uebernehmen` | documents | Eingang, Dateien, Ordnerbäume bzw. alte Akten-Dokumente transkribieren (PDF, Bild, `.txt`) oder lokal lesen (Office, Tabellen, HTML …; die API füllt nur den Kopf) und ablegen (`--dry-run` Vorschau: nichts gesendet, nichts abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; `--budget`, `--parallel`, `--nochmal`) |
 | `dokumente mails` | documents | Dokument-Anhänge ausgewählter Mails über den Mail-Index ins Archiv legen (Vorschau mit `--dry-run`) |
+| `dokumente mailtexte` | documents | Mail-Schriftwechsel (Text der Mails nach `regeln/mailtexte.toml`) als Dokumente ins Archiv legen, ein Gespräch je Dokument (Vorschau, Zurückhalten) |
 | `dokumente nicht-aufgenommen` | documents | was ein Lauf ansah und nicht ablegte: gescheiterte und bewusst ausgelassene Quellen mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten` | documents | dasselbe Papier in zwei Dateien (Fassungen) zeigen, `suchen` (listet nur), von Hand verknüpfen, trennen |
 | `dokumente transkribieren` | documents | ein Dokument neu transkribieren (bei lokal gelesenen Typen: den Kopf neu erstellen), Handänderungen bleiben |

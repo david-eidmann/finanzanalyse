@@ -459,6 +459,7 @@ nichts fällt still weg):
 |---|---|---|
 | von der API abgeschrieben | PDF, JPG/PNG, `.txt` | wie bisher: die API schreibt vollständig ab |
 | lokal gelesen, nur der Kopf über die API | Word, Excel, PowerPoint (auch die alten Formate `.doc`, `.xls`, `.ppt`), OpenDocument, CSV, HTML, XML, Kalendereinträge (`.ics`), Wallet-Karten (`.pkpass`) | ein Leser auf diesem Rechner schreibt die Abschrift, die API füllt nur den Kopf |
+| lokal gelesen, nur der Kopf über die API | Mail-Schriftwechsel (`.mailtext`) | nur von `dokumente mailtexte` erzeugt (nie von Hand abgelegt, eine `.eml` bleibt „nicht unterstützt“); der Leser macht aus dem Gespräch die Lesefassung (Abschnitt „Mail-Texte als Dokumente“) |
 | Archiv | `.zip` | wird entpackt, jedes Mitglied ist eine Quelle für sich (unten) |
 | bewusst ausgelassen | Code, Konfiguration, Programme, Schriften, Verknüpfungen, Signaturen (`.p7s`), Kontaktkarten, Geodaten; GIF und ICO | Liste „nicht aufgenommen“, Art `ausgelassen`, Grund `keine_unterlage` (GIF/ICO: `bild`), kein Fehler, Exit-Code 0 |
 | nicht unterstützt | weitere Bildformate (TIFF, BMP, WebP, HEIC, SVG), RTF, Markdown, Mails (`.eml`, `.msg`), `winmail.dat`, 7z/RAR/TAR, Apple-Formate, `.xlsb`, alles Unbekannte | Liste „nicht aufgenommen“, Art `gescheitert`, Grund `dateityp`; der Text nennt, wie die Datei hineinkommt (meist: als PDF speichern oder drucken) |
@@ -593,6 +594,7 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 | | `fehler` | alles andere: Dateifehler, Ablagefehler ohne Zahlung, Unerwartetes (der Text nennt es) |
 | `ausgelassen` (eine Regel hat es mit Absicht ausgelassen) | `beipack` | AGB, Widerruf, Datenschutz nach Dateinamen (`[beipack]`); `--mit-beipack` nimmt es mit |
 | | `absender` | Mail-Anhang eines ausgeschlossenen Absenders (`--ohne-absender`, `[mail] ohne_absender`) |
+| | `zurueckgehalten` | von Gunnar zurückgehalten: ein Mail-Gespräch (`dokumente mailtexte`: `--ohne-id`, `--ohne-betreff`, `--ohne-absender`, `--ohne-konto` oder `[zurueckhalten]` in `regeln/mailtexte.toml`; die ganze Unterhaltung, nie an die API, lokal ablegbar mit `--nur-zurueckgehaltene --lokal`, ausgenommen ein Gespräch mit Mail eines gemeinsamen Postfachs, Griff `adresse`) oder ein Mail-Anhang, den `--ohne-anhang`/`--nur-anhang` ausließ |
 | | `bild` | Mail-Bild, das nicht verlangt (`--bilder`) oder zu klein (`--bild-min-kb`) war; GIF und ICO (fast immer Logo oder Mail-Dekoration) |
 | | `keine_unterlage` | Datei, die nie eine Unterlage ist (Code, Konfiguration, Programm, Schriftart, Signatur `.p7s`, Kontaktkarte, Geodaten) oder eine HTML-Seite mit weniger als 40 sichtbaren Zeichen; braucht nichts von Gunnar, kein Fehler, Exit-Code 0 (Abschnitt „Andere Dateitypen“) |
 | | `entfernt` | von Gunnar entfernt: der SHA-256 steht im Vermerk `entfernt.toml` (Abschnitt „Entfernen“); nichts gelesen, nichts gesendet, kein Fehler; der Text nennt Tag, Grund und den Befehl zum Wiederzulassen |
@@ -970,7 +972,7 @@ sie durch dieselbe Pipeline ins Archiv.
 ```
 finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--since D] [--until D]
   [--account A] [--folder F] [--class K] [--level hoch|mittel] [--alle-mails] [--ids ID…] [--bilder]
-  [--bild-min-kb N] [--ohne-absender TEIL]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N]
+  [--bild-min-kb N] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… | [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N]
   [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]
 ```
 
@@ -992,6 +994,18 @@ finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--
 - **Absender auslassen:** `--ohne-absender TEIL` (mehrfach) und `[mail] ohne_absender` in
   `regeln/archivquellen.toml`: Teil der Adresse (nie des Anzeigenamens, Groß-/Kleinschreibung egal), gilt
   auch mit `--ids`. Das sind Firmenadressen, nie Privatpersonen; deren Anhänge werden nicht einmal gelesen (sie stehen als `absender` auf der Liste „nicht aufgenommen“).
+- **Adressen auslassen:** Mails von oder an eine Adresse aus `[mail] ohne_adresse` (`regeln/archivquellen.toml`: ganze
+  Adressen gemeinsamer Firmenpostfächer) werden wie ein ausgeschlossener Absender übergangen (gezählt, `mails_adresse_ausgeschlossen`;
+  die gewollten Anhänge stehen als `absender` auf der Liste, der Text nennt die Adresse) - auch mit `--lokal` und `--ids`;
+  nie archiviert, nie gesendet. Maßgeblich sind Absender, An und Cc, wie der Mail-Index sie hält (dieselbe Adressabfrage wie
+  `dokumente entfernen --mail-adresse`); Bcc ist nicht im Index, ein Empfänger nur in Bcc wird nicht erkannt. `dokumente mailtexte` wendet dieselbe Regel an.
+- **Anhänge nach Namen:** `--ohne-anhang MUSTER` (mehrfach) lässt Anhänge aus, deren Name auf das Muster passt, `--nur-anhang MUSTER`
+  (mehrfach) ist das Gegenstück: nur Anhänge, die auf ein Muster passen (Platzhalter `*` und `?`, Groß-/Kleinschreibung egal,
+  `fnmatch`); beide zusammen sind ein Fehler. So nimmt ein zweiter Lauf mit `--nur-anhang` genau, was der erste mit
+  `--ohne-anhang` ausließ. Beurteilt wird vor dem Ziehen; ein so ausgelassener Anhang wird nicht gelesen, steht mit dem Grund
+  `zurueckgehalten` (Text nennt Schalter und Muster) auf der Liste „nicht aufgenommen“ und als eigene Gruppe „zurückgehalten
+  (--ohne-anhang/--nur-anhang)“ im Bericht und in `anhaenge_ausgelassen`.
+  Die Dateien in einem ZIP-Anhang sieht das Muster nie: `--ohne-anhang` lässt jeden ZIP-Anhang ganz aus (von Hand entpacken oder ohne den Schalter aufnehmen; Grund `zurueckgehalten`, „ZIP-Inhalt nicht prüfbar“), `--nur-anhang` beurteilt ein ZIP nur nach seinem eigenen Namen: passt er, kommen alle seine Dateien hinein (Absicht).
 - **Beipack auslassen:** Anhänge, deren Name nach `[beipack]` in `regeln/archivquellen.toml` AGB, Widerruf,
   Rücksendeformular oder Datenschutz ist (z. B. `Widerrufsbelehrung.pdf`, `PEARL_AGB.pdf`, `Terms_of_Service_de_de.html`;
   für jeden gewollten Typ), werden nicht
@@ -1019,10 +1033,174 @@ finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--
   aufgenommen“, der Lauf geht weiter;
   Exit-Code 1, wenn eine Datei oder Mail scheiterte.
 - **JSON:** Schlüssel `mails` (`auswahl`, `mails_gefunden`, `mails_gelesen`, `mails_ohne_passenden_anhang`,
-  `mails_absender_ausgeschlossen`, `anhaenge_ausgewaehlt`, `anhaenge_ausgelassen`, `mails_nicht_lesbar`,
+  `mails_absender_ausgeschlossen`, `mails_adresse_ausgeschlossen`, `anhaenge_ausgewaehlt`, `anhaenge_ausgelassen`, `mails_nicht_lesbar`,
   `absender_domains`) neben den Schlüsseln des Eingangs (darunter `beipack_ausgelassen` und `nicht_aufgenommen`).
 - **Kosten:** wie `intake`: ein echter Lauf schickt die Dokumente an die API und kostet Geld, nur auf Gunnars
   Anweisung, davor `--dry-run`. Mit `--lokal` geht nichts an die API.
+
+## Mail-Texte als Dokumente (`finanz dokumente mailtexte`)
+
+Wozu: Vieles steht nur im Mailtext, nicht im Anhang (Kündigungsbestätigung, Antwort eines Versicherers, Absprache
+per Mail). `dokumente mails` legt Anhänge ab, dieses Kommando den **Schriftwechsel**: ein Gespräch (siehe unten)
+wird **ein Dokument** mit Abschrift, Kopf, Frist und Handlungsbedarf wie jedes andere Papier. Es ist ein eigenes
+Kommando, kein Schalter von `dokumente mails`.
+
+```
+finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]…
+  [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--akte K] [--tag T]… [--lokal]
+  [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json] [--nochmal]
+```
+
+- **Ablauf:** Mail-Index ganz lesen (`MailCatalog`, `docs/mail.md`), auswählen, zu Gesprächen gruppieren, Zurückgehaltene
+  abtrennen, bekannte erkennen, dann **ein** `Intake` für alle neuen oder gewachsenen Gespräche (Budget, parallele Aufrufe,
+  Dubletten wie oben); ein echter Lauf steht unter der Laufsperre. Der Mail-Index wird nur gelesen.
+- **Auswahl** (`regeln/mailtexte.toml`, committet und **Pflicht**, streng gelesen wie `archivquellen.toml`: fehlende
+  Tabelle oder fehlender Schlüssel, unbekannter Schlüssel oder ein kaputter regulärer Ausdruck bricht ab, `[]` heißt
+  „keine“). Eine Mail wird **ausgewählt** (Saat), wenn sie nicht gelöscht ist, kein Anhang von ihr schon im Archiv liegt
+  (der Anhang ist dann das Dokument) und die Regeln sie behalten. Jede andere Mail bekommt **einen** Grund, den die
+  Vorschau zählt (`werbung`, der Name der Art, `massenabsender`, `anhang_im_archiv`, `geloescht`,
+  `adresse_ausgeschlossen`, `keine_regel`). Die Tabellen der Datei (ihr Kopfkommentar erklärt Reihenfolge und Format):
+  - `[eigene_mails] ordner`: Teile von Ordnernamen; liegt eine Kopie in so einem Ordner (`sent`, `gesendet`), hat Gunnar
+    die Mail geschrieben.
+  - `[werbung]`: `betreff` (Stichwörter), `absender_muster` (Werbe-Unterdomains wie `news`), `absender` (ganze Domains):
+    Werbung kommt nicht hinein; ein Werbeabsender schlägt jede Art außer den „starken“ (nie aber Gunnars eigene Mails).
+  - `[massenabsender] domains`: Shops und Plattformen (auch deren Unterdomains), deren Rechnungen und
+    Bestellbestätigungen nicht aufgenommen werden; die Zahlung steht ohnehin auf dem Konto.
+  - `[[art]]`, von oben nach unten, die erste passende gilt: `name`, `betreff` (Bruchstücke regulärer Ausdrücke, ohne
+    Groß-/Kleinschreibung, am Wortanfang, auf den Betreff ohne `Re:`/`AW:`/`WG:`), `aufnehmen` (`true`: wird Dokument,
+    `false`: bleibt draußen, z. B. Versand, Konto-Sicherheit), `massenabsender` (`"auch"` oder `"nicht"`),
+    `nur_finanzmails`, `stark`.
+  - `[korrespondenz] aufnehmen`: Finanzmails ohne passende Art, die Gunnar geschrieben hat oder die Antworten sind.
+  - `[gespraech]`: `pause_tage` und `postfach_domains` (siehe „Gespräche“).
+  - `[zurueckhalten]`: `message_ids`, `betreff`, `absender`, `konten` (siehe „Zurückhalten“).
+
+  Gunnar bearbeitet die Datei im Editor (Agenten schlagen Zeilen vor); nach einer Änderung zeigt `--dry-run` sofort,
+  was sich ändert. Die Vorschau nennt auch die Zahl der Dokumente nach der Regel der ersten Studie (Vergleich).
+- **Gespräche:** Gleicher Betreff (ohne `Re:`/`AW:`/`WG:`, Groß-/Kleinschreibung egal) mit derselben **Gegenseite**
+  (Absender, bei eigenen Mails der erste Empfänger), nach Datum geordnet. Die Gegenseite ist die Domain ohne
+  Unterdomain, bei privaten Postfächern (`[gespraech] postfach_domains`: web.de, gmx.de, gmail.com …) aber die ganze
+  Adresse (zwei Privatpersonen bei web.de sind zwei Gespräche); ein leerer Betreff wird nie gruppiert. Nach mehr als
+  `pause_tage` (120) ohne Mail beginnt ein neues Gespräch. Zwei Unterschiede zur Studie: **eine Mail ohne
+  Antwort-/Weiterleitungspräfix beginnt ein neues Gespräch** (sonst klebten 25 monatliche „Neue Mobilfunkrechnung“ plus
+  eine Antwort zu einem Dokument zusammen; zu wenig Verbinden ist die harmlose Seite, denn jede ausgewählte Mail wird
+  trotzdem Teil eines Dokuments), und die Gegenseite bei Freemail-Anbietern zählt nach Adresse. Zum Gespräch gehören die
+  Saaten und **Begleitmails**: nicht ausgewählte, nicht gelöschte Mails mit derselben Message-ID im Gespräch (die Mail
+  des Shops, auf die Gunnar antwortete; eine Mail, deren Anhang schon im Archiv liegt). Ein Gespräch braucht mindestens
+  eine Saat. Mails von oder an gemeinsame Postfächer (`[mail] ohne_adresse`, siehe unten) fallen vorher heraus.
+- **Das Original (`.mailtext`) und die Lesefassung:** Ein Gespräch wird eine erzeugte Textdatei, `Schriftwechsel
+  <Betreff>.mailtext`: jede Mail **vollständig und unverändert** (Message-ID, Datum, Von, An, Betreff, Richtung
+  gesendet oder empfangen, Anhangnamen, Zeilenzahl, dann genau diese Zeilen). Gleiche Mails ergeben gleiche Bytes (keine
+  Index-ID, keine Laufzeit), so erkennt der Eingang ein unverändertes Gespräch am SHA-256. Das ist das Original im
+  Archiv und in der UI als Text zu sehen. Ein lokaler Leser macht daraus die **Lesefassung** (die Abschrift): die Mails
+  in Datumsreihenfolge, je Mail eine Überschrift (`## Mail 2 von 4 - 03.11.2025 14:02`), Von/An/Betreff/Anhänge,
+  „Von Gunnar gesendet.“ bei eigenen Mails. **Wiederholter Text wird nach genau einer Regel ausgelassen:** ein Lauf von Zeilen
+  fällt weg, wenn er von einer nicht leeren Zeile bis zum **Ende** der Mail reicht, mindestens 3 nicht leere Zeilen und
+  200 Zeichen hat und sein Text (ohne `>` und Leerraum, also auch neu umbrochene Zitate) in **einer** früheren Mail
+  desselben Dokuments steht, an einem Zeilenanfang beginnend und an einem Zeilenende endend; ein Bruchstück einer
+  längeren früheren Zeile fällt nie weg. Eine Zeile im Text sagt, wie viele Zeilen fehlen („[… N Zeilen ausgelassen: stehen
+  wörtlich schon weiter oben in diesem Schriftwechsel]“). Keine Signaturerkennung, kein Raten: was nicht nachweislich weiter
+  oben steht, bleibt (Weiterleitungen, Zitate von Mails, die nicht im Dokument sind, Antworten zwischen den Zeilen, eine
+  einzelne Mail). Gekürzt ist nur die Lesefassung (Abschrift, Suche, Kopf-Aufruf); das Original `.mailtext` behält jede Mail
+  vollständig. Zusicherung (getestet): jede Zeile jeder Mail steht in der Lesefassung oder wörtlich in einer früheren Mail;
+  auch bei einem Fehler der Regel geht nichts verloren. Eine von Hand geänderte `.mailtext` lehnt der
+  Leser ab, statt zu raten; eine echte `.eml` bleibt „nicht unterstützt“.
+- **Was an die API geht:** nur der Kopf-Aufruf wie bei den lokal gelesenen Typen (Abschnitt „Andere Dateitypen“): die
+  **Lesefassung**, höchstens 60.000 Zeichen, nie das Original, nie ein Anhang. Ist sie länger, sieht der Aufruf den
+  **neuesten** Teil, nicht den Anfang: die letzten 60.000 Zeichen ab einer Mail-Überschrift, davor die Zeile „[… gekürzt:
+  die letzten N von M Zeichen]“; die Begleitdatei vermerkt „Kopfdaten (...) aus den letzten N von M Zeichen erstellt.“
+  (andere Dateitypen senden weiter die ersten 60.000). Der Aufruf sagt dem Modell, dass
+  es ein Mailgespräch in Datumsreihenfolge ist, welche Zeilen von Gunnar stammen und dass Datum, Titel, Zusammenfassung,
+  Frist und Handlungsbedarf den **Stand nach der letzten Mail** beschreiben sollen. Hinweise des Laufs: Datum = letzte
+  Mail, Titel = Betreff, Absender = Gegenseite; sie stehen auch mit `--lokal` (kein Aufruf) im Kopf. `--lokal` legt ein
+  Gespräch mit seinem vollen Text ab (es wird lokal gelesen), nie als „ohne Abschrift“. Eine `.mailtext` prüft die
+  Bankregel wie jede lokal gelesene Datei, am erfundenen Dateinamen „Schriftwechsel <Betreff>.mailtext“ und am ganzen Text:
+  ein Betreff mit „Kontoauszug“ (oder einem anderen Auszugswort) oder ein Text mit Auszugswort, IBAN/Kontonummer und
+  „Saldo“/„Kontostand“ wird abgelehnt (`bankunterlage`, Liste „nicht aufgenommen“, Exit-Code 1) und geht nur mit `--lokal`
+  (mit Text) und auf Gunnars Wort hinein. Auch gewöhnlicher Schriftwechsel mit einer Bank über einen Kontoauszug wird so
+  heute abgelehnt; ob die Regel dafür gelockert wird, ist offen (Gunnar entscheidet).
+- **Bekannt, gewachsen, Fassung:** Das Archiv merkt sich je Dokument, welche Mails (Message-IDs) es enthält
+  (`[[herkunft]]` ohne Anhang, `docs/data_model.md`). Ein Gespräch, dessen Mails **alle** im Text irgendeines archivierten
+  Gesprächsdokuments stehen (auch verteilt auf mehrere: eine neue Gruppierung ohne neue Mail kostet nichts), ist
+  **bekannt**: es wird weder gelesen noch gesendet noch bezahlt, auch wenn seine Bytes heute anders wären.
+  Sonst ist es neu; hat es mindestens eine Mail außerhalb jedes archivierten Dokuments und teilt Mails mit archivierten
+  Dokumenten, ist es **gewachsen** (die archivierten sind seine Vorgänger). Ein Gespräch, das eine Mail mit einem von
+  Gunnar entfernten Dokument teilt (dieselben Mails oder gewachsen), ist **entfernt**: nicht gelesen, nicht gesendet, nie
+  abgelegt, auch nicht mit `--lokal` oder `--nur-zurueckgehaltene --lokal`; es steht einmal als `entfernt` auf der Liste
+  „nicht aufgenommen“ mit dem Hinweis `finanz dokumente entfernen --wiederzulassen <id>`, der Kopf der Vorschau zählt es
+  („N von Gunnar entfernt“, JSON `anzahl.entfernt`). Nach `--wiederzulassen` geht es normal hinein (ein gewachsenes als ein
+  neues Dokument). Gewachsen kostet einen neuen Kopf-Aufruf auf dem neuen Stand (wenige Cent), damit Zusammenfassung, Frist und
+  Handlungsbedarf zum Stand nach der letzten Mail passen; die Akten der Vorgänger werden vorbelegt. Nach dem Eingang
+  verknüpft der Lauf: enthält ein Dokument alle Mails eines anderen, ist das größere das **Hauptdokument** und das
+  kleinere bekommt `fassung_von` (Grund „Schriftwechsel fortgesetzt“; nur ein Zeiger, nichts wird zusammengelegt oder
+  ausgeblendet; `dubletten trennen` wird beachtet, sonst ein Hinweis im Bericht). Das läuft bei jedem Lauf über alle
+  gewählten Gespräche, ein Abbruch zwischen Ablegen und Verknüpfen heilt beim nächsten. Der Block „Mögliche Dubletten“
+  des Eingangs nennt das Paar eines gewachsenen Gesprächs schon vor der Verknüpfung als „nur aufgelistet“; der Schluss
+  des Laufs sagt dann, dass es verknüpft wurde.
+- **Zurückhalten** (Sicherheitsnetz, fail closed): Trifft ein Griff **eine** Mail eines Gesprächs (Saat oder Begleitmail),
+  bleibt das **ganze Gespräch** zurück: Antworten zitieren und besprechen die ausgeschlossene Mail, ein halbes Gespräch
+  wäre nicht sicher. Das gilt auch für jedes Gespräch **mit gleichem Betreff** (ohne `Re:`/`AW:`/`WG:`/`Fwd:`, Groß-/Kleinschreibung
+  egal), das die zurückgehaltene Mail weiterträgt: ab der zurückgehaltenen Mail und höchstens `pause_tage` danach, und
+  entweder eine Weiterleitung (WG/Fw/Fwd/Wtr) von Gunnar, von einer Partei der zurückgehaltenen Mail oder (bei einer Mail
+  eines gemeinsamen Postfachs) von jemandem der Domain dieses Postfachs, oder eine Antwort, in deren Parteien eine Partei der
+  zurückgehaltenen Mail außer deren eigenem Absender steht; das setzt sich fort (transitiv). Die Vorschau nennt solche Gespräche
+  „(über den gleichen Betreff)“, JSON `zurueckgehalten[].gleicher_betreff`. Ein allgemeiner Betreff mit einem anderen Shop
+  wird nicht erfasst. Die Griffe werden über **alle** Gespräche beurteilt, bevor `--since`/`--until`/`--ids` das Fenster
+  schneiden. Trifft ein Griff nach Mail (`--ohne-id`, `message_ids`) keine Mail irgendeines Gesprächs, meldet der Lauf es
+  („Achtung: Zurückhalten nach Mail '<id>' ... hält in diesem Lauf nichts zurück“; JSON `mailtexte.haelt_nichts_zurueck[]`).
+  Zurückgehaltene werden nicht gelesen, nicht gesendet und nicht abgelegt; sie stehen mit dem Grund
+  `zurueckgehalten` (Art `ausgelassen`, der Text nennt Griff und Muster) auf der Liste „nicht aufgenommen“. Die Griffe, auf
+  der Kommandozeile und in `[zurueckhalten]` der Regeldatei:
+
+  | Aufruf | Regeldatei | Bedeutung |
+  |---|---|---|
+  | `--ohne-id ID…` | `message_ids` (Message-IDs ohne `<>`, überstehen einen Neuaufbau des Index) | Gespräche mit dieser Mail |
+  | `--ohne-betreff MUSTER` | `betreff` | Muster mit `*` und `?` auf den Betreff ohne `Re:`, Groß-/Kleinschreibung egal |
+  | `--ohne-absender TEIL` | `absender` | Teil **irgendeiner** Adresse der Mail (Absender oder Empfänger); `[mail] ohne_absender` der `archivquellen.toml` gilt zusätzlich |
+  | `--ohne-konto TEIL` | `konten` | Teil des Mailkontos (z. B. `imap.strato.de`) |
+
+  Die Regeldatei enthält schon Muster für Lohn, Gehalt, Steuerbescheid, Geburtsurkunde, Ausweis, Krankmeldung,
+  Arbeitsunfähigkeit, Befund und Diagnose (`*lohn*` trifft auch Lohnabrechnung und Lohnsteuer, `*gehalt*` auch
+  „eingehalten“: absichtlich weit); Umlaute stehen als `ä` und als `ae`. Kein Konto ist ausgeschlossen (auch die
+  Firmenkonten nicht), `--ohne-konto` und `konten` stehen bereit. Die Vorschau zählt je Muster, wie viele Gespräche es
+  zurückhält, mit den Betreffs. **Lokal ablegen geht trotzdem:** `finanz dokumente mailtexte --nur-zurueckgehaltene
+  --lokal` nimmt genau die zurückgehaltenen Gespräche und legt sie als `nur_lokal` ab (nichts wird gesendet);
+  `--nur-zurueckgehaltene` ohne `--lokal` ist ein Fehler, bevor etwas gelesen wird. Ein so abgelegtes Gespräch steht
+  danach nicht mehr auf der Liste (die Vorschau vermerkt „lokal im Archiv“). Reines `--lokal` legt die freien Gespräche
+  lokal ab, wie überall.
+- **Gemeinsame Postfächer** (`[mail] ohne_adresse` in `regeln/archivquellen.toml`, siehe dort): Mails von oder an diese
+  Adressen gibt es für beide Kommandos nicht (auch nicht mit `--lokal`). Bei `mailtexte` sind sie weder Saat noch
+  Begleitmail, werden vor dem Gruppieren verworfen und gezählt (`adresse_ausgeschlossen`) und erscheinen nicht auf der
+  Liste. Ein Gespräch, das eine solche Mail weiterträgt (Regel „gleicher Betreff“ unter „Zurückhalten“, z. B. Gunnar leitet
+  sie weiter), wird mit dem Griff `adresse` („gemeinsames Postfach (nie archiviert)“) zurückgehalten und bleibt ganz
+  draußen: `--nur-zurueckgehaltene --lokal` legt es **nicht** ab (alle anderen zurückgehaltenen schon).
+- **Probe:** `--limit N` stellt nur die N **neuesten** neuen oder gewachsenen Gespräche (nach letzter Mail) bereit; die
+  übrigen werden nicht angesehen und stehen nicht auf der Liste, ein späterer Lauf nimmt sie. Bekannte kosten nie etwas,
+  ein zweiter Lauf setzt also fort. `--since`/`--until` begrenzen nach der letzten Mail, `--ids` nimmt die Gespräche
+  dieser Mails (IDs aus `finanz mail search`).
+- **Vorschau und JSON:** `--dry-run` sendet nichts und legt nichts ab (die Liste „nicht aufgenommen“ wird aufgefrischt).
+  Kopf: gewählte Mails, Begleitmails, Zahl nach der Studienregel, Gründe, Konten, gemeinsame Postfächer, Gespräche je
+  Stand (schon im Archiv, neu, gewachsen, von Gunnar entfernt), zurückgehaltene je Muster mit Betreffs, was `--limit` übrig lässt; dann **eine
+  Zeile je Gespräch** (Zeitraum, Gegenseite, Betreff, Mails, Zeichen, geschätzte Kosten, Stand: neu, gewachsen, würde
+  scheitern + Grund). `--json`: Schlüssel `mailtexte` mit `auswahl`, `anzahl` (Gespräche, zurückgehalten, schon im
+  Archiv, neu, gewachsen, entfernt, später, nicht lesbar), `zurueckgehalten[]` (Muster, Griff, Herkunft, Betreff, Mails, Zeitraum,
+  `im_archiv`, `entfernt`, `gleicher_betreff`), `haelt_nichts_zurueck[]` (`muster`, `herkunft`), `gespraeche[]` (`von`, `bis`, `parteien`, `betreff`, `mails`, `zeichen`, `geschaetzt_usd`,
+  `gemessen_usd`, `zustand`, `grund`, `id`, `mail_ids`, `message_ids`; nur neue, gewachsene und nicht lesbare, Bekannte
+  nur als Zahl), `fassungen`, `hinweise`, `nur_zurueckgehaltene`, neben den Schlüsseln des Eingangs.
+- **Kosten:** Ein echter Lauf schickt die Lesefassungen an die Claude-API und kostet Geld: nur auf Gunnars Anweisung,
+  davor `--dry-run`; mit `--lokal` geht nichts an die API. Die Schätzung rechnet einen Kopf-Aufruf je Gespräch (etwa
+  0,03 USD, bewusst hoch); der Standardkostendeckel von 10 USD reicht für den Rückstau (rund 1.100 Gespräche) nicht,
+  dafür `--budget`. Der Bericht hat eine Kostenzeile mit Schätzung und gemessener Summe nebeneinander. Das erste Mal mit
+  `--limit 20` und der Vorschau davor.
+- **Anhang und Text gehören zusammen:** Beide Dokumente nennen dieselbe Message-ID in `[[herkunft]]`; der Eintrag des
+  Textes hat keinen `anhang` (er ist „der Text dieser Mail“, ohne Migration), die Lesefassung nennt die Anhangnamen je
+  Mail. `dokumente zeige` und die UI zeigen unter „Gehört zusammen“ (`zugehoerig` im JSON) die Dokumente, die über eine
+  Mail zusammenhängen, in beide Richtungen, auch für einen später abgelegten Anhang.
+- **Grenzen:** Die Auswahl geht nach dem **Betreff**: ein Brief ohne Stichwort im Betreff fehlt (nur Mails, die Gunnar
+  geschrieben hat oder die Finanzmails und Antworten sind, kommen über `[korrespondenz]` hinein). Ein Gespräch, das wie
+  ein Kontoauszug liest, wird abgelehnt und geht nur mit `--lokal` hinein (die Bankregel trifft heute auch gewöhnlichen
+  Schriftwechsel mit einer Bank über einen Kontoauszug; siehe „Was an die API geht“). Signaturen werden nicht entfernt, nur
+  nachweislich wiederholter Text. Eine Mail, die der Index nicht mehr lesen kann, lässt ihr Gespräch als `nicht_lesbar`
+  scheitern (Exit-Code 1; `finanz mail index`, dann erneut).
 
 ## Die Regeldatei `regeln/archivquellen.toml`
 
@@ -1036,6 +1214,7 @@ muss ebenfalls dastehen, eine leere Liste ist erlaubt (keine gemischten Ordner).
 ```toml
 [mail]
 ohne_absender = []       # Firmen-Domains, nie Privatpersonen: 'dokumente mails' nimmt deren Anhänge nie
+ohne_adresse = ["it@firma.example"]   # ganze Adressen gemeinsamer Postfächer (PFLICHT, [] erlaubt): ihre Mails nie
 [ordner]
 bankunterlagen = ["Beispiel Bank"]           # Ordnernamen (Muster): nur Auszüge, der ganze Ordner geht nie an die API
 bankunterlagen_gemischt = ["*kontoausz*"]    # Auszüge und andere Papiere: jede Datei wird am Inhalt geprüft
@@ -1045,7 +1224,11 @@ bankunterlagen_sha256 = []   # SHA-256 von Bankunterlagen, die Gunnar ausdrückl
 ```
 
 `bankunterlagen`, `bankunterlagen_gemischt` und `ausschluss` sind Muster für einzelne Ordnernamen (NFC,
-Groß-/Kleinschreibung egal, `fnmatch`), `ohne_absender` Teile einer Adresse. Was die beiden Bank-Listen
+Groß-/Kleinschreibung egal, `fnmatch`), `ohne_absender` Teile einer Adresse. `[mail] ohne_adresse` ist ein **Pflicht-Schlüssel**
+(fehlt er, bricht der Lauf ab; `[]` ist erlaubt): **ganze** Adressen gemeinsamer Postfächer (kein Teil, keine Domain), nach
+Groß-/Kleinschreibung verglichen mit Absender und jedem Empfänger (An und Cc, wie der Mail-Index sie hält; Bcc steht nicht
+darin). Eine Mail von oder an eine dieser Adressen
+ist für `dokumente mails` und `dokumente mailtexte` nicht vorhanden (nie archiviert, nie gesendet, auch nicht mit `--lokal`). Was die beiden Bank-Listen
 bewirken, steht unter „Kontoauszüge gehen nie an die API“ (Regeln 1, 4 und 5). `[freigabe]
 bankunterlagen_sha256` ist Pflicht (leer ist der Normalfall), je Eintrag 64 Hex-Zeichen, dahinter als Kommentar
 Datum und Anlass; was sie bewirkt, steht dort unter „Ausnahme“.
@@ -1234,7 +1417,11 @@ finanz dokumente entfernen --wiederzulassen <id>
 - **Es kommt nicht wieder:** der Eingang (alle Quellen: Eingang, Dateien, Ordner, ZIP-Mitglieder, Mail-Anhänge,
   `uebernehmen`, `akten add`) prüft nach „schon im Archiv“ den Vermerk; ein Inhalt darin wird nicht gelesen, nicht
   gesendet, nicht abgelegt und steht als `entfernt` (ausgelassen, kein Fehler) auf der Liste „nicht aufgenommen“. Eine
-  Quelle im Eingang bleibt dort liegen. Ist der Vermerk unlesbar, scheitert jede Datei des Laufs (nichts wird abgelegt).
+  Quelle im Eingang bleibt dort liegen. Ein entferntes Mail-Gespräch kommt auch über `dokumente mailtexte` nicht zurück:
+  jedes Gespräch, das eine Mail mit dem entfernten Dokument teilt (dieselben Mails oder um eine neue Mail gewachsen), ist
+  „entfernt“, nicht gelesen, nicht gesendet, auch nicht mit `--lokal` oder `--nur-zurueckgehaltene --lokal` (eine Zeile
+  `entfernt` mit dem Hinweis `finanz dokumente entfernen --wiederzulassen <id>`; Abschnitt „Mail-Texte als Dokumente“).
+  Nach `--wiederzulassen` kommt es normal hinein (ein gewachsenes als ein neues Dokument). Ist der Vermerk unlesbar, scheitert jede Datei des Laufs (nichts wird abgelegt).
 - **`--liste`** zeigt den Vermerk: was wann von wem warum entfernt wurde und ob es wieder zugelassen ist.
 - **Weg zurück:** `--wiederzulassen <id>` (mindestens 8 Zeichen) markiert den Eintrag mit `wieder_zugelassen_am` und
   `_von`; er bleibt als Geschichte stehen, hält die Datei aber nicht mehr fern. Der nächste Eingang, der die Datei
@@ -1254,7 +1441,8 @@ finanz dokumente entfernen --wiederzulassen <id>
 | Kommando | Zweck |
 |---|---|
 | `dokumente intake [pfade…] [--akte K] [--tag T]… [--ohne MUSTER]… [--mit-beipack] [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Eingang, Dateien oder Ordnerbäume transkribieren und ablegen; Vorschau mit `--dry-run` (nichts gesendet, nichts abgelegt; nur die Liste „nicht aufgenommen“ wird aufgefrischt) |
-| `dokumente mails [wörter…] [Filter] [--alle-mails] [--ids ID…] [--bilder] [--ohne-absender TEIL]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`) |
+| `dokumente mails [wörter…] [Filter] [--alle-mails] [--ids ID…] [--bilder] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… \| [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`) |
+| `dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]… [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Mail-Schriftwechsel (der Text der Mails nach `regeln/mailtexte.toml`) als Dokumente, ein Gespräch je Dokument; Vorschau, Zurückhalten, `--limit` als Probe (Abschnitt „Mail-Texte als Dokumente“) |
 | `dokumente nicht-aufgenommen [--art gescheitert\|ausgelassen] [--grund CODE] [--quelle mail\|datei\|eingang] [--json]` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten [liste\|suchen\|verknuepfen <haupt> <fassung>\|trennen <a> <b>] [--dry-run] [--trotzdem] [--json]` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur, verknüpft nie), von Hand verknüpfen, trennen |
 | `dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben] [--json]` | neu transkribieren; Handänderungen bleiben |

@@ -93,10 +93,17 @@ Das Modul `ui` liefert über `ui/cli_commands.py` das Kommando `ui` (Unterlagen 
 `--kein-browser`, `--verknuepfung`, `--verknuepfung-ordner`, `docs/ui.md`) und braucht nichts vorab Registriertes.
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
-`dokumente` (`intake`, `mails`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
+`dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
 `fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`). `dubletten` ist ein Kommando mit Unterwort als Argument
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
+
+**Mail-Schriftwechsel** (`dokumente mailtexte`): Code in `documents/mailtext/` (Auswahl, Gespräche, Zurückhalten, Container
+`ConversationFile`, Lesefassung `ConversationText`, `RepeatedTextStripper`), `documents/mailsource/` (Lauf `MailTextRun`,
+`ConversationStager`, `ConversationArchive`, `ConversationVersions`) und `documents/localtext/mail_conversation_reader.py`;
+der Mail-Index wird nur über `mail.MailCatalog` gelesen. Die Regeln stehen in `regeln/mailtexte.toml` (committet, Pflicht,
+streng gelesen von `MailTextRules`; Format im Kopf der Datei, Doku in `docs/archiv.md`), dazu ein Dateityp-Eintrag `.mailtext` in
+`FileTypes`. Eine neue Auswahlregel ist eine Zeile in der Datei, kein Code.
 
 **Dateitypen des Archivs.** Welcher Typ wie behandelt wird (von der API abgeschrieben, lokal gelesen, ZIP, bewusst
 ausgelassen, nicht unterstützt), steht an **einer** Stelle: `documents/filetypes/` (`FileTypes` in `file_types.py`,
@@ -167,6 +174,9 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
 ## Tests
 
 - `unittest`, Ordner `tests/<modul>/` mit `__init__.py`, Dateien `test_*.py`.
+- Tests des Mail-Schriftwechsels (`dokumente mailtexte`): `tests/mail/test_mail_catalog.py`, `tests/documents/mailtext/`
+  (Auswahl, Gespräche, Zurückhalten, Container, Lesefassung), `tests/documents/localtext/test_mail_conversation_reader.py`,
+  `tests/documents/mailsource/test_mailtexte_command.py` (Lauf mit `MailsCase` und falschem Transkribierer).
 - Lauf: `.venv\Scripts\python -m unittest discover -s tests` (Testhilfen als `from support… import …`).
 - Temporäre Verzeichnisse über `support.scratch_dirs.TempDirTestCase` (`self.tmp`); nie `daten/` des
   Repos, nie `G:\`, nie die echte Anmeldeinformationsverwaltung (`support.fake_keyring.FakeKeyring`

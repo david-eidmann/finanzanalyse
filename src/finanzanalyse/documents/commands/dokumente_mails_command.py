@@ -1,6 +1,6 @@
 """finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--since D] [--until D]
 [--account A] [--folder F] [--class K] [--level hoch|mittel] [--alle-mails] [--ids ID…] [--bilder]
-[--bild-min-kb N] [--ohne-absender TEIL]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N]
+[--bild-min-kb N] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… | [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N]
 [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]: the document attachments of
 selected mails into the archive in one step (documents.mailsource.MailArchiveRun).
 
@@ -9,7 +9,9 @@ type FileTypes reads, and zip archives, unpacked by the intake) of all finance-r
 mails that have one, no limit on count or years; --alle-mails lifts 'finance-relevant', --ids takes
 exactly these mails (those without a wanted attachment are not read). --bilder adds JPEG/PNG from
 --bild-min-kb on. Senders matching --ohne-absender or [mail] ohne_absender of regeln/archivquellen.toml
-are left out, and so are shop boilerplate attachments by name ([beipack]: AGB, Widerruf, Datenschutz;
+are left out, and so are mails from or to a shared mailbox ([mail] ohne_adresse: whole addresses, never
+archived, never sent, not even with --lokal), attachments whose name matches --ohne-anhang (or matches no
+--nur-anhang pattern: the complement; both together are an error; listed as 'zurueckgehalten'), and shop boilerplate attachments by name ([beipack]: AGB, Widerruf, Datenschutz;
 reported as a group) unless --mit-beipack. Every attachment goes through the intake (duplicates, versions, bank statement guard,
 budget, provenance [[herkunft]] with the mail); --dry-run previews with the sender domains."""
 from __future__ import annotations
@@ -50,6 +52,15 @@ class DokumenteMailsCommand(Command):
                                  "kleinere sind meist Logos)")
         parser.add_argument("--ohne-absender", action="append", default=[], metavar="TEIL",
                             help="Absender auslassen, deren Adresse TEIL enthält, z. B. eine Firmendomain (mehrfach)")
+        parser.add_argument("--ohne-anhang", action="append", default=[], metavar="MUSTER",
+                            help="Anhänge auslassen, deren Name auf MUSTER passt, z. B. 'IMG_00*' oder '*lohn*' "
+                                 "(Platzhalter * ?, Groß-/Kleinschreibung egal; mehrfach); sie stehen auf der "
+                                 "Liste 'nicht aufgenommen'. ZIP-Anhänge werden dabei ganz ausgelassen "
+                                 "(ihre Dateien lassen sich nicht prüfen)")
+        parser.add_argument("--nur-anhang", action="append", default=[], metavar="MUSTER",
+                            help="nur Anhänge nehmen, deren Name auf MUSTER passt (das Gegenstück zu --ohne-anhang: "
+                                 "ein zweiter Lauf nimmt genau, was der erste ausgelassen hat; mehrfach; nicht "
+                                 "zusammen mit --ohne-anhang; ein ZIP nur, wenn sein eigener Name passt)")
         IntakeOptions.add_boilerplate(parser, "Anhänge nach Namen")
         parser.add_argument("--akte", help="<bereich>/<akte>: jedes Dokument dieser Akte zuordnen")
         parser.add_argument("--tag", action="append", default=[], help="Schlagwort für jedes Dokument (mehrfach)")
@@ -65,7 +76,8 @@ class DokumenteMailsCommand(Command):
         collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
         intake = IntakeOptions.intake(ctx, args)
         attachment_filter = AttachmentFilter(images=args.bilder, image_min_kb=args.bild_min_kb,
-                                             boilerplate=IntakeOptions.boilerplate(intake, args))
+                                             boilerplate=IntakeOptions.boilerplate(intake, args),
+                                             without=tuple(args.ohne_anhang), only=tuple(args.nur_anhang))
         progress = None if args.json else ctx.output.line
         report, intake_report = MailArchiveRun(ctx, selection, attachment_filter, tuple(args.ohne_absender),
                                                collector, intake, progress).run()

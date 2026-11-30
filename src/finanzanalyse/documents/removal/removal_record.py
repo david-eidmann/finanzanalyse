@@ -8,6 +8,8 @@ with the archive. DocumentStore skips it (FILE_NAME) when it lists the year fold
 - entries(): [] when the file does not exist; an unreadable file is a DocumentsError - the intake
   then stops instead of letting removed files back in (fail closed);
 - blocking(): SHA-256 -> the entry that keeps this content out of the archive (the intake asks it);
+- blocked_mail_texts(): message key -> the blocking entry of a removed mail conversation ('dokumente
+  mailtexte' keeps every conversation that shares a mail with it out - also when it grew since);
 - add(): appends entries (an entry for the same id that still blocks is replaced - a second removal of
   the same content after an interrupted one); written through AtomicWriter and read back;
 - readmit(ref): the way back - the entry stays as history, marked wieder_zugelassen_am/_von, and no
@@ -20,6 +22,7 @@ import tomllib
 from pathlib import Path
 
 from ...core.atomic_writer import AtomicWriter
+from ..archive.provenance import Provenance
 from ...core.data_dir import DataDir
 from ..documents_error import DocumentsError
 from .removal_entry import RemovalEntry
@@ -56,6 +59,12 @@ class RemovalRecord:
     def blocking(self) -> dict[str, RemovalEntry]:
         """SHA-256 of the original -> its entry, for every entry that still blocks"""
         return {e.id: e for e in self.entries() if e.blocks}
+
+    def blocked_mail_texts(self) -> dict[str, RemovalEntry]:
+        """message key of every mail whose TEXT a blocking entry held (a mail provenance without attachment
+        name: a conversation of 'dokumente mailtexte') -> that entry"""
+        return {p.message_id: e for e in self.entries() if e.blocks for p in e.herkunft
+                if p.art == Provenance.MAIL and not p.anhang and p.message_id}
 
     def add(self, new: list[RemovalEntry]) -> None:
         ids = {e.id for e in new}

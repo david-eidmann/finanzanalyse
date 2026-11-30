@@ -4,6 +4,7 @@ one the analysis module reads its rules from - RulesRoot: <repo>/regeln, or sett
 
     [mail]
     ohne_absender = [...]     # company domains: 'dokumente mails' never takes their attachments
+    ohne_adresse = [...]      # whole addresses of shared mailboxes: their mails are never archived
     [ordner]
     bankunterlagen = [...]    # folder names: a file below one never reaches the API (whole folder)
     bankunterlagen_gemischt = [...]   # folder names: statements and other papers - judged per file
@@ -48,7 +49,8 @@ from .intake_error import IntakeError
 @dataclass(frozen=True)
 class SourceRules:
     FILE_NAME = "archivquellen.toml"
-    TABLES = {"mail": ("ohne_absender",), "ordner": ("bankunterlagen", "bankunterlagen_gemischt", "ausschluss"),
+    TABLES = {"mail": ("ohne_absender", "ohne_adresse"),
+              "ordner": ("bankunterlagen", "bankunterlagen_gemischt", "ausschluss"),
               "beipack": ("woerter", "namen"), "freigabe": ("bankunterlagen_sha256",)}
     OPTIONAL_TABLES = ("beipack",)                 # absent: no patterns (see the module docstring)
     NO_BANK_FOLDERS = "keine_bankunterlagen"      # [ordner]: the one way to say 'bankunterlagen = []' on purpose
@@ -59,6 +61,7 @@ class SourceRules:
     excluded_folders: tuple[str, ...] = ()
     boilerplate: BoilerplateNames = BoilerplateNames()
     released_bank_files: tuple[str, ...] = ()     # sha256 Gunnar released from the bank rule (BankRelease)
+    excluded_addresses: tuple[str, ...] = ()       # shared mailboxes: whole addresses ([mail] ohne_adresse)
 
     # --- loading -------------------------------------------------------------------------------------
     @classmethod
@@ -120,7 +123,8 @@ class SourceRules:
             raise IntakeError(f"{where}: {e}") from None
         return cls(excluded_senders=values["ohne_absender"], bank_folders=values["bankunterlagen"],
                    mixed_bank_folders=values["bankunterlagen_gemischt"], excluded_folders=values["ausschluss"],
-                   boilerplate=boilerplate, released_bank_files=cls._hashes(values["bankunterlagen_sha256"], where))
+                   boilerplate=boilerplate, released_bank_files=cls._hashes(values["bankunterlagen_sha256"], where),
+                   excluded_addresses=values["ohne_adresse"])
 
     @staticmethod
     def _hashes(values: tuple[str, ...], where: str) -> tuple[str, ...]:

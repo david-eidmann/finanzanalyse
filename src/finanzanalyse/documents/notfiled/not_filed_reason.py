@@ -27,6 +27,7 @@ class NotFiledReason(enum.Enum):
     BOILERPLATE = ("beipack", "ausgelassen", "Beipack (AGB, Widerruf, Datenschutz)")
     SENDER = ("absender", "ausgelassen", "Absender ausgeschlossen")
     IMAGE = ("bild", "ausgelassen", "Bild (nicht angefordert oder zu klein)")
+    HELD_BACK = ("zurueckgehalten", "ausgelassen", "von Gunnar zurückgehalten (Ausschluss)")
     FOLDER_PATTERN = ("ordnermuster", "ausgelassen", "Ordner oder Name ausgeschlossen")
     NOT_PAPERWORK = ("keine_unterlage", "ausgelassen",
                      "keine Unterlage (Programm-, Code-, Hilfsdatei oder Mail-Dekoration)")

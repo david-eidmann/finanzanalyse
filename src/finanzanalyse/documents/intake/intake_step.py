@@ -152,11 +152,10 @@ class IntakeStep:
             added = [a for a in akten if a not in h.akten] + [t for t in tags if t not in h.tags]
             if added:
                 header = h.replace(akten=akten, tags=tags)
-            if p.source.provenance is not None:
-                with_place = header.with_provenance(p.source.provenance)
-                if with_place is not header:
-                    header = with_place
-                    added.append(self.PROVENANCE_ADDED)
+            with_place = self._with_places(header, p.source.provenances)
+            if with_place is not header:
+                header = with_place
+                added.append(self.PROVENANCE_ADDED)
         if header is not h:
             doc = self.session.store.rewrite(doc, header)
         self.session.index_document(doc)
@@ -173,7 +172,8 @@ class IntakeStep:
             raise IntakeError(f"{source.path.name}: keine Abschrift erhalten - nichts gespeichert")
         if result.quelle == "api":
             self._charge(r, result.usage)
-        base = self.builder.base(p.sha256, source.original_name, source.local, source.provenance, p.fingerprint)
+        base = self._with_places(self.builder.base(p.sha256, source.original_name, source.local, source.provenance,
+                                                   p.fingerprint), source.more_provenance)
         sidecar = self.builder.with_presets(self.builder.transcribed(base, result), source.presets)
         if p.sha256 in self.takeover_akten:
             sidecar = self.builder.with_presets(sidecar, IntakePresets(akten=self.takeover_akten[p.sha256]))
@@ -202,7 +202,8 @@ class IntakeStep:
             main_id = leader.result.version_of or leader.result.sha256
         main = self._main(main_id, source.path.name)
         result = self.intake.transcriber(local=True).transcribe(self._request(p))
-        base = self.builder.base(p.sha256, source.original_name, source.local, source.provenance, p.fingerprint)
+        base = self._with_places(self.builder.base(p.sha256, source.original_name, source.local, source.provenance,
+                                                   p.fingerprint), source.more_provenance)
         sidecar = self.builder.with_presets(self.builder.version(base, main.header, result), source.presets)
         slug = self.builder.slug_of(source.presets.titel, main.header.titel, source.original_name.rsplit(".", 1)[0])
         doc = self.session.store.add(source.path, sidecar.header, sidecar.text, slug)
@@ -210,6 +211,13 @@ class IntakeStep:
         r.status, r.stored_path, r.version_of = IntakeFileResult.STORED, doc.index_path, main.sha256
         r.title, r.tags, r.akten = doc.header.titel, doc.header.tags, doc.header.akten
         r.source_removed = self.release.release(source, doc, p.sha256)
+
+    @staticmethod
+    def _with_places(header, provenances):
+        """header with every provenance appended that names a new place (the same object when none does)"""
+        for provenance in provenances:
+            header = header.with_provenance(provenance)
+        return header
 
     def _main(self, main_id: str, name: str) -> StoredDocument:
         """the main document in the store; a main that is itself a version leads to its main (flat)"""

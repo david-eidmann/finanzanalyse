@@ -63,7 +63,8 @@ FTS5-Ausdruck, z. B. `'"DA-X 1818" OR generali'`, Spalten `subject: sender: atta
 `--from`, `--subject`, `--since/--until JJJJ-MM-TT`, `--account`, `--folder`,
 `--has-attachment`, `--type pdf`, `--finance`, `--class versicherung`, `--level hoch`,
 `--new` (seit `mail checked`), `--deleted`, `--limit` (Standard 50). `--json` liefert je Treffer
-ID, Datum, Konto/Ordner, Absender, Betreff, Anhänge, Finanzklasse, Grund und Signale.
+ID, Datum, Konto/Ordner, Absender, Betreff, Anhänge, Finanzklasse, Grund und Signale sowie `to_addrs`
+(Empfänger, An und Cc, als ein Text `a@b, c@d`).
 
 `extract` schreibt nach `<Datenverzeichnis>/inbox/mail/<ID>/` (oder `--target/<ID>/`):
 `message.eml` und die Anhänge unter ihrem (für Windows bereinigten) Namen, jede Datei mit
@@ -85,6 +86,19 @@ der jeder ausgelassene Anhang einer gewählten Mail (Absender, Bild, Beipack, ke
 (`finanz dokumente nicht-aufgenommen`). Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
 Geld (`--budget USD` als Deckel). Absender lassen sich auslassen (`--ohne-absender`, `regeln/archivquellen.toml`).
 Der Mail-Index wird nur gelesen. Alles Weitere: `docs/archiv.md`, Abschnitt „Mail-Anhänge ablegen“.
+
+**Der Ein-Schritt-Weg für Mail-Texte:** `finanz dokumente mailtexte` legt nicht die Anhänge, sondern den Schriftwechsel selbst
+ab: Es liest den ganzen Index über `MailCatalog`, wählt die Mails nach `regeln/mailtexte.toml`, fasst sie zu Gesprächen
+zusammen und legt jedes Gespräch als ein Dokument ins Archiv (Mails werden dafür über `MessageReader`/`MessageParser`
+gelesen, der Index nur gelesen). Zuerst `--dry-run`; ein echter Lauf schickt die Lesefassungen an die Claude-API und kostet
+Geld, Gunnars Wort vorausgesetzt. Mails von oder an gemeinsame Postfächer (`[mail] ohne_adresse`) legt weder dieses noch
+`dokumente mails` je ab. Auswahl, Gespräche, Zurückhalten, Kosten: `docs/archiv.md`, Abschnitt „Mail-Texte als Dokumente“.
+
+**`MailCatalog`** (`mail/mail_catalog.py`) ist die öffentliche Klasse, die den **ganzen** Index auf einmal liest, für Module
+außerhalb von `mail/` (kein SQL außerhalb des Moduls): `MailCatalog(index).entries()` liefert je Mail ein `MailCatalogEntry`
+(frozen; `id`, `message_key`, `date`, `from_name`, `from_addr`, `from_domain`, `to_addrs` (An und Cc), `subject`,
+`attachment_count`, `finance_class`, `places` = (Konto, Ordner) der Kopien, `deleted` = jede Kopie gelöscht,
+`parse_error`), `.entry(id)` genau eine; eine einzige Abfrage über alle Mails (rund 10 s mit der Auswahl für 54.000 Mails).
 
 ## Regeldatei (Finanz-Vorfilter)
 
