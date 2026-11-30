@@ -43,6 +43,26 @@ class DocReaderTest(unittest.TestCase):
         self.assertEqual(extracted.table_heads, ((("Pos", "Menge"), ("Schraube", "7")),
                                                  (("Buchungstag", "Betrag"), ("01.02.2027", "-12,50"))))
 
+    def test_text_boxes_and_endnotes_are_read_comments_named(self):
+        """text boxes are stories of their own behind the comments and endnotes (MS-DOC FibRgLw97)"""
+        main = "Musterfirma GmbH\rRechnung\r"
+        comment = "\x05 Bitte prüfen.\r"
+        endnote = "\x02 Quelle: Preisliste 2027.\r"
+        boxes = "Rechnungsnummer RE-0815\rDatum 01.02.2027\r\r"
+        header_boxes = "Musterweg 1\r12345 Musterstadt\r\r"
+        stories = {7: len(comment), 8: len(endnote), 9: len(boxes), 10: len(header_boxes)}
+        streams = DocFileBuilder.streams([main, comment, endnote, boxes, header_boxes, "\r"], len(main),
+                                         stories=stories)
+        path = Path(self._dir.name) / "kasten.doc"
+        path.write_bytes(OleFileBuilder.build(streams))
+        extracted = LocalTextReaders.read(path)
+        self.assertEqual(extracted.text,
+                         "Musterfirma GmbH\nRechnung\n\nEndnoten:\n\nQuelle: Preisliste 2027.\n\n"
+                         "Textfelder:\n\nRechnungsnummer RE-0815\nDatum 01.02.2027\n\n"
+                         "Textfelder in Kopf- und Fußzeilen:\n\nMusterweg 1\n12345 Musterstadt\n")
+        self.assertNotIn("Bitte prüfen", extracted.text)
+        self.assertEqual(extracted.notes, ("Kommentare (Anmerkungen am Rand) wurden nicht abgeschrieben.",))
+
     def test_word6_encrypted_and_broken_are_refused(self):
         with self.assertRaises(PasswordProtectedDocumentError):
             self._read(encrypted=True)

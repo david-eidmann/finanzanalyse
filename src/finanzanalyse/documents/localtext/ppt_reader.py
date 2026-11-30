@@ -5,8 +5,10 @@ the newest UserEditAtom -> the persist directories of it and of every older edit
 an id wins) -> the DocumentContainer. Its SlideListWithText (instance 0) gives the slides in order and
 the placeholder texts of each; the slide's own container adds the texts of its free text boxes.
 Per slide the marker PartMarkers.slide(n), then its text lines (paragraph mark and vertical tab ->
-line end); a slide without text is '[kein Text auf dieser Folie]' (as in the pptx reader). Speaker
-notes are not read (named in a note). Tables: an old ppt table is a group of cell shapes, each with
+line end), then its speaker notes under 'Notizen:' (as in the pptx reader: the text atoms of the
+Notes container whose notes id the slide's SlideAtom names - the notes list, SlideListWithText
+instance 2, maps that id to the persist id); a slide with neither is '[kein Text auf dieser
+Folie]'. Tables: an old ppt table is a group of cell shapes, each with
 its own text box - their texts come out as lines of the slide, the table structure is not reachable
 without the drawing geometry, so a ppt gives no table_heads (the bank rule sees the text only). parts = slides.
 
@@ -35,8 +37,10 @@ class PptReader(LocalTextReader):
     TOKEN_PLAIN, TOKEN_ENCRYPTED = 0xE391C05F, 0xF3D1C4DF
     USER_EDIT, PERSIST_DIRECTORY, DOCUMENT, SLIDE = 0x0FF5, 0x1772, 0x03E8, 0x03EE
     SLIDE_LIST, SLIDE_PERSIST = 0x0FF0, 0x03F3
+    SLIDE_ATOM, NOTES, NOTES_ID_OFFSET, NOTES_LIST = 0x03EF, 0x03F0, 16, 2
     TEXT_CHARS, TEXT_BYTES, CRYPT_SESSION = 0x0FA0, 0x0FA8, 0x2F14
     NO_TEXT = "[kein Text auf dieser Folie]"
+    SLIDE_NUMBER = "*"  # the text of a slide-number placeholder (left out, as in the pptx reader)
 
     def read(self, path: Path) -> ExtractedText:
         refusal = OleRefusal(path.name, self.HINT)
@@ -52,18 +56,24 @@ class PptReader(LocalTextReader):
             raise refusal.unreadable("Datei beschädigt (Verzeichnis der Folien abgeschnitten)") from error
         document = self._object(records, persist, document_ref, self.DOCUMENT, refusal)
         slides = self._slides(records, document, refusal)
+        notes_pages = self._notes_pages(records, document, refusal)
         builder = ExtractedTextBuilder(path.name)
         any_text = False
         for number, (slide_ref, texts) in enumerate(slides, start=1):
             slide = self._object(records, persist, slide_ref, self.SLIDE, refusal)
             texts = texts + self._texts(records, records.descendants(slide), refusal)
+            notes = "\n".join(self._notes(records, persist, notes_pages, slide, refusal))
             builder.text(PartMarkers.slide(number))
             lines = "\n\n".join(text for text in texts if text)
-            builder.text(lines or self.NO_TEXT)
-            any_text = any_text or bool(lines)
+            if lines:
+                builder.text(lines)
+            if notes:
+                builder.text("Notizen:\n" + notes)
+            if not (lines or notes):
+                builder.text(self.NO_TEXT)
+            any_text = any_text or bool(lines or notes)
         if not any_text:
             raise refusal.unreadable("enthält keinen lesbaren Text (nur Bilder?) - als PDF speichern und neu einwerfen")
-        builder.note("Notizen zu den Folien wurden nicht abgeschrieben.")
         return builder.build(parts=len(slides))
 
     def _persist_directory(self, current_user: bytes, records: PptRecords,
@@ -117,6 +127,40 @@ class PptReader(LocalTextReader):
             raise refusal.unreadable(f"Datei beschädigt (Objekt {reference} hat die falsche Art)")
         return record
 
+    def _notes(self, records: PptRecords, persist: dict[int, int], notes_pages: dict[int, int],
+               slide: PptRecord, refusal: OleRefusal) -> list[str]:
+        """the texts of the slide's notes page (SlideAtom.notesIdRef -> the notes list's persist id ->
+        NotesContainer); [] without one"""
+        for child in records.children(slide):
+            if child.kind != self.SLIDE_ATOM:
+                continue
+            data = records.data(child)
+            if len(data) < self.NOTES_ID_OFFSET + 4:
+                raise refusal.unreadable("Datei beschädigt (Folienkopf abgeschnitten)")
+            notes_id = struct.unpack_from("<I", data, self.NOTES_ID_OFFSET)[0]
+            if notes_id == 0:
+                return []
+            if notes_id not in notes_pages:
+                raise refusal.unreadable(f"Datei beschädigt (Notizseite {notes_id} fehlt in der Liste)")
+            notes = self._object(records, persist, notes_pages[notes_id], self.NOTES, refusal)
+            return self._texts(records, records.descendants(notes), refusal)
+        return []
+
+    def _notes_pages(self, records: PptRecords, document: PptRecord, refusal: OleRefusal) -> dict[int, int]:
+        """notes id -> persist id, from the notes list (SlideListWithText instance 2)"""
+        pages: dict[int, int] = {}
+        for child in records.children(document):
+            if child.kind != self.SLIDE_LIST or child.instance != self.NOTES_LIST:
+                continue
+            for record in records.children(child):
+                if record.kind == self.SLIDE_PERSIST:
+                    data = records.data(record)
+                    if len(data) < 16:
+                        raise refusal.unreadable("Datei beschädigt (Verweis auf eine Notizseite abgeschnitten)")
+                    reference, notes_id = struct.unpack_from("<I8xI", data)
+                    pages[notes_id] = reference
+        return pages
+
     def _slides(self, records: PptRecords, document: PptRecord,
                 refusal: OleRefusal) -> list[tuple[int, list[str]]]:
         """(persist id of the slide, its placeholder texts) in presentation order"""
@@ -146,6 +190,6 @@ class PptReader(LocalTextReader):
             else:
                 continue
             text = re.sub(r"[\x00-\x08\x0c-\x1f]", "", raw.replace("\r", "\n").replace("\x0b", "\n")).strip()
-            if text:
+            if text and text != self.SLIDE_NUMBER:
                 texts.append(text)
         return texts

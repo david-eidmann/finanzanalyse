@@ -3,8 +3,10 @@
 Rules: per sheet the marker PartMarkers.sheet(n, name) ('(ausgeblendet)' behind the name of a hidden
 sheet), then the used range - cells are placed by their reference (A1, C1: the empty B stays empty, so
 columns stay aligned), empty rows dropped, the first non-empty row is the header. Values: shared and
-inline strings, booleans (WAHR/FALSCH), error texts, numbers as stored with a decimal point, dates ISO
-(XlsxCellFormats); a formula gives its cached value (what Excel last calculated). An empty sheet
+inline strings (with Excel's escapes _xHHHH_ decoded as Excel does: '_x000D_' is a carriage return,
+'_x005F_' an underscore, so '_x005F_x000D_' stays the literal text; control characters other than tab
+and line ends are dropped), booleans (WAHR/FALSCH), error texts, numbers as stored with a decimal
+point, dates ISO (XlsxCellFormats); a formula gives its cached value (what Excel last calculated). An empty sheet
 is '[leeres Blatt]'; chart sheets and other parts without cells are named in a note; a workbook without
 a single value is unreadable. parts = number of worksheets; table_heads = the first rows of each."""
 from __future__ import annotations
@@ -31,6 +33,8 @@ class XlsxReader(LocalTextReader):
     MAX_ROW = 1_048_576
     NOT_TEXT = {"rPh", "phoneticPr", "rPr"}
     NO_FORMULA_VALUE = "[Formel ohne gespeicherten Wert]"
+    ESCAPE = re.compile(r"_x([0-9A-Fa-f]{4})_")
+    CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
     def read(self, path: Path) -> ExtractedText:
         builder = ExtractedTextBuilder(path.name)
@@ -85,7 +89,16 @@ class XlsxReader(LocalTextReader):
                 pieces.append(child.text or "")
             elif name == "r":
                 pieces.extend(t.text or "" for t in SafeXml.children(child, "t"))
-        return "".join(pieces)
+        return self._unescape("".join(pieces))
+
+    @classmethod
+    def _unescape(cls, text: str) -> str:
+        """ST_Xstring: '_xHHHH_' is the UTF-16 code unit HHHH (a pair of them one character)"""
+        if "_x" not in text:
+            return text
+        decoded = cls.ESCAPE.sub(lambda match: chr(int(match.group(1), 16)), text)
+        decoded = decoded.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+        return cls.CONTROL.sub("", decoded)
 
     def _rows(self, sheet: ET.Element, strings: list[str], formats: XlsxCellFormats, name: str) -> list[list[str]]:
         data = SafeXml.child(sheet, "sheetData")
@@ -134,7 +147,9 @@ class XlsxReader(LocalTextReader):
                 raise UnreadableDocumentError(f"{name}: ungültiger Verweis '{text}' auf die Textliste") from None
         if kind == "b":
             return "WAHR" if text.strip().lower() in ("1", "true") else "FALSCH"
-        if kind in ("str", "e", "d"):
+        if kind == "str":
+            return self._unescape(text)
+        if kind in ("e", "d"):
             return text
         style = SafeXml.attr(cell, "s", "0") or "0"
         return formats.number(text, int(style) if style.isdigit() else 0) if text.strip() else ""

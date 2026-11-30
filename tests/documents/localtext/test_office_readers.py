@@ -65,6 +65,20 @@ class XlsxReaderTest(TempDirTestCase):
         self.assertEqual(result.table_heads[0][0], ("Name", "Datum", "Betrag"))
 
 
+    def test_excel_escapes_are_decoded(self):
+        """_xHHHH_ as Excel reads it: a code unit, '_x005F_' the underscore that keeps a literal escape"""
+        sheet = ('<row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row>'
+                 '<row r="2"><c r="A2" t="inlineStr"><is><t>Tab_x0009_Ende</t></is></c><c r="B2" t="s"><v>2</v></c></row>'
+                 '<row r="3"><c r="A3" t="s"><v>3</v></c><c r="B3" t="str"><f>A1</f><v>Kopf_x000D_</v></c></row>')
+        path = B.xlsx(self.tmp / "e.xlsx", [("A", sheet)],
+                      ["Posten_x000D_\r\n_x000D_\r\nzwei", "Stück_x005F_x000D_", "_x000D_\r\n_x000D_\r\n",
+                       "Herz _xD83D__xDC9A_"], self.STYLES)
+        text = XlsxReader().read(path).text
+        self.assertIn("| Posten zwei | Stück_x000D_ |", text)
+        self.assertIn("| Tab Ende |  |", text)                     # B2 holds only line ends: empty
+        self.assertIn("| Herz \U0001F49A | Kopf |", text)
+
+
 class SpreadsheetValuesTest(TempDirTestCase):
     def test_which_format_codes_are_dates(self):
         for code in ("General", "Standard", "@", "", "0.00E+00", "# ?/?", "[Red]0.00", '0.0 "Tage und Monate"',
@@ -137,6 +151,13 @@ class OdfReaderTest(TempDirTestCase):
         text = OdfReader().read(B.odf(self.tmp / "a.odt", body)).text
         order = [text.index(s) for s in ("# Vertrag", "Erster  Satz", "- Punkt eins", "| A | B |", "| 1 | 2 |")]
         self.assertEqual(order, sorted(order))
+
+    def test_odt_text_box_paragraphs_keep_their_lines(self):
+        box = ('<text:p>Anker<draw:frame><draw:text-box><text:p>Erika Muster</text:p>'
+               '<text:p>Musterweg 20</text:p><text:p>12345 Musterstadt</text:p></draw:text-box></draw:frame></text:p>'
+               '<text:p>Sehr geehrte Damen und Herren</text:p>')
+        text = OdfReader().read(B.odf(self.tmp / "box.odt", f"<office:text>{box}</office:text>")).text
+        self.assertEqual(text, "Anker\nErika Muster\nMusterweg 20\n12345 Musterstadt\n\nSehr geehrte Damen und Herren\n")
 
     def test_ods_repeated_empty_rows_stay_cheap(self):
         empty = ('<table:table-row table:number-rows-repeated="1048000">'

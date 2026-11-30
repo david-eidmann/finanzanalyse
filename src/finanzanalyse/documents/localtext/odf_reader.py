@@ -2,7 +2,8 @@
 presentation).
 
 Rules: an encrypted file (META-INF/manifest.xml with encryption-data) is a PasswordProtectedDocumentError.
-Text: headings (outline level -> '#'), paragraphs (spaces, tabs, line breaks), lists ('- '), tables as
+Text: headings (outline level -> '#'), paragraphs (spaces, tabs, line breaks; the paragraphs of a text box
+anchored in a paragraph each on their own line), lists ('- '), tables as
 Markdown tables (a nested table's text goes into its cell); tracked changes' deleted text and comments
 are not read. Spreadsheet: one table per sheet with PartMarkers.sheet, the cell text is the displayed
 text (text:p). Presentation: PartMarkers.slide per draw:page, notes under 'Notizen:'.
@@ -11,6 +12,7 @@ they are empty - a sheet may claim a million empty rows - and a repeated cell or
 MAX_REPEAT is refused."""
 from __future__ import annotations
 
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -27,6 +29,10 @@ class OdfReader(LocalTextReader):
     MAX_REPEAT = 10_000
     SKIPPED = {"tracked-changes", "annotation", "annotation-end", "sequence-decls", "variable-decls",
                "user-field-decls", "forms", "note-citation", "change-start", "change-end", "change"}
+    # paragraphs inside a paragraph (a text box: text:p > draw:frame > draw:text-box > text:p) each keep
+    # their own line; the cells of a table there are separated by a space
+    NESTED_BLOCKS = {"p", "h", "list-item", "table-row"}
+    BOUNDARY = "\x00"  # marks such a nested block while collecting (no XML text holds it)
     VALUE_ATTRIBUTES = ("string-value", "date-value", "time-value", "value", "boolean-value")
 
     def read(self, path: Path) -> ExtractedText:
@@ -135,7 +141,7 @@ class OdfReader(LocalTextReader):
     def _text(self, element: ET.Element) -> str:
         pieces: list[str] = []
         self._inline(element, pieces)
-        return "".join(pieces)
+        return re.sub(f"[ \t]*{self.BOUNDARY}[{self.BOUNDARY}\\s]*", "\n", "".join(pieces).strip(self.BOUNDARY))
 
     def _inline(self, element: ET.Element, out: list[str]) -> None:
         out.append(element.text or "")
@@ -148,6 +154,13 @@ class OdfReader(LocalTextReader):
                 out.append("\t")
             elif name == "line-break":
                 out.append("\n")
+            elif name in self.NESTED_BLOCKS:
+                out.append(self.BOUNDARY)
+                self._inline(child, out)
+                out.append(self.BOUNDARY)
+            elif name == "table-cell":
+                self._inline(child, out)
+                out.append(" ")
             elif name not in self.SKIPPED:
                 self._inline(child, out)
             out.append(child.tail or "")

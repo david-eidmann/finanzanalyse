@@ -1,7 +1,10 @@
-"""Old Word documents (.doc, Word 97-2003): the text of the main document, then the footnotes and the
-headers/footers (each under a heading of its own), read through the piece table (DocPieceTable) and
+"""Old Word documents (.doc, Word 97-2003): the text of the main document, then the footnotes, the
+headers/footers, the endnotes, the text boxes and the text boxes of the headers/footers (each under a
+heading of its own; a text box is a story of its own in the file, not anchored in the text), read through the piece table (DocPieceTable) and
 cleaned of control characters and field codes (DocStoryText). Tables become Markdown tables in place,
 and the first rows of every table (of every story) go to table_heads for the bank rule. parts = None.
+Comments are not written (as in the docx and odf readers: remarks on the paper, not its text); a
+document with comments gets a note that says so.
 
 Fail closed: no WordDocument stream, a FIB that is not Word 97 or newer (nFib < 193: Word 6/95 or
 older), a piece table or field structure that does not add up -> UnreadableDocumentError with the way
@@ -26,7 +29,11 @@ class DocReader(LocalTextReader):
     WORD_97 = 193
     ENCRYPTED, WHICH_TABLE = 0x0100, 0x0200
     CLX_INDEX = 33
-    STORIES = (("", 3), ("Fußnoten:", 4), ("Kopf- und Fußzeilen:", 5))
+    # The stories in CP order (FibRgLw97 index): main text, footnotes, headers/footers, macro (unused,
+    # 0 since Word 97), comments, endnotes, text boxes, text boxes of headers/footers. None: not written.
+    STORIES = (("", 3), ("Fußnoten:", 4), ("Kopf- und Fußzeilen:", 5), (None, 6), (None, 7),
+               ("Endnoten:", 8), ("Textfelder:", 9), ("Textfelder in Kopf- und Fußzeilen:", 10))
+    COMMENTS = 7
 
     def read(self, path: Path) -> ExtractedText:
         refusal = OleRefusal(path.name, self.HINT)
@@ -55,6 +62,9 @@ class DocReader(LocalTextReader):
         start = 0
         for heading, index in self.STORIES:
             end = start + lengths[index]
+            if heading is None:
+                start = end
+                continue
             try:
                 story, tables = DocStoryText.clean(pieces.text(start, end))
             except ValueError as error:
@@ -64,6 +74,8 @@ class DocReader(LocalTextReader):
             if story:
                 builder.text(f"{heading}\n\n{story}" if heading else story)
             start = end
+        if lengths[self.COMMENTS]:
+            builder.note("Kommentare (Anmerkungen am Rand) wurden nicht abgeschrieben.")
         return builder.build(empty="enthält keinen lesbaren Text (nur Bilder?) - als PDF speichern und neu einwerfen")
 
     def _fib(self, document: bytes, refusal: OleRefusal) -> tuple[tuple[int, ...], int, int]:

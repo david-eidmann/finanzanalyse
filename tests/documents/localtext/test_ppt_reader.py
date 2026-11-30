@@ -35,6 +35,15 @@ class PptReaderTest(unittest.TestCase):
                          "<!-- Folie 3 -->\n\nGröße\n")
         self.assertEqual(extracted.parts, 3)
 
+    def test_speaker_notes_are_read_and_no_note_without_them(self):
+        extracted = self._read([(["Angebot 4711"], [], ["Nur intern: Rabatt nennen"]), (["Ausblick"], [])])
+        self.assertEqual(extracted.text,
+                         "<!-- Folie 1 -->\n\nAngebot 4711\n\nNotizen:\nNur intern: Rabatt nennen\n\n"
+                         "<!-- Folie 2 -->\n\nAusblick\n")
+        self.assertEqual(extracted.notes, ())
+        only_notes = self._read([([], [], ["Sprechertext"])])
+        self.assertEqual(only_notes.text, "<!-- Folie 1 -->\n\nNotizen:\nSprechertext\n")
+
     def test_encrypted_and_textless_are_refused(self):
         with self.assertRaises(PasswordProtectedDocumentError):
             self._read([(["geheim"], [])], encrypted=True)

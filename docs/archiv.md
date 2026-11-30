@@ -555,11 +555,16 @@ dem Entpacken unverändert). Jedes andere Ergebnis (bewusst ausgelassen, durch M
 gescheitert, abgelehnt, wartet) lässt das Archiv liegen; der Bericht sagt „bleibt liegen - N Datei(en) darin nicht abgelegt“. Ein Archiv aus einem Ordnerlauf
 wird nie gelöscht. Ein älterer Eintrag des Archivs selbst (etwa `dateityp` von früher) verschwindet, sobald ein echter Lauf es entpackt.
 
-**Grenzen.** Die alten Binärformate sind nur gegen eigene Testdateien geprüft (Schreiber und Leser stammen aus
-derselben Lesart der Spezifikation), nie gegen eine Datei, die echtes Excel, Word oder PowerPoint auf diesem Rechner
-schrieb: vor dem Verlass auf die 33 echten `.xls` einmal mit `--lokal` laufen lassen und einige Begleitdateien mit dem
-Original vergleichen. Nicht gelesen werden in `.doc` der Text in Textfeldern und in `.ppt` Diagramme, SmartArt und
-Mastertexte (Tabellen einer `.ppt` nur als einfache Zeilen), **ohne** dass die Abschrift es sagt; die Notizen einer `.ppt` fehlen mit einem Hinweis. Das Original liegt immer
+**Grenzen.** Die Leser sind gegen echte Office-Dateien geprüft (30.11.2026, Microsoft Office auf diesem Rechner als
+unabhängiger Leser): alle 79 damals abgelegten Office-Dokumente (xls, xlsx, ods, doc, docx, odt, pptx) Zelle für Zelle
+bzw. Wort für Wort, dazu von Office selbst geschriebene `.xls`, `.doc` und `.ppt` (mit Fußnoten, Endnoten, Textfeldern
+im Text und in der Kopfzeile, Kommentar, Sprechernotizen). Was bleibt: Zellwerte stehen als gespeicherter Rohwert
+(Datum ISO, ohne Währungszeichen und Rundung der Anzeige; eine Formel mit ihrem zuletzt gespeicherten Ergebnis, etwa
+`=HEUTE()` mit dem Tag des Speicherns), eine `.ods` dagegen mit dem angezeigten Text; eine 0 in einer Datumszelle
+erscheint als `00:00`. Textfelder einer `.doc` stehen gesammelt unter „Textfelder:“ hinter dem Text, nicht an ihrer
+Stelle. Nicht gelesen werden, **ohne** dass die Abschrift es sagt: Kommentare und Textfelder auf Tabellenblättern
+(xls, xlsx), in `.ppt` Diagramme, SmartArt und Mastertexte (Tabellen einer `.ppt` nur als einfache Zeilen); Kommentare
+einer `.doc` fehlen mit einem Hinweis (wie in docx und odt nicht abgeschrieben). Das Original liegt immer
 vollständig im Archiv. Der Kopf entsteht aus den ersten 60.000 Zeichen; was dahinter steht, kennt er nicht. Die Kosten
 je Dokument (0,03 bis 0,08 USD) sind eine Schätzung; die Konstanten (`HeaderPrompt`) sind noch nicht an einem echten
 Lauf nachgemessen.
@@ -1362,5 +1367,5 @@ nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiede
 - Die Seite `finanz ui` (`docs/ui.md`) zeigt nur; Berechnung der Dubletten und Ergebnis liegen im Speicher.
 - `dokumente mails` zieht vor dem Lauf alle gewählten Anhänge auf die Platte (beim ganzen Rückstau etwa 310 MB mit der alten Auswahl nur der
   PDF-Mails; mit der erweiterten Auswahl ist es mehr, nicht gemessen).
-- Lokal gelesene Typen: Grenzen und Lücken der Leser (alte Binärformate nie gegen echte Office-Dateien geprüft, Kopf aus den
+- Lokal gelesene Typen: Grenzen und Lücken der Leser (gegen echte Office-Dateien geprüft; Kommentare und Diagramme ungelesen, Kopf aus den
   ersten 60.000 Zeichen, Bankregel mit Fehlalarmen und Lücken) stehen im Abschnitt „Andere Dateitypen“.

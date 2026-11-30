@@ -11,7 +11,9 @@ class DocFileBuilder:
 
     @classmethod
     def streams(cls, pieces: list[str], main_chars: int, footnote_chars: int = 0, version: int = 193,
-                encrypted: bool = False) -> dict[str, bytes]:
+                encrypted: bool = False, stories: dict[int, int] | None = None) -> dict[str, bytes]:
+        """stories: further story lengths by FibRgLw97 index (7 comments, 8 endnotes, 9 text boxes,
+        10 header text boxes), their text following the footnotes in that order"""
         text, entries, cp = bytearray(), [], 0
         for piece in pieces:
             offset = cls.TEXT_START + len(text)
@@ -31,6 +33,8 @@ class DocFileBuilder:
         struct.pack_into("<H", fib, 32, 14)
         lengths = [0] * 22
         lengths[3], lengths[4] = main_chars, footnote_chars
+        for index, chars in (stories or {}).items():
+            lengths[index] = chars
         struct.pack_into("<H22i", fib, 32 + 2 + 28, 22, *lengths)
         blob = 32 + 2 + 28 + 2 + 88
         struct.pack_into("<H", fib, blob, 93)
