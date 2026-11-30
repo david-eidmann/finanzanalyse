@@ -35,7 +35,8 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 
 | Art | Tabellen | Eigenschaft |
 |---|---|---|
-| Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. |
+| Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `transaction_category` (nur Zeilen `assigned_by = 'manual'`), `finding_decision`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. `document_link` und `contract_transaction` sind für Gunnars Verknüpfungen und Ablehnungen gedacht, aber noch schreibt kein Kommando eine solche Zeile: `document_link` füllt bisher niemand (der Code hängt vorhandene Zeilen nur um, verschiebt sie beim Zusammenführen und löscht sie mit `dokumente entfernen --ja`), in `contract_transaction` schreibt nur die Analyse Zeilen `linked_by = 'auto'` (`ContractLinkStore`). |
+| Index-Tabellen (Analyse) | `category`, `category_rule`, Zeilen `assigned_by = 'rule'` von `transaction_category` | Abgeleitet aus `regeln/kategorien.toml` und `regeln/regeln.toml`; `papierkram categorize` gleicht sie bei jedem Lauf ab (Ids bleiben stabil) und ersetzt die Regelzeilen (`CategoryStore`). |
 | Index-Tabellen (Akten) | `contract`, `contract_payee`, `contract_premium`, `contract_note` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `papierkram akten sync` baut sie neu auf. |
 | Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `papierkram dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
 | Gedächtnis-Tabellen (Archiv) | `document_paid_failure`, `document_not_filed` | Kein Spiegel: sie betreffen Dateien, die **nicht** im Archiv liegen, und haben keine Begleitdatei. Nur in der DB, von `reindex` unberührt, ohne Fremdschlüssel auf `document`. `document_not_filed` stellt ein Lauf oder eine Vorschau über dieselben Quellen wieder her; `document_paid_failure` ist bezahltes Geld und wird nie automatisch gelöscht. |
@@ -46,7 +47,7 @@ oder Zeilen-`id` auf eine Index-Zeile**. Die Verknüpfungen `document_link` und 
 nutzen stabile Schlüssel: `akte_key` (`<bereich>/<akte>`, kommt aus dem Pfad) beziehungsweise
 Dokumentpfad plus SHA-256 (fehlt der Pfad, hängt der Index den Link über den Hash wieder an).
 Würden sie per FK auf `contract`/`document` zeigen, löschte `ON DELETE CASCADE` beim Leeren der Index-Tabellen
-die manuellen Verknüpfungen mit.
+die Verknüpfungen mit (manuelle Zeilen schreibt bisher kein Kommando, siehe oben).
 
 Buchungen werden von keinem Importer gelöscht. Alles, was an einer Buchung hängt (`transaction_source`,
 `transaction_category`, `document_link`, `contract_transaction`), verweist **ohne `ON DELETE`** auf sie:
@@ -622,8 +623,8 @@ verlorene Zeile kostet höchstens einen Aufruf je Datei noch einmal. Ersetzt `do
 
 ### document_not_filed
 
-Die Liste „nicht aufgenommen“ (`docs/archiv.md`): eine Zeile je Quelle (Ort), die ein Lauf von `intake`, `mails`,
-`uebernehmen` oder `akten add` angesehen und nicht abgelegt hat. **Nur in der DB**, kein FK auf `document`
+Die Liste „nicht aufgenommen“ (`docs/archiv.md`): eine Zeile je Quelle (Ort), die ein Lauf von `intake`, `mails`, `mailtexte`,
+`uebernehmen` oder `akten add` geprüft und nicht abgelegt hat (nur gezählte Ausnahmen: `docs/archiv.md`, „Nicht aufgenommen“). **Nur in der DB**, kein FK auf `document`
 (`reindex` leert `document`), von `reindex` unberührt; ein Lauf oder eine Vorschau über dieselben Quellen füllt sie
 neu. Gelesen wird sie nur über `NotFiledListing`, das Zeilen ausblendet, deren Inhalt oder Ort inzwischen im Archiv
 liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
@@ -655,6 +656,8 @@ liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
 
 Dokument <-> Buchung, z. B. Rechnung zur Abbuchung. **Wahrheitstabelle, nur in der DB** (Begleitdateien
 wissen nichts davon; `reindex` lässt sie unberührt, gesichert wird sie mit der DB). Bewusst ohne FK auf `document`.
+Noch legt kein Kommando eine Zeile an (weder `manual` noch `auto`); der Code hängt vorhandene Zeilen nur über den
+SHA-256 um, verschiebt sie beim Zusammenführen von Buchungen und löscht sie mit dem Dokument.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
@@ -673,7 +676,9 @@ wissen nichts davon; `reindex` lässt sie unberührt, gesichert wird sie mit der
 
 ### contract_transaction
 
-Akte <-> Buchung (welche Buchung gehört zu welchem Vertrag). Bewusst ohne FK auf `contract`.
+Akte <-> Buchung (welche Buchung gehört zu welchem Vertrag). Bewusst ohne FK auf `contract`. Geschrieben werden bisher
+nur Zeilen `linked_by = 'auto'` von der Analyse (`ContractLinkStore`, mit den Treffern abgeglichen); Zeilen `manual` und
+`rejected = 1` schreibt noch kein Kommando, die Analyse lässt sie aber unberührt.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|

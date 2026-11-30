@@ -16,7 +16,10 @@ Code: `src/papierkram/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt „Ba
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
 | Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `state.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
 
-Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der Eingang, auch `inbox\dokumente\`). `akten\` (`akte.toml`, Notizen) sichert Git; Dokumente liegen nicht in Git, sie stehen nur im Archiv `daten\dokumente\` und damit in dieser Sicherung.
+Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der Eingang, auch `inbox\dokumente\`),
+die gemerkten Urteile der Namens-Einordnung `namen_einordnung.json` (ohne sie fragt `dokumente mailtexte` erneut und
+zahlt die Aufrufe noch einmal), die Berichte in `reports\` (neu erzeugbar mit `papierkram report`) und die Sperrdatei
+des Archivlaufs `archivlauf.lock`; gesichert werden nur die Dateien der Tabelle oben. `akten\` (`akte.toml`, Notizen) sichert Git; Dokumente liegen nicht in Git, sie stehen nur im Archiv `daten\dokumente\` und damit in dieser Sicherung.
 
 - **Snapshot** über die SQLite-Backup-API (konsistent, auch während die DB offen ist), geschrieben als
   `temp_<name>` und atomar umbenannt – ein Sync-Client sieht nie eine halbe Datei. Die Kopie wird mit
@@ -57,7 +60,9 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der 
   (`finanz-before-migration-…db`) und vor jedem Restore (`finanz-before-restore-…db`), je die neuesten 5. Dazu `finanz-before-damaged-…db`:
   Bytekopie einer Datenbank, die beim Restore nicht mehr lesbar war und ersetzt wurde (nie rotiert).
 - **Automatik:** `BackupService.run_if_due()` sichert, wenn der neueste lokale Stand älter als
-  `auto_after_hours` (Standard 6) ist; die Importer rufen `ctx.backup_if_due()` nach jedem Import auf (umhüllt
+  `auto_after_hours` (Standard 6) ist; `ctx.backup_if_due()` läuft nach jedem Import (`import`, `depot import`), nach jedem Archivlauf, der etwas
+  abgelegt hat (`dokumente intake`, `uebernehmen`, `mails`, `mailtexte`, `akten add`), und nach
+  `dokumente transkribieren` (umhüllt
   `BackupService.run_if_due()` und zeigt fehlgeschlagene Ziele als `Achtung: Sicherung …`).
 - Jedes Ziel wird für sich behandelt: fehlt das Cloud-Laufwerk oder der Schlüssel, entsteht trotzdem
   die lokale Sicherung, und `papierkram backup run` endet mit Fehlercode 1 und nennt den Grund.

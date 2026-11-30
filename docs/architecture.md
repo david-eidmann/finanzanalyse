@@ -38,12 +38,12 @@ Datenhaltung und Modulgrenzen.
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`); bei Office-Dateien, Tabellen,
    Webseiten und ähnlichen Typen liest ein Programm den Text lokal und die API sieht **nur diesen Text** (höchstens die
-   ersten 60.000 Zeichen, für den Kopf), nie die Datei. Welcher Typ welchen Weg geht, steht an einer Stelle
+   ersten 60.000 Zeichen, bei einem Mail-Gespräch die letzten, für den Kopf), nie die Datei. Welcher Typ welchen Weg geht, steht an einer Stelle
    (`documents/filetypes/`). Die API sieht nur, was
    ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner, Kontoauszüge und Bankexporte nie, auch
    nicht als Tabelle oder in einem ZIP-Archiv (`docs/archiv.md`; ein ZIP wird entpackt, jedes Mitglied ist eine eigene Quelle). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text); ein Inhalt, für den die API schon
    bezahlt wurde und der nicht abgelegt werden konnte, wird nicht von selbst noch einmal gesendet (`--nochmal`
-   auf Gunnars Wort). **Nichts, was ein Lauf ansah, fällt still weg:** was nicht ins Archiv kam, steht mit Grund
+   auf Gunnars Wort). **Was ein Lauf prüfte und nicht ablegte, steht mit Grund auf der Liste – mit Ausnahmen:** einige Quellen werden vorher nur gezählt oder übergangen (Aufzählung in `docs/archiv.md`, „Nicht aufgenommen“); was ins Archiv nicht kam, steht sonst mit Grund
    auf der Liste „nicht aufgenommen“ (`papierkram dokumente nicht-aufgenommen`, gescheitert oder bewusst
    ausgelassen). Endpunkt fest
    `https://api.anthropic.com`, nur über die optionale Einstellung `[dokumente] api_url` änderbar.
@@ -80,7 +80,7 @@ finanzanalyse/
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
     analysis/                Kategorien, Regeln, wiederkehrende Zahlungen, Berichte
-    automation/              Bankabruf (FinTS o. ä.), Eingangsordner-Überwachung
+    (automation/)            geplant, noch nicht angelegt: Bankabruf (FinTS o. ä.), Eingangsordner-Überwachung
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
   docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
   regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml),
@@ -172,7 +172,7 @@ Kerntabellen (Details in `docs/data_model.md`):
 | `document` | Index des Dokumentenarchivs (aus den Begleitdateien): SHA-256, Pfad, Absender, Titel, Datum, Betrag, Frist, Handlungsbedarf, Transkriptionsangaben, Textabdruck, Hauptdokument (`version_of`) |
 | `document_tag`, `document_akte`, `document_reference`, `document_fts` | Index: Schlagwörter, Akten, Referenzen (Rechnungs-, Kundennummer, …), Volltext (FTS5) |
 | `document_origin`, `document_distinct` | Index: Fundorte eines Dokuments (Mail, Datei, Eingang) und „nicht dasselbe Papier“-Entscheidungen |
-| `document_link` | Wahrheit (nur DB): Dokument <-> Buchung, Gunnars Entscheidungen |
+| `document_link` | Wahrheit (nur DB): Dokument <-> Buchung, Gunnars Entscheidungen (noch legt kein Kommando eine Zeile an) |
 | `contract`, `contract_premium` | Index der Akten (aus `akte.toml`) und Beitragsverlauf (laut Unterlagen und laut Buchungen) |
 
 ### Dedup
@@ -196,7 +196,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 ## Backup und Verschlüsselung
 
 - `daten/` liegt unverschlüsselt auf dem BitLocker-geschützten Laufwerk C:. `akten/` und `regeln/` sichert Git.
-- Sicherung nach dem Muster der Stechuhr: Snapshot über die SQLite-Backup-API, `.part` und atomares
+- Sicherung nach dem Muster der Stechuhr: Snapshot über die SQLite-Backup-API, `temp_<name>` und atomares
   Umbenennen, Tagesdateien, Rotation (10 Tage plus neueste Datei jedes älteren Monats).
 - Ziele: `<Datenverzeichnis>\backups` (unverschlüsselt, lokal) und ein Cloud-Ordner
   (`G:\My Drive\backups\finanzanalyse`). **In den Cloud-Ordner gehen nur verschlüsselte Dateien**:
@@ -208,7 +208,9 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 - `papierkram backup run`, `papierkram backup verify` (entschlüsselt die neueste Sicherung probeweise und
   prüft die DB; kontrolliert, dass Bank- und Archivdateien gesichert sind), `papierkram backup restore`
   (`--bank`, `--dokumente` holen fehlende Dateien zurück). Einzelheiten: `docs/backup.md`.
-- Eine Sicherung läuft automatisch nach jedem Import, wenn die letzte älter als 6 Stunden ist.
+- Eine Sicherung läuft automatisch, wenn die letzte älter als 6 Stunden ist (`[backup] auto_after_hours`): nach jedem
+  Import (`import`, `depot import`), nach jedem Archivlauf, der etwas abgelegt hat (`dokumente intake`, `uebernehmen`,
+  `mails`, `mailtexte`, `akten add`), und nach `dokumente transkribieren`.
 
 ## Kommandos (`papierkram …`)
 
@@ -239,7 +241,8 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |
 
 Das Modul `ui` ist eine reine Ansicht: Es liest das Archiv nur über Klassen von `documents` (je Anfrage eine nur
-lesende Verbindung), hat keine eigenen Tabellen und keinen Migrationsbereich und schreibt nichts. Es lauscht nur auf
+lesende Verbindung), hat keine eigenen Tabellen und keinen Migrationsbereich; geschrieben wird nur beim Start, wenn
+es wie jedes lesende Archivkommando den Index (`document*` in `finanz.db`) aus den Begleitdateien auffrischt. Es lauscht nur auf
 `127.0.0.1` und verlangt je Start einen Token (`docs/ui.md`).
 
 Die Registry in `cli/` nennt Kommandos als Zeichenkette `modul:Klasse` und lädt sie erst beim

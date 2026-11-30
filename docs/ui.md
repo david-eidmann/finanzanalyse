@@ -3,7 +3,12 @@
 `papierkram ui` startet eine kleine **lokale, nur lesende** Webseite über das Dokumentenarchiv
 (`docs/archiv.md`). Die Seite heißt „Unterlagen“. Code: `src/papierkram/ui/` (Server, Routen, `page.html`), die
 Abfragen stehen im Modul `documents`. Das Modul `ui` hat keine eigenen Tabellen und keine Migration; es liest nur
-über Klassen von `documents` und ändert nichts, weder in der Datenbank noch unter `daten/`.
+über Klassen von `documents`. Geschrieben wird nur beim Start: wie jedes Kommando öffnet `ui` die Datenbank
+`daten/finanz.db` (offene Migrationen werden dabei angewandt) und frischt einmal den Index des Archivs auf (die
+Tabellen `document*` in `daten/finanz.db`, aus den Begleitdateien; siehe „Beim Start und danach“), dazu schreibt es
+ins Log `daten/papierkram.log`. Danach ändert die Seite nichts, weder in der Datenbank noch unter `daten/`;
+Begleitdateien und Originale ändert sie nie.
+Wie ein Dokument überhaupt ins Archiv kommt, zeigt die Erklärseite `docs/ablauf.html` (Doppelklick, ohne Netz).
 
 ## Was Gunnar dort tut
 

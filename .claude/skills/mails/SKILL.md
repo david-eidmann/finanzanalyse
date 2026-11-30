@@ -53,7 +53,7 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    (Agenten tragen sie nicht ein; Beispiel mit erfundenen Namen: `[privat]`, `nur_lokal = ["Tilda"]`, `familienname = "Beispielmann"`;
    fehlt der Abschnitt, gibt es keinen Schutz durch Namen). Dann `papierkram dokumente mailtexte --dry-run` (zeigt „nur lokal wegen
    Name“ in drei Gruppen, Unklare als „offen“ mit Schätzung, kein Aufruf), bei Unklaren optional `--nur-einordnen` (nur die
-   Einordnungsaufrufe, nichts abgelegt; die Ausschnitte um den Namen gehen dafür an die API, nur auf Gunnars Wort), erst dann der
+   Einordnungsaufrufe, nichts abgelegt; Betreff, Beteiligte, getroffene Vornamen, Familienname und die Ausschnitte um den Namen gehen dafür an die API, nur auf Gunnars Wort), erst dann der
    Lauf. Namen in Anhang-Dateinamen gelten schon bei `dokumente mails`/`intake`, Dokumentinhalte werden nicht geprüft. Auswahl nach
    `regeln/mailtexte.toml`, ein Gespräch = ein Dokument). Ansehen: was **zurückgehalten** wird (Lohn, Steuerbescheid, Ausweis,
    Gesundheit …: nie an die API; Griffe `--ohne-id`/`--ohne-betreff`/`--ohne-absender`/`--ohne-konto` oder `[zurueckhalten]` nur

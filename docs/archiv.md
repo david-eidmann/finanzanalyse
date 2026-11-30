@@ -26,8 +26,9 @@ Code: `src/papierkram/documents/` (`archive/`, `intake/`, `transcription/`, `fil
   verschlüsselt; das ist Sache der Festplattenverschlüsselung (BitLocker).
 - **Nichts wird still verändert oder verworfen.** Originale werden nie überschrieben und nie nebenbei gelöscht
   (die einzige Ausnahme ist Gunnars ausdrückliches `papierkram dokumente entfernen --ja` mit Grund, siehe „Entfernen“); was
-  nicht abgelegt werden kann, bleibt mit benanntem Grund liegen. Jede Quelle, die ein Lauf ansah und nicht
-  ablegte, steht danach auf der Liste „nicht aufgenommen“ (siehe dort).
+  nicht abgelegt werden kann, bleibt mit benanntem Grund liegen. Jede Quelle, die ein Lauf prüfte und nicht
+  ablegte, steht danach auf der Liste „nicht aufgenommen“; was vorher nur gezählt oder übergangen wird, zählt der
+  Abschnitt „Nicht aufgenommen“ einzeln auf.
 
 ## Ablage und Namen
 
@@ -181,7 +182,8 @@ dieses eine in den Index aufgenommen (`ArchiveIndex.index_document`).
 Ein Dokument, das nicht in den Index kommt (unlesbare Begleitdatei, oder ein Wert, den der Index ablehnt),
 **fehlt nie still**: jeder Befehl, der Dokumente oder Fristen zeigt (`liste`, `suche`, `fristen`, `zeige`,
 `tag`, `akte`, `akten list`, …), nennt die Datei und den Grund; bei `--json` auf stderr, damit die
-JSON-Ausgabe lesbar bleibt. `zeige`/`tag`/`akte` mit seiner id (über den Hash im Dateinamen, bei längerer
+JSON-Ausgabe lesbar bleibt. Die übrigen Fälle (Kennung, doppelt, Name, ohne Original) nennen diese Befehle nur als
+Sammelzeile (bei `--json` gar nicht), einzeln `reindex` und die Ansicht „Nicht aufgenommen“. `zeige`/`tag`/`akte` mit seiner id (über den Hash im Dateinamen, bei längerer
 id über das Original) oder seinem Dateinamen nennen die zu reparierende Begleitdatei statt „Kein Dokument“.
 Jedes Dokument wird einzeln eingefügt: Eines, das der Index ablehnt, nimmt keinem anderen den Platz. `reindex` meldet und läuft weiter bei: unlesbarer
 Begleitdatei, Begleitdatei ohne Original, Original ohne Begleitdatei, Datei außerhalb des Namensschemas,
@@ -245,7 +247,8 @@ Dateien oder Ordner. Alle Wege laufen durch **eine** Pipeline: Eingang, Dateien 
 alten Akten-Dokumente.
 
 **Quellen** (ausführlich im Abschnitt „Quellen und Herkunft“).
-- Eingangsordner und `lokal/`: werden **verschoben**. Andere Unterordner werden nicht gelesen, sondern als
+- Eingangsordner und `lokal/`: nur die Dateien direkt darin werden gelesen und **verschoben**. Andere Unterordner
+  (auch Unterordner von `lokal/`) werden nicht gelesen, sondern als
   Hinweis genannt und stehen als `ordnermuster` auf der Liste „nicht aufgenommen“. `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` werden übergangen.
 - Ausdrückliche Dateien: werden **kopiert**, die Quelle bleibt. Liegt sie im Eingangsordner, wird sie wie
   dort verschoben.
@@ -287,7 +290,10 @@ Markierung ist danach weg. Ohne `--lokal` ändert sich nichts.
   bzw. die Umgebungsvariable) - nie den Schlüssel oder einen Teil davon. JSON: `abgebrochen`.
 
 **Ablauf je Datei** (zuerst ein reiner Lesedurchgang, dann je Datei der Schreibdurchgang):
-1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten). Danach, noch vor
+1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten). Bei einer Datei für die
+   API folgt die **Bankregel**: Bankordner und Kopie einer Bankdatei vor dem Lesen, der Inhalt gleich nach dem Lesen
+   (Schritt 2); eine Datei, die ein Kontoauszug ist oder in einem Bankordner liegt, wird hier abgelehnt (siehe
+   „Kontoauszüge gehen nie an die API“), vor dem Textabdruck, den Grenzen der API und `--limit`. Danach, noch vor
    jedem API-Aufruf, der Textabdruck: hat ein archiviertes Dokument denselben, wird die Datei als **Fassung**
    abgelegt (siehe „Dubletten und Fassungen“).
 2. Typ, Größe, Seitenzahl und Textebene prüfen. Der Typ (Typentabelle `FileTypes`) entscheidet den Weg: PDF, Bild
@@ -330,8 +336,7 @@ Markierung ist danach weg. Ohne `--lokal` ändert sich nichts.
    die API so ein PDF mit 400 ab (nichts berechnet), steht es als `nicht_lesbar` da, ohne bezahlten Fehlschlag, und
    zählt nicht zu den fünf API-Fehlern in Folge.
 3. `--limit N`: höchstens N Transkriptionen, der Rest steht als „wartet“ für den nächsten Lauf; jeder Lauf hat
-   einen Kostendeckel, ohne `--budget USD` 10 USD (siehe „Kosten, Budget, parallele Aufrufe“). Eine Datei, die ein Kontoauszug ist oder
-   in einem Bankordner liegt, wird hier abgelehnt (siehe „Kontoauszüge gehen nie an die API“).
+   einen Kostendeckel, ohne `--budget USD` 10 USD (siehe „Kosten, Budget, parallele Aufrufe“).
    `--dry-run` hört hier auf: kein API-Aufruf, nichts abgelegt (geschrieben wird nur die Liste „nicht
    aufgenommen“, siehe dort); je Datei Typ, Größe, Seiten,
    Dublette, Route (`api` oder `lokal`) und ob sie scheitern würde, dazu die Kostenschätzung. Würde im echten
@@ -477,10 +482,10 @@ den tatsächlich gelesenen Bytes gezählt) liest niemand (`zu_gross`); die Grenz
 Beschädigt oder ohne lesbaren Text: `nicht_lesbar`, mit Passwort: `passwort` (Gunnar entfernt den Schutz).
 
 Die API bekommt **nie die Datei**, nur Text: **ein** Aufruf auf den ersten 60.000 Zeichen (am Zeilenende
-geschnitten) füllt den Kopf mit denselben Feldern wie bei einem PDF (Datum, Absender, Titel, Zusammenfassung,
+geschnitten; bei einem Mail-Gespräch die letzten, siehe „Mail-Texte“) füllt den Kopf mit denselben Feldern wie bei einem PDF (Datum, Absender, Titel, Zusammenfassung,
 Schlagwörter, Frist, Betrag …). Sah der Aufruf nur einen Teil, sagt es ein `> Hinweis:` vor der Abschrift. Die Kosten
 liegen bei etwa 0,03 bis 0,08 USD je Dokument mit dem Standardmodell (die Vorschau nennt die Schätzung je Datei
-und für alle zusammen). `prompt_version = 101` in `[transkription]` kennzeichnet einen solchen Aufruf. Der
+und für alle zusammen). `prompt_version = 102` in `[transkription]` kennzeichnet einen solchen Aufruf (`HeaderPrompt.VERSION`). Der
 Aufruf läuft im selben Gespann wie jeder andere (Budget, `--parallel`, Wiederholung, bezahlter Fehlschlag), hat aber keine
 Seitenbereiche und kein `zu_lang`. Mit `--lokal` und in `lokal/` wird der gelesene Text ohne Aufruf abgelegt, der
 Kopf kommt dann nur aus den Hinweisen. Dubletten und Fassungen gelten wie bei einem PDF (der Textabdruck stammt
@@ -566,14 +571,15 @@ erscheint als `00:00`. Textfelder einer `.doc` stehen gesammelt unter „Textfel
 Stelle. Nicht gelesen werden, **ohne** dass die Abschrift es sagt: Kommentare und Textfelder auf Tabellenblättern
 (xls, xlsx), in `.ppt` Diagramme, SmartArt und Mastertexte (Tabellen einer `.ppt` nur als einfache Zeilen); Kommentare
 einer `.doc` fehlen mit einem Hinweis (wie in docx und odt nicht abgeschrieben). Das Original liegt immer
-vollständig im Archiv. Der Kopf entsteht aus den ersten 60.000 Zeichen; was dahinter steht, kennt er nicht. Die Kosten
+vollständig im Archiv. Der Kopf entsteht aus den ersten 60.000 Zeichen (bei einem Mail-Gespräch aus den letzten); was
+außerhalb steht, kennt er nicht. Die Kosten
 je Dokument (0,03 bis 0,08 USD) sind eine Schätzung; die Konstanten (`HeaderPrompt`) sind noch nicht an einem echten
 Lauf nachgemessen.
 
 ## Nicht aufgenommen
 
-Was ein Lauf von `intake`, `mails`, `uebernehmen` oder `akten add` angesehen und nicht abgelegt hat, geht nie
-still verloren: es steht auf der **Liste „nicht aufgenommen“** (Tabelle `document_not_filed`, Code
+Was ein Lauf von `intake`, `mails`, `mailtexte`, `uebernehmen` oder `akten add` geprüft und nicht abgelegt hat, steht
+auf der **Liste „nicht aufgenommen“** (die Ausnahmen, die nur gezählt werden, stehen unter der Tabelle) (Tabelle `document_not_filed`, Code
 `documents/notfiled/`), je Quelle eine Zeile. `papierkram dokumente nicht-aufgenommen [--art gescheitert|ausgelassen]
 [--grund CODE] [--quelle mail|datei|eingang] [--json]` zeigt sie (Zahlen je Art und Grund; die gescheiterten
 einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ansicht „Nicht aufgenommen“ der Seite
@@ -601,7 +607,11 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 | | `ordnermuster` | ein ausgeschlossener Ordner (`--ohne`, `[ordner] ausschluss`; **eine** Zeile je Ordner, Typ `ordner`, mit der Zahl der Dateien darin, die nicht gelesen wurden), eine ausgeschlossene oder ignorierte Datei (`temp_*`, `desktop.ini`, `Thumbs.db`; einzeln, nicht gelesen) oder ein Unterordner des Eingangs |
 
 Nur gezählt, ohne Zeile, werden Verknüpfungen und Junctions und das Datenverzeichnis, die ein Ordnerlauf nicht
-betritt. Ignorierte Namen im Eingangsordner selbst werden still übergangen.
+betritt. Ignorierte Namen (`temp_*`, Punkt-Dateien, `desktop.ini`, `Thumbs.db`) im Eingangsordner und in `lokal/` werden
+still übergangen. Ebenfalls ohne Zeile: bei `mails` Mails, deren Anhänge nur nicht verlangte oder zu kleine Bilder sind;
+bei `mailtexte` die nicht ausgewählten Mails (z. B. `keine_regel`, Werbung, Massenabsender) und die Gespräche jenseits
+von `--limit` (nur gezählt); bei `uebernehmen` alles vorab Übergangene (höchstens eine Notiz im Bericht); und jeder
+Lauf, der vor der Prüfung abbricht (Laufsperre, ungültiger Pfad, Fehler beim Bereitstellen der Mails).
 
 **Was eine Zeile enthält:** Name, Größe, Typ (Endung oder `ordner`), Art, Grund mit dem Text des Laufs, Fundort
 (wie `[[herkunft]]`: bei einer Mail Datum, Absender, Betreff, Anhang, Message-ID, Nummer im Mail-Index; sonst Pfad und
@@ -1105,7 +1115,9 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
   auch bei einem Fehler der Regel geht nichts verloren. Eine von Hand geänderte `.mailtext` lehnt der
   Leser ab, statt zu raten; eine echte `.eml` bleibt „nicht unterstützt“.
 - **Was an die API geht:** nur der Kopf-Aufruf wie bei den lokal gelesenen Typen (Abschnitt „Andere Dateitypen“): die
-  **Lesefassung**, höchstens 60.000 Zeichen, nie das Original, nie ein Anhang. Ist sie länger, sieht der Aufruf den
+  **Lesefassung**, höchstens 60.000 Zeichen, mit dem Dateinamen „Schriftwechsel <Betreff>.mailtext“, der Typbezeichnung,
+  dem heutigen Datum und den Hinweisen unten, nie das Original, nie ein Anhang (dazu für Gespräche mit einem privaten Namen
+  der Einordnungsaufruf, siehe „Private Namen im Gespräch“). Ist sie länger, sieht der Aufruf den
   **neuesten** Teil, nicht den Anfang: die letzten 60.000 Zeichen ab einer Mail-Überschrift, davor die Zeile „[… gekürzt:
   die letzten N von M Zeichen]“; die Begleitdatei vermerkt „Kopfdaten (...) aus den letzten N von M Zeichen erstellt.“
   (andere Dateitypen senden weiter die ersten 60.000). Der Aufruf sagt dem Modell, dass
@@ -1173,10 +1185,14 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
   1. **eindeutig, lokal, kein Aufruf:** Vorname neben dem Familiennamen („Tilda Beispielmann“, „Beispielmann, Tilda“,
      `tilda.beispielmann@`) oder ein Muster, das den Familiennamen enthält;
   2. **unklar, ein Einordnungsaufruf:** ein Vorname ohne Familienname („Tilda“ allein; „Tom“ kann auch ein Kunde sein). Die
-     API bekommt nur **Ausschnitte um den Namen** (die Zeile mit etwas Umgebung, höchstens 8 je Gespräch, höchstens 300
-     Zeichen je Ausschnitt), nicht das Gespräch, und antwortet `familie`, `unklar` oder `nicht_familie`. `familie`/`unklar`
+     API bekommt den **Betreff**, die **Beteiligten** (Absender in Datumsfolge, Name, sonst Adresse), die getroffenen
+     **Vornamen** aus Gunnars Liste, den **Familiennamen** (falls angegeben) und **Ausschnitte um den Namen**: je Treffer die
+     Zeile (höchstens 300 Zeichen; eine längere Zeile wird auf 300 Zeichen um den Treffer gekürzt, dann ohne Nachbarn) mit
+     bis zu 150 Zeichen der Zeile davor und 150 der Zeile danach, jeder Ausschnitt einmal, höchstens 8 je Gespräch
+     (`NameExcerpts`, `NamePrompt`). Das Gespräch selbst geht nicht hin. Die API antwortet `familie`, `unklar` oder
+     `nicht_familie`. `familie`/`unklar`
      und jeder Fehlschlag (Aufruf gescheitert, verweigert, Budget leer, kein Schlüssel) heißen **lokal**; nur `nicht_familie`
-     nimmt den normalen Weg. Ehrlich gesagt: dieser Ausschnitt geht für die Entscheidung an die API, das ist Gunnars Wahl;
+     nimmt den normalen Weg. Ehrlich gesagt: diese Angaben gehen für die Entscheidung an die API, das ist Gunnars Wahl;
   3. **kein Treffer:** normaler Weg.
 
   Eine Weiterleitung oder Antwort eines lokalen Gesprächs (gleicher Betreff, Regel wie beim Zurückhalten) ist ebenfalls
@@ -1493,17 +1509,20 @@ papierkram dokumente entfernen --wiederzulassen <id>
 - **Er erscheint nie** in Ausgabe, Log, Fehlermeldung oder Test; ein kaputtes `.env` wird nur mit
   Zeilennummer gemeldet. Fehlt er, sagt der Fehler, wohin er gehört. Agenten zeigen, lesen oder kopieren
   `.env` nie.
-- An die API gehen nur Dateien, die `dokumente intake`, `dokumente mails`, `dokumente transkribieren`,
-  `dokumente uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
+- An die API gehen nur Dateien, die `dokumente intake`, `dokumente mails`, `dokumente mailtexte`,
+  `dokumente transkribieren`, `dokumente uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
   Dokument selbst (PDF, Bild; eine `.txt` als Text), bei einem lokal gelesenen Typ (Word, Excel, CSV, HTML …) **nur der
-  lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen, nie die Datei, der Katalog der Schlagwörter mit Beschreibungen, das
-  heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). **Nie** an die API gehen
+  lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen (bei einem Mail-Gespräch `.mailtext` die letzten
+  60.000), nie die Datei, der Dateiname mit der Typbezeichnung (beim Abschreiben auch die Seitenzahl), der Katalog der
+  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). **Nie** an die API gehen
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
-  `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft), Dateien mit `--lokal` und
+  `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft; der Eingangslauf liest nur die Dateien direkt
+  in `lokal/`, eine tiefer liegende Datei kommt nur als ausdrücklicher Dateipfad hinein und ist dann immer lokal, ein
+  Ordner unter `daten/inbox/` als Pfad wird abgelehnt), Dateien mit `--lokal` und
   Dokumente mit `nur_lokal = true`
   (Textebene lokal, keine Metadaten geraten), Dateien mit einem Namen aus `[privat] nur_lokal` im Dateinamen und
-  Mail-Gespräche mit einem solchen Namen (siehe „Private Namen“; nur für unklare Gespräche gehen Ausschnitte um den
-  Namen an die API, um sie einzuordnen). Entschieden wird nach der Identität der Ordner, nicht nach
+  Mail-Gespräche mit einem solchen Namen (siehe „Private Namen“; nur für unklare Gespräche gehen Betreff, Beteiligte,
+  getroffene Vornamen, Familienname und Ausschnitte um den Namen an die API, um sie einzuordnen). Entschieden wird nach der Identität der Ordner, nicht nach
   der Schreibweise: auch `\\?\C:\…`, ein UNC-Pfad auf denselben Ordner, eine Verknüpfung (Junction) in
   `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
   gilt die Datei als lokal. Der Eingang des Archivs ist vom Eingang der Bankimporte

@@ -16,7 +16,7 @@ Repo-Ordner behält seinen alten Namen).
   `daten/dokumente/` ändern Agenten nichts von Hand: Originale nie, Begleitdateien (`.md`) nur über
   `papierkram` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
 - **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
-- **Echte API-Aufrufe** (`dokumente intake`, `dokumente mails`, `dokumente transkribieren`, `dokumente uebernehmen`,
+- **Echte API-Aufrufe** (`dokumente intake`, `dokumente mails`, `dokumente mailtexte`, `dokumente transkribieren`, `dokumente uebernehmen`,
   `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
