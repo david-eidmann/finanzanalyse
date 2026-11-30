@@ -3,17 +3,21 @@ folder like regeln/archivquellen.toml - RulesRoot). The file explains its format
 
 Read strictly, failing closed: a missing or unreadable file, an unknown or missing table or key, a
 value of the wrong type or a regular expression that does not compile is a MailTextError naming the
-file and the key - never "no rule". Empty lists are allowed (an empty word list matches nothing)."""
+file and the key - never "no rule". Empty lists are allowed (an empty word list matches nothing).
+
+load() adds Gunnar's private correspondents from settings.toml [mailtexte] korrespondenten
+(CorrespondentList.from_config) - they are personal and never stand in the committed rules file."""
 from __future__ import annotations
 
 import re
 import tomllib
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ...analysis.rules_root import RulesRoot
 from ...mail.mail_catalog_entry import MailCatalogEntry
+from .correspondent_list import CorrespondentList
 from .mail_kind_rule import MailKindRule
 from .mail_text_error import MailTextError
 
@@ -28,6 +32,7 @@ class MailTextRules:
         "werbung": {"betreff": WORDS, "absender_muster": WORDS, "absender": LIST},
         "massenabsender": {"domains": LIST},
         "korrespondenz": {"aufnehmen": BOOL},
+        "korrespondenten": {"adressen": LIST},
         "gespraech": {"pause_tage": INT, "postfach_domains": LIST},
         "zurueckhalten": {"message_ids": LIST, "betreff": LIST, "absender": LIST, "konten": LIST},
     }
@@ -49,11 +54,16 @@ class MailTextRules:
     hold_subjects: tuple[str, ...]
     hold_senders: tuple[str, ...]
     hold_accounts: tuple[str, ...]
+    correspondents: CorrespondentList                       # [korrespondenten] adressen (generic, committed)
+    private_correspondents: CorrespondentList = CorrespondentList()   # settings.toml (load() only)
+
+    CORRESPONDENT, PRIVATE_CORRESPONDENT = "korrespondent", "korrespondent_privat"    # the rules' names
 
     # --- loading -------------------------------------------------------------------------------------
     @classmethod
     def load(cls, ctx) -> "MailTextRules":
-        return cls.from_file(RulesRoot.from_context(ctx).path / cls.FILE_NAME)
+        rules = cls.from_file(RulesRoot.from_context(ctx).path / cls.FILE_NAME)
+        return replace(rules, private_correspondents=CorrespondentList.from_config(ctx.config))
 
     @classmethod
     def from_file(cls, path: Path | str) -> "MailTextRules":
@@ -92,7 +102,8 @@ class MailTextRules:
             mailbox_domains=frozenset(fold(d) for d in v["gespraech"]["postfach_domains"]),
             hold_message_ids=tuple(m.strip("<>") for m in v["zurueckhalten"]["message_ids"]),
             hold_subjects=v["zurueckhalten"]["betreff"], hold_senders=v["zurueckhalten"]["absender"],
-            hold_accounts=v["zurueckhalten"]["konten"])
+            hold_accounts=v["zurueckhalten"]["konten"],
+            correspondents=CorrespondentList(v["korrespondenten"]["adressen"], f"{where}: [korrespondenten] adressen"))
 
     @classmethod
     def _table(cls, data: dict, table: str, keys: dict[str, str], where: str) -> dict:
@@ -186,6 +197,16 @@ class MailTextRules:
     def is_marketing_sender(self, domain: str) -> bool:
         domain = self.fold(domain)
         return bool(self.marketing_prefix and self.marketing_prefix.match(domain)) or domain in self.marketing_domains
+
+    def correspondent(self, entry: MailCatalogEntry) -> tuple[str, str] | None:
+        """(rule name, entry as written) when an address of the mail (sender, To, Cc) is a listed
+        correspondent - the private list first; None otherwise"""
+        for name, listed in ((self.PRIVATE_CORRESPONDENT, self.private_correspondents),
+                             (self.CORRESPONDENT, self.correspondents)):
+            hit = listed.match(entry.addresses)
+            if hit is not None:
+                return name, hit
+        return None
 
     def is_mass_sender(self, domain: str) -> bool:
         """the domain is one of [massenabsender] domains or a sub-domain of one"""

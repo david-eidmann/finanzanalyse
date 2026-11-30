@@ -42,6 +42,11 @@ class Conversation:
         return tuple(m for m in self.members if m.seed)
 
     @property
+    def rules(self) -> tuple[str, ...]:
+        """the rules that took its seeds, each once, in date order"""
+        return tuple(dict.fromkeys(m.rule for m in self.members if m.seed and m.rule))
+
+    @property
     def companions(self) -> tuple[ConversationMember, ...]:
         return tuple(m for m in self.members if not m.seed)
 

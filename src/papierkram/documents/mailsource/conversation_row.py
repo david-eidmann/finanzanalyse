@@ -1,5 +1,6 @@
 """One line of the 'dokumente mailtexte' report per conversation the run looked at: date range, parties,
-subject, mails, characters of the reading text, the estimate and the measured cost of its call, and its
+subject, mails, characters of the reading text, the estimate and the measured cost of its call, the
+rules that selected its mails (Conversation.rules), and its
 state - in a preview: neu / gewachsen / schon im Archiv / würde scheitern (+ reason) / wartet; in a real
 run: abgelegt / schon im Archiv / gescheitert (+ reason) / wartet; nicht lesbar in both."""
 from __future__ import annotations
@@ -36,6 +37,7 @@ class ConversationRow:
     sha256: str
     mail_ids: tuple[int, ...]
     message_keys: tuple[str, ...]
+    rules: tuple[str, ...] = ()
 
     @classmethod
     def of(cls, standing: ConversationStanding, chars: int | None, result: IntakeFileResult | None,
@@ -54,7 +56,7 @@ class ConversationRow:
                    chars=chars, estimated_usd=result.estimated_usd if result is not None else None,
                    measured_usd=result.cost_usd if result is not None else None, state=state, reason=reason or "",
                    sha256=(result.sha256 or "") if result is not None else "", mail_ids=c.mail_ids,
-                   message_keys=c.message_keys)
+                   message_keys=c.message_keys, rules=c.rules)
 
     @property
     def failed(self) -> bool:
@@ -66,8 +68,9 @@ class ConversationRow:
         cost = f", ~{self.usd(self.estimated_usd, 3)} USD" if self.estimated_usd is not None else ""
         chars = ", " + f"{self.chars:,}".replace(",", ".") + " Zeichen" if self.chars is not None else ""
         state = f"{self.state}: {self.reason}" if self.reason else self.state
+        rules = f", Regel {', '.join(self.rules)}" if self.rules else ""
         return (f"{span}  {', '.join(self.parties) or '(unbekannt)'}  „{self.subject or '(ohne Betreff)'}“  "
-                f"{self.mails} Mail(s){chars}{cost}  -> {state}")
+                f"{self.mails} Mail(s){chars}{cost}{rules}  -> {state}")
 
     @staticmethod
     def usd(value: Decimal, places: int) -> str:
@@ -84,4 +87,5 @@ class ConversationRow:
         return {"von": iso(self.first), "bis": iso(self.last), "parteien": list(self.parties), "betreff": self.subject,
                 "mails": self.mails, "zeichen": self.chars, "geschaetzt_usd": usd(self.estimated_usd),
                 "gemessen_usd": usd(self.measured_usd), "zustand": self.state, "grund": self.reason or None,
-                "id": self.sha256 or None, "mail_ids": list(self.mail_ids), "message_ids": list(self.message_keys)}
+                "id": self.sha256 or None, "mail_ids": list(self.mail_ids), "message_ids": list(self.message_keys),
+                "regeln": list(self.rules)}

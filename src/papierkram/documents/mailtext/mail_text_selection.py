@@ -2,7 +2,12 @@
 words and lists from regeln/mailtexte.toml (MailTextRules).
 
 A mail is a seed when it is not deleted, no attachment of it is archived (by message key), no
-address of it is excluded ([mail] ohne_adresse - AddressExclusion) and its kind is taken. Every other
+address of it is excluded ([mail] ohne_adresse - AddressExclusion) and its kind is taken - or, when
+the subject would not take it, an address of it (sender, To or Cc) is a listed correspondent
+(MailTextRules.correspondent: settings.toml [mailtexte] korrespondenten, then [korrespondenten]
+adressen); that rescue beats the advertising words, the kinds that are not taken and the mass senders,
+never a marketing sender (unless Gunnar wrote the mail). Each seed carries the rule that took it (the
+kind's name, korrespondenz, korrespondent or korrespondent_privat). Every other
 mail gets ONE reason: adresse_ausgeschlossen, geloescht, anhang_im_archiv, werbung, the kind's name,
 massenabsender, korrespondenz (when [korrespondenz] aufnehmen = false) or keine_regel.
 
@@ -41,7 +46,15 @@ class MailTextSelection:
         return kind, keep
 
     def _classify(self, entry: MailCatalogEntry, own: bool) -> tuple[str, bool | None, bool]:
-        """(kind, keep, also from mass senders)"""
+        """(kind, keep, also from mass senders); a listed correspondent takes what the subject does not"""
+        kind, keep, from_mass_senders = self._by_subject(entry, own)
+        if keep is not True and (own or not self.rules.is_marketing_sender(entry.from_domain)):
+            found = self.rules.correspondent(entry)
+            if found is not None:
+                return found[0], True, True
+        return kind, keep, from_mass_senders
+
+    def _by_subject(self, entry: MailCatalogEntry, own: bool) -> tuple[str, bool | None, bool]:
         rules = self.rules
         subject = SubjectLine(entry.subject)
         bare = subject.bare
@@ -62,20 +75,24 @@ class MailTextSelection:
 
     def reason(self, entry: MailCatalogEntry, own: bool) -> str | None:
         """None for a seed, else the one reason it is not selected"""
+        return self.judge(entry, own)[0]
+
+    def judge(self, entry: MailCatalogEntry, own: bool) -> tuple[str | None, str]:
+        """(None, the rule that took it) for a seed, else (the one reason it is not selected, '')"""
         if self.addresses.match(entry.addresses) is not None:
-            return self.ADDRESS_DROPPED
+            return self.ADDRESS_DROPPED, ""
         if entry.deleted:
-            return self.DELETED
+            return self.DELETED, ""
         if entry.message_key in self.archived:
-            return self.ARCHIVED
+            return self.ARCHIVED, ""
         kind, keep, from_mass_senders = self._classify(entry, own)
         if keep is None:
-            return self.NO_RULE
+            return self.NO_RULE, ""
         if not keep:
-            return kind
+            return kind, ""
         if not from_mass_senders and not own and self.rules.is_mass_sender(entry.from_domain):
-            return self.MASS_SENDER
-        return None
+            return self.MASS_SENDER, ""
+        return None, kind
 
     def select(self, entries: list[MailCatalogEntry]
                ) -> tuple[list[ConversationMember], Counter, list[tuple[ConversationMember, str]]]:
@@ -85,7 +102,7 @@ class MailTextSelection:
         pool, reasons, dropped = [], Counter(), []
         for entry in entries:
             own = self.rules.is_own(entry)
-            reason = self.reason(entry, own)
+            reason, rule = self.judge(entry, own)
             if reason is not None:
                 reasons[reason] += 1
             if reason == self.ADDRESS_DROPPED:
@@ -93,5 +110,5 @@ class MailTextSelection:
                                 self.addresses.match(entry.addresses)))
             if reason in (self.ADDRESS_DROPPED, self.DELETED):
                 continue
-            pool.append(ConversationMember(entry=entry, seed=reason is None, own=own))
+            pool.append(ConversationMember(entry=entry, seed=reason is None, own=own, rule=rule))
         return pool, reasons, dropped

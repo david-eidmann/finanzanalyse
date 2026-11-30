@@ -1,5 +1,5 @@
 """One mail of a conversation: the catalog entry, whether it was selected itself (seed) or joined as a
-companion, and whether Gunnar wrote it (own)."""
+companion, whether Gunnar wrote it (own) and, for a seed, the rule that took it (MailTextSelection.judge)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -13,6 +13,7 @@ class ConversationMember:
     entry: MailCatalogEntry
     seed: bool
     own: bool
+    rule: str = ""                 # seed: the kind's name, korrespondenz, korrespondent(_privat); companion: ""
 
     @property
     def when(self) -> datetime | None:

@@ -1,6 +1,6 @@
 """The lines 'dokumente mailtexte' puts around the intake report.
 
-Head: what was selected (seeds, companions, reasons, accounts, shared mailboxes), the conversations by
+Head: what was selected (seeds, companions, reasons, rules, accounts, shared mailboxes), the conversations by
 standing (and the study rule's count), what is held back per pattern WITH the subjects, what goes the
 local path because of the private name list per pattern WITH the subjects (also 0), what --limit
 left for later; then one line per staged conversation (ConversationRow) - in a preview every line (the
@@ -35,6 +35,9 @@ class MailTextRunText:
                  f"(Studienregel: {counts.study_rule_documents} Dokumente)."]
         if counts.by_reason:
             lines.append(f"Nicht ausgewählt (nur gezählt): {UnselectedMails.hint(counts.by_reason)}.")
+        if counts.by_rule:
+            lines.append("Ausgewählt je Regel: " + ", ".join(f"{rule or '(ohne)'} {n}"
+                                                            for rule, n in counts.by_rule.items()) + ".")
         if counts.by_account:
             lines.append("Ausgewählt je Konto: " + ", ".join(f"{a or '(ohne Konto)'} {n}"
                                                             for a, n in counts.by_account.items()) + ".")

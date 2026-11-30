@@ -1149,11 +1149,28 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
     `false`: bleibt draußen, z. B. Versand, Konto-Sicherheit), `massenabsender` (`"auch"` oder `"nicht"`),
     `nur_finanzmails`, `stark`.
   - `[korrespondenz] aufnehmen`: Finanzmails ohne passende Art, die Gunnar geschrieben hat oder die Antworten sind.
+  - `[korrespondenten] adressen`: Gegenseiten, deren Mails **immer** aufgenommen werden, egal was im Betreff steht – hier
+    nur, was für jeden gleich ist (Behörden, Förderstellen wie `bafa.de`, `kfw.de`, `elster.de`). Gunnars persönliche
+    Gegenseiten (Ingenieure, Handwerker, Bankberater) stehen in seiner `settings.toml`, nie im Repository:
+    `[mailtexte] korrespondenten = ["name@firma.de", "firma.de", "!newsletter@firma.de"]` (fehlt die Tabelle oder der
+    Schlüssel: leere Liste; ein anderer Schlüssel oder ein falscher Eintrag bricht ab; Agenten schlagen Zeilen nur vor).
+    Ein Eintrag ist eine ganze Adresse oder eine Domain (samt Unterdomains, `@firma.de` gilt wie `firma.de`); `!` davor:
+    diese Adresse oder Domain zählt nie (Newsletter, Umfragen derselben Firma). Geprüft wird **jede** Adresse der Mail
+    (Absender, An, Cc): auch Gunnars eigene Mail an eine solche Gegenseite wird aufgenommen, egal ob sie Finanzmail ist.
+    Die Liste greift, wo der Betreff die Mail **nicht** aufnehmen würde (Werbewort, Art mit `aufnehmen = false`, keine
+    Regel, Massenabsender); eine Art, die aufnimmt, behält ihren Namen. Nie gilt sie für eine Mail von einem
+    Werbeabsender (`[werbung] absender_muster`/`absender`, außer Gunnar hat sie geschrieben). Gelöschte Mails, Mails mit
+    archiviertem Anhang, gemeinsame Postfächer (`[mail] ohne_adresse`), das Zurückhalten, die privaten Namen, die
+    Bankregel und das Budget gelten danach wie immer.
   - `[gespraech]`: `pause_tage` und `postfach_domains` (siehe „Gespräche“).
   - `[zurueckhalten]`: `message_ids`, `betreff`, `absender`, `konten` (siehe „Zurückhalten“).
 
   Gunnar bearbeitet die Datei im Editor (Agenten schlagen Zeilen vor); nach einer Änderung zeigt `--dry-run` sofort,
   was sich ändert. Die Vorschau nennt auch die Zahl der Dokumente nach der Regel der ersten Studie (Vergleich).
+  **Welche Regel genommen hat:** Jede ausgewählte Mail trägt die Regel, die sie aufnahm (Name der Art, `korrespondenz`,
+  `korrespondent` für `[korrespondenten]`, `korrespondent_privat` für Gunnars Liste). Der Kopf nennt „Ausgewählt je
+  Regel: …“ (JSON `mailtexte.auswahl.regeln`), jede Gesprächszeile „Regel …“ (JSON je Gespräch `regeln`). In der
+  Begleitdatei des Dokuments steht die Regel nicht.
 - **Nicht ausgewählte Mails ansehen** (`--nicht-ausgewaehlt`): nicht ausgewählte Mails werden gezählt und nie als Zeile der
   Liste „nicht aufgenommen“ geführt, sind aber einzeln einsehbar. `papierkram dokumente mailtexte --nicht-ausgewaehlt
   [--grund CODE] [--since JJJJ-MM-TT] [--until JJJJ-MM-TT] [--ausfuehrlich] [--json]` liest nur (Mail-Index,
@@ -1167,7 +1184,7 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   `bis`, `im_gespraech`, `massenabsender` und `mails[]` (`id`, `datum`, `absender`, `betreff`, `konto`, `grund`).
   `--grund` ohne `--nicht-ausgewaehlt` ist ein Fehler. Steht dort ein echter Brief: seine Anhänge über
   `papierkram dokumente mails --ids ID`, sein Text erst, wenn eine `[[art]]` in `regeln/mailtexte.toml` auf den Betreff
-  passt (einen Weg, den Text einer einzelnen nicht ausgewählten Mail zu nehmen, gibt es nicht). `papierkram dokumente
+  passt oder die Gegenseite auf einer Korrespondentenliste steht (einen Weg, den Text einer einzelnen nicht ausgewählten Mail zu nehmen, gibt es nicht). `papierkram dokumente
   nicht-aufgenommen` endet (mit Mail-Index) mit „Mailtexte nicht ausgewählt (nur gezählt, nicht auf dieser Liste): …“
   und dem gleichen Hinweis, JSON `mailtexte_nicht_ausgewaehlt` (Zahl je Grund, `null` ohne Mail-Index).
 - **Gespräche:** Gleicher Betreff (ohne `Re:`/`AW:`/`WG:`, Groß-/Kleinschreibung egal) mit derselben **Gegenseite**
@@ -1328,8 +1345,9 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   Textes hat keinen `anhang` (er ist „der Text dieser Mail“, ohne Migration), die Lesefassung nennt die Anhangnamen je
   Mail. `dokumente zeige` und die UI zeigen unter „Gehört zusammen“ (`zugehoerig` im JSON) die Dokumente, die über eine
   Mail zusammenhängen, in beide Richtungen, auch für einen später abgelegten Anhang.
-- **Grenzen:** Die Auswahl geht nach dem **Betreff**: ein Brief ohne Stichwort im Betreff fehlt (nur Mails, die Gunnar
-  geschrieben hat oder die Finanzmails und Antworten sind, kommen über `[korrespondenz]` hinein). Ein Gespräch, das wie
+- **Grenzen:** Die Auswahl geht nach dem **Betreff** und nach den Korrespondentenlisten: ein Brief ohne Stichwort im
+  Betreff von einer Gegenseite, die auf keiner Liste steht, fehlt (nur Mails, die Gunnar geschrieben hat oder die
+  Finanzmails und Antworten sind, kommen dann noch über `[korrespondenz]` hinein). Ein Gespräch, das wie
   ein Kontoauszug liest, wird abgelehnt und geht nur mit `--lokal` hinein (die Bankregel trifft heute auch gewöhnlichen
   Schriftwechsel mit einer Bank über einen Kontoauszug; siehe „Was an die API geht“). Signaturen werden nicht entfernt, nur
   nachweislich wiederholter Text. Eine Mail, die der Index nicht mehr lesen kann, lässt ihr Gespräch als `nicht_lesbar`
@@ -1656,6 +1674,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `[akten] verzeichnis` | Ort von `akten/` (für die Übernahme und die Akten-Prüfung) |
 | `[eingang] ordner` | voller Pfad des schnellen Eingangs für `papierkram eingang` (`""` schaltet ihn ab); ohne Angabe `<Repo>/inbox`, nur beim Standard-Datenverzeichnis |
 | `[privat] nur_lokal`, `familienname` | Namen, deren Träger nie an die API gehen (siehe „Private Namen“) |
+| `[mailtexte] korrespondenten` | Gunnars persönliche Gegenseiten (Adresse, Domain, `!` = Ausnahme), deren Mails `dokumente mailtexte` immer aufnimmt (siehe „Mail-Texte als Dokumente“, Auswahl) |
 
 Alle Schlüssel sind optional; Standardwerte stehen im Code.
 

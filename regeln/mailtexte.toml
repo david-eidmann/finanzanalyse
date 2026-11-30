@@ -13,6 +13,11 @@
 #  - Dann die Arten [[art]] von oben nach unten; die erste, deren Stichwort im Betreff vorkommt, gilt.
 #  - Passt keine Art: eine Finanzmail (Vorfilter des Mail-Index), die du geschrieben hast oder die eine Antwort ist,
 #    ist "korrespondenz"; alles andere bleibt draußen ("keine_regel").
+#  - Würde der Betreff die Mail nicht aufnehmen (Werbewort, Art mit aufnehmen = false, keine Regel, Massenabsender),
+#    steht aber eine ihrer Adressen (Absender, An oder Cc) auf einer Korrespondentenliste, wird sie doch aufgenommen:
+#    Regel "korrespondent_privat" (deine Liste: settings.toml [mailtexte] korrespondenten) oder "korrespondent"
+#    ([korrespondenten] unten). Nie von einem Werbeabsender (außer du hast sie geschrieben). Zurückhalten, gemeinsame
+#    Postfächer, private Namen und die Bankregel gelten danach wie immer.
 #
 # Stichwörter sind Bruchstücke regulärer Ausdrücke (Python), ohne Groß-/Kleinschreibung, und müssen an einem
 # Wortanfang beginnen: 'rechnung' findet "Rechnung" und "Rechnungskopie"; '\w*rechnung' auch "Abschlagsrechnung".
@@ -47,6 +52,17 @@ absender_muster = ['news', 'info', 'mailing', 'mailings', 'newsletter', 'email',
 absender = ["check24.de", "gmxnet.de", "audible.de", "studentensteuererklaerung.de", "wundertax.de",
             "mystipendium.de", "campact.de", "deoffer.pro", "mlp.de"]
 
+[korrespondenten]
+# Gegenseiten, deren Mails immer aufgenommen werden, egal was im Betreff steht - hier nur, was für jeden gleich ist
+# (Behörden, Förderstellen). Deine persönlichen (Ingenieure, Handwerker, Berater) gehören in settings.toml:
+#   [mailtexte]
+#   korrespondenten = ["name@firma.de", "firma.de", "!newsletter@firma.de"]
+# Eine Zeile ist eine ganze Adresse oder eine Domain (gilt auch für ihre Unterdomains); '!' davor: diese Adresse
+# (oder Domain) zählt nie, auch wenn ihre Domain auf der Liste steht. Geprüft wird jede Adresse der Mail
+# (Absender, An, Cc) - deine eigene Mail an eine solche Gegenseite zählt also mit.
+adressen = ["bafa.de", "bafa.bund.de", "bafa.noreply@formular-versendung.de", "kfw.de", "elster.de", "bzst.de",
+            "deutsche-rentenversicherung.de"]
+
 [massenabsender]
 # Absenderdomains (auch ihre Unterdomains: 'amazon.de' gilt für 'marketplace.amazon.de'), deren Rechnungen und
 # Bestellbestätigungen nicht aufgenommen werden (die Zahlung steht ohnehin auf dem Konto). Gilt nie für deine Mails.
@@ -74,8 +90,9 @@ stark = true
 
 [[art]]
 name = "bescheid_steuer"
-betreff = ['\w*bescheid', 'steuererkl', 'einkommensteuer', 'elster', 'finanzamt', 'lohnsteuer', 'zuwendungsbest',
-           'spendenquitt', 'steuerbescheinigung', 'bescheinigung', 'grundsteuer']
+betreff = ['\w*bescheid', '\w*steuererkl', 'einkommensteuer', 'elster', 'finanzamt', 'lohnsteuer', 'zuwendungsbest',
+           'spendenquitt', 'steuerbescheinigung', 'bescheinigung', 'grundsteuer', '\w*steuervoranmeld',
+           '\w*steueranmeld', 'umsatzsteuer', 'vorsteuer', 'dauerfristverl']
 aufnehmen = true
 massenabsender = "auch"
 nur_finanzmails = false
@@ -171,6 +188,99 @@ stark = false
 name = "agb_datenschutz"
 betreff = ['nutzungsbedingungen', 'datenschutz', '\bagb', 'bedingungen', 'privacy', 'terms']
 aufnehmen = false
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+# Die folgenden Arten stehen bewusst hinter allen ausschließenden: was oben schon draußen bleibt (Versand,
+# Postfach-Hinweis, Konto-Sicherheit, Bestellungen), holen sie nicht zurück. Nicht stark: ein Werbeabsender bleibt Werbung.
+
+[[art]]
+name = "foerderung"
+betreff = ['kfw', 'bafa', '\w*f(ö|oe)rderantrag', 'bundesf(ö|oe)rderung', 'verwendungsnachweis',
+           'f(ö|oe)rderzusage', 'unternehmererkl(ä|ae)rung']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "bank_finanzierung"
+betreff = ['\w*finanzierung aus \d', 'baufinanzierung', '\w*depotauszug', 'kontoaufl(ö|oe)sung', 'kontoschlie(ß|ss)ung',
+           'depotaufl(ö|oe)sung', 'depot(ü|ue)bertrag']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "versicherung_vorsorge"
+betreff = ['\w*versicherung(?!en|s?wechsel|sservice|\s+wechseln)', 'riester', 'krankenkasse', 'lastschrift', 'rentenbescheid', 'rentenauskunft',
+           'renteninformation']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "forderung"
+betreff = ['forderung', '\w*aktenzeichen', 'vollstreck', 'gerichtsvollzieh']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "zahlung_eingang"
+betreff = ['zahlung\b.{0,40}(eingegangen|eingetroffen|erhalten)', 'eingang ihrer zahlung']
+aufnehmen = true
+massenabsender = "nicht"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "leasing"
+betreff = ['leasing(auftrag|anfrage|vertrag|r(ü|ue)ckgabe)', '\w*-?leasing\b.*\bticket']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "anbieterwechsel"
+betreff = ['rufnummer\w*', '\w*portierung', 'anbieterwechsel', 'wechseltermin', 'glasfaseranschluss', 'hausbegehung']
+aufnehmen = true
+massenabsender = "nicht"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "behoerde"
+betreff = ['b(ü|ue)rger(b(ü|ue)ro|amt|service)', '\w*zulassungs(stelle|termin)', 'zulassungstermin', 'fahrgastrecht',
+           'verlustmeldung', 'fundb(ü|ue)ro', 'meldebescheinigung', 'ummeldung', 'f(ü|ue)hrerschein',
+           'ordnungsamt', 'standesamt', 'landratsamt', 'veterin(ä|ae)ramt']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "studium"
+betreff = ['baf(ö|oe)g-?(antrag|bescheid|weiterf)', 'baf(ö|oe)g\s*$', 'f(ö|oe)rderende', '\w*stipendium\W+bewerbung',
+           'bewerbung (auf|um|f(ü|ue)r) das \S*stipendium', '\w*stipendiums?best(ä|ae)tigung', 'hiwi[- ]?vert',
+           'stundenzettel', 'immatrikulationsbesch', 'studienbescheinigung']
+aufnehmen = true
+massenabsender = "auch"
+nur_finanzmails = false
+stark = false
+
+[[art]]
+name = "haus_bau"
+betreff = ['pv-?anlage', 'photovoltaik', 'solaranlage', 'dachsanierung', 'baugenehmigung', 'bauantrag', 'bauaufsicht',
+           'statik', 'blower', 'heizlast', 'l(ü|ue)ftungsanlage', 'w(ä|ae)rmed(ä|ae)mmung', 'montagetermin', 'netzzusage',
+           'netzbetreiber', 'z(ä|ae)hlernummer', 'marktstammdaten', 'einspeis', 'w(ä|ae)rmepumpe(?!n-erfahrung)',
+           'erzeugungsanlage', 'bv\b', 'grundst(ü|ue)ck']
+aufnehmen = true
 massenabsender = "auch"
 nur_finanzmails = false
 stark = false

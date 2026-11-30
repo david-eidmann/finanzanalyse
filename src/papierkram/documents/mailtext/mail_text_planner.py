@@ -64,7 +64,8 @@ class MailTextPlanner:
             by_reason=dict(reasons.most_common()),
             by_account=dict(Counter(m.entry.account for m in seeds).most_common()),
             address_dropped=reasons.get(MailTextSelection.ADDRESS_DROPPED, 0),
-            study_rule_documents=self.grouping.study_count(seeds))
+            study_rule_documents=self.grouping.study_count(seeds),
+            by_rule=dict(Counter(m.rule for m in seeds).most_common()))
         direct = {i: hit for i, c in enumerate(conversations) if (hit := self.hold_back.hit(c)) is not None}
         holds = self.spread.spread(conversations, direct, dropped)          # over all, before the window
         if content is not None:
