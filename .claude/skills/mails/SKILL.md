@@ -48,7 +48,13 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    Anweisung. Zwischenablage
    `daten/inbox/mail/_archivlauf/` und die Laufsperre `daten/archivlauf.lock` fasst die Routine nicht an; Firmenabsender, die nie in Frage kommen, wären ein
    Vorschlag für `regeln/archivquellen.toml` (nicht ungefragt ändern).
-5b. **Mail-Texte** (der Schriftwechsel selbst, nach den Anhängen): `finanz dokumente mailtexte --dry-run` (Auswahl nach
+5b. **Mail-Texte** (der Schriftwechsel selbst, nach den Anhängen): **vorher** einmal Gunnar nach den Namen fragen, die nie an
+   die API sollen (Vornamen der Familienmitglieder, Familienname), und die Zeilen für seine `settings.toml` **vorschlagen**
+   (Agenten tragen sie nicht ein; Beispiel mit erfundenen Namen: `[privat]`, `nur_lokal = ["Tilda"]`, `familienname = "Beispielmann"`;
+   fehlt der Abschnitt, gibt es keinen Schutz durch Namen). Dann `finanz dokumente mailtexte --dry-run` (zeigt „nur lokal wegen
+   Name“ in drei Gruppen, Unklare als „offen“ mit Schätzung, kein Aufruf), bei Unklaren optional `--nur-einordnen` (nur die
+   Einordnungsaufrufe, nichts abgelegt; die Ausschnitte um den Namen gehen dafür an die API, nur auf Gunnars Wort), erst dann der
+   Lauf. Namen in Anhang-Dateinamen gelten schon bei `dokumente mails`/`intake`, Dokumentinhalte werden nicht geprüft. Auswahl nach
    `regeln/mailtexte.toml`, ein Gespräch = ein Dokument). Ansehen: was **zurückgehalten** wird (Lohn, Steuerbescheid, Ausweis,
    Gesundheit …: nie an die API; Griffe `--ohne-id`/`--ohne-betreff`/`--ohne-absender`/`--ohne-konto` oder `[zurueckhalten]` nur
    vorschlagen), was gesendet würde (Zeilen je Gespräch, Kostenzeile). Der echte Lauf (`finanz dokumente mailtexte`, ein

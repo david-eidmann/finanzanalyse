@@ -108,7 +108,8 @@ class IntakePlanner:
 
     def _plan(self, index: int, source: IntakeSource) -> PlannedSource:
         intake = self.intake
-        result = IntakeFileResult(source=intake.shown_source(source), origin=source.origin, route=source.route)
+        result = IntakeFileResult(source=intake.shown_source(source), origin=source.origin, route=source.route,
+                                  private_name=source.private_name)
         p = PlannedSource(source, result, index=index)
         try:
             if not source.path.is_file():

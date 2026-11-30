@@ -1047,8 +1047,8 @@ Kommando, kein Schalter von `dokumente mails`.
 
 ```
 finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]…
-  [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--akte K] [--tag T]… [--lokal]
-  [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json] [--nochmal]
+  [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--ohne-inhalt MUSTER]… [--nur-zurueckgehaltene] [--nur-einordnen]
+  [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json] [--nochmal]
 ```
 
 - **Ablauf:** Mail-Index ganz lesen (`MailCatalog`, `docs/mail.md`), auswählen, zu Gesprächen gruppieren, Zurückgehaltene
@@ -1167,6 +1167,31 @@ finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID�
   `--nur-zurueckgehaltene` ohne `--lokal` ist ein Fehler, bevor etwas gelesen wird. Ein so abgelegtes Gespräch steht
   danach nicht mehr auf der Liste (die Vorschau vermerkt „lokal im Archiv“). Reines `--lokal` legt die freien Gespräche
   lokal ab, wie überall.
+- **Private Namen im Gespräch** (`[privat] nur_lokal`, siehe „Private Namen“; getrennt vom Zurückhalten): Vor dem
+  Ablegen entscheidet der Lauf je neuem oder gewachsenem Gespräch in drei Schritten, ob ein Name aus Gunnars Liste vorkommt
+  (Text, Betreff, Namen, Adressen, Anhangnamen aller Mails):
+  1. **eindeutig, lokal, kein Aufruf:** Vorname neben dem Familiennamen („Tilda Beispielmann“, „Beispielmann, Tilda“,
+     `tilda.beispielmann@`) oder ein Muster, das den Familiennamen enthält;
+  2. **unklar, ein Einordnungsaufruf:** ein Vorname ohne Familienname („Tilda“ allein; „Tom“ kann auch ein Kunde sein). Die
+     API bekommt nur **Ausschnitte um den Namen** (die Zeile mit etwas Umgebung, höchstens 8 je Gespräch, höchstens 300
+     Zeichen je Ausschnitt), nicht das Gespräch, und antwortet `familie`, `unklar` oder `nicht_familie`. `familie`/`unklar`
+     und jeder Fehlschlag (Aufruf gescheitert, verweigert, Budget leer, kein Schlüssel) heißen **lokal**; nur `nicht_familie`
+     nimmt den normalen Weg. Ehrlich gesagt: dieser Ausschnitt geht für die Entscheidung an die API, das ist Gunnars Wahl;
+  3. **kein Treffer:** normaler Weg.
+
+  Eine Weiterleitung oder Antwort eines lokalen Gesprächs (gleicher Betreff, Regel wie beim Zurückhalten) ist ebenfalls
+  lokal. Das Urteil merkt sich `daten/namen_einordnung.json` je Inhalt (kein Text, nur Urteil), ein zweiter Lauf fragt nicht
+  noch einmal; es kommt nur über `finanz` dorthin. `--ohne-inhalt MUSTER` (mehrfach) fügt für diesen Aufruf Muster hinzu
+  (Herkunft „Aufruf“, derselbe Dreischritt). `--dry-run` ruft nichts auf und zeigt Unklare als „offen“ (bis dahin lokal) mit
+  geschätzten Kosten; `--nur-einordnen` macht **nur** die Einordnungsaufrufe, legt nichts ab, speichert kein Gespräch und
+  liefert die Zahlen vor dem großen Lauf. Das Budget (`--budget`) gilt für Einordnung und Lauf zusammen; bei Abbruch
+  bleiben die übrigen Unklaren lokal. Ausgabe in drei Gruppen: **eindeutig** (Vorname mit Familienname), **nach Einordnung**
+  (familie, unklar, gescheitert; je mit Urteil) und **offen** (nur Vorschau), dazu „nach Einordnung nicht Familie“ und eine
+  Kostenzeile der Einordnung. JSON `mailtexte`: `nur_lokal_wegen_name` mit `sicher[]`, `eingeordnet[]`, `offen[]` (je
+  `muster`, `herkunft`, `einordnung`, `betreff`, `gleicher_betreff`), `freigegeben_nach_einordnung[]` (`muster`, `vorname`,
+  `betreff`), `einordnung` (`aufrufe`, `kosten_usd`, `geschaetzt_offen_usd`, `gestoppt`, `nur_einordnen`) und in `anzahl`
+  `nur_lokal_wegen_name`, `auf_namen_gelesen`, `einordnungen`. Das Zurückhalten (`[zurueckhalten]`, `--ohne-*`,
+  `--nur-zurueckgehaltene --lokal`) bleibt unverändert und ist ein anderer Griff.
 - **Gemeinsame Postfächer** (`[mail] ohne_adresse` in `regeln/archivquellen.toml`, siehe dort): Mails von oder an diese
   Adressen gibt es für beide Kommandos nicht (auch nicht mit `--lokal`). Bei `mailtexte` sind sie weder Saat noch
   Begleitmail, werden vor dem Gruppieren verworfen und gezählt (`adresse_ausgeschlossen`) und erscheinen nicht auf der
@@ -1476,7 +1501,9 @@ finanz dokumente entfernen --wiederzulassen <id>
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
   `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft), Dateien mit `--lokal` und
   Dokumente mit `nur_lokal = true`
-  (Textebene lokal, keine Metadaten geraten). Entschieden wird nach der Identität der Ordner, nicht nach
+  (Textebene lokal, keine Metadaten geraten), Dateien mit einem Namen aus `[privat] nur_lokal` im Dateinamen und
+  Mail-Gespräche mit einem solchen Namen (siehe „Private Namen“; nur für unklare Gespräche gehen Ausschnitte um den
+  Namen an die API, um sie einzuordnen). Entschieden wird nach der Identität der Ordner, nicht nach
   der Schreibweise: auch `\\?\C:\…`, ein UNC-Pfad auf denselben Ordner, eine Verknüpfung (Junction) in
   `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
   gilt die Datei als lokal. Der Eingang des Archivs ist vom Eingang der Bankimporte
@@ -1508,8 +1535,35 @@ finanz dokumente entfernen --wiederzulassen <id>
 | `[dokumente] api_url` | Endpunkt der API (https), Standard `https://api.anthropic.com` |
 | `[analysis] regeln` | Ordner der Regeln, in dem auch `tags.toml` liegt (sonst `<Repo>/regeln`) |
 | `[akten] verzeichnis` | Ort von `akten/` (für die Übernahme und die Akten-Prüfung) |
+| `[privat] nur_lokal`, `familienname` | Namen, deren Träger nie an die API gehen (siehe „Private Namen“) |
 
 Alle Schlüssel sind optional; Standardwerte stehen im Code.
+
+## Private Namen: nur lokal (`[privat]` in `settings.toml`)
+
+Gunnar legt in **seiner** `settings.toml` (nie im Repo, nie committet) eine Liste von Namen an, die nicht an die API
+sollen:
+
+```
+[privat]
+nur_lokal = ["Vorname1", "Vorname2"]
+familienname = "Nachname"
+```
+
+`nur_lokal` sind die Vornamen (oder ganze Namen) der Familie, `familienname` ist optional. Fehlt der Abschnitt, ist die
+Liste leer und nichts ändert sich. Agenten schlagen die Zeilen nur vor, Gunnar trägt sie ein.
+
+- **Regel des Treffers** (`documents/name_pattern.py`): ganze Wörter, ohne Groß-/Kleinschreibung, `ä` = `ae`, `ß` = `ss`,
+  Akzente egal; `*` steht für beliebig viele Buchstaben oder Ziffern innerhalb eines Wortes, `?` für genau eines, Leerraum
+  und Satzzeichen im Muster für beliebig viele Trennzeichen. „Tom“ trifft „Tom“ und „Tom Beispielmann“, nicht „Atomstrom“.
+  In Dateinamen zählt der Name ohne Endung; `_`, `-`, `.` und Ziffern trennen Wörter („Tilda_Zeugnis2024.pdf“ trifft „Tilda“).
+- **Dateinamen aller Quellen** (Eingang, Ordnerbaum, ZIP-Mitglieder nach Mitglieds- und Archivname, Mail-Anhänge von
+  `dokumente mails`): ein Treffer macht die Quelle **im selben Lauf** zu `nur_lokal`, ohne Rückfrage und ohne zweiten
+  Lauf. Vorschau, Lauf und JSON führen sie als eigene Gruppe („Nur lokal wegen Name im Dateinamen“, JSON
+  `nur_lokal_wegen_name`, je Datei `muster` und Quelle). Der **Inhalt** von Dokumentdateien wird **nicht** geprüft: ein Scan
+  lässt sich vorher nicht lesen, und Gunnars eigene Papiere nennen seine Familie ständig. `dokumente mails` kennt nur die
+  Dateinamen-Regel.
+- **Mail-Schriftwechsel** (`dokumente mailtexte`): siehe dort („Private Namen im Gespräch“).
 
 ## Sicherung
 

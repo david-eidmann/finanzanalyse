@@ -9,7 +9,12 @@ request, can raise a TranscriptionError for a file. No network, no key.
 
 A file with no entry gets FakeTranscriber.result() with its stem as title (default=None: raise
 KeyError instead, to catch unexpected calls). A header-only request (request.extracted, a locally
-read file) gets by default what ClaudeTranscriber returns for it: the local text with its notes."""
+read file) gets by default what ClaudeTranscriber returns for it: the local text with its notes.
+
+Name classification (classify_names): fake.verdicts maps a listed first name (the first of
+question.first_names) to a verdict string ('familie' | 'nicht_familie' | 'unklar'), a NameVerdict or an
+exception to raise; a name without an entry gets fake.default_verdict (default 'unklar'). Every
+question is recorded in fake.questions; an answer carries a small usage (cost > 0) as a real call."""
 from __future__ import annotations
 
 from datetime import date
@@ -17,9 +22,12 @@ from datetime import date
 from finanzanalyse.core.file_hash import FileHash
 from finanzanalyse.documents.localtext.local_text_notes import LocalTextNotes
 from finanzanalyse.documents.transcription.header_prompt import HeaderPrompt
+from finanzanalyse.documents.transcription.name_question import NameQuestion
+from finanzanalyse.documents.transcription.name_verdict import NameVerdict
 from finanzanalyse.documents.transcription.transcriber import Transcriber
 from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
 from finanzanalyse.documents.transcription.transcription_result import TranscriptionResult
+from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
 
 _UNSET = object()
 
@@ -32,6 +40,9 @@ class FakeTranscriber(Transcriber):
         self._source = source
         self._model = model
         self.requests: list[TranscriptionRequest] = []
+        self.verdicts: dict = {}
+        self.default_verdict = NameVerdict.UNCLEAR
+        self.questions: list[NameQuestion] = []
 
     @property
     def source(self) -> str:
@@ -53,6 +64,20 @@ class FakeTranscriber(Transcriber):
         if isinstance(canned, BaseException):
             raise canned
         return canned
+
+    def classify_names(self, question: NameQuestion) -> NameVerdict:
+        self.questions.append(question)
+        first = question.first_names[0] if question.first_names else ""
+        canned = self.verdicts.get(first, self.default_verdict)
+        if isinstance(canned, BaseException):
+            raise canned
+        if isinstance(canned, NameVerdict):
+            return canned
+        return NameVerdict(canned, first, self.name_usage())
+
+    def name_usage(self) -> TranscriptionUsage:
+        """the usage of one invented classification call"""
+        return TranscriptionUsage(self._model, 1200, 150)
 
     def _default_result(self, request: TranscriptionRequest) -> TranscriptionResult:
         model = (request.model or self._model) if self._source == "api" else ""

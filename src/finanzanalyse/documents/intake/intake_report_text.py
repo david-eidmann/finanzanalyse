@@ -50,6 +50,7 @@ class IntakeReportText:
         if r.dry_run:
             lines += self._preview()
         lines += self._bank_released()
+        lines += self._local_by_name()
         lines += self._boilerplate()
         if not self.compact:
             for result in r.results:
@@ -220,6 +221,14 @@ class IntakeReportText:
             return []
         return ([f"{BankRelease.LABEL} ({BankRelease.WHERE}), trotz Bankregel für die API: "
                  f"{len(files)} Datei(en):"] + [f"  {x.source}" for x in files])
+
+    def _local_by_name(self) -> list[str]:
+        """files local because of their file name ([privat] nur_lokal) - named one by one, preview and run"""
+        files = self.report.local_by_name
+        if not files:
+            return []
+        return ([f"Nur lokal wegen Name im Dateinamen ([privat] nur_lokal; nie an die API): {len(files)} Datei(en):"]
+                + [f"  nur lokal wegen Name: '{x.private_name}' - {x.source}" for x in files])
 
     def _budget_origin(self) -> str:
         return " (Standard, mehr nur mit --budget USD)" if self.report.budget_default else " (--budget)"

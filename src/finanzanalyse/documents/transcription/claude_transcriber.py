@@ -38,7 +38,12 @@ path and conventions, but the user content is ONE text block with the (cut) extr
 has no `transkript`, max_tokens is HeaderPrompt.MAX_TOKENS; no DocumentLimits, OutputLimit or page
 check. The result's text is the whole extracted text with its notes in front (LocalTextNotes), seiten
 None, prompt_version HeaderPrompt.VERSION; usage and paid failures as for every call. The bytes of an
-EXTRACTED file are never sent: such a request without extracted text raises before anything is built."""
+EXTRACTED file are never sent: such a request without extracted text raises before anything is built.
+
+A name classification call (classify_names, NameQuestion/NamePrompt): the same client path, error
+translation, refusal fallback and usage; ONE text block of excerpts (never a document), json-schema
+answer, effort NamePrompt.EFFORT, max_tokens NamePrompt.MAX_TOKENS; an answer that is not the schema is
+an InvalidTranscriptionResponseError carrying the usage. Nothing of the question is logged."""
 from __future__ import annotations
 
 import base64
@@ -53,6 +58,9 @@ from .errors import (ApiAuthenticationError, ApiCallError, InvalidTranscriptionR
 from .header_prompt import HeaderPrompt
 from .local_text_extractor import LocalTextExtractor
 from .model_catalog import ModelCatalog
+from .name_prompt import NamePrompt
+from .name_question import NameQuestion
+from .name_verdict import NameVerdict
 from .output_limit import OutputLimit
 from .page_markers import PageMarkers
 from .secret_scrubber import SecretScrubber
@@ -144,6 +152,35 @@ class ClaudeTranscriber(Transcriber):
                 output_tokens=usage.output_tokens)
 
         return self._answered(request, params, model, parse, HeaderPrompt.MAX_TOKENS, self.HEADER_TRUNCATED_ADVICE)
+
+    def classify_names(self, question: NameQuestion) -> NameVerdict:
+        name = question.label
+        message = self._call(name, self.build_name_params(question, self._model))
+        answered_by = getattr(message, "model", None) or self._model
+        usage = TranscriptionUsage.of_message(message, answered_by)
+        log.info("%s: name classification, %d input / %d output tokens", name, usage.input_tokens,
+                 usage.output_tokens)
+        try:
+            answer = self._answer_text(name, message, NamePrompt.MAX_TOKENS, "Gespräch bleibt lokal")
+            try:
+                verdict, first_name = NamePrompt.parse(answer)
+            except (ValueError, TypeError) as e:
+                raise InvalidTranscriptionResponseError(f"{name}: Einordnung unbrauchbar ({e})") from None
+        except TranscriptionError as e:
+            raise e.with_usage(usage)
+        return NameVerdict(verdict, first_name, usage)
+
+    def build_name_params(self, question: NameQuestion, model: str) -> dict:
+        """the keyword arguments of the name classification call (public for tests)"""
+        params = {
+            "model": model,
+            "max_tokens": NamePrompt.MAX_TOKENS,
+            "system": [{"type": "text", "text": NamePrompt.system_text()}],
+            "messages": [{"role": "user", "content": [{"type": "text", "text": NamePrompt.user_text(question)}]}],
+            "output_config": {"effort": NamePrompt.EFFORT,
+                              "format": {"type": "json_schema", "schema": NamePrompt.schema()}},
+        }
+        return self._with_options(params)
 
     def _answered(self, request: TranscriptionRequest, params: dict, model: str, parse, max_tokens: int,
                   truncated_advice: str) -> TranscriptionResult:

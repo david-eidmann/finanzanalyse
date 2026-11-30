@@ -92,7 +92,7 @@ ab: Es liest den ganzen Index über `MailCatalog`, wählt die Mails nach `regeln
 zusammen und legt jedes Gespräch als ein Dokument ins Archiv (Mails werden dafür über `MessageReader`/`MessageParser`
 gelesen, der Index nur gelesen). Zuerst `--dry-run`; ein echter Lauf schickt die Lesefassungen an die Claude-API und kostet
 Geld, Gunnars Wort vorausgesetzt. Mails von oder an gemeinsame Postfächer (`[mail] ohne_adresse`) legt weder dieses noch
-`dokumente mails` je ab. Auswahl, Gespräche, Zurückhalten, Kosten: `docs/archiv.md`, Abschnitt „Mail-Texte als Dokumente“.
+`dokumente mails` je ab. Namen aus Gunnars `[privat] nur_lokal` (settings.toml) halten Gespräche und Anhänge nur lokal (Anhänge: nach dem Dateinamen). Auswahl, Gespräche, Zurückhalten, Kosten: `docs/archiv.md`, Abschnitte „Mail-Texte als Dokumente“ und „Private Namen“.
 
 **`MailCatalog`** (`mail/mail_catalog.py`) ist die öffentliche Klasse, die den **ganzen** Index auf einmal liest, für Module
 außerhalb von `mail/` (kein SQL außerhalb des Moduls): `MailCatalog(index).entries()` liefert je Mail ein `MailCatalogEntry`

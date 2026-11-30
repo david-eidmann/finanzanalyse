@@ -156,7 +156,7 @@ class ReportTest(IntakeCase):
                                      "geschaetzt_usd", "archiv_bisher_usd", "archiv_bisher_gescheitert_usd",
                                      "wiederholungen", "fassungen",
                                      "vorschau", "wuerde_scheitern", "ohne_textschicht", "aus_gemischtem_bankordner",
-                                     "freigegebene_bankunterlagen", "ohne_abschrift",
+                                     "freigegebene_bankunterlagen", "ohne_abschrift", "nur_lokal_wegen_name",
                                      "beipack_ausgelassen",
                                      "nicht_aufgenommen"})
         self.assertEqual(data["anzahl"], {"fehlgeschlagen": 1, "gespeichert": 1})

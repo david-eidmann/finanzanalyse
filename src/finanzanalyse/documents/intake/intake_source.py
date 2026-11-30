@@ -21,7 +21,9 @@ container_path, member_path: a ZIP member: the file of the outermost archive as 
 so its key stays the same from run to run).
 boilerplate_applies: the source was found by a folder walk or is a mail attachment - where the
 boilerplate names ([beipack], BoilerplateNames) apply, also to the members of a ZIP it is; False
-for the drop zone and files given by name (never left out by their name)."""
+for the drop zone and files given by name (never left out by their name).
+private_name: the pattern of Gunnar's private name list (PrivateNames) its file name hit - set by the
+intake, which then makes the source local (never to the API); '' = no hit."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
@@ -57,12 +59,13 @@ class IntakeSource:
     container_path: Path | None = None   # a ZIP member: the outermost archive's file (see above)
     member_path: str = ""                # a ZIP member: its path inside that archive (see above)
     boilerplate_applies: bool = False   # found by a folder walk or in a mail (see above)
+    private_name: str = ""              # the private-name pattern its file name hit (see above)
 
     def not_filed(self, reason: NotFiledReason, reason_text: str, sha256: str = "") -> NotFiledEntry:
         """this source as an entry of the list 'nicht aufgenommen' (its key: source_key of the entry;
         a ZIP member keeps its own name and the key of its place in the archive, not of the staged file;
         a mail text - a mail provenance without attachment name - is named by its original_name)"""
-        mail_text = self.provenance is not None and self.provenance.art == Provenance.MAIL and not self.provenance.anhang
+        mail_text = self.is_mail_text
         entry = NotFiledEntry.of_path(self.provenance, self.path, reason, reason_text, sha256=sha256,
                                       name=self.original_name if self.container or mail_text else "",
                                       same_name_index=self.same_name_index)
@@ -74,6 +77,11 @@ class IntakeSource:
         object.__setattr__(self, "path", Path(self.path))
         if not self.original_name:
             object.__setattr__(self, "original_name", self.path.name)
+
+    @property
+    def is_mail_text(self) -> bool:
+        """a mail conversation of 'dokumente mailtexte' (a mail provenance without attachment name)"""
+        return self.provenance is not None and self.provenance.art == Provenance.MAIL and not self.provenance.anhang
 
     @property
     def provenances(self) -> tuple[Provenance, ...]:

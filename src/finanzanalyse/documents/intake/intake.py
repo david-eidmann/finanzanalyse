@@ -16,6 +16,11 @@ place only when every file in it ended stored, known or as Beipack (_release); o
 whole (broken, password, over a limit, bank folder) and a member that failed before planning are
 failed files of the run, a member left out on purpose is 'ausgelassen' (_zip_results).
 
+Before the first pass, a source whose file name (a ZIP member: its member name and the archive's)
+hits Gunnar's private name list (PrivateNames, settings.toml [privat] nur_lokal) becomes local - it
+never reaches the API, and is named as its own group (IntakeSource/IntakeFileResult.private_name). The
+content of a file is not checked against the list.
+
 Every run ends by recording the sources it did not archive on the list 'nicht aufgenommen' -
 the callers' pre-intake drops (left_out) and its own results - in a finally (NotFiledRun).
 
@@ -52,6 +57,7 @@ import contextlib
 import datetime as dt
 import logging
 import sqlite3
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Callable
@@ -65,6 +71,7 @@ from ..archive.document_store import DocumentStore
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
 from ..notfiled.paid_failures import PaidFailures
+from ..private_names import PrivateNames
 from ..transcription.errors import ApiKeyMissingError
 from ..transcription.ranged_transcriber import Gate
 from ..transcription.model_catalog import ModelCatalog
@@ -138,6 +145,7 @@ class Intake:
         self.bank_copies = BankCopies(BankingRepository(ctx.database))
         self.guard = BankRule(BankStatementGuard(self.rules), self.bank_copies)     # the bank rule of every type
         self.paid_failures = PaidFailures(ctx.database)
+        self.private_names = PrivateNames.from_config(ctx.config)    # file names on the list stay local
         self._output_tokens_limit: int | None = None
         self._transcribers: dict[bool, Transcriber] = {}
 
@@ -161,7 +169,8 @@ class Intake:
             staging = stack.enter_context(ZipStaging(self.ctx.data_dir))   # gone after the run, whatever happens
             try:
                 zips = ZipExpansion(staging, self.rules, excluded, self.guard).expand(sources, boilerplate_names)
-                sources = zips.sources
+                originals: dict[int, IntakeSource] = {}
+                sources = self._private_sources(zips.sources, originals)
                 not_filed.add(zips.not_filed, [c.source.not_filed(FailureReason.NOT_TRIED, "").source_key
                                                for c in zips.containers if c.refusal is None])
                 if self.dry_run:
@@ -172,7 +181,7 @@ class Intake:
                     report.archive_cost_usd, report.archive_failed_usd = cost.total(), cost.failed_usd
                 else:
                     self._run_locked(report, sources, planned)
-                    self._release(zips, planned, report)
+                    self._release(zips, planned, report, originals)
                 report.results += self._zip_results(zips)
                 report.notes += self._zip_notes(zips)
                 return report
@@ -209,12 +218,37 @@ class Intake:
         return report
 
     # --- ZIP archives ---------------------------------------------------------------------------------
-    def _release(self, zips: ZipExpansionResult, planned: list[PlannedSource], report: IntakeReport) -> None:
+    def _private_sources(self, sources: list[IntakeSource], originals: dict[int, IntakeSource]) -> list[IntakeSource]:
+        """a source for the API whose file name hits the private name list becomes local (private_name set);
+        originals: id of the new source -> the one it replaces (a ZIP member is released by identity)"""
+        if not self.private_names:
+            return sources
+        result = []
+        for source in sources:
+            # a mail conversation was decided on its whole text already (NameClassification)
+            hit = None if source.local or source.is_mail_text else self.private_names.file_name_hit(
+                source.original_name, *source.container.split(IntakeSource.IN_ARCHIVE))
+            if hit is not None:
+                changed = replace(source, local=True, private_name=hit.written)
+                originals[id(changed)] = source
+                log.info("%s: file name on the private name list - local only", source.path.name)
+                source = changed
+            result.append(source)
+        return result
+
+    def deduct(self, usd: Decimal) -> None:
+        """calls paid before the intake in the same run (the name classification of 'dokumente mailtexte')
+        come off the run's budget"""
+        self.budget = max(Decimal(0), self.budget - usd)
+
+    def _release(self, zips: ZipExpansionResult, planned: list[PlannedSource], report: IntakeReport,
+                 originals: dict[int, IntakeSource] | None = None) -> None:
         """after a real run: an archive leaves its place (SourceRelease.release_container) only when every
         file in it ended stored or known (also as a twin) or as Beipack (ZipContainer.releasable); any
         other outcome keeps it - the next run finds the archived members by their hash"""
         S = IntakeFileResult
-        status = {id(p.source): p.result.status for p in planned}
+        originals = originals or {}
+        status = {id(originals.get(id(p.source), p.source)): p.result.status for p in planned}
         settled = lambda member: status.get(id(member)) in (S.STORED, S.KNOWN)
         release = SourceRelease(ArchiveRepository(self.ctx.database), self.location)
         for c in zips.containers:

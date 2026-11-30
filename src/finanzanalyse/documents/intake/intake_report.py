@@ -64,6 +64,11 @@ class IntakeReport:
                 and r.status != IntakeFileResult.FAILED and r not in self.would_fail]
 
     @property
+    def local_by_name(self) -> list[IntakeFileResult]:
+        """files that go the local path because their file name hit Gunnar's private name list"""
+        return [r for r in self.results if r.private_name]
+
+    @property
     def bank_released(self) -> list[IntakeFileResult]:
         """files for the API whose content Gunnar released from the bank rule (BankRelease) - named one
         by one in the preview and the run"""
@@ -131,7 +136,8 @@ class IntakeReport:
                 "ohne_textschicht": [r.source for r in self.without_text],
                 "aus_gemischtem_bankordner": [r.source for r in self.mixed_released],
                 "freigegebene_bankunterlagen": [r.source for r in self.bank_released],
-                "ohne_abschrift": [r.source for r in self.without_transcript], "abgebrochen": self.aborted,
+                "ohne_abschrift": [r.source for r in self.without_transcript],
+                "nur_lokal_wegen_name": [{"quelle": r.source, "muster": r.private_name} for r in self.local_by_name], "abgebrochen": self.aborted,
                 "budget_usd": str(self.budget) if self.budget is not None else None,
                 "budget_standard": self.budget_default, "budget_stopp": self.budget_stop,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001"))),

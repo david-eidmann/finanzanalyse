@@ -18,6 +18,8 @@ import time
 from typing import Callable
 
 from ..transcription.errors import ApiAuthenticationError, ApiCallError
+from ..transcription.name_question import NameQuestion
+from ..transcription.name_verdict import NameVerdict
 from ..transcription.transcriber import Transcriber
 from ..transcription.transcription_request import TranscriptionRequest
 from ..transcription.transcription_result import TranscriptionResult
@@ -60,11 +62,17 @@ class RetryingTranscriber(Transcriber):
         return self.inner.model
 
     def transcribe(self, request: TranscriptionRequest) -> TranscriptionResult:
+        return self._retried(request.file_name, lambda: self.inner.transcribe(request))
+
+    def classify_names(self, question: NameQuestion) -> NameVerdict:
+        return self._retried(question.label, lambda: self.inner.classify_names(question))
+
+    def _retried(self, name: str, call):
         attempt = 0
         while True:
             self._honour_pause()
             try:
-                return self.inner.transcribe(request)
+                return call()
             except ApiAuthenticationError:
                 raise
             except ApiCallError as e:
@@ -72,7 +80,7 @@ class RetryingTranscriber(Transcriber):
                     raise
                 delay = min(self.MAX_DELAY, self.BASE_DELAY * 2 ** attempt) * (0.5 + self._rand() / 2)
                 attempt += 1
-                log.info("%s: retry %d/%d in %.1f s (%s)", request.file_name, attempt, self.RETRIES, delay, e)
+                log.info("%s: retry %d/%d in %.1f s (%s)", name, attempt, self.RETRIES, delay, e)
                 with self._lock:
                     self.retries += 1
                     if e.status == self.RATE_LIMIT:     # all workers wait: _honour_pause at the loop start

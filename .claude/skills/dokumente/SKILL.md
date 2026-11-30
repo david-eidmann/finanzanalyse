@@ -24,7 +24,7 @@ erst die Anhänge (`dokumente mails`), dann `dokumente mailtexte --dry-run`, ans
 Probe mit `--limit 20`, `--budget USD` auf Gunnars Betrag), Zurückgehaltene nur auf sein Wort lokal
 (`--nur-zurueckgehaltene --lokal`; nie Gespräche mit Mails gemeinsamer Postfächer, Griff `adresse`). Zurückgehaltene,
 `entfernte` (von Gunnar entfernt, auch mit `--lokal` nie wieder; `--wiederzulassen <id>` nur auf sein Wort) und von der
-Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein Wort) sind keine Fehler, die man behebt. Doku: `docs/archiv.md`, „Mail-Texte als Dokumente“.
+Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein Wort) sind keine Fehler, die man behebt. Namen aus Gunnars `[privat] nur_lokal` (settings.toml, Agenten schlagen die Zeilen nur vor) im **Dateinamen** machen eine Datei im selben Lauf lokal (Gruppe „Nur lokal wegen Name“; der Inhalt wird nicht geprüft). Doku: `docs/archiv.md`, „Mail-Texte als Dokumente“, „Private Namen“.
 
 ## Ablauf
 

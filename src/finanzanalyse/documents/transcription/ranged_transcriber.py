@@ -37,6 +37,8 @@ from .page_range import PageRange
 from .page_ranges import PageRanges
 from .transcriber import Transcriber
 from .transcription_request import TranscriptionRequest
+from .name_question import NameQuestion
+from .name_verdict import NameVerdict
 from .transcription_result import TranscriptionResult
 from .transcription_usage import TranscriptionUsage
 
@@ -58,6 +60,10 @@ class RangedTranscriber(Transcriber):
     @property
     def model(self) -> str:
         return self.inner.model
+
+    def classify_names(self, question: NameQuestion) -> NameVerdict:
+        """one small call, never in ranges"""
+        return self.inner.classify_names(question)
 
     def ranges(self, request: TranscriptionRequest) -> tuple[PageRange, ...]:
         """the ranges this transcriber would call; one range = one ordinary call. Raises

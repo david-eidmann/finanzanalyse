@@ -1,7 +1,8 @@
 """The lines 'dokumente mailtexte' puts around the intake report.
 
 Head: what was selected (seeds, companions, reasons, accounts, shared mailboxes), the conversations by
-standing (and the study rule's count), what is held back per pattern WITH the subjects, what --limit
+standing (and the study rule's count), what is held back per pattern WITH the subjects, what goes the
+local path because of the private name list per pattern WITH the subjects (also 0), what --limit
 left for later; then one line per staged conversation (ConversationRow) - in a preview every line (the
 manager scans what would be sent), in a real run with --ausfuehrlich or up to MAX_LINES; then one cost
 line: the estimate and the measured sum side by side.
@@ -19,7 +20,7 @@ class MailTextRunText:
     MAX_LINES = 40
     HANDLES = {"betreff": "Betreff", "absender": "Adresse", "id": "Mail", "konto": "Konto",
                "adresse": "gemeinsames Postfach (nie archiviert)"}
-    ORIGINS = {"regeln": "Regeln", "aufruf": "Aufruf"}
+    ORIGINS = {"regeln": "Regeln", "aufruf": "Aufruf", "einstellungen": "Einstellungen"}
 
     def __init__(self, report: MailTextRunReport, dry_run: bool, detailed: bool = False):
         self.report = report
@@ -45,6 +46,7 @@ class MailTextRunText:
         lines.append(f"{len(r.judged)} {which}: {r.count(S.KNOWN)} schon im Archiv, {r.count(S.NEW)} neu, "
                      f"{r.count(S.GROWN)} gewachsen{removed}.")
         lines += self._held_lines()
+        lines += self._local_lines()
         for pattern, origin in r.unused_holds:
             lines.append(f"Achtung: Zurückhalten nach Mail '{pattern}' ({self.ORIGINS.get(origin, origin)}) hält in "
                          "diesem Lauf nichts zurück - die Mail ist in keinem ausgewählten Gespräch (gelöscht? "
@@ -77,6 +79,45 @@ class MailTextRunText:
             lines.append(f"  {self.HANDLES.get(handle, handle)} '{pattern}' ({self.ORIGINS.get(origin, origin)}): "
                          f"{len(items)} - {subjects}")
         return lines
+
+    def _local_lines(self) -> list[str]:
+        """the three groups of the private name list (pattern and verdict, never the text that hit)"""
+        r = self.report
+        if not r.name_patterns:
+            return []
+        R = MailTextRunReport
+        calls, spent, _, stopped = r.classification
+        lines = [f"Namen aus [privat] nur_lokal: {r.name_read} Gespräch(e) lokal gelesen, "
+                 f"{len(r.local_only)} gehen nur lokal ins Archiv (nie an die API, ohne zweiten Lauf)."]
+        certain, classified, pending = (r.local_group(g) for g in (R.CERTAIN, R.CLASSIFIED, R.PENDING))
+        if certain:
+            lines.append(f"  nur lokal wegen Name, eindeutig (Vorname mit Familienname): {len(certain)} - "
+                         + self._subjects(certain))
+        if classified:
+            lines.append(f"  nur lokal wegen Name nach Einordnung (Familie, unklar oder Aufruf gescheitert): "
+                         f"{len(classified)} - " + self._subjects(classified, verdict=True))
+        if pending:
+            lines.append(f"  {len(pending)} unklar – werden im Lauf über die API eingeordnet (geschätzt "
+                         f"{ConversationRow.usd(r.pending_estimate, 4)} USD; bis dahin als lokal gezeigt) - "
+                         + self._subjects(pending))
+        if r.cleared:
+            lines.append(f"  nach Einordnung nicht Familie (normaler Weg über die API): {len(r.cleared)} - "
+                         + ", ".join(f"„{c.subject or '(ohne Betreff)'}“ ('{pattern}')"
+                                     for (c, pattern, _), _ in r.cleared))
+        if calls or spent:
+            lines.append(f"  Einordnung der Namen: {calls} Aufruf(e), {ConversationRow.usd(spent, 4)} USD "
+                         "(nur Ausschnitte um den Namen, nie das Dokument).")
+        if stopped:
+            lines.append(f"  Einordnung abgebrochen ({stopped}) - die übrigen unklaren Gespräche bleiben lokal.")
+        if r.classify_only:
+            lines.append("  --nur-einordnen: nichts abgelegt, nichts gesendet außer den Einordnungen.")
+        return lines
+
+    @staticmethod
+    def _subjects(items, verdict: bool = False) -> str:
+        return ", ".join(f"„{h.conversation.subject or '(ohne Betreff)'}“ ('{h.pattern}'"
+                         + (f", {h.verdict}" if verdict else "")
+                         + (", über den gleichen Betreff" if h.through_subject else "") + ")" for h, _ in items)
 
     def _cost_line(self) -> str:
         rows = self.report.rows
