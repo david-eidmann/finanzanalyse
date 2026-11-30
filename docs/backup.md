@@ -195,5 +195,9 @@ Werkzeug: `age` (<https://github.com/FiloSottile/age/releases>, eine einzelne `a
 - Alte Stände geänderter Begleitdateien (Blobs in `dokumente\`) werden nie aufgeräumt.
 - Eine Begleitdatei, die seit dem letzten `backup run` geändert wurde, meldet `verify` als „noch nicht
   gesichert“, bis der nächste `backup run` sie hochgeladen hat.
+- Mit `finanz dokumente entfernen --ja` entfernte Dokumente (`docs/archiv.md`, „Entfernen“) bleiben in der Cloud:
+  ihre Manifest-Einträge bekommen `missing_since`, die Blobs bleiben, `verify` ist stimmig. `restore --dokumente` holt
+  sie als „fehlend“ wieder zurück. Ein Abgleich mit dem Vermerk `entfernt.toml` (in der Cloud löschen bzw. beim
+  Restore auslassen) ist noch nicht gebaut.
 - Ein älterer Stand einer Begleitdatei lässt sich nur von Hand zurückholen (Manifest, `replaced`, Schritt 5);
   `restore` bringt nur fehlende Dateien zurück und nie einen früheren Stand.

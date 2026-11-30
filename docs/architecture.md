@@ -232,6 +232,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen (`--mit-fassungen`); offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
+| `dokumente entfernen` | documents | Dokumente wieder aus dem Archiv nehmen (Vorschau, `--ja --grund`), Vermerk `entfernt.toml` hält sie vom Eingang fern (`--wiederzulassen`) |
 | `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |
 
 Das Modul `ui` ist eine reine Ansicht: Es liest das Archiv nur über Klassen von `documents` (je Anfrage eine nur

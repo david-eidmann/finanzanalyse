@@ -102,6 +102,7 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `dokumente tags` | alle Schlagwörter; `umbenennen <alt> <neu>` führt zusammen |
 | | `dokumente akte` | Dokument einer Akte zuordnen oder lösen (`--entfernen`) |
 | | `dokumente reindex` | Dokumentenindex aus den Begleitdateien neu aufbauen |
+| | `dokumente entfernen` | Dokumente wieder aus dem Archiv nehmen: Auswahl per id/Dateiname oder `--mail-adresse` (nur Dokumente, deren jede Herkunft eine Mail an/von der Adresse ist); ohne `--ja` nur Vorschau, mit `--ja --grund TEXT` entfernt und im Vermerk `entfernt.toml` festgehalten, der Eingang nimmt sie nicht wieder; `--liste`, `--wiederzulassen <id>` |
 | Unterlagen | `ui` | lokale, nur lesende Webseite über das Dokumentenarchiv (`--port`, `--kein-browser`, `--verknuepfung` legt eine Desktop-Verknüpfung an, `--verknuepfung-ordner`) |
 | Akten | `akten add` | Datei ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`, mit Akte) |
 | | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten (`--json`: `nicht_uebernommen` = Dateien im alten Ordner, noch nicht im Archiv) |

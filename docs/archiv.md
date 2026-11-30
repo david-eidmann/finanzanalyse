@@ -9,7 +9,7 @@ neben dem Original und ist durchsuchbar. Gesucht und gelesen wird später in der
 bleibt unverändert daneben. Das gilt für PDF, Bilder und `.txt`; Office-Dateien, Tabellen, Webseiten und
 einige andere Typen liest ein Programm lokal, die API füllt dann nur den Kopf (Abschnitt „Andere Dateitypen“).
 Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`, `transcription/`, `filetypes/`, `localtext/`,
-`mailsource/`, `versions/`, `notfiled/`, `commands/`); die Verbindung zu den Akten steht in `docs/akten.md`.
+`mailsource/`, `versions/`, `notfiled/`, `removal/`, `commands/`); die Verbindung zu den Akten steht in `docs/akten.md`.
 
 ## Grundsätze
 
@@ -24,7 +24,8 @@ Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`, `transcription/`, `
   siehe „Nicht aufgenommen“).
 - **Die Cloud bekommt nur verschlüsselte Dateien** (age, wie bei den Bankdateien). Lokal ist nichts
   verschlüsselt; das ist Sache der Festplattenverschlüsselung (BitLocker).
-- **Nichts wird still verändert oder verworfen.** Originale werden nie überschrieben oder gelöscht; was
+- **Nichts wird still verändert oder verworfen.** Originale werden nie überschrieben und nie nebenbei gelöscht
+  (die einzige Ausnahme ist Gunnars ausdrückliches `finanz dokumente entfernen --ja` mit Grund, siehe „Entfernen“); was
   nicht abgelegt werden kann, bleibt mit benanntem Grund liegen. Jede Quelle, die ein Lauf ansah und nicht
   ablegte, steht danach auf der Liste „nicht aufgenommen“ (siehe dort).
 
@@ -39,6 +40,7 @@ daten/archivlauf.lock             Laufsperre eines schreibenden Archivlaufs (nur
 daten/dokumente/<jahr>/           das Archiv
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.pdf   Original, byte-identisch
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.md    Begleitdatei: Kopf und Abschrift
+daten/dokumente/entfernt.toml     Vermerk der entfernten Dokumente (`dokumente entfernen`, siehe „Entfernen“)
 regeln/tags.toml                  Schlagwort-Katalog (committet)
 regeln/archivquellen.toml         Quellen-Regeln: Bankordner, Ausschlüsse, Mail-Absender (committet)
 ```
@@ -167,6 +169,7 @@ Textebene des PDFs, ein Scan ohne Textebene hat eine leere Abschrift.
 | Original, Abschrift, Kopf, Schlagwörter, Aktenzuordnung, Herkunft, Fassungen | Dateien in `daten/dokumente/` | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` |
 | Verknüpfung Dokument <-> Buchung | `document_link` (nur DB, Backup) | – |
 | Quellen, die nicht im Archiv liegen, und was die API dafür kostete | `document_not_filed`, `document_paid_failure` (nur DB; die Quellen selbst bleiben unverändert) | – (kein Spiegel: `reindex` rührt beide nicht an, siehe „Nicht aufgenommen“) |
+| Entfernte Dokumente (wer, wann, warum; hält sie vom Eingang fern) | `daten/dokumente/entfernt.toml` | – (zur Laufzeit gelesen, siehe „Entfernen“) |
 | Tag-Katalog, Beschreibungen, Beziehungen | `regeln/tags.toml` | zur Laufzeit gelesen |
 | Akten (Stammdaten) | `akten/**/akte.toml` | `contract*` |
 
@@ -570,6 +573,7 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 | | `absender` | Mail-Anhang eines ausgeschlossenen Absenders (`--ohne-absender`, `[mail] ohne_absender`) |
 | | `bild` | Mail-Bild, das nicht verlangt (`--bilder`) oder zu klein (`--bild-min-kb`) war; GIF und ICO (fast immer Logo oder Mail-Dekoration) |
 | | `keine_unterlage` | Datei, die nie eine Unterlage ist (Code, Konfiguration, Programm, Schriftart, Signatur `.p7s`, Kontaktkarte, Geodaten) oder eine HTML-Seite mit weniger als 40 sichtbaren Zeichen; braucht nichts von Gunnar, kein Fehler, Exit-Code 0 (Abschnitt „Andere Dateitypen“) |
+| | `entfernt` | von Gunnar entfernt: der SHA-256 steht im Vermerk `entfernt.toml` (Abschnitt „Entfernen“); nichts gelesen, nichts gesendet, kein Fehler; der Text nennt Tag, Grund und den Befehl zum Wiederzulassen |
 | | `ordnermuster` | ein ausgeschlossener Ordner (`--ohne`, `[ordner] ausschluss`; **eine** Zeile je Ordner, Typ `ordner`, mit der Zahl der Dateien darin, die nicht gelesen wurden), eine ausgeschlossene oder ignorierte Datei (`temp_*`, `desktop.ini`, `Thumbs.db`; einzeln, nicht gelesen) oder ein Unterordner des Eingangs |
 
 Nur gezählt, ohne Zeile, werden Verknüpfungen und Junctions und das Datenverzeichnis, die ein Ordnerlauf nicht
@@ -1146,6 +1150,60 @@ verworfen.
 Handlungsbedarf haben (`ArchiveRepository.dated_papers`); das Ergebnis ist dasselbe. Die Fristen der Verträge (Kündigung, Ablauf) berechnet
 weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben (`docs/akten.md`).
 
+## Entfernen (`finanz dokumente entfernen`)
+
+Ein Dokument wieder aus dem Archiv nehmen, z. B. Mails eines gemeinsamen Firmenpostfachs, die nicht Gunnars Papiere
+sind. Code: `src/finanzanalyse/documents/removal/`.
+
+```
+finanz dokumente entfernen <ref>… [--mail-adresse ADRESSE]… [--ja --grund TEXT]
+finanz dokumente entfernen --liste
+finanz dokumente entfernen --wiederzulassen <id>
+```
+
+- **Auswahl:** `<ref>` wie bei `zeige` (id ab 4 Zeichen oder Dateiname). `--mail-adresse` (mehrfach, ganze Adresse,
+  Groß-/Kleinschreibung egal) wählt jedes Dokument, dessen **jede** Herkunft eine Mail an oder von der Adresse ist.
+  Eine Mail-Herkunft passt, wenn der Mail-Index die Mail (über die Message-ID) kennt und die Adresse ihr Absender oder
+  ein Empfänger (An, Cc) ist, oder wenn der Absender in der Herkunft die Adresse ist (das geht auch ohne Mail-Index;
+  fehlt er oder eine Mail darin, sagt die Ausgabe es). Ein Dokument mit einer weiteren Herkunft (andere Mail, Datei,
+  Eingang) **bleibt** und steht als „bleibt: …, weil auch aus …“ da; ein Dokument ohne Herkunft wird nie über eine
+  Adresse gewählt. Beides lässt sich kombinieren.
+- **Vorschau zuerst:** ohne `--ja` wird nur gezeigt, was entfernt würde: id, Datum, Absender und Titel, Pfad, Herkunft,
+  Akten, Fassungen (was mit ihnen geschieht), offene Fristen, Fälligkeiten und Handlungsbedarf (als „Achtung“, sie
+  halten nichts auf) und Verknüpfungen mit Buchungen. Es wird nichts geändert. Die letzte Zeile nennt den Befehl.
+- **`--ja` braucht `--grund TEXT`** (sonst Fehler, nichts geändert). Unter der Laufsperre, in dieser Reihenfolge:
+  1. Der **Vermerk** `daten/dokumente/entfernt.toml` bekommt je Dokument einen Eintrag `[[entfernt]]`: `id` (SHA-256
+     des Originals), `begleitdatei` (SHA-256 der Begleitdatei, wie sie entfernt wurde), `datei`, `original`, `titel`,
+     `absender`, `datum`, `eingang`, `grund`, `entfernt_am`, `entfernt_von` (Windows-Benutzer), `akten`,
+     `fassung_von`, `[[entfernt.herkunft]]` und `[[entfernt.buchungen]]` (gelöste Verknüpfungen mit Buchungen).
+     Geschrieben über `AtomicWriter`, vor dem Ersetzen zurückgelesen.
+  2. **Fassungen:** War das Dokument Hauptdokument, wird von den verbleibenden Fassungen die beste (Regel
+     „Hauptdokument“) das neue Hauptdokument (ihr `fassung_von` fällt weg), die übrigen zeigen auf sie. War es selbst
+     eine Fassung, bleibt das Hauptdokument unverändert (der Zeiger stand nur in der entfernten Begleitdatei). Ein
+     `nicht_fassung_von` anderer Dokumente, das die entfernte id nennt, bleibt stehen: es ist eine Entscheidung, die
+     nichts anzeigt und nach einem Wiederzulassen weiter gilt.
+  3. Verknüpfungen mit Buchungen (`document_link`) werden gelöst, dann Begleitdatei und Original gelöscht (abgelehnt,
+     wenn die Begleitdatei seit dem Lesen geändert wurde). Die **Aktenzuordnung** endet mit der Begleitdatei. Eine
+     `quelle` in `akte.toml`, die das Dokument nennt, ändert das Programm nicht: `akten sync` meldet sie als `verweis`.
+  4. Der Index wird aufgefrischt.
+- **Es kommt nicht wieder:** der Eingang (alle Quellen: Eingang, Dateien, Ordner, ZIP-Mitglieder, Mail-Anhänge,
+  `uebernehmen`, `akten add`) prüft nach „schon im Archiv“ den Vermerk; ein Inhalt darin wird nicht gelesen, nicht
+  gesendet, nicht abgelegt und steht als `entfernt` (ausgelassen, kein Fehler) auf der Liste „nicht aufgenommen“. Eine
+  Quelle im Eingang bleibt dort liegen. Ist der Vermerk unlesbar, scheitert jede Datei des Laufs (nichts wird abgelegt).
+- **`--liste`** zeigt den Vermerk: was wann von wem warum entfernt wurde und ob es wieder zugelassen ist.
+- **Weg zurück:** `--wiederzulassen <id>` (mindestens 8 Zeichen) markiert den Eintrag mit `wieder_zugelassen_am` und
+  `_von`; er bleibt als Geschichte stehen, hält die Datei aber nicht mehr fern. Der nächste Eingang, der die Datei
+  sieht, legt sie neu ab (mit neuer Abschrift und Herkunft; Schlagwörter, Akten und Verknüpfungen von früher stehen im
+  Vermerk und werden nicht von selbst wiederhergestellt). Liegt die Datei nirgends mehr, holt man Original und
+  Begleitdatei von Hand aus der Cloud-Sicherung (`docs/backup.md`, „Von Hand“: die Blobs heißen nach `id` und
+  `begleitdatei`) und legt das Original in den Eingang.
+- **Sicherung:** der Vermerk liegt im Archivordner und wird mitgesichert. Die Cloud-Sicherung **behält** die
+  entfernten Dateien (das Manifest vermerkt sie als `missing_since`, die Blobs bleiben); `backup verify` ist danach
+  stimmig. Achtung: `backup restore --dokumente` holt fehlende Dateien zurück, also auch entfernte; danach liegen sie
+  wieder im Archiv (der Vermerk hält nur den Eingang fern) und müssen erneut entfernt werden.
+- Agenten führen `--ja` nur auf Gunnars ausdrückliche Anweisung für benannte Dokumente oder eine benannte Auswahl aus
+  (`CLAUDE.md`).
+
 ## Kommandos
 
 | Kommando | Zweck |
@@ -1165,6 +1223,7 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
 | `dokumente tags umbenennen <alt> <neu>` | ein Schlagwort in allen Begleitdateien ersetzen (führt zusammen) |
 | `dokumente akte <ref> <bereich/akte> [--entfernen]` | Dokument einer Akte zuordnen oder lösen; warnt bei unbekannter Akte |
 | `dokumente reindex [--pruefen] [--json]` | Index aus den Begleitdateien neu aufbauen, Unstimmigkeiten melden; mit `--pruefen` Exit-Code 1 bei Problemen |
+| `dokumente entfernen <ref>… [--mail-adresse A]… [--ja --grund TEXT]`, `--liste`, `--wiederzulassen <id>` | Dokumente wieder aus dem Archiv nehmen (ohne `--ja` nur Vorschau), Vermerk `entfernt.toml` zeigen, wieder zulassen (siehe „Entfernen“) |
 | `akten add <datei> --akte K\|_unsortiert [--art A] [--datum D] [--titel T] [--from-inbox] [--verschieben] [--lokal] [--modell ID]` | wie `intake` für eine Datei, mit Akte (`docs/akten.md`) |
 | `backup restore --dokumente` | fehlende Archivdateien aus der Cloud zurückholen (`docs/backup.md`) |
 
@@ -1223,7 +1282,8 @@ Alle Schlüssel sind optional; Standardwerte stehen im Code.
 
 `daten/dokumente/` ist ein zweiter gespiegelter Baum der Cloud-Sicherung: je Datei einmal, verschlüsselt,
 unter dem SHA-256. Eine geänderte Begleitdatei (Schlagwort, Neu-Transkription) wird erneut hochgeladen;
-der frühere Stand bleibt in der Cloud. Einzelheiten und Wiederherstellung: `docs/backup.md`.
+der frühere Stand bleibt in der Cloud. Der Vermerk `entfernt.toml` wird mitgesichert; entfernte Dokumente bleiben in
+der Cloud (siehe „Entfernen“). Einzelheiten und Wiederherstellung: `docs/backup.md`.
 
 ## Grenzen
 

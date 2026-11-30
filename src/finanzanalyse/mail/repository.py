@@ -72,6 +72,23 @@ class MailRepository:
     def message(self, message_id: int) -> sqlite3.Row | None:
         return self.conn.execute("SELECT * FROM message WHERE id = ?", (message_id,)).fetchone()
 
+    def addresses_by_key(self, keys) -> dict[str, set[str]]:
+        """message_key -> every address of that mail: sender, To and Cc (lower case, as indexed); keys
+        the index does not know are missing from the result"""
+        result: dict[str, set[str]] = {}
+        keys = sorted(set(keys))
+        for start in range(0, len(keys), 500):
+            chunk = keys[start:start + 500]
+            rows = self.conn.execute(
+                f"SELECT message_key, from_addr, to_addrs FROM message WHERE message_key IN "
+                f"({', '.join('?' * len(chunk))})", chunk)
+            for row in rows:
+                found = {a.strip().lower() for a in (row["to_addrs"] or "").split(",") if a.strip()}
+                if row["from_addr"]:
+                    found.add(row["from_addr"].strip().lower())
+                result[row["message_key"]] = found
+        return result
+
     def attachments(self, message_id: int) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM attachment WHERE message_id = ? ORDER BY position",
                                  (message_id,)).fetchall()

@@ -9,7 +9,8 @@ planner or transcriber that raises another error class for the same case needs n
   DocumentError -> nicht_lesbar; DocumentTooLargeError -> zu_gross; DocumentTooLongError -> zu_lang;
   NotPaperworkError (no paper by its type or content) -> keine_unterlage (ausgelassen, not a failure);
   any other UnsupportedDocumentError -> dateityp (its text is the hint of FileTypes); the local
-  readers' errors map like a PDF's;
+  readers' errors map like a PDF's; RemovedDocumentError (Gunnar removed that content from the
+  archive) -> entfernt (ausgelassen);
 - anything else (file error, store failure without payment, API error without usage, unexpected)
   -> fehler.
 The states of a run that never tried a file (budget, --limit, abort, a twin whose leader failed) are
@@ -23,6 +24,7 @@ from ..transcription.errors import (DocumentTooLargeError, DocumentTooLongError,
 from ..transcription.transcription_usage import TranscriptionUsage
 from .bank_statement_error import BankStatementError
 from .paid_failure_error import PaidFailureError
+from .removed_document_error import RemovedDocumentError
 
 
 class FailureReason:
@@ -33,7 +35,8 @@ class FailureReason:
                 (UnreadableDocumentError, NotFiledReason.UNREADABLE),       # BrokenDocumentError included
                 (DocumentTooLargeError, NotFiledReason.TOO_LARGE), (DocumentTooLongError, NotFiledReason.TOO_LONG),
                 (NotPaperworkError, NotFiledReason.NOT_PAPERWORK),                # before its base class
-                (UnsupportedDocumentError, NotFiledReason.FILE_TYPE))
+                (UnsupportedDocumentError, NotFiledReason.FILE_TYPE),
+                (RemovedDocumentError, NotFiledReason.REMOVED))     # on the removal record (ausgelassen)
 
     @classmethod
     def of(cls, error: BaseException, paid: bool = False) -> NotFiledReason:

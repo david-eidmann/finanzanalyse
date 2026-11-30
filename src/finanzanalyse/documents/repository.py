@@ -1,5 +1,5 @@
 """DB access of the documents module for the link table document_link (a truth table: its rows are
-only re-pointed, never deleted here).
+only re-pointed, and deleted only with their document when Gunnar removes it - drop_links).
 
 The table document is the index of the archive daten/dokumente/ (written only by
 archive.ArchiveIndex, read by archive.ArchiveRepository); a link names an archived original by its
@@ -45,3 +45,8 @@ class DocumentRepository:
         rows = self.db.query("SELECT document_path, transaction_id, linked_by, rejected, note FROM document_link "
                              "WHERE document_sha256 = ? ORDER BY id", (sha256,))
         return [dict(r) for r in rows]
+
+    def drop_links(self, sha256: str) -> int:
+        """the booking links of a document Gunnar removed from the archive ('dokumente entfernen --ja';
+        they are kept in its removal record first) - the only place links are deleted"""
+        return self.db.execute("DELETE FROM document_link WHERE document_sha256 = ?", (sha256,)).rowcount

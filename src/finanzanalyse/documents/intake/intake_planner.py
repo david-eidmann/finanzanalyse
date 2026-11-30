@@ -1,7 +1,8 @@
 """The read-only first pass of the intake, per source in the given order:
 
 1. hash -> already in the store? ("schon im Archiv", no call; its place of discovery is recorded in
-   the second pass);
+   the second pass); else on the removal record (RemovalRecord: Gunnar removed that content) -> left
+   out on purpose, 'entfernt' on the list 'nicht aufgenommen' (RemovedDocumentError);
 2. the same bytes as an earlier source of this run -> a twin: it waits for that one, never a call of
    its own (the same sha256 is never in flight twice);
 3. type, size, pages, text layer (FileInspection, through DocumentReader: a password-protected or
@@ -61,6 +62,9 @@ from .intake_source import IntakeSource
 from .paid_failure_error import PaidFailureError
 from .paper_shape import PaperShape
 from .planned_source import PlannedSource
+from .removed_document_error import RemovedDocumentError
+from ..removal.removal_entry import RemovalEntry
+from ..removal.removal_record import RemovalRecord
 
 log = logging.getLogger("finanzanalyse.documents.intake")
 
@@ -72,6 +76,13 @@ class IntakePlanner:
         self._by_sha: dict[str, PlannedSource] = {}
         self._by_fingerprint: dict[str, PlannedSource] = {}
         self._archived_shapes: dict[str, PaperShape | None] = {}
+        self._removal: dict[str, RemovalEntry] | None = None
+
+    def _removed(self) -> dict[str, RemovalEntry]:
+        """the removal record, read once per run (an unreadable record stops the run: fail closed)"""
+        if self._removal is None:
+            self._removal = RemovalRecord(self.intake.ctx.data_dir).blocking()
+        return self._removal
 
     def plan(self, sources: list[IntakeSource]) -> list[PlannedSource]:
         self._note_bank_folder_files(sources)
@@ -103,6 +114,9 @@ class IntakePlanner:
             p.existing = intake.store.find(p.sha256)
             if p.existing is not None:
                 return p
+            removed = self._removed().get(p.sha256)
+            if removed is not None:         # Gunnar took this content out of the archive: left out
+                raise RemovedDocumentError(source.path.name, removed)
             leader = self._by_sha.get(p.sha256)
             if leader is not None:
                 p.twin_of = leader

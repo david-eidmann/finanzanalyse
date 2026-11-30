@@ -17,6 +17,8 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
 - **Echte API-Aufrufe** (`dokumente intake`, `dokumente mails`, `dokumente transkribieren`, `dokumente uebernehmen`,
   `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` (jede Tiefe) gehen nie an die API.
+- **`dokumente entfernen --ja`** (löscht Original und Begleitdatei aus dem Archiv) nur auf Gunnars ausdrückliche
+  Anweisung für benannte Dokumente oder eine benannte Auswahl; vorher die Vorschau (ohne `--ja`) zeigen.
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im

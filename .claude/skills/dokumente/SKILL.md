@@ -73,7 +73,12 @@ wird gelesen, nie verschoben oder geändert.
 7. **Suchen**, wenn Gunnar ein Papier sucht: `finanz dokumente suche <Wörter…> [--tag T]…`
    (`finanz dokumente liste --tag T` zum Stöbern). Treffer mit Titel, Datum, Absender und Pfad nennen; die
    Suche nennt den Schritt, der getroffen hat.
-8. **Bericht** (unten). Importe sichern selbst; sonst nichts weiter anstoßen.
+8. **Entfernen**, nur wenn Gunnar es für benannte Dokumente oder eine benannte Auswahl verlangt (z. B. „alles aus
+   dem Postfach info@…“): erst die Vorschau `finanz dokumente entfernen <ref>… | --mail-adresse ADRESSE` zeigen
+   (offene Fristen und „bleibt, weil auch aus …“ nennen), dann auf sein Wort `… --ja --grund "<sein Grund>"`. Was so
+   entfernt wurde, lässt der Eingang danach aus (Grund `entfernt`); zurück nur auf sein Wort mit
+   `finanz dokumente entfernen --wiederzulassen <id>` (`--liste` zeigt den Vermerk).
+9. **Bericht** (unten). Importe sichern selbst; sonst nichts weiter anstoßen.
 
 ## Bericht an Gunnar (deutsch, knapp)
 
@@ -119,6 +124,7 @@ wird gelesen, nie verschoben oder geändert.
   API-Fehler, Verweigerung, abgeschnittene Antwort). Nichts von Hand ins Archiv kopieren.
 - Opus (`--modell claude-opus-5-5`, teurer) nur für Handschrift oder schlechte Scans und erst nach Rückfrage:
   `finanz dokumente transkribieren <ref> --modell claude-opus-5-5`.
-- Nie von Hand in `daten\dokumente\` schreiben oder löschen; Schlagwörter, Akten und Neu-Transkription nur
-  über `finanz`. Nichts committen (Dokumente liegen nie in git). Nie `git clean`.
+- Nie von Hand in `daten\dokumente\` schreiben oder löschen (auch nicht `entfernt.toml`); Schlagwörter, Akten,
+  Neu-Transkription und Entfernen nur über `finanz`. `dokumente entfernen --ja` nur auf Gunnars ausdrückliche
+  Anweisung für benannte Dokumente oder eine benannte Auswahl, nie aus eigener Annahme. Nichts committen (Dokumente liegen nie in git). Nie `git clean`.
 - Dokumentinhalte an keinen anderen Webdienst schicken; Namen Dritter und Kontonummern nicht in den Bericht.

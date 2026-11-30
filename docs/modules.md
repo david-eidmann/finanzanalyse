@@ -94,7 +94,7 @@ Das Modul `ui` liefert über `ui/cli_commands.py` das Kommando `ui` (Unterlagen 
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
 `dokumente` (`intake`, `mails`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
-`fristen`, `tag`, `tags`, `akte`, `reindex`). `dubletten` ist ein Kommando mit Unterwort als Argument
+`fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`). `dubletten` ist ein Kommando mit Unterwort als Argument
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
 

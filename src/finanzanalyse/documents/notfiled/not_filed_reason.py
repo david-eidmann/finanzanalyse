@@ -30,6 +30,7 @@ class NotFiledReason(enum.Enum):
     FOLDER_PATTERN = ("ordnermuster", "ausgelassen", "Ordner oder Name ausgeschlossen")
     NOT_PAPERWORK = ("keine_unterlage", "ausgelassen",
                      "keine Unterlage (Programm-, Code-, Hilfsdatei oder Mail-Dekoration)")
+    REMOVED = ("entfernt", "ausgelassen", "von Gunnar entfernt (dokumente entfernen)")
 
     def __new__(cls, code: str, kind: str, label: str):
         member = object.__new__(cls)

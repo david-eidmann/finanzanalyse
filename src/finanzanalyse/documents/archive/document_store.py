@@ -1,7 +1,8 @@
 """The store daten/dokumente/<jahr>/: originals byte-identical under '<datum>_<slug>_<hash8>.<ext>'
 plus their sidecar '<stem>.md' (design sections 1 and 5).
 
-The store never deletes or overwrites an original. add() is the safe sequence: copy the original
+The store never overwrites an original and deletes one only in remove() - Gunnar's explicit
+'finanz dokumente entfernen --ja' (documents.removal), never as a side effect. add() is the safe sequence: copy the original
 (AtomicWriter), re-hash the stored copy against header.id (mismatch: the copy goes, error), write the
 sidecar, read it back. An original with the same hash left by an interrupted add is reused; a
 *different* file under the target name is an error. rewrite() replaces only the sidecar, atomically,
@@ -17,6 +18,7 @@ from ...core.atomic_writer import AtomicWriter
 from ...core.data_dir import DataDir
 from ...core.file_hash import FileHash
 from ...core.ignored_file_name import IgnoredFileName
+from ..removal.removal_record import RemovalRecord
 from .archive_problem import ArchiveProblem
 from .archive_store_error import ArchiveStoreError
 from .document_header import DocumentHeader
@@ -57,8 +59,8 @@ class DocumentStore:
         if not self.root.is_dir():
             return result
         for entry in sorted(self.root.iterdir()):
-            if self._skip(entry, result):
-                continue
+            if self._skip(entry, result) or (entry.name == RemovalRecord.FILE_NAME and entry.is_file()):
+                continue        # the removal record lives here, next to the year folders
             if entry.is_dir() and len(entry.name) == 4 and entry.name.isdigit():
                 self._list_year(entry, result)
             else:
@@ -240,6 +242,19 @@ class DocumentStore:
         sidecar = Sidecar(header, doc.text if text is None else text)
         sidecar.write(doc.sidecar_path)
         return self._read_back(sidecar, doc.sidecar_path, doc.original_path)
+
+    def remove(self, doc: StoredDocument) -> None:
+        """the one way a document leaves the store ('finanz dokumente entfernen --ja', after its removal
+        record is written): refused when the sidecar changed since it was read or the original is not
+        the one of its id; then the sidecar goes (the document drops out of the index), then the original"""
+        if not doc.sidecar_path.is_file() or FileHash.sha256(doc.sidecar_path) != doc.sidecar_sha256:
+            raise ArchiveStoreError(f"{self.index_path(doc.sidecar_path)}: wurde inzwischen geändert - "
+                                    "nichts entfernt")
+        if not doc.original_path.is_file() or FileHash.sha256(doc.original_path) != doc.sha256:
+            raise ArchiveStoreError(f"{doc.index_path}: Original fehlt oder passt nicht zur id - nichts entfernt")
+        doc.sidecar_path.unlink()
+        doc.original_path.unlink()
+        log.info("removed %s and its sidecar", doc.index_path)
 
     def _read_back(self, sidecar: Sidecar, sidecar_path: Path, original: Path) -> StoredDocument:
         again = Sidecar.read(sidecar_path)
