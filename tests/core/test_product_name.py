@@ -26,10 +26,15 @@ class ProductNameTest(unittest.TestCase):
                       r"bis zur Umbenennung finanzanalyse\.log|Paket `finanzanalyse`\)|uninstall -y finanzanalyse")
     OLD_COMMAND = re.compile(r"\bfinanz\b(?![.-])")
 
+    @staticmethod
+    def generated(path: Path) -> bool:
+        """build leftovers, not sources: byte code and what 'pip install -e .' writes (it lists the alias)"""
+        return any(part == "__pycache__" or part.endswith(".egg-info") for part in path.parts)
+
     def texts(self):
         paths = [self.ROOT / f for f in self.FILES]
         paths += [p for folder in self.FOLDERS for p in (self.ROOT / folder).rglob("*")
-                  if p.is_file() and p.suffix in self.SUFFIXES and "__pycache__" not in p.parts]
+                  if p.is_file() and p.suffix in self.SUFFIXES and not self.generated(p)]
         for path in paths:
             rel = path.relative_to(self.ROOT).as_posix()
             if path.is_file() and not rel.startswith(self.FROZEN) and path != Path(__file__).resolve():
