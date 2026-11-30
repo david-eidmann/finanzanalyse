@@ -1,6 +1,7 @@
 """Bank statements never reach the API (hard rule). check() raises BankStatementError when
 1. the file lies below a folder named in [ordner] bankunterlagen of regeln/archivquellen.toml (any
-   folder of the absolute path as given or resolved; NFC + casefold, fnmatch - SourceRules);
+   folder of the absolute path as given or resolved; NFC + casefold, fnmatch - SourceRules): the
+   whole folder is refused;
 2. the banking module recognises it, only through its public classes:
    - PDF: LayoutDetector().parser_for(PdfTextExtractor().read(path)) finds a layout, or raises
      StatementError (a statement in an unknown layout) -> statement; NotAStatementError -> not one;
@@ -9,10 +10,17 @@
      old Sparkasse CSV header -> statement; an error while sniffing -> refused;
 3. the file name (or the name it came with, e.g. a mail attachment's) or the local text of all pages
    looks like a statement (StatementSuspicion) - for banks the banking module does not know and for
-   scans without a text layer named like a statement.
+   scans without a text layer named like a statement;
+4. the file lies below a folder named in [ordner] bankunterlagen_gemischt (statements and other
+   papers in one folder) and cannot be checked by rules 2 and 3: anything but a PDF (refused by
+   check_path before it is read: images, .txt/CSV exports, any other type), a PDF the local reader
+   cannot open, a PDF with a page without a text layer, or with a page of fewer than
+   PaperShape.MIN_WORDS_PER_PAGE words (a scan whose text layer is only a scan-app footer). A mixed folder is the normal guard plus
+   "uncheckable = refused"; only a text PDF that passes rules 2 and 3 goes on (fail closed).
 
-The bytes are protected as well (BankCopies: a copy of a file below a bank folder of the run or of
-a raw file of the bank import is refused by its sha256).
+The bytes are protected as well (BankCopies: a copy of a file the run refuses as a bank document -
+every file below a whole bank folder, the refused files of a mixed one, is_refused_bank_file - or of
+a raw file of the bank import is refused by its sha256; a copy of a file a mixed folder releases is not).
 
 Run in the intake's first pass for every source that would go to the API, and again at the last
 gate (Intake.transcriber_for) and before 'dokumente transkribieren' sends an archived original.
@@ -25,7 +33,8 @@ not password-protected, not broken) cannot be checked by its content either: rul
 it (the banking reader rests on the same pdfminer and cannot read it; it also keeps the file open
 when it fails, which would lock the file on Windows), so it is NOT refused for being unreadable -
 rule 1, its name (rule 3) and BankCopies still apply, and the preview shows it in the group without
-a text layer, like a scan. Every other PDF still fails closed."""
+a text layer, like a scan - unless it lies in a mixed bank folder (rule 4: refused). Every other PDF
+still fails closed."""
 from __future__ import annotations
 
 import logging
@@ -39,7 +48,11 @@ from ...banking.pdf.not_a_statement_error import NotAStatementError
 from ...banking.pdf.pdf_text_extractor import PdfTextExtractor
 from ...banking.pdf.statement_error import StatementError
 from ..transcription.document_media_type import DocumentMediaType
+from ..transcription.local_text_extractor import LocalTextExtractor
+from ..transcription.page_markers import PageMarkers
 from .bank_statement_error import BankStatementError
+from .file_inspection import FileInspection
+from .paper_shape import PaperShape
 from .source_rules import SourceRules
 from .statement_suspicion import StatementSuspicion
 
@@ -66,14 +79,80 @@ class BankStatementGuard:
         if reason is not None:
             raise BankStatementError(f"{path.name}: sieht nach einem Kontoauszug aus ({reason}) - "
                                      f"{self.ONLY_LOCAL}")
+        self._mixed(path, local_text, locally_unreadable)
 
     def check_path(self, path: Path) -> None:
-        """rule 1 alone (no file is read): run first, so a file below a bank folder is refused as such
-        even when it cannot be read"""
+        """rule 1 and the type part of rule 4 (no file is read): run first, so a file below a bank
+        folder is refused as such even when it cannot be read"""
+        path = Path(path)
         folder = self.rules.is_bank_path(path)
         if folder is not None:
-            raise BankStatementError(f"{Path(path).name}: liegt unter dem Ordner '{folder}' (Bankunterlagen, "
-                                     f"regeln/{SourceRules.FILE_NAME}) - {self.ONLY_LOCAL}")
+            raise BankStatementError(f"{path.name}: liegt unter dem Bankordner '{folder}' (ganz gesperrt, [ordner] "
+                                     f"bankunterlagen in regeln/{SourceRules.FILE_NAME}) - {self.ONLY_LOCAL}")
+        if self.rules.is_mixed_bank_path(path) is not None and self._media_type(path) != DocumentMediaType.PDF:
+            self._refuse_unchecked(path, f"Dateityp '{path.suffix or '(ohne Endung)'}', nur ein PDF mit "
+                                         "Textschicht ist prüfbar")
+
+    def is_refused_bank_file(self, path: Path, original_name: str = "") -> bool:
+        """whether the file is refused as a bank document for lying in a bank folder: below a whole
+        bank folder, or below a mixed one and refused by check() (anything that fails while reading
+        it counts as refused - fail closed). A file outside bank folders: False. For BankCopies:
+        only the bytes of a refused file protect their copies elsewhere."""
+        path = Path(path)
+        if self.rules.is_bank_path(path) is not None:
+            return True
+        if self.rules.is_mixed_bank_path(path) is None:
+            return False
+        try:
+            self.check_path(path)       # not a PDF: refused without reading it
+            inspection = FileInspection.of(path, api=False)
+            self.check(path, inspection.local_text, original_name, inspection.locally_unreadable)
+        except Exception as e:      # noqa: BLE001 - BankStatementError, unreadable, password ...: refused
+            log.info("%s: refused in a mixed bank folder (%s)", path.name, type(e).__name__)
+            return True
+        return False
+
+    # --- rule 4: a mixed bank folder ------------------------------------------------------------------
+    def _mixed(self, path: Path, local_text: str | None, locally_unreadable: bool) -> None:
+        """rules 2 and 3 have passed; below a mixed bank folder the file must also have been checkable"""
+        if self.rules.is_mixed_bank_path(path) is None:
+            return
+        if self._media_type(path) != DocumentMediaType.PDF:
+            self._refuse_unchecked(path, "kein PDF")
+        if locally_unreadable:
+            self._refuse_unchecked(path, "PDF lässt sich lokal nicht lesen")
+        if local_text is None:
+            self._refuse_unchecked(path, "keine Textschicht")
+        empty = local_text.count(LocalTextExtractor.EMPTY_PAGE)
+        if empty:
+            self._refuse_unchecked(path, f"{empty} Seite(n) ohne Textschicht")
+        for number, words in self._words_per_page(local_text):
+            if words < PaperShape.MIN_WORDS_PER_PAGE:
+                self._refuse_unchecked(path, f"zu wenig Text auf Seite {number} zum Prüfen: {words} Wörter, "
+                                             f"mindestens {PaperShape.MIN_WORDS_PER_PAGE} - etwa ein Scan, dessen "
+                                             "Textschicht nur eine Fußzeile ist")
+
+    @staticmethod
+    def _words_per_page(local_text: str) -> list[tuple[int, int]]:
+        """(page number, words) of the local text, page by page along its markers (none: one page)"""
+        matches = list(PageMarkers.PATTERN.finditer(local_text))
+        if not matches:
+            return [(1, len(local_text.split()))]
+        ends = [m.start() for m in matches[1:]] + [len(local_text)]
+        return [(int(m.group(1)), len(local_text[m.end():end].split())) for m, end in zip(matches, ends)]
+
+    def _refuse_unchecked(self, path: Path, why: str) -> None:
+        folder = self.rules.is_mixed_bank_path(path)
+        raise BankStatementError(f"{path.name}: liegt im gemischten Bankordner '{folder}' ([ordner] "
+                                 f"bankunterlagen_gemischt) und lässt sich nicht als Kontoauszug ausschließen "
+                                 f"({why}) - {self.ONLY_LOCAL}")
+
+    @staticmethod
+    def _media_type(path: Path) -> str | None:
+        try:
+            return DocumentMediaType.of(path)
+        except Exception:       # noqa: BLE001 - not a document type
+            return None
 
     # --- rule 2: the banking module ------------------------------------------------------------------
     def _banking(self, path: Path, locally_unreadable: bool) -> None:

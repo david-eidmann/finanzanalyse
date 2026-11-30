@@ -43,7 +43,7 @@ class FolderRunTest(ListCase):
         for n in range(3):
             self.put(root / ".venv" / "lib" / f"m{n}.py", "x = 1\n")
         self.pdf(root / "AGB.pdf", "Allgemeine Geschäftsbedingungen erfunden")
-        self.pdf(root / "kontoauszuege" / "auszug.pdf", "Erfundener Auszug")
+        self.pdf(root / "bankenscheiße" / "auszug.pdf", "Erfundener Auszug")
 
     def test_a_folder_run_lists_every_left_out_file_one_by_one(self):
         out, _ = self.run_fails("dokumente", "intake", str(self.folder))      # the bank file fails

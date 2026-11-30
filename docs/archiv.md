@@ -363,10 +363,12 @@ gleichzeitigen Aufrufen etwas vorauslaufen. `--json` liefert dasselbe maschinenl
 Archiv liegt), `wiederholungen`, `fassungen`, `nicht_aufgenommen` (`aufgefrischt`, `eintraege`, `auf_der_liste` mit
 `gescheitert` und `ausgelassen`, `nicht_aufgefrischt_weil`, `befehl`), `vorschau` (nur im Probelauf: Anzahl je Vorschau-Ergebnis,
 sonst `null`), `wuerde_scheitern` (nur im Probelauf: Zahl der Dateien, die im echten Lauf scheitern würden,
-Kontoauszüge, „zu lang“ und „schon bezahlt und gescheitert“ eingeschlossen; sonst `null`), `zu_lang`, `ohne_textschicht` (Pfade) und je Datei
+Kontoauszüge, „zu lang“ und „schon bezahlt und gescheitert“ eingeschlossen; sonst `null`), `zu_lang`, `ohne_textschicht` (Pfade),
+`aus_gemischtem_bankordner` (Pfade der Dateien, die ein gemischter Bankordner für die API freigibt) und je Datei
 `wartet_wegen`, `hinweis`, `fassung_von`, `kontoauszug_abgelehnt`, `bezahlt_gescheitert`, `aufrufe` (geplante API-Aufrufe, mehr als 1 bei einem langen PDF in
 Seitenbereichen; `null`, wo kein Aufruf geplant ist), `schaetzung_aus_groesse` (Seitenzahl unbekannt, Kosten aus der
-Dateigröße geschätzt), `seiten_ohne_text`, `geschaetzt_usd`,
+Dateigröße geschätzt), `seiten_ohne_text`, `gemischter_bankordner` (Muster des gemischten Bankordners, der die
+Datei freigab, sonst `null`), `geschaetzt_usd`,
 `vorschau` (nur im Probelauf: `neu`, `schon im Archiv`, `doppelt im Lauf`, `Fassung`, `würde scheitern`,
 `zu lang für einen Aufruf`, `schon bezahlt und gescheitert` oder `wartet`; im Probelauf ist `status` „geprüft“ und `fehlgeschlagen` 0 -
 maßgeblich sind `wuerde_scheitern` und der Exit-Code, der Grund steht in `grund`) (`herkunft` je Datei ist
@@ -518,7 +520,9 @@ Gilt für `intake`, `uebernehmen` und `mails`.
   Dateien, die scheitern würden (mit Grund; Exit-Code 1), schon bezahlt gescheiterte Dateien (nichts gesendet),
   als Kontoauszug abgelehnte Dateien, Dateien
   „ohne Textschicht - nicht auf Bankunterlage prüfbar“ (Anzahl und Seiten, Pfade mit `--ausfuehrlich`
-  oder in JSON `ohne_textschicht`; siehe „Kontoauszüge gehen nie an die API“, Grenzen), übergangene Typen,
+  oder in JSON `ohne_textschicht`; siehe „Kontoauszüge gehen nie an die API“, Grenzen), die Dateien, die ein
+  gemischter Bankordner „für die API freigegeben“ hat (Anzahl, je Datei mit `--ausfuehrlich`, JSON
+  `aus_gemischtem_bankordner`; ebenda, Regel 4), übergangene Typen,
   ausgelassene Ordner je Muster mit Zahl der Ordner und Dateien (auch die übergangenen Punktordner wie
   `.venv`), das ausgelassene Beipack („Ausgelassen: Beipack (AGB, Widerruf, Datenschutz): N Datei(en)“, auch
   im echten Lauf; Namen mit `--ausfuehrlich`, in JSON `beipack_ausgelassen`; kein Fehler, Exit-Code
@@ -576,14 +580,13 @@ Gilt für `intake`, `uebernehmen` und `mails`.
 ## Kontoauszüge gehen nie an die API
 
 Der Eingang des Archivs ist von dem der Bankimporte getrennt; trotzdem können Kontoauszüge in Ordnerbäumen
-und Mail-Anhängen stecken. Vier Regeln halten sie von der API fern (`intake/bank_statement_guard.py`,
+und Mail-Anhängen stecken. Fünf Regeln halten sie von der API fern (`intake/bank_statement_guard.py`,
 `intake/bank_copies.py`):
 
-1. **Ordnername:** die Datei liegt unter einem Ordner, dessen Name zu `[ordner] bankunterlagen` in
-   `regeln/archivquellen.toml` passt (jeder Pfadteil des angegebenen und des aufgelösten Pfads; NFC,
-   Groß-/Kleinschreibung egal, `fnmatch` mit `*` und `?`). Das Muster `*kontoausz*` ist absichtlich weit:
-   echte Ordner sind uneinheitlich geschrieben („kontoauszügge matchen“), und ein irrtümlich gesperrtes
-   Dokument lässt sich mit `--lokal` ablegen, ein irrtümlich gesendeter Auszug nicht zurückholen.
+1. **Bankordner (ganz gesperrt):** die Datei liegt unter einem Ordner, dessen Name zu `[ordner] bankunterlagen`
+   in `regeln/archivquellen.toml` passt (jeder Pfadteil des angegebenen und des aufgelösten Pfads; NFC,
+   Groß-/Kleinschreibung egal, `fnmatch` mit `*` und `?`). Abgelehnt ohne Lesen, Grund „liegt unter dem
+   Bankordner '…' (ganz gesperrt …)“. Für Ordner, in denen nur Auszüge liegen.
 2. **Banking erkennt ihn:** nur über die Klassen von `banking`. Ein PDF mit Textebene: `LayoutDetector` findet
    einen Parser, oder er meldet einen Auszug in unbekanntem Layout (beides: Kontoauszug); „kein Kontoauszug“
    lässt die Datei durch; jeder andere Fehler beim Prüfen lehnt ab (im Zweifel gesperrt, mit Fehlertext). Eine
@@ -602,22 +605,46 @@ und Mail-Anhängen stecken. Vier Regeln halten sie von der API fern (`intake/ban
    Die Meldung heißt „sieht nach einem Kontoauszug aus (Grund) - geht nie an die API; nur mit --lokal
    ablegen“. Ein Fehler beim Prüfen lehnt ebenso ab. Ein Bankbrief oder eine Rechnung, die nur eines davon
    nennt (etwa die IBAN des Absenders in der Fußzeile), geht durch.
-4. **Gleiche Bytes:** geprüft wird der Inhalt, nicht nur der Pfad. Bei einem Ordnerlauf werden zuerst alle
-   Dateien unter Bankordnern des Baums gehasht; eine Datei anderswo mit demselben SHA-256 wird abgelehnt
-   („Kopie einer Bankunterlage“). Ebenso jede Quelle (Ordner, Eingang, Mail-Anhang), deren SHA-256 der einer
-   Datei ist, die der Bankimport gespeichert hat (über `BankingRepository.import_file_by_sha`).
+4. **Gemischter Bankordner:** die Datei liegt unter einem Ordner, dessen Name zu `[ordner]
+   bankunterlagen_gemischt` passt (gleicher Vergleich wie Regel 1): Auszüge **und** andere Papiere
+   (Bankbriefe, Finanzierungsangebote, Rechnungen). Jede Datei wird am Inhalt geprüft - die Regeln 2 und 3
+   wie überall, dazu: **was sich nicht prüfen lässt, wird abgelehnt** (Grund „liegt im gemischten Bankordner
+   '…' … und lässt sich nicht als Kontoauszug ausschließen (…)“): jeder Typ außer PDF (Bilder, `.txt`/CSV,
+   alles andere; ohne Lesen), ein PDF, das der lokale Leser nicht öffnet, ein PDF mit einer Seite ohne
+   Textebene oder mit einer Seite, deren Textebene weniger als 40 Wörter hat (`PaperShape.MIN_WORDS_PER_PAGE`;
+   etwa ein Scan mit nur der Fußzeile der Scan-App - Grund „zu wenig Text auf Seite N zum Prüfen“), ein
+   unlesbares oder passwortgeschütztes PDF. Nur ein Text-PDF, das die Prüfung besteht, geht wie
+   jedes andere Dokument an die API. Das Muster `*kontoausz*` ist absichtlich weit (echte Ordner heißen
+   „kontoauszügge matchen“ u. ä.). Liegt eine Datei unter Ordnern beider Listen, gilt Regel 1.
+5. **Gleiche Bytes:** geprüft wird der Inhalt, nicht nur der Pfad. Bei einem Ordnerlauf werden zuerst alle
+   Dateien bestimmt, die als Bankunterlage abgelehnt werden (jede Datei unter einem ganz gesperrten
+   Bankordner; aus einem gemischten Bankordner die abgelehnten - dafür werden sie vorab gelesen), und
+   gehasht; eine Datei anderswo mit demselben SHA-256 wird abgelehnt („Kopie einer Bankunterlage“). Eine
+   Kopie einer Datei, die ein gemischter Ordner freigibt, wird **nicht** abgelehnt. Ebenso abgelehnt wird jede
+   Quelle (Ordner, Eingang, Mail-Anhang), deren SHA-256 der einer Datei ist, die der Bankimport gespeichert hat
+   (über `BankingRepository.import_file_by_sha`).
 
 Geprüft wird im ersten Durchgang für jede Quelle, die an die API ginge (alle Wege), ein zweites Mal im
 letzten Tor (`Intake.transcriber_for`) und bei `dokumente transkribieren`. Eine abgelehnte Datei ist ein
 benannter Fehler dieser Datei (`kontoauszug_abgelehnt`; in der Vorschau „würde scheitern“), der Lauf geht
-weiter; sie lässt sich nur mit `--lokal` ablegen (nur Textebene).
+weiter; sie lässt sich nur mit `--lokal` ablegen (nur Textebene). Auf der Liste „nicht aufgenommen“ steht sie
+mit Grund `bankunterlage`; der Text nennt, welche Regel griff (ganz gesperrter Bankordner, als Kontoauszug
+erkannt, gemischter Bankordner nicht prüfbar, Kopie).
+
+**Was ein gemischter Ordner freigibt**, nennt die Vorschau als eigene Gruppe „aus gemischten Bankordnern für
+die API freigegeben“ mit Zahl und - mit `--ausfuehrlich` oder bis 40 Dateien - jeder Datei einzeln; JSON:
+`aus_gemischtem_bankordner` (Liste der Quellen) und je Datei `gemischter_bankordner` (das Muster). Diese Liste
+vor dem echten Lauf lesen.
 
 **Grenzen:** `banking` kennt nur Sparkasse-Layouts; für andere Banken trägt allein die Regel 3, ein reines
 Stichwortverfahren (ein Fehlalarm lässt sich mit `--lokal` ablegen). Ein **Scan ohne Textebene** ist am
-Inhalt nicht erkennbar: für ihn zählen nur der Ordnername, der Dateiname und die gleichen Bytes (Regeln 1, 3
-und 4). Ebenso ein **PDF, das der lokale Leser nicht öffnet**, aber an die API gehen darf (siehe „Eingang“, Schritt 2):
-Regel 2 entfällt für es, es wird nicht abgelehnt, nur weil sich sein Inhalt nicht prüfen lässt; die Regeln 1, 3 und 4
-gelten. Die Vorschau führt
+Inhalt nicht erkennbar: für ihn zählen nur der Ordnername, der Dateiname und die gleichen Bytes (Regeln 1, 3,
+4 und 5; im gemischten Bankordner wird er abgelehnt). Ebenso ein **PDF, das der lokale Leser nicht öffnet**, aber
+an die API gehen darf (siehe „Eingang“, Schritt 2): Regel 2 entfällt für es, es wird außerhalb gemischter
+Bankordner nicht abgelehnt, nur weil sich sein Inhalt nicht prüfen lässt; die Regeln 1, 3, 4 und 5 gelten.
+Ein Scan, dessen Textebene nur eine Fußzeile der Scan-App ist, hat zwar Text auf jeder Seite, doch Regel 3
+sieht nur diese Fußzeile: außerhalb gemischter Bankordner geht er wie bisher durch; in einem gemischten
+Bankordner wird er abgelehnt (Regel 4, „zu wenig Text auf Seite N zum Prüfen“). Die Vorschau führt
 solche Dateien als eigene Gruppe „ohne Textschicht - nicht auf Bankunterlage prüfbar“ (PDFs mit mindestens einer
 Seite ohne Textebene, PDFs, die der lokale Leser nicht öffnet, Bilder; mit Zahl, Seiten und Pfaden): Gunnar sieht vor dem echten Lauf, was davon an die
 API ginge. Bankordner gehören deshalb in `regeln/archivquellen.toml`.
@@ -800,18 +827,21 @@ Committet und **Pflicht**: fehlt sie, ist sie unlesbar oder fehlt eine Tabelle o
 Lauf, der sie braucht, mit Fehler ab - nie „keine Regel“. Streng gelesen (unbekannter Schlüssel ist ein
 Fehler); Ort wie bei `tags.toml` (`<Repo>/regeln` oder `[analysis] regeln`). Eine leere Liste
 `bankunterlagen = []` gilt nur zusammen mit `keine_bankunterlagen = true` in `[ordner]` (absichtlich ohne
-Bankordner); `keine_bankunterlagen = true` mit nicht leerer Liste ist ein Fehler.
+Bankordner); `keine_bankunterlagen = true` mit nicht leerer Liste ist ein Fehler. `bankunterlagen_gemischt`
+muss ebenfalls dastehen, eine leere Liste ist erlaubt (keine gemischten Ordner).
 
 ```toml
 [mail]
 ohne_absender = []       # Firmen-Domains, nie Privatpersonen: 'dokumente mails' nimmt deren Anhänge nie
 [ordner]
-bankunterlagen = ["Beispiel Bank", "*kontoausz*"]   # Ordnernamen (Muster): Inhalt geht nie an die API
+bankunterlagen = ["Beispiel Bank"]           # Ordnernamen (Muster): nur Auszüge, der ganze Ordner geht nie an die API
+bankunterlagen_gemischt = ["*kontoausz*"]    # Auszüge und andere Papiere: jede Datei wird am Inhalt geprüft
 ausschluss = [".git", ".venv", "node_modules", "*_files"]   # Ordnernamen: nie gelesen
 ```
 
-`bankunterlagen` und `ausschluss` sind Muster für einzelne Ordnernamen (NFC, Groß-/Kleinschreibung egal,
-`fnmatch`), `ohne_absender` Teile einer Adresse.
+`bankunterlagen`, `bankunterlagen_gemischt` und `ausschluss` sind Muster für einzelne Ordnernamen (NFC,
+Groß-/Kleinschreibung egal, `fnmatch`), `ohne_absender` Teile einer Adresse. Was die beiden Bank-Listen
+bewirken, steht unter „Kontoauszüge gehen nie an die API“ (Regeln 1, 4 und 5).
 
 **`[beipack]`** (freiwillig: fehlt die Tabelle oder ein Schlüssel, gibt es keine Muster und alles geht hinein;
 was dasteht, wird so streng geprüft wie der Rest): Dateinamen von Shop-Beipack, das nicht ins Archiv muss

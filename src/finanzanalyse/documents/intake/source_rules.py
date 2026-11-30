@@ -5,7 +5,8 @@ one the analysis module reads its rules from - RulesRoot: <repo>/regeln, or sett
     [mail]
     ohne_absender = [...]     # company domains: 'dokumente mails' never takes their attachments
     [ordner]
-    bankunterlagen = [...]    # folder names: a file below one never reaches the API
+    bankunterlagen = [...]    # folder names: a file below one never reaches the API (whole folder)
+    bankunterlagen_gemischt = [...]   # folder names: statements and other papers - judged per file
     ausschluss = [...]        # folder or file names (globs): never read by a folder intake
     [beipack]                 # optional: shop enclosures left out by file name (BoilerplateNames)
     woerter = [...]           # words anywhere in the name ('agb', 'widerrufsbelehrung')
@@ -17,7 +18,10 @@ IntakeError naming the file and the key - never "no rule". The one exception is 
 convenience list, so a missing table or key means "no patterns" (everything goes in - the safe
 direction); what stands there is checked as strictly as the rest. An empty list is a decision written into
 the file: 'ohne_absender = []' and 'ausschluss = []' as they stand; 'bankunterlagen = []' only together
-with 'keine_bankunterlagen = true' in [ordner] (and that flag with a non-empty list is an error too).
+with 'keine_bankunterlagen = true' in [ordner] (and that flag with a non-empty list is an error too);
+'bankunterlagen_gemischt = []' as it stands (no mixed folders).
+
+A file below a folder of both lists counts as below a whole bank folder (the stricter rule).
 
 Names are compared NFC-normalised and casefolded with fnmatch (matches): 'BANKENSCHEISSE' is
 'bankenscheiße', a pattern like '*_files' matches 'Rechnung_files'."""
@@ -39,13 +43,14 @@ from .intake_error import IntakeError
 @dataclass(frozen=True)
 class SourceRules:
     FILE_NAME = "archivquellen.toml"
-    TABLES = {"mail": ("ohne_absender",), "ordner": ("bankunterlagen", "ausschluss"),
+    TABLES = {"mail": ("ohne_absender",), "ordner": ("bankunterlagen", "bankunterlagen_gemischt", "ausschluss"),
               "beipack": ("woerter", "namen")}
     OPTIONAL_TABLES = ("beipack",)                 # absent: no patterns (see the module docstring)
     NO_BANK_FOLDERS = "keine_bankunterlagen"      # [ordner]: the one way to say 'bankunterlagen = []' on purpose
 
     excluded_senders: tuple[str, ...] = ()
     bank_folders: tuple[str, ...] = ()
+    mixed_bank_folders: tuple[str, ...] = ()       # statements and other papers: judged per file (BankStatementGuard)
     excluded_folders: tuple[str, ...] = ()
     boilerplate: BoilerplateNames = BoilerplateNames()
 
@@ -108,7 +113,8 @@ class SourceRules:
         except IntakeError as e:
             raise IntakeError(f"{where}: {e}") from None
         return cls(excluded_senders=values["ohne_absender"], bank_folders=values["bankunterlagen"],
-                   excluded_folders=values["ausschluss"], boilerplate=boilerplate)
+                   mixed_bank_folders=values["bankunterlagen_gemischt"], excluded_folders=values["ausschluss"],
+                   boilerplate=boilerplate)
 
     # --- matching ------------------------------------------------------------------------------------
     @staticmethod
@@ -125,10 +131,21 @@ class SourceRules:
         return None
 
     def is_bank_path(self, path: Path | str) -> str | None:
-        """the bank folder name one of whose folders the file lies below - checked on every folder of
-        the absolute path as given (literally, also before a '..'), normalised and resolved (a
-        junction does not hide it)"""
-        if not self.bank_folders:
+        """the pattern of [ordner] bankunterlagen (whole bank folder) one of whose folders the file
+        lies below, else None (_folder_hit)"""
+        return self._folder_hit(path, self.bank_folders)
+
+    def is_mixed_bank_path(self, path: Path | str) -> str | None:
+        """the pattern of [ordner] bankunterlagen_gemischt one of whose folders the file lies below -
+        only when it is not below a whole bank folder (that rule is stricter), else None"""
+        if self.is_bank_path(path) is not None:
+            return None
+        return self._folder_hit(path, self.mixed_bank_folders)
+
+    def _folder_hit(self, path: Path | str, patterns: tuple[str, ...]) -> str | None:
+        """checked on every folder of the absolute path as given (literally, also before a '..'),
+        normalised and resolved (a junction does not hide it)"""
+        if not patterns:
             return None
         literal = Path(path).absolute()
         given = Path(os.path.abspath(path))
@@ -138,7 +155,7 @@ class SourceRules:
             resolved = given
         for candidate in (literal, given, resolved):
             for folder in candidate.parent.parts:
-                hit = self.matches(folder.rstrip("\\/"), self.bank_folders)
+                hit = self.matches(folder.rstrip("\\/"), patterns)
                 if hit is not None:
                     return hit
         return None

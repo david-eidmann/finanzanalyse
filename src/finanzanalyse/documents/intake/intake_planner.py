@@ -7,10 +7,12 @@
 3. type, size, pages, text layer (FileInspection, through DocumentReader: a password-protected or
    broken PDF fails here and is never sent; a PDF only the local reader cannot open goes on without
    a text layer - not for a lokal source, which would need that text);
-4. a file that would go to the API: below a bank folder (checked before the file is read), a copy of
-   a bank file (BankCopies: same bytes as a file below a bank folder of this run - hashed first - or
-   as a raw file of the bank import), recognised by banking, looks like a statement
-   (BankStatementGuard) - refused with BankStatementError, never sent;
+4. a file that would go to the API: below a whole bank folder or not a PDF in a mixed one (checked
+   before the file is read), a copy of a bank file (BankCopies: same bytes as a file this run refuses
+   as a bank document - those are found first - or as a raw file of the bank import), recognised by
+   banking, looks like a statement, not checkable in a mixed bank folder (BankStatementGuard) -
+   refused with BankStatementError, never sent; a file a mixed bank folder releases is marked
+   (IntakeFileResult.mixed_bank_folder, its own group in the preview);
 5. TextFingerprint of the local text: the same text as an archived document (ArchiveRepository.
    by_text_fingerprint; a hit that is itself a version leads to its main) or as an earlier source of
    this run -> a version follower, stored without an API call - only when the files are provably the
@@ -69,14 +71,16 @@ class IntakePlanner:
         return [self._plan(index, source) for index, source in enumerate(sources)]
 
     def _note_bank_folder_files(self, sources: list[IntakeSource]) -> None:
-        """first, the hashes of every source below a bank folder: a copy elsewhere in the run is
-        refused whatever the order (BankCopies)"""
+        """first, the hashes of every source refused as a bank document - each file below a whole bank
+        folder, the refused files of a mixed one (BankStatementGuard.is_refused_bank_file; a mixed
+        folder's files are read for that): a copy elsewhere in the run is refused whatever the order
+        (BankCopies); a copy of a file a mixed folder releases is not"""
         for source in sources:
-            if self.intake.rules.is_bank_path(source.path) is None:
+            if not self.intake.guard.is_refused_bank_file(source.path, source.original_name):
                 continue
             try:
                 self.intake.bank_copies.note_bank_folder_file(FileHash.sha256(source.path),
-                                                              self.intake.shown(source.path))
+                                                              self.intake.shown(source.path), source.path)
             except OSError as e:        # the file itself is refused in its own turn; its copies by content
                 log.info("%s: not hashed (%s)", source.path.name, e.strerror or type(e).__name__)
 
@@ -101,7 +105,7 @@ class IntakePlanner:
             self._check_unreadable_twin(p.sha256, source.path.name)
             if not source.local:            # the bank rules that need no reading first (review M3, MINOR 35)
                 intake.guard.check_path(source.path)
-                intake.bank_copies.check(p.sha256, source.path.name)
+                intake.bank_copies.check(p.sha256, source.path.name, source.path)
             p.inspection = inspection = FileInspection.of(source.path, api=False)
             result.kind, result.pages = inspection.kind, inspection.pages
             if source.local and inspection.locally_unreadable:
@@ -109,6 +113,7 @@ class IntakePlanner:
             if not source.local:
                 intake.guard.check(source.path, inspection.local_text, source.original_name,
                                    inspection.locally_unreadable)
+                result.mixed_bank_folder = intake.rules.is_mixed_bank_path(source.path)    # released by it
             self._by_sha[p.sha256] = p
             p.fingerprint = TextFingerprint.of(p.inspection.local_text)
             self._follow_text(p)

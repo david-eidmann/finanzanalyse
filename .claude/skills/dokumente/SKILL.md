@@ -94,8 +94,13 @@ wird gelesen, nie verschoben oder geändert.
   die bei Gunnar liegt („Widerspruch bis 15.12. möglich – Entscheidung: einlegen oder nicht“).
 - Den API-Schlüssel (`CLAUDE_API_KEY`, `.env`) nie lesen, anzeigen, kopieren oder ausgeben.
 - Kontoauszüge gehen nie an die API (Ordner aus `regeln/archivquellen.toml`, von `banking` erkannte Auszüge,
-  Stichwortverdacht). Ein Scan ohne Textebene lässt sich nicht erkennen: Bankordner nie als Ordnerbaum
-  einlesen und in der Vorschau auf Bankdateien achten. `regeln/archivquellen.toml` nur vorschlagen, nicht ändern.
+  Stichwortverdacht). `[ordner] bankunterlagen` sperrt einen Ordner ganz; aus einem Ordner in
+  `bankunterlagen_gemischt` gehen nur Text-PDFs, die die Prüfung bestehen, an die API - Bilder, CSV, Scans und
+  alles Unprüfbare dort werden abgelehnt. Vor jedem echten Lauf über einen Baum mit gemischtem Bankordner die
+  Vorschau mit `--dry-run --ausfuehrlich` lesen: die Gruppe „aus gemischten Bankordnern für die API
+  freigegeben“ nennt jede Datei, die von dort gesendet würde; Auffälliges Gunnar vorlegen. Außerhalb der
+  Bankordner lässt sich ein Scan ohne Textebene nicht erkennen: in der Vorschau auf Bankdateien achten.
+  `regeln/archivquellen.toml` nur vorschlagen, nicht ändern.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
   ausdrücklich.

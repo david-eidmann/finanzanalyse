@@ -22,6 +22,15 @@ LOOKS_LIKE = ("Beispielbank eG\nKontoauszug Nr. 7 vom 30.06.2026\nIBAN DE12 3456
               "Alter Kontostand 1.000,00 EUR\n01.06. Erfundene Buchung -10,00\nNeuer Kontostand 990,00 EUR\n")
 
 
+# a bank letter with a real text layer: well above PaperShape.MIN_WORDS_PER_PAGE words on its page
+LETTER = ("Erfundene Beispielbank eG, Musterstrasse 1, 12345 Musterstadt",
+          "Sehr geehrter Herr Muster, vielen Dank fuer Ihre Anfrage zur Finanzierung Ihres Bauvorhabens.",
+          "Gerne unterbreiten wir Ihnen hiermit unser unverbindliches Finanzierungsangebot ueber ein Darlehen.",
+          "Der Sollzins ist fuer zehn Jahre fest vereinbart, die Tilgung betraegt zwei Prozent im Jahr.",
+          "Bitte senden Sie uns die unterschriebenen Unterlagen bis Ende des Monats zurueck. Mit freundlichen Gruessen")
+FOOTER_ONLY = "<!-- Seite 1 -->\n\nGescannt mit ErfundenScan\n"     # a scan whose text layer is the app's footer
+
+
 def statement(path):
     s = InventedStatement.giro_a(8, 2020).opening("31.07.2020", "100,00+", 7)
     s.booking_a("03.08.2020", "03.08.2020", "Kartenzahlung", "12,50-", "Laden Muster//Musterstadt/DE")
@@ -109,17 +118,20 @@ class RecognisedStatementTest(IntakeCase):
 
 class BankFolderTest(IntakeCase):
     def test_bank_folders_in_any_spelling_never_reach_the_api(self):
-        names = ["bankenscheiße", "BANKENSCHEISSE", "4_SPAKA", "Kontoauszüge matchen",
+        whole = ["bankenscheiße", "BANKENSCHEISSE"]
+        names = [*whole, "Kontoauszüge matchen",
                  "Kontoauszüge matchen",          # ü decomposed (NFD)
                  "kontoauszügge matchen", "KONTOAUSZUEGE 2019", "alte Kontoauszüge"]   # other spellings
-        files = [self.put(self.outside / "haus" / name / "unter" / f"r{i}.txt", f"Erfundene Rechnung {i}.\n")
+        # a .txt in a mixed folder cannot be checked as a statement: refused like one in a whole bank folder
+        files = [(self.put(self.outside / "haus" / name / "unter" / f"r{i}.txt", f"Erfundene Rechnung {i}.\n"),
+                  "liegt unter dem Bankordner" if name in whole else "liegt im gemischten Bankordner")
                  for i, name in enumerate(names)]
         ok = [self.put(self.outside / folder / f"ok{i}.txt", f"Erfundene Rechnung ok {i}.\n")
-              for i, folder in enumerate(("bankenscheiße_alt", "konto", "auszug", "Konto Auszug"))]
+              for i, folder in enumerate(("bankenscheiße_alt", "konto", "auszug", "Konto Auszug", "4_SPAKA"))]
         out, _ = self.run_fails("dokumente", "intake", str(self.outside))
         self.assertEqual(sorted(self.api_names()), sorted(p.name for p in ok))
-        for path in files:
-            self.assertIn(f"{path.name}: liegt unter dem Ordner", out)
+        for path, said in files:
+            self.assertIn(f"{path.name}: {said}", out)
             self.assertTrue(path.is_file())
         self.assertTrue(all(p.is_file() for p in ok))
 
@@ -133,6 +145,70 @@ class BankFolderTest(IntakeCase):
         self.assertEqual(wide.is_bank_path(self.outside / "Haus" / "kontoauszügge matchen" / "x" / "a.pdf"),
                          "*kontoausz*", "every folder of the path, not only the parent")
         self.assertIsNone(wide.is_bank_path(self.outside / "konto" / "auszug" / "kontoauszug.pdf"))
+
+
+class MixedBankFolderTest(IntakeCase):
+    """[ordner] bankunterlagen_gemischt ('*kontoausz*'): each file judged by content - statements and
+    whatever cannot be checked are refused (with their copies elsewhere), a checked text PDF goes on"""
+
+    def test_statements_and_uncheckable_files_are_refused_papers_released(self):
+        mixed = self.outside / "kontoauszuege erfunden"
+        statement(mixed / "auszug.pdf")
+        scan = image_pdf(mixed / "scan.pdf")
+        Image.new("RGB", (60, 80), "white").save(mixed / "foto.jpg", "JPEG")
+        brief = self.pdf(mixed / "angebot.pdf", *LETTER)
+        # 'a_haus' is walked before the mixed folder: the copy of the refused scan comes first
+        self.put(self.outside / "a_haus" / "scan_kopie.pdf", scan.read_bytes())
+        self.put(self.outside / "z_haus" / "angebot_kopie.pdf", brief.read_bytes())
+        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--json")
+        data = json.loads(out)
+        files = {f["quelle"].replace("\\", "/").rsplit("/", 1)[-1]: f for f in data["dateien"]}
+        refused = {name for name, f in files.items() if f["kontoauszug_abgelehnt"]}
+        self.assertEqual(refused, {"auszug.pdf", "scan.pdf", "foto.jpg", "scan_kopie.pdf"})
+        self.assertIn("ist ein Kontoauszug (vom Bankimport erkannt)", files["auszug.pdf"]["grund"])
+        self.assertIn("liegt im gemischten Bankordner '*kontoausz*'", files["scan.pdf"]["grund"])
+        self.assertIn("keine Textschicht", files["scan.pdf"]["grund"])
+        self.assertIn("Dateityp '.jpg'", files["foto.jpg"]["grund"])
+        self.assertIn("Kopie einer Bankunterlage", files["scan_kopie.pdf"]["grund"])
+        self.assertEqual(files["angebot.pdf"]["gemischter_bankordner"], "*kontoausz*")
+        self.assertEqual([p.replace("\\", "/").rsplit("/", 1)[-1] for p in data["aus_gemischtem_bankordner"]],
+                         ["angebot.pdf"], "the copy of a released paper is no bank file, and no release of its own")
+        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--ausfuehrlich")
+        group = out.splitlines().index(next(line for line in out.splitlines() if "aus gemischten Bankordnern" in line))
+        self.assertIn("für die API freigegeben", out.splitlines()[group])
+        self.assertTrue(out.splitlines()[group + 1].strip().endswith("angebot.pdf"), "named one by one")
+        self.run_fails("dokumente", "intake", str(self.outside))
+        self.assertEqual(self.api_names(), ["angebot.pdf"], "only the checked paper, once (its copy is a twin)")
+        reasons = dict(self.rows("SELECT name, reason FROM document_not_filed"))
+        self.assertEqual({n: r for n, r in reasons.items() if r == "bankunterlage"},
+                         dict.fromkeys(("auszug.pdf", "scan.pdf", "foto.jpg", "scan_kopie.pdf"), "bankunterlage"))
+
+    def test_a_locally_unreadable_or_password_pdf_in_a_mixed_folder_is_refused_with_its_copies(self):
+        guard = BankStatementGuard(SourceRules(mixed_bank_folders=("*kontoausz*",)))
+        path = self.outside / "Kontoauszüge" / "x.pdf"
+        with self.assertRaisesRegex(BankStatementError, "PDF lässt sich lokal nicht lesen"):
+            guard.check(path, None, locally_unreadable=True)
+        (self.outside / "Kontoauszüge").mkdir()
+        half = StatementPdfWriter().write(self.outside / "Kontoauszüge" / "halb.pdf",
+                                          [[(50, 50, "Erfundener Brief der Beispielbank")], []])
+        self.assertTrue(guard.is_refused_bank_file(half), "a page without text layer: not checkable")
+        with self.assertRaisesRegex(BankStatementError, r"1 Seite\(n\) ohne Textschicht"):
+            guard.check(half, "Erfundener Brief der Beispielbank\n[kein Text auf dieser Seite]")
+        broken = self.put(self.outside / "Kontoauszüge" / "kaputt.pdf", b"%PDF-1.4 kein echtes pdf")
+        self.assertTrue(guard.is_refused_bank_file(broken), "what cannot be read cannot be released")
+        self.assertFalse(guard.is_refused_bank_file(self.outside / "anderswo" / "kaputt.pdf"),
+                         "outside bank folders the normal guard decides in its own turn")
+
+    def test_a_scan_whose_text_layer_is_only_a_footer_is_not_checkable_there(self):
+        guard = BankStatementGuard(SourceRules(mixed_bank_folders=("*kontoausz*",)))
+        footer = self.pdf(self.outside / "Kontoauszuege" / "scan.pdf", "Gescannt mit ErfundenScan")
+        letter = self.pdf(self.outside / "Kontoauszuege" / "brief.pdf", *LETTER)
+        self.assertTrue(guard.is_refused_bank_file(footer))
+        self.assertFalse(guard.is_refused_bank_file(letter), "a normal letter is still released")
+        with self.assertRaisesRegex(BankStatementError, "zu wenig Text auf Seite 1 zum Prüfen: 3 Wörter, mindestens 40"):
+            guard.check(footer, FOOTER_ONLY)
+        outside = self.pdf(self.outside / "anderswo" / "scan.pdf", "Gescannt mit ErfundenScan")
+        guard.check(outside, FOOTER_ONLY)       # outside mixed folders: as before, not refused
 
 
 class SuspicionTest(IntakeCase):

@@ -4,10 +4,17 @@ ohne_absender = []                # company domains (never private persons): 'do
 # Every key must stand here (fail closed: a missing file or key stops every intake). An empty bankunterlagen list
 # would switch the bank folder protection off and is refused unless 'keine_bankunterlagen = true' stands beside it.
 # bankunterlagen: folder names (fnmatch wildcards * ? allowed; NFC + casefold, matched against EVERY folder of the
-# path): nothing below such a folder ever reaches the API. '*kontoausz*' is deliberately wide: real folder names
-# are spelled inconsistently ('kontoauszügge matchen'), and a bank statement sent by mistake costs more than a
-# document refused by mistake (that one can still go in with --lokal).
-bankunterlagen = ["bankenscheiße", "4_Spaka", "*kontoausz*"]
+# path): nothing below such a folder ever reaches the API (whole folder; also every copy of its files elsewhere).
+# bankunterlagen_gemischt: folders that hold statements AND other papers (bank letters, invoices), same matching;
+# required, an empty list is allowed. Each file there is judged by its content: refused when the bank import
+# recognises it, when it looks like a statement, or when it cannot be checked (not a PDF - images, csv, txt, any
+# other type -, a PDF not readable locally, a page without text layer or with under 40 words of it, e.g. a scan
+# whose text is only the scan app's footer); only a text PDF that passes goes to the API like any other document. Only the refused files protect their copies elsewhere. '*kontoausz*' is
+# deliberately wide: real folder names are spelled inconsistently ('kontoauszügge matchen'). A folder in both
+# lists counts as a whole bank folder. The preview ('--dry-run --ausfuehrlich') names every file a mixed folder
+# releases.
+bankunterlagen = ["bankenscheiße"]
+bankunterlagen_gemischt = ["*kontoausz*"]
 ausschluss = [".git", ".venv", "venv", "__pycache__", "site-packages", "node_modules", "*_files", "*.files"]   # never read
 [beipack]
 # Shop enclosures that need not go into the archive (AGB, Widerruf, Rücksendung, Datenschutz): left out by file

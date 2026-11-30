@@ -2,7 +2,8 @@
 duplicates among the stored files - only listed, never linked (VersionReportText) -, what he has to
 do and by when, what it cost, what failed - in this order. A dry run adds the preview: what is archived already,
 what is text-identical, what is new with pages and estimated cost, with --budget how much fits,
-what would fail, the refused bank statements, and what the archive has cost so far. The line about
+what would fail, the refused bank statements, the files a mixed bank folder releases (named one by
+one unless compact), and what the archive has cost so far. The line about
 the list 'nicht aufgenommen' (NotFiledRecord.line) is added last by IntakeOutput, after the caller's tail.
 
 Above COMPACT_ABOVE files the text is compact unless detailed (--ausfuehrlich): counts instead of a
@@ -126,6 +127,7 @@ class IntakeReportText:
                              f"{len(budget_wait)} Datei(en) warten auf einen nächsten Lauf; für mehr in einem Lauf "
                              "'--budget USD' angeben.")
         lines += self._without_text()
+        lines += self._mixed_released()
         too_long = [x for x in r.results if x.preview == S.P_TOO_LONG]
         if too_long:
             lines.append(f"  {S.P_TOO_LONG} (nichts gesendet; teilen, --lokal oder max_output_tokens erhöhen): "
@@ -167,6 +169,17 @@ class IntakeReportText:
         pages = sum(x.no_text_pages for x in files)
         lines = [f"  ohne Textschicht - nicht auf Bankunterlage prüfbar, gingen an die API: {len(files)} Datei(en) "
                  f"mit {pages} Seite(n) ohne Text" + (" ('--ausfuehrlich' nennt sie)" if self.compact else ":")]
+        if not self.compact:
+            lines += [f"    {x.source}" for x in files]
+        return lines
+
+    def _mixed_released(self) -> list[str]:
+        """what a mixed bank folder lets through to the API - always counted, named one by one in detail"""
+        files = self.report.mixed_released
+        if not files:
+            return []
+        lines = [f"  aus gemischten Bankordnern für die API freigegeben (Text-PDF, kein Kontoauszug erkannt): "
+                 f"{len(files)} Datei(en)" + (" ('--ausfuehrlich' nennt sie)" if self.compact else ":")]
         if not self.compact:
             lines += [f"    {x.source}" for x in files]
         return lines

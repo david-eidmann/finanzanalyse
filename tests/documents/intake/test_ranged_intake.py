@@ -212,7 +212,7 @@ class UnreadablePdfIntakeTest(IntakeCase):
         self.assertTrue(self.api.requests[0].local_unreadable)
         bank = self.put(self.outside / "Kontoauszuege erfunden" / "beleg.pdf", BAD_MEDIABOX + b"% anders\n")
         out, _ = self.run_fails("dokumente", "intake", str(bank))
-        self.assertIn("Bankunterlagen", out)
+        self.assertIn("liegt im gemischten Bankordner '*kontoausz*'", out)    # not checkable there
         self.assertEqual(self.api_names(), ["scan.pdf"])
 
     def test_a_400_for_unreadable_pdfs_does_not_abort_the_run(self):

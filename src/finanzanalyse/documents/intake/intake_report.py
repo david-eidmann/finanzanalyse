@@ -44,6 +44,12 @@ class IntakeReport:
                 and r not in self.would_fail]
 
     @property
+    def mixed_released(self) -> list[IntakeFileResult]:
+        """files a mixed bank folder ([ordner] bankunterlagen_gemischt) let through to the API: text PDFs
+        the statement checks passed - Gunnar reads this list before the real run"""
+        return [r for r in self.results if r.mixed_bank_folder and r.route == "api" and not r.bank_refused]
+
+    @property
     def would_fail(self) -> list[IntakeFileResult]:
         """dry run: the files the run would not store (preview 'würde scheitern', bank refusals included,
         'zu lang', 'schon bezahlt und gescheitert')"""
@@ -102,7 +108,8 @@ class IntakeReport:
                            "ohne_preis": self.unpriced_models},
                 "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed),
                 "wuerde_scheitern": len(self.would_fail) if self.dry_run else None,
-                "ohne_textschicht": [r.source for r in self.without_text], "abgebrochen": self.aborted,
+                "ohne_textschicht": [r.source for r in self.without_text],
+                "aus_gemischtem_bankordner": [r.source for r in self.mixed_released], "abgebrochen": self.aborted,
                 "budget_usd": str(self.budget) if self.budget is not None else None,
                 "budget_standard": self.budget_default, "budget_stopp": self.budget_stop,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001"))),

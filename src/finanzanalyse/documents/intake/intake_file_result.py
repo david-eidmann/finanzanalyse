@@ -35,6 +35,7 @@ class IntakeFileResult:
     too_long: bool = False             # refused: the transcript would not fit into one answer (OutputLimit)
     paid_failure: bool = False         # refused: the content failed after a paid call before (PaidFailures)
     no_text_pages: int = 0             # for the API: pages without text layer - not checkable for a statement
+    mixed_bank_folder: str | None = None   # for the API: released by this mixed bank folder (checked, no statement)
     estimated_usd: Decimal | None = None   # estimate of its API call(s) (files that need one)
     calls: int | None = None           # API calls its transcription needs (> 1: page ranges); None: no call
     estimate_from_size: bool = False   # page count unknown (PDF not readable locally): estimate from the size
@@ -66,7 +67,7 @@ class IntakeFileResult:
                 "wartet_wegen": self.wait_reason, "hinweis": self.note or None, "fassung_von": self.version_of,
                 "kontoauszug_abgelehnt": self.bank_refused, "zu_lang": self.too_long,
                 "bezahlt_gescheitert": self.paid_failure,
-                "seiten_ohne_text": self.no_text_pages,
+                "seiten_ohne_text": self.no_text_pages, "gemischter_bankordner": self.mixed_bank_folder,
                 "aufrufe": self.calls, "schaetzung_aus_groesse": self.estimate_from_size,
                 "vorschau": self.preview,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001")))

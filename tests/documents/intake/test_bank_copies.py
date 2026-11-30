@@ -39,7 +39,7 @@ class BankCopiesTest(IntakeCase):
         self.put(self.outside / "bankenscheiße" / "kaputt.pdf", b"%PDF-1.4 kein echtes pdf")
         files = self.folder_run("--dry-run")
         self.assertTrue(files["bankenscheiße/kaputt.pdf"]["kontoauszug_abgelehnt"])
-        self.assertIn("liegt unter dem Ordner 'bankenscheiße'", files["bankenscheiße/kaputt.pdf"]["grund"])
+        self.assertIn("liegt unter dem Bankordner 'bankenscheiße'", files["bankenscheiße/kaputt.pdf"]["grund"])
 
     def test_a_file_the_bank_import_stored_is_refused_on_every_route(self):
         dropped = self.drop("unterlage.txt", BRIEF)

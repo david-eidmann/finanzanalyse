@@ -20,36 +20,44 @@ REPO = Path(__file__).resolve().parents[3]
 class SourceRulesTest(IntakeCase):
     def test_the_committed_file(self):
         rules = SourceRules.from_file(REPO / "regeln" / SourceRules.FILE_NAME)
-        self.assertEqual(rules.bank_folders, ("bankenscheiße", "4_Spaka", "*kontoausz*"))
+        self.assertEqual(rules.bank_folders, ("bankenscheiße",))
+        self.assertEqual(rules.mixed_bank_folders, ("*kontoausz*",))
         self.assertEqual(rules.excluded_folders, (".git", ".venv", "venv", "__pycache__", "site-packages",
                                                   "node_modules", "*_files", "*.files"))
         self.assertEqual(rules.excluded_senders, ())
 
-    FULL = {"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["bank"], "ausschluss": []}}
+    MIXED = {"bankunterlagen_gemischt": []}
+    FULL = {"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["bank"], **MIXED, "ausschluss": []}}
 
     def test_fails_closed_missing_file_missing_key_or_an_empty_bank_list_is_an_error(self):
         with self.assertRaisesRegex(IntakeError, "fehlt - ohne die Regeln"):
             SourceRules.from_file(self.tmp / "fehlt.toml")
         with self.assertRaisesRegex(IntakeError, "nicht lesbar"):
             SourceRules.from_file(self.tmp)          # a folder: unreadable as a file
+        mixed = self.MIXED
         for data, fragment in (({}, "[mail] ohne_absender fehlt"),
-                               ({"mail": {"ohne_absender": []}, "ordner": {"ausschluss": []}},
+                               ({"mail": {"ohne_absender": []}, "ordner": {**mixed, "ausschluss": []}},
                                 "[ordner] bankunterlagen fehlt"),
-                               ({"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["b"]}},
+                               ({"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["b"], "ausschluss": []}},
+                                "[ordner] bankunterlagen_gemischt fehlt"),
+                               ({"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["b"], **mixed}},
                                 "[ordner] ausschluss fehlt"),
-                               ({**self.FULL, "ordner": {"bankunterlagen": [], "ausschluss": []}},
+                               ({**self.FULL, "ordner": {"bankunterlagen": [], **mixed, "ausschluss": []}},
                                 "bankunterlagen ist leer"),
-                               ({**self.FULL, "ordner": {"bankunterlagen": ["b"], "ausschluss": [],
+                               ({**self.FULL, "ordner": {"bankunterlagen": ["b"], **mixed, "ausschluss": [],
                                                          "keine_bankunterlagen": True}}, "eines von beiden"),
-                               ({**self.FULL, "ordner": {"bankunterlagen": [], "ausschluss": [],
-                                                         "keine_bankunterlagen": "ja"}}, "true oder false")):
+                               ({**self.FULL, "ordner": {"bankunterlagen": [], **mixed, "ausschluss": [],
+                                                         "keine_bankunterlagen": "ja"}}, "true oder false"),
+                               ({**self.FULL, "ordner": {"bankunterlagen": ["b"], "bankunterlagen_gemischt": "x",
+                                                         "ausschluss": []}}, "Liste von Texten")):
             with self.subTest(data=data), self.assertRaisesRegex(IntakeError, fragment.replace("[", r"\[")
                                                                  .replace("]", r"\]")):
                 SourceRules.from_data(data)
-        rules = SourceRules.from_data({**self.FULL, "ordner": {"bankunterlagen": [], "ausschluss": [],
+        rules = SourceRules.from_data({**self.FULL, "ordner": {"bankunterlagen": [], **mixed, "ausschluss": [],
                                                                "keine_bankunterlagen": True}})
         self.assertEqual(rules.bank_folders, (), "an empty bank list said on purpose is allowed")
         self.assertEqual(SourceRules.from_data(self.FULL).bank_folders, ("bank",))
+        self.assertEqual(SourceRules.from_data(self.FULL).mixed_bank_folders, (), "an empty mixed list is allowed")
 
     def test_a_run_without_the_rules_file_stops_before_anything_is_sent(self):
         rules_dir = self.tmp / "regeln_ohne"
