@@ -100,7 +100,7 @@ class FolderIntakeTest(IntakeCase):
         self.rechnung = self.put(root / "haus" / "rechnung.txt", "Erfundene Rechnung.\n")
         self.pdf(root / "haus" / "brief.pdf", "Erfundener Brief")
         self.put(root / "haus" / "skript.py", "print(1)\n")
-        self.put(root / "haus" / "daten.xlsx", "x")
+        self.put(root / "haus" / "daten.rtf", "x")     # a type that is not supported
         self.put(root / "haus" / "__pycache__" / "x.txt", "Cache.\n")
         self.put(root / "projekt" / "venv" / "lizenz.txt", "Lizenz.\n")
         self.put(root / "web" / "Seite_files" / "bild.png", b"\x89PNG")
@@ -111,7 +111,8 @@ class FolderIntakeTest(IntakeCase):
     def test_only_document_types_are_read_and_the_rest_is_counted(self):
         out = self.run_ok("dokumente", "intake", str(self.outside), "--ohne", "ALT")
         self.assertEqual(sorted(self.api_names()), ["brief.pdf", "rechnung.txt"])
-        self.assertIn("2 andere Datei(en) nicht gelesen (.py 1, .xlsx 1)", out)
+        self.assertIn("1 Datei(en) bewusst ausgelassen (keine Unterlage): .py 1", out)
+        self.assertIn("1 Datei(en) nicht unterstützt (wie sie hineinkommen: 'finanz dokumente nicht-aufgenommen'): .rtf 1", out)
         self.assertIn("6 Datei(en) ausgelassen (", out)
         for pattern in ("__pycache__: 1 Ordner, 1 Datei(en)", "venv: 1 Ordner, 1 Datei(en)",
                         "*_files: 1 Ordner, 1 Datei(en)", "ALT: 1 Ordner, 1 Datei(en)",

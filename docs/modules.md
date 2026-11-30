@@ -98,6 +98,19 @@ Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `ak
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
 
+**Dateitypen des Archivs.** Welcher Typ wie behandelt wird (von der API abgeschrieben, lokal gelesen, ZIP, bewusst
+ausgelassen, nicht unterstützt), steht an **einer** Stelle: `documents/filetypes/` (`FileTypes` in `file_types.py`,
+dazu `FileType`, `FileCategory`). Nirgends im Code oder in der UI steht eine zweite Liste von Endungen: wer eine
+braucht, leitet sie aus der Tabelle ab (`FileTypes.extensions(...)`, `FileTypes.of(name)`). Ein neuer Typ ist **eine
+Zeile** in `FileTypes.ROWS` (mit Hinweis, wie die Datei hineinkommt, wenn sie nicht unterstützt wird). Soll er lokal
+gelesen werden: zusätzlich eine Unterklasse von `LocalTextReader` in `documents/localtext/` (eine Klasse je Datei,
+`read(path)` liefert `ExtractedText` oder wirft einen `FinanzError` aus `transcription/errors.py`), eingetragen in
+`LocalTextReaders.READERS` (Schlüssel = `FileType.reader`); Grenzen nur in `LocalTextLimits`. Tests dazu unter
+`tests/documents/localtext/`. Das Archiv, der Eingang, die Mail-Anhänge und die Bankregel brauchen dafür keine
+Änderung; die Doku (`docs/archiv.md`, Abschnitt „Andere Dateitypen“) nennt Kategorien, nicht Endungen. Das
+Entpacken von ZIP-Archiven (`ZipLimits`, `ZipExpansion` …) liegt in `documents/intake/`, die Bankregel für
+Tabellen (`BankRule`, `TableTurnoverCheck`) ebenso.
+
 **Weitere Kommandos** liefert das Modul selbst in `src/finanzanalyse/<modul>/cli_commands.py`:
 
 ```python
@@ -167,7 +180,9 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
   Die Tests des Eingangs (`tests/documents/intake/`) nutzen dafür `IntakeCase` mit `scripted_transcriber.py` und
   setzen die Pausen der Wiederholung (`RetryingTranscriber.wait`/`now`) auf eine falsche Uhr; `tests/documents/
   mailsource/` (`mails_case.py`: kleiner Mail-Index mit echten kleinen PDFs in `<data>/mail_index.db`) und
-  `tests/documents/versions/` (`versions_case.py`) haben eigene Fälle.
+  `tests/documents/versions/` (`versions_case.py`) haben eigene Fälle. `tests/documents/localtext/` prüft die lokalen
+  Leser mit selbst gebauten, erfundenen Dateien (`office_package_builder.py`, für die alten Binärformate
+  `ole_file_builder.py`, `xls_workbook_builder.py`, `doc_file_builder.py`, `ppt_file_builder.py`).
 - `tests/ui/` (`ui_case.py`: echter Server auf Port 0 mit rohem HTTP-Client) und `tests/ui/demo_archive.py`
   (`DemoArchive(data_dir).build()`: erfundenes Archiv mit etwa 40 Papieren über die echte Pipeline des Eingangs, mit
   Fake-Transkribierer, ohne Netz; nur in temporäre Ordner).

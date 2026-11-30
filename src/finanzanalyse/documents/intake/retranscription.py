@@ -5,7 +5,9 @@ intake preset - is kept and named. --alles replaces all model fields. Akten, id,
 and nur_lokal are never touched (matched Akten are only added).
 
 A nur_lokal document is refused unless allow_api. A bank statement is refused always
-(BankStatementGuard on the archived original: recognised by banking or looking like one). Any failure happens before the rewrite, so the
+(BankRule on the archived original: recognised by banking or looking like one; a locally read type -
+xlsx, csv, ... - is read again, checked by its text and tables and gets ONE header-only call, its
+transcript is the fresh local text). Any failure happens before the rewrite, so the
 sidecar stays untouched; DocumentStore.rewrite itself refuses when the sidecar changed on disk
 while the transcription ran.
 
@@ -16,6 +18,9 @@ password-protected or broken one is refused before anything is sent."""
 from __future__ import annotations
 
 import datetime as dt
+from pathlib import PureWindowsPath
+
+from ..archive.provenance import Provenance
 
 from ..archive.archive_session import ArchiveSession
 from ..archive.field_fingerprint import FieldFingerprint
@@ -24,6 +29,7 @@ from ..transcription.transcriber_factory import TranscriberFactory
 from ..transcription.transcription_hints import TranscriptionHints
 from ..transcription.transcription_request import TranscriptionRequest
 from .akte_matcher import AkteMatcher
+from .bank_rule import BankRule
 from .bank_statement_guard import BankStatementGuard
 from .file_inspection import FileInspection
 from .header_builder import HeaderBuilder
@@ -31,6 +37,7 @@ from .intake_error import IntakeError
 from .retranscription_result import RetranscriptionResult
 from .source_rules import SourceRules
 from .transcriber_stack import TranscriberStack
+from .zip_unpack import ZipUnpack
 
 
 class Retranscription:
@@ -53,8 +60,9 @@ class Retranscription:
         owned = set(FieldFingerprint.MODEL_FIELDS) if self.replace_all else doc.sidecar.model_owned_fields()
         kept = [f for f in FieldFingerprint.MODEL_FIELDS if f not in owned]
         inspection = FileInspection.of(doc.original_path, api=True)
-        BankStatementGuard(SourceRules.load(self.ctx)).check(doc.original_path, inspection.local_text,
-                                                             locally_unreadable=inspection.locally_unreadable)
+        BankRule(BankStatementGuard(SourceRules.load(self.ctx))).check(
+            doc.original_path, inspection.local_text, old.original, locally_unreadable=inspection.locally_unreadable,
+            extracted=inspection.extracted, container_name=self.containers(old.herkunft))
         # the old date is always a hint: it may come from the intake's hints (old file name, mail date)
         # when the paper only names a month - without it a re-transcription would lose it
         hints = TranscriptionHints(date=old.datum,
@@ -68,7 +76,8 @@ class Retranscription:
         request = TranscriptionRequest(doc.original_path, inspection.media_type, self.today, model=None,
                                        local_text=inspection.local_text, pages=inspection.pages, hints=hints,
                                        known_tags=catalog.descriptions(),
-                                       local_unreadable=inspection.locally_unreadable)
+                                       local_unreadable=inspection.locally_unreadable,
+                                       extracted=inspection.extracted)
         result = transcriber.transcribe(request)
         builder = HeaderBuilder(catalog, self.today, session.repo.tag_spellings())
         fresh = builder.transcribed(old, result)
@@ -84,3 +93,16 @@ class Retranscription:
             sha256=stored.sha256, stored_path=stored.index_path, title=stored.header.titel,
             replaced=[f for f in FieldFingerprint.MODEL_FIELDS if f in owned], kept=kept, usage=result.usage,
             matched_akten=[m.text() for m in matches])
+
+    @staticmethod
+    def containers(places: tuple[Provenance, ...]) -> str:
+        """the ZIP archives the document was unpacked from, for the bank rule ('' none): every place
+        whose path or attachment names a member ('<archive>!/<member>'), the archives without folders"""
+        sep = ZipUnpack.SEPARATOR
+        found = []
+        for place in places:
+            where = (place.anhang if place.art == Provenance.MAIL else place.pfad) or ""
+            if sep in where:
+                outer, *inner = where.rsplit(sep, 1)[0].split(sep)
+                found.append(sep.join([PureWindowsPath(outer).name, *inner]))
+        return ", ".join(dict.fromkeys(found))

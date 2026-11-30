@@ -1,9 +1,14 @@
 """Which mails 'dokumente mails' reads: the filters of 'finanz mail search' (words, --fts, --from,
 --subject, --since/--until, --account, --folder, --class, --level), restricted to finance-relevant
-mails unless --alle-mails, mails with an attachment only, deleted mails never, no limit on count or
-years - or exactly the mails of --ids (for the /mails routine; no search filter beside it).
+mails unless --alle-mails, deleted mails never, no limit on count or years - or exactly the mails of
+--ids (for the /mails routine; no search filter beside it). Of these, only the mails the
+AttachmentFilter selects (an attachment wanted, boilerplate or of a type nothing reads - judged on the
+index's attachment list, no mail is read for it); the others (only logos, signatures, images not asked
+for) are not looked at and leave nothing on the list 'nicht aufgenommen'.
 
-Only through the mail module's public classes: MailSearch.search(SearchQuery) and MailSearch.hit."""
+Only through the mail module's public classes: MailSearch.search(SearchQuery) and MailSearch.hit.
+Cost: the query keeps mails with an attachment (index column), then two indexed lookups per such
+mail (its copies and its attachment list) - the same the run needs for staging anyway."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -11,6 +16,7 @@ from dataclasses import dataclass
 from ...mail.mail_search import MailSearch
 from ...mail.search_hit import SearchHit
 from ...mail.search_query import SearchQuery
+from .attachment_filter import AttachmentFilter
 from .mail_source_error import MailSourceError
 
 
@@ -30,7 +36,6 @@ class MailSelection:
     finance_level: str | None = None
     all_mails: bool = False
     ids: tuple[int, ...] = ()
-    pdf_only: bool = True          # no --bilder: the index may pre-filter on pdf
 
     def __post_init__(self):
         if self.ids and self.has_filter:
@@ -54,15 +59,17 @@ class MailSelection:
         return SearchQuery(text=" ".join(self.words) or None, fts=self.fts, sender=self.sender,
                            subject=self.subject, since=self.since, until=self.until, account=self.account,
                            folder=self.folder, has_attachment=True,
-                           attachment_type="pdf" if self.pdf_only else None,
                            finance=not self.all_mails, finance_class=self.finance_class,
                            finance_level=self.finance_level, include_deleted=False, limit=self.ALL)
 
-    def hits(self, search: MailSearch) -> list[SearchHit]:
-        """the selected mails with their attachment lists, newest first (--ids: in the order given)"""
+    def hits(self, search: MailSearch, attachment_filter: AttachmentFilter) -> list[SearchHit]:
+        """the selected mails with their attachment lists, newest first (--ids: in the order given) -
+        only those with an attachment the filter wants (AttachmentFilter.selects)"""
         if self.ids:
-            return [search.hit(i, with_attachments=True) for i in dict.fromkeys(self.ids)]
-        return search.search(self.query(), with_attachments=True)
+            found = [search.hit(i, with_attachments=True) for i in dict.fromkeys(self.ids)]
+        else:
+            found = search.search(self.query(), with_attachments=True)
+        return [hit for hit in found if attachment_filter.selects(hit.attachments)]
 
     def describe(self) -> str:
         """one German phrase for the report"""

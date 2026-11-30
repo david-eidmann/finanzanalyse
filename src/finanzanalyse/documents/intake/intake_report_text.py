@@ -29,6 +29,8 @@ class IntakeReportText:
     COMPACT_ABOVE = 40
     TODO_CAP = 15
     BANK_NAMES_SHOWN = 5
+    LEFT_OUT = "bewusst ausgelassen (keine Unterlage)"
+    HEADER_ONLY = "lokal gelesen, nur der Kopf über die API"
 
     def __init__(self, report: IntakeReport, empty_text: str, detailed: bool = False):
         self.report = report
@@ -74,13 +76,15 @@ class IntakeReportText:
             for label, n in (("schon im Archiv", counts[S.P_KNOWN]), ("doppelt in diesem Lauf", counts[S.P_TWIN]),
                              ("würden scheitern", counts[S.P_FAIL]),
                              (f"{S.P_TOO_LONG} (würden scheitern)", counts[S.P_TOO_LONG]),
-                             (f"{S.P_PAID} (nicht erneut gesendet)", counts[S.P_PAID]), *self._waiting_counts()):
+                             (f"{S.P_PAID} (nicht erneut gesendet)", counts[S.P_PAID]), *self._waiting_counts(),
+                             (self.LEFT_OUT, counts[S.P_LEFT_OUT])):
                 if n:
                     parts.append(f"{n} {label}")
             return (f"Gunnar, Probelauf ohne API und ohne Ablage: {len(r.results)} Datei(en) - "
                     f"{', '.join(parts)}.")
         parts = [f"{len(r.with_status(S.STORED))} neu im Archiv"]
         for label, n in (("schon im Archiv", len(r.with_status(S.KNOWN))), *self._waiting_counts(),
+                         (self.LEFT_OUT, len(r.with_status(S.LEFT_OUT))),
                          ("fehlgeschlagen", len(r.with_status(S.FAILED)))):
             if n:
                 parts.append(f"{n} {label}")
@@ -107,9 +111,14 @@ class IntakeReportText:
         lines.append(f"  doppelt in diesem Lauf (gleicher Inhalt, wird als Herkunft vermerkt): "
                      f"{sum(1 for x in r.results if x.preview == S.P_TWIN)}")
         lines.append(f"  gleicher Text wie ein Dokument (Fassung, ohne API): {len(versions)}")
-        pages = sum(x.pages or 1 for x in api)
-        lines.append(f"  neu: {len(new)}, davon an die API {len(api)} mit {pages} Seite(n), geschätzt "
-                     f"{usd(sum((x.estimated_usd or Decimal(0) for x in api), Decimal(0)))}")
+        header = [x for x in api if x.header_only]
+        pages = sum(x.pages or 1 for x in api if not x.header_only)
+        lines.append(f"  neu: {len(new)}, davon an die API {len(api) - len(header)} mit {pages} Seite(n), geschätzt "
+                     f"{usd(sum((x.estimated_usd or Decimal(0) for x in api if not x.header_only), Decimal(0)))}")
+        if header:
+            lines.append(f"  davon {len(header)} {self.HEADER_ONLY} (je ein kurzer Aufruf, das Original wird nicht "
+                         f"gesendet), geschätzt "
+                         f"{usd(sum((x.estimated_usd or Decimal(0) for x in header), Decimal(0)))}")
         ranged = [x for x in api if x.calls and x.calls > 1]
         if ranged:
             lines.append(f"  davon in Seitenbereichen (lange PDFs, mehrere Aufrufe je Dokument): {len(ranged)} mit "
@@ -139,6 +148,8 @@ class IntakeReportText:
         bank = [x for x in failing if x.bank_refused]
         lines.append(f"  würden scheitern: {len(failing) - len(bank)}; als Kontoauszug abgelehnt (nie an die API): "
                      f"{len(bank)}")
+        if r.left_out:
+            lines.append(f"  {self.LEFT_OUT}, kein Fehler: {len(r.left_out)}")
         if self.compact:            # MINOR 10: the compact preview names them too (no line per file there)
             lines += [f"    {x.source}: {x.reason}" for x in [*too_long, *paid, *failing] if not x.bank_refused]
             if bank:
@@ -196,7 +207,9 @@ class IntakeReportText:
         if x.status == S.CHECKED:
             facts = ", ".join(t for t in (x.kind, self._size(x.size_bytes),
                                           f"{x.pages} S." if x.pages else None, x.route) if t)
-            if x.reason:
+            if x.left_out:
+                verdict = f"{self.LEFT_OUT}: {x.reason}"
+            elif x.reason:
                 verdict = f"würde scheitern: {x.reason}"
             elif x.preview == S.P_TWIN:
                 verdict = f"doppelt in diesem Lauf ({x.note}) - wird als Herkunft vermerkt"
@@ -206,6 +219,8 @@ class IntakeReportText:
             else:
                 verdict = "würde gespeichert" + self._estimate(x) + (f" ({x.note})" if x.note else "")
             return [f"  {x.source} ({facts}) - {verdict}"]
+        if x.status == S.LEFT_OUT:
+            return [f"  ausgelassen {x.source} - {x.reason}"]
         id8 = (x.sha256 or "")[:8]
         if x.status == S.KNOWN:
             target = x.stored_path or x.note
@@ -219,7 +234,8 @@ class IntakeReportText:
         akten = f"  Akten: {', '.join(x.akten)}" if x.akten else ""
         lines = [f"  neu         {id8}  {x.stored_path.rsplit('/', 1)[-1]}  {x.title or '(ohne Titel)'}{tags}{akten}",
                  f"              aus {x.source}" + (" (entfernt)" if x.source_removed else "")
-                 + (" - nur lokal, nie an die API" if x.route == "lokal" else "")]
+                 + (" - nur lokal, nie an die API" if x.route == "lokal"
+                    else f" - {self.HEADER_ONLY}" if x.header_only else "")]
         if x.version_of:
             lines.append(f"              Fassung von {x.version_of[:8]} (gleicher Text, ohne API)")
         lines += [f"              Akte erkannt: {m}" for m in x.matched_akten]
@@ -234,6 +250,8 @@ class IntakeReportText:
         if x.estimated_usd is None:
             return ""
         text = f", geschätzt {CostEstimate.text(x.estimated_usd)}"
+        if x.header_only:
+            text = f", {cls.HEADER_ONLY}{text}"
         if x.calls and x.calls > 1:
             text += f" in {x.calls} Aufrufen (Seitenbereiche)"
         if x.estimate_from_size:

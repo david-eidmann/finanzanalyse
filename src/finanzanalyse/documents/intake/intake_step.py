@@ -69,26 +69,27 @@ class IntakeStep:
     def prepare(self, p: PlannedSource, gate: Gate | None = None) -> tuple[TranscriptionRequest, Transcriber]:
         """the request and the transcriber of a source that needs a call - through the last gate;
         gate: asked between the calls of a document in page ranges (RunBudget.gate)"""
-        source, inspection = p.source, p.inspection
-        transcriber = self.intake.transcriber_for(source, inspection.local_text, inspection.locally_unreadable,
-                                                  gate=gate)
-        request = self._request(p)
+        request = self._request(p)      # the gate checks exactly what is sent
+        transcriber = self.intake.transcriber_for(p.source, request, gate=gate)
         return request, transcriber
 
     def _request(self, p: PlannedSource) -> TranscriptionRequest:
+        """extracted: a locally read file - one header-only call on its text (never its bytes)"""
         inspection = p.inspection
         return TranscriptionRequest(p.source.path, inspection.media_type, self.intake.today, model=None,
                                     local_text=inspection.local_text, pages=inspection.pages,
                                     hints=p.source.hints, known_tags=self.known_tags,
-                                    local_unreadable=inspection.locally_unreadable)
+                                    local_unreadable=inspection.locally_unreadable,
+                                    extracted=inspection.extracted)
 
     # --- after the call (main thread) ----------------------------------------------------------------
     def process(self, p: PlannedSource) -> IntakeFileResult:
         r = p.result
         if p.waiting:
             return r
-        if p.error is not None:
-            r.status, r.reason = IntakeFileResult.FAILED, p.error
+        if p.error is not None:     # no paper (left out on purpose) is not a failure
+            r.status = IntakeFileResult.LEFT_OUT if r.left_out else IntakeFileResult.FAILED
+            r.reason = p.error
             return r
         try:
             existing = self.session.store.find(p.sha256)      # also a twin stored earlier in this run
@@ -244,7 +245,8 @@ class IntakeStep:
         limit = error.max_tokens if isinstance(error, TranscriptionTruncatedError) else None
         try:
             self.intake.paid_failures.record(p.sha256, PaidFailure.reason_of(error), reason_text,
-                                             limit or self.intake.output_tokens_limit, usage, self.intake.today,
+                                             limit or self.intake.call_limit(p.header_only), usage,
+                                             self.intake.today,
                                              calls=usage.calls)
         except Exception as e:      # noqa: BLE001 - the file's own failure stays the one reported
             log.error("%s: paid failure not remembered", p.name, exc_info=e)

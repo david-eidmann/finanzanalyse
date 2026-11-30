@@ -31,12 +31,14 @@ from finanzanalyse.core.file_hash import FileHash
 from finanzanalyse.db.database import Database
 from finanzanalyse.documents.archive.provenance import Provenance
 from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
+from finanzanalyse.documents.localtext.part_markers import PartMarkers
 from finanzanalyse.documents.notfiled.not_filed_entry import NotFiledEntry
 from finanzanalyse.documents.notfiled.not_filed_list import NotFiledList
 from finanzanalyse.documents.notfiled.not_filed_reason import NotFiledReason
 from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
 from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
 from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from documents.localtext.office_package_builder import OfficePackageBuilder
 from support.fake_keyring import FakeKeyring
 from support.fake_transcriber import FakeTranscriber
 
@@ -72,6 +74,27 @@ def pdf_bytes(label: str) -> bytes:
     out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
     out += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
     return bytes(out)
+
+
+SHEET_NAME = "Haushalt"
+SHEET_TEXT = (PartMarkers.sheet(1, SHEET_NAME) + "\n\n| Gerät | Anzahl | Preis |\n|---|---|---|\n"
+              "| Erfundener Wasserkocher | 1 | 29.9 |\n| Erfundener Toaster | 2 | 19.5 |\n")
+HTML_BYTES = ("<html><head><title>Erfundene Bestätigung</title></head><body><h1>Erfundene Versicherung AG</h1>"
+              + "<p>Wir bestätigen die erfundene Änderung Ihres Vertrags zum 01.01.2027. Der neue Beitrag beträgt "
+                "12,34 Euro im Monat. Bitte prüfen Sie die Angaben.</p>" * 3 +
+              "<script>alert('xss')</script></body></html>").encode("utf-8")
+HTML_TEXT = "# Erfundene Versicherung AG\n\nWir bestätigen die erfundene Änderung Ihres Vertrags zum 01.01.2027.\n"
+
+
+def xlsx_bytes(directory: Path) -> bytes:
+    """a one-sheet workbook (inline strings) built with the localtext tests' package builder"""
+    rows = [("Gerät", "Anzahl", "Preis"), ("Erfundener Wasserkocher", "1", "29.9"), ("Erfundener Toaster", "2", "19.5")]
+    cell = lambda r, c, v: f'<c r="{chr(65 + c)}{r}" t="inlineStr"><is><t>{v}</t></is></c>'
+    data = "".join(f'<row r="{r}">' + "".join(cell(r, c, v) for c, v in enumerate(row)) + "</row>"
+                   for r, row in enumerate(rows, 1))
+    styles = '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>'
+    directory.mkdir(parents=True, exist_ok=True)
+    return OfficePackageBuilder.xlsx(directory / "build.xlsx", [(SHEET_NAME, data)], [], styles).read_bytes()
 
 
 def png_bytes(width: int = 160, height: int = 90) -> bytes:
@@ -240,6 +263,13 @@ class DemoArchive:
             doc("notiz", "Notiz.txt", "Notiz Zählerstand", folder=True, content="Zählerstand 4711 am 01.11.2026\n".encode(),
                 text="Zählerstand 4711 am 01.11.2026", datum=D(2026, 11, 1), absender="", tags=("haus",),
                 betrag_cent=None),
+            # documents of other types: the transcript was extracted locally, the original is a download only
+            doc("haushalt_xlsx", "Haushaltsgeraete.xlsx", "Tabelle Haushaltsgeräte", text=SHEET_TEXT, seiten=None,
+                content=xlsx_bytes(self.work / "bau"), datum=D(2026, 9, 5), absender="Gärtnerbedarf Muster KG",
+                tags=("haus",), betrag_cent=None),
+            doc("bestaetigung_html", "Bestaetigung.html", "Bestätigung Vertragsänderung", text=HTML_TEXT, seiten=None,
+                content=HTML_BYTES, datum=D(2026, 10, 9), absender="Beispiel Versicherung AG",
+                tags=("versicherung",), betrag_cent=None),
             doc("pflanzen_2026", "Pflanzen_2026.pdf", "Rechnung Stauden", folder=True, datum=D(2026, 4, 12),
                 absender="Gärtnerbedarf Muster KG", tags=("pflanzen", "rechnung"), betrag_cent=15890),
         ]

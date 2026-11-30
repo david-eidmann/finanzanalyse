@@ -633,7 +633,7 @@ liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
 | size_bytes | INTEGER | nein | Größe; `NULL` = unbekannt, >= 0. |
 | file_type | TEXT | ja | Endung klein mit Punkt (`.xlsx`), `''` ohne Endung, `ordner` für einen ausgelassenen Ordner. |
 | kind | TEXT | ja | `gescheitert` oder `ausgelassen`. |
-| reason | TEXT | ja | Grundcode (`zu_lang`, `zu_gross`, `nicht_lesbar`, `passwort`, `dateityp`, `api_fehler`, `bankunterlage`, `nicht_versucht`, `fehler`, `beipack`, `absender`, `bild`, `ordnermuster`; Bedeutung in `docs/archiv.md`). Nur `<> ''` geprüft: die Liste der Codes steht im Code (`NotFiledReason`), neue Codes brauchen keine Migration. |
+| reason | TEXT | ja | Grundcode (`zu_lang`, `zu_gross`, `nicht_lesbar`, `passwort`, `dateityp`, `api_fehler`, `bankunterlage`, `nicht_versucht`, `fehler`, `beipack`, `absender`, `bild`, `ordnermuster`, `keine_unterlage` (Art `ausgelassen`: Datei, die nie eine Unterlage ist, oder dekorative HTML-Seite); Bedeutung in `docs/archiv.md`). Nur `<> ''` geprüft: die Liste der Codes steht im Code (`NotFiledReason`), neue Codes brauchen keine Migration. |
 | reason_text | TEXT | ja | Text des Laufs zu diesem Grund. |
 | origin_kind, mail_date, sender, subject, attachment, message_key, mail_id, path, modified_at | | | Fundort, genau wie `document_origin` (`kind` heißt hier `origin_kind`; bei `eingang` ist `path` der Name im Eingang, der volle Pfad steht nur im `source_key`). |
 | first_seen | TEXT | ja | Tag, an dem ein Lauf oder eine Vorschau die Quelle zuerst sah (`date(x) IS x`). |

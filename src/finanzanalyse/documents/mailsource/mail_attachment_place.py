@@ -30,18 +30,30 @@ class MailAttachmentPlace:
         return Provenance.mail(datum=day, absender=sender, betreff=hit.subject or "", anhang=name,
                                message_id=hit.message_id, mail_id=hit.id)
 
+    @staticmethod
+    def name(attachment: dict) -> str:
+        """the attachment's name; a nameless one: the file name the extractor would give it (as an
+        extract's anhang)"""
+        return attachment["filename"] or MailExtractor.safe_name("", attachment.get("content_type") or "",
+                                                                 attachment.get("position") or 0)
+
+    def keys(self) -> list[tuple[str, int]]:
+        """per attachment of the hit (same order as hit.attachments): (name, same_name_index)"""
+        seen: dict[str, int] = {}
+        keys = []
+        for attachment in self.hit.attachments:
+            name = self.name(attachment)
+            seen[name] = seen.get(name, 0) + 1
+            keys.append((name, seen[name]))
+        return keys
+
     def entries(self, reasons: list[tuple[NotFiledReason, str] | None]) -> list[NotFiledEntry]:
         """per attachment of the hit (same order as hit.attachments): None (no entry) or (reason, text)"""
-        seen: dict[str, int] = {}
         entries = []
-        for attachment, item in zip(self.hit.attachments, reasons):
-            # a nameless attachment: the file name the extractor would give it (as an extract's anhang)
-            name = attachment["filename"] or MailExtractor.safe_name("", attachment.get("content_type") or "",
-                                                                      attachment.get("position") or 0)
-            seen[name] = seen.get(name, 0) + 1
+        for attachment, (name, index), item in zip(self.hit.attachments, self.keys(), reasons):
             if item is None:
                 continue
             reason, text = item
             entries.append(NotFiledEntry.of(self.provenance(name), reason, text, name=name,
-                                            size_bytes=attachment.get("size"), same_name_index=seen[name]))
+                                            size_bytes=attachment.get("size"), same_name_index=index))
         return entries

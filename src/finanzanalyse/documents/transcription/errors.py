@@ -26,7 +26,12 @@ class TranscriptionError(DocumentsError):
 
 
 class UnsupportedDocumentError(TranscriptionError):
-    """the file type cannot be transcribed (only PDF, JPG, PNG; TXT)"""
+    """the file type cannot become a document (documents/filetypes: FileTypes says which can)"""
+
+
+class NotPaperworkError(UnsupportedDocumentError):
+    """the file is no paper at all by its type (FileTypes: LEFT_OUT - code, programs, decoration) or by
+    its content (an html page that is only decoration): left out on purpose, listed as 'ausgelassen'"""
 
 
 class UnreadableDocumentError(TranscriptionError):

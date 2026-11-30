@@ -46,7 +46,12 @@ aus dem Passwortmanager mit `finanz backup key import` übernehmen, dann `finanz
 Gunnar führt keine Ablage: Er legt eine Datei (PDF, Foto, Scan) in `daten/inbox/dokumente/` (Vertrauliches
 in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `finanz dokumente intake`: Die Claude-API
 schreibt jede Datei einmal ab, vergibt Titel, Absender und Schlagwörter und beurteilt, ob etwas zu tun ist;
-Original und Abschrift liegen danach in `daten/dokumente/`. `finanz dokumente fristen` zeigt, was offen ist.
+Original und Abschrift liegen danach in `daten/dokumente/`. Word, Excel, PowerPoint, OpenDocument, CSV, HTML, XML,
+Kalender- und Wallet-Dateien liest ein Programm lokal (die API sieht nur den Text und füllt den Kopf, rund 0,03 bis
+0,08 USD je Datei), ein ZIP-Archiv wird entpackt und jedes Mitglied einzeln abgelegt; Tabellen, die nach Kontoumsätzen
+aussehen, werden abgelehnt. Code, Konfiguration, Signaturen u. Ä. bleiben bewusst draußen (kein Fehler), andere Typen (RTF,
+TIFF, Mail-Dateien …) stehen mit Hinweis auf der Liste „nicht aufgenommen“ (`docs/archiv.md`, Abschnitt „Andere
+Dateitypen“; die Typentabelle ist `documents/filetypes/file_types.py`). `finanz dokumente fristen` zeigt, was offen ist.
 Ansehen im Browser: `finanz ui` (oder `unterlagen.cmd`, Verknüpfung mit `finanz ui --verknuepfung`) startet die lokale,
 nur lesende Seite „Unterlagen“: Übersicht, Suche mit Filtern, Dokument mit Abschrift und Original, Fristen, mögliche
 Dubletten (`docs/ui.md`).
@@ -55,7 +60,8 @@ mit `--dry-run` sieht man vorher, was ginge (Seiten, geschätzte Kosten; nichts 
 Auch Ordnerbäume (`intake <ordner>`) und Mail-Anhänge (`dokumente mails`) laufen so ins Archiv; Kontoauszüge
 gehen nie an die API, dasselbe Papier in zwei Dateien wird als Fassung gezeigt (`dokumente dubletten`; verknüpft wird nur von Hand).
 Was ein Lauf ansah und nicht ablegte (gescheitert oder bewusst ausgelassen), steht mit Grund auf der Liste „nicht aufgenommen“
-(`dokumente nicht-aufgenommen`, in `finanz ui` als Ansicht „Nicht aufgenommen“); ein Inhalt, für den schon bezahlt wurde und der
+(`dokumente nicht-aufgenommen`, in `finanz ui` als Ansicht „Nicht aufgenommen“; was nie eine Unterlage ist, steht als
+`keine_unterlage` ohne Handlungsbedarf darauf); ein Inhalt, für den schon bezahlt wurde und der
 scheiterte, wird nicht von selbst noch einmal gesendet (`--nochmal`). Der Endpunkt ist fest `https://api.anthropic.com`; nur die
 optionale Einstellung `[dokumente] api_url` ändert ihn. Fristen, die schon mehr als 90 Tage vor dem Eingang
 abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht offen, nur in
@@ -82,11 +88,11 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `findings` | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | | `report` | Berichte erzeugen (`--json`, `--stichtag`) |
 | | `report --kategorie NAME` | Bericht zu einer Oberkategorie (z. B. Lebensmittel): pro Monat nach Unterkategorie, pro Jahr, letzte 12 Monate gegen die 12 davor, Gegenparteien, größte Buchungen, was nicht enthalten ist; HTML in `daten/reports/kategorie_<name>_<datum>.html`, `--json`, `--stichtag` |
-| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/`, Dateien oder Ordnerbäume transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`, `--budget` (Standard 10 USD), `--parallel`, `--ohne`, `--nochmal`) |
+| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/`, Dateien oder Ordnerbäume transkribieren (PDF, Bild, `.txt`) oder lokal lesen (Office, Tabellen, HTML …, ZIP wird entpackt; die API füllt dort nur den Kopf) und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`, `--budget` (Standard 10 USD), `--parallel`, `--ohne`, `--nochmal`) |
 | | `dokumente mails` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`, `--ids`, `--dry-run` zuerst, `--budget` (Standard 10 USD), `--ohne-absender`, `--nochmal`; AGB/Widerruf/Datenschutz-Beipack bleibt draußen, `--mit-beipack` nimmt es) |
-| | `dokumente nicht-aufgenommen` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ (`--art gescheitert\|ausgelassen`, `--grund`, `--quelle`, `--json`) |
+| | `dokumente nicht-aufgenommen` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ (`--art gescheitert\|ausgelassen`, `--grund` u. a. `dateityp`, `keine_unterlage`, `bankunterlage`, `--quelle`, `--json`) |
 | | `dokumente dubletten` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur), `verknuepfen` (von Hand), `trennen` |
-| | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`); Handänderungen bleiben |
+| | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`; bei lokal gelesenen Typen nur den Kopf neu); Handänderungen bleiben |
 | | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen (`--budget` (Standard 10 USD), `--parallel`, `--nochmal`, `--dry-run`) |
 | | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`, `--mit-fassungen`) |
 | | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |

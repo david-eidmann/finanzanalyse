@@ -4,8 +4,10 @@
 [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]: the document attachments of
 selected mails into the archive in one step (documents.mailsource.MailArchiveRun).
 
-Default: the PDF attachments of all finance-relevant, not deleted mails, no limit on count or years;
---alle-mails lifts 'finance-relevant', --ids takes exactly these mails. --bilder adds JPEG/PNG from
+Default: the document attachments (PDF, .txt, Office/OpenDocument, csv, html, xml, ics, ...: every
+type FileTypes reads, and zip archives, unpacked by the intake) of all finance-relevant, not deleted
+mails that have one, no limit on count or years; --alle-mails lifts 'finance-relevant', --ids takes
+exactly these mails (those without a wanted attachment are not read). --bilder adds JPEG/PNG from
 --bild-min-kb on. Senders matching --ohne-absender or [mail] ohne_absender of regeln/archivquellen.toml
 are left out, and so are shop boilerplate attachments by name ([beipack]: AGB, Widerruf, Datenschutz;
 reported as a group) unless --mit-beipack. Every attachment goes through the intake (duplicates, versions, bank statement guard,
@@ -41,7 +43,8 @@ class DokumenteMailsCommand(Command):
                             help="nicht nur finanzrelevante Mails (Standard: nur finanzrelevante)")
         parser.add_argument("--ids", type=int, nargs="+", metavar="ID",
                             help="genau diese Mails (IDs aus 'finanz mail search'), ohne weitere Suchfilter")
-        parser.add_argument("--bilder", action="store_true", help="auch JPEG/PNG-Anhänge (Standard: nur PDF)")
+        parser.add_argument("--bilder", action="store_true",
+                            help="auch JPEG/PNG-Anhänge (Standard: Dokumente wie PDF, Office, Tabellen, ZIP)")
         parser.add_argument("--bild-min-kb", type=int, default=AttachmentFilter.DEFAULT_IMAGE_MIN_KB, metavar="N",
                             help=f"Bilder erst ab N kB (Standard {AttachmentFilter.DEFAULT_IMAGE_MIN_KB}; "
                                  "kleinere sind meist Logos)")
@@ -56,8 +59,7 @@ class DokumenteMailsCommand(Command):
         selection = MailSelection(
             words=tuple(args.woerter), fts=args.fts, sender=args.sender, subject=args.subject, since=args.since,
             until=args.until, account=args.account, folder=args.folder, finance_class=args.finance_class,
-            finance_level=args.finance_level, all_mails=args.alle_mails, ids=tuple(args.ids or ()),
-            pdf_only=not args.bilder)
+            finance_level=args.finance_level, all_mails=args.alle_mails, ids=tuple(args.ids or ()))
         presets = IntakePresets(akten=(ArchiveSession.akte_key(args.akte),) if args.akte else (),
                                 tags=tuple(args.tag))
         collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
@@ -67,7 +69,7 @@ class DokumenteMailsCommand(Command):
         progress = None if args.json else ctx.output.line
         report, intake_report = MailArchiveRun(ctx, selection, attachment_filter, tuple(args.ohne_absender),
                                                collector, intake, progress).run()
-        text = MailRunText(report, SenderDomainTable(report.domains, intake_report.results), args.dry_run,
+        text = MailRunText(report, SenderDomainTable(report.domains, intake_report.results, intake.shown), args.dry_run,
                            args.ausfuehrlich)
         code = IntakeOutput.finish(ctx, intake_report, args.json,
                                    "Gunnar, in diesen Mails gibt es keinen passenden Anhang.", args.ausfuehrlich,

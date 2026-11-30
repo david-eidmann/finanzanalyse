@@ -8,12 +8,18 @@ read(path) -> LocalReading(text, pages, locally_unreadable), or raises
 - OSError (file gone, no access).
 A locally unreadable PDF comes back as LocalReading(None, pages or None, True): the API gets it, the
 page count is PDFium's (None when unknown - TranscriptionRequest.local_unreadable keeps the API
-transcriber from opening it again)."""
+transcriber from opening it again).
+
+A file of an EXTRACTED type (docx, xlsx, csv, ...) is read by its local reader
+(LocalTextReaders.read): LocalReading(extracted.text, None, extracted=extracted); the reader's errors
+(PasswordProtectedDocumentError, DocumentTooLargeError, NotPaperworkError, UnreadableDocumentError)
+pass through unchanged."""
 from __future__ import annotations
 
 import logging
 from pathlib import Path
 
+from ..localtext.local_text_readers import LocalTextReaders
 from .document_media_type import DocumentMediaType
 from .errors import UnreadableDocumentError
 from .local_reading import LocalReading
@@ -30,7 +36,11 @@ class DocumentReader:
 
     def read(self, path: Path) -> LocalReading:
         path = Path(path)
-        if DocumentMediaType.of(path) != DocumentMediaType.PDF:
+        media_type = DocumentMediaType.of(path)
+        if DocumentMediaType.is_extracted(media_type):
+            extracted = LocalTextReaders.read(path)
+            return LocalReading(extracted.text, None, extracted=extracted)
+        if media_type != DocumentMediaType.PDF:
             text, pages = self.extractor.extract(path)
             return LocalReading(text, pages)
         try:

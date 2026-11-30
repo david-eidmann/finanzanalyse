@@ -7,7 +7,7 @@ import unittest
 
 from finanzanalyse.core.data_dir import DataDir
 from finanzanalyse.documents.archive.tag_catalog import TagCatalog
-from ui.demo_archive import XSS_TEXT, DemoArchive
+from ui.demo_archive import SHEET_TEXT, XSS_TEXT, DemoArchive
 from ui.ui_case import UiCase
 
 
@@ -54,6 +54,18 @@ class DemoArchiveTest(UiCase):
             headers, body = self.get(f"/original/{ids[name]}")
             self.assertEqual(self.header(headers, "Content-Type"), content_type)
             self.assertTrue(body)
+        for name, label in (("haushalt_xlsx", "Excel-Tabelle"), ("bestaetigung_html", "HTML-Seite")):
+            with self.subTest(name):    # other types: a download with the strict headers, never shown inline
+                headers, body = self.get(f"/original/{ids[name]}")
+                self.assertEqual(self.header(headers, "Content-Type"), "application/octet-stream")
+                self.assertTrue(self.header(headers, "Content-Disposition").startswith('attachment; filename="'))
+                self.assertEqual(self.header(headers, "X-Content-Type-Options"), "nosniff")
+                self.assertEqual(self.header(headers, "Content-Security-Policy"),
+                                 "default-src 'none'; frame-ancestors 'self'")
+                doc = self.get(f"/api/dokument/{ids[name]}")
+                self.assertEqual((doc["dokument"]["dateiart"], doc["dokument"]["anzeigbar"]), (label, False))
+        self.assertIn(SHEET_TEXT.splitlines()[0], self.get(f"/api/dokument/{ids['haushalt_xlsx']}")["text"])
+        self.assertTrue(self.get(f"/api/dokument/{ids['strom_2026']}")["dokument"]["anzeigbar"])
         sources = self.get("/api/nicht_aufgenommen")["quellen"]
         self.assertTrue(sources["verfuegbar"])
         self.assertLessEqual(set(DemoArchive.NOT_FILED), {e["name"] for e in sources["eintraege"]})

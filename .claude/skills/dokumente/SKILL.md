@@ -26,7 +26,9 @@ wird gelesen, nie verschoben oder geändert.
    Seiten und geschätzten Kosten, was scheitern würde (dann Exit-Code 1 - kein Programmfehler, die Gründe
    stehen in der Vorschau), was als Kontoauszug abgelehnt würde, was „zu lang für einen Aufruf“ ist (nur noch Nichtteilbares: lange `.txt`, einzelne Seite), was „schon bezahlt und
    gescheitert“ ist (wird nicht erneut gesendet), welche PDFs in mehreren Aufrufen (Seitenbereichen) laufen und
-   wo die Seitenzahl unbekannt ist („Kosten aus der Dateigröße geschätzt“), und welche Dateien „ohne Textschicht“ nicht auf
+   wo die Seitenzahl unbekannt ist („Kosten aus der Dateigröße geschätzt“), welche Dateien „lokal gelesen, nur der Kopf über die API“
+   laufen (Word, Excel, CSV, HTML …, ZIP-Mitglieder einzeln: ein kurzer Aufruf je Datei, zusammen als „davon M lokal gelesen“ geschätzt; die Datei selbst geht nie
+   an die API) und welche „bewusst ausgelassen (keine Unterlage)“ sind (kein Fehler, nichts zu tun), und welche Dateien „ohne Textschicht“ nicht auf
    Kontoauszug prüfbar sind (diese Gunnar nennen). Nennen, was
    wartet, wie viele Seiten insgesamt, welche Dateien an die API gingen und die geschätzten Kosten. Liegt nichts im Eingang, weiter mit Schritt 4. Fehlt der
    API-Schlüssel, sagt der Lauf, wohin er gehört (`.env`); den Schlüssel nie anzeigen.
@@ -46,10 +48,11 @@ wird gelesen, nie verschoben oder geändert.
    **Danach die Liste zeigen:** `finanz dokumente nicht-aufgenommen` (die letzte Zeile des Laufs nennt die Zahlen).
    Die **gescheiterten** Quellen einzeln Gunnar nennen, mit Grund und dem, was er tun kann: `passwort` (Gunnar entfernt den Schutz
    und legt die Datei in den Eingang), `zu_lang` (eine Seite allein zu lang bzw. lange `.txt`: von Hand teilen oder `--lokal`), `zu_gross` (über 600 Seiten oder
-   23,6 MB: teilen, verkleinern oder `--lokal`), `dateityp` (nicht
-   transkribierbar), `nicht_lesbar` (Datei prüfen oder neu besorgen), `bankunterlage` (nur Gunnar entscheidet über
-   `--lokal`), `api_fehler` (schon bezahlt, siehe Regeln), `nicht_versucht` (der nächste Lauf nimmt sie mit),
-   `fehler` (Text nennen). Die **ausgelassenen** (Beipack, Absender, Bilder, Ordnermuster) nur als Zahlen je Grund;
+   23,6 MB: teilen, verkleinern oder `--lokal`; lokal gelesene Typen und ZIP-Archive haben eigene Grenzen, der Text der Zeile nennt sie), `dateityp` (hier nicht gelesen: der Text der Zeile
+   nennt, wie die Datei hineinkommt, meist als PDF speichern oder drucken), `nicht_lesbar` (Datei prüfen oder neu besorgen), `bankunterlage` (nur Gunnar entscheidet über
+   `--lokal`; das gilt auch für eine Tabelle oder Office-Datei, die nach Kontoumsätzen aussieht), `api_fehler` (schon bezahlt, siehe Regeln), `nicht_versucht` (der nächste Lauf nimmt sie mit),
+   `fehler` (Text nennen). Die **ausgelassenen** (Beipack, Absender, Bilder, Ordnermuster, `keine_unterlage`: Code,
+   Konfiguration, Signaturen, dekorative HTML-Seiten; dafür ist nichts zu tun) nur als Zahlen je Grund;
    einzeln nur auf Wunsch (`--art ausgelassen`, `--grund <code>`).
 3. **Je neues Dokument berichten:** Was es ist (Absender, Titel, Datum, Betrag), was Gunnar bis wann tun
    muss (`handlungsbedarf`, `frist`, `faellig`), welche Akte erkannt wurde. Details: `finanz dokumente
@@ -95,12 +98,16 @@ wird gelesen, nie verschoben oder geändert.
 - Den API-Schlüssel (`CLAUDE_API_KEY`, `.env`) nie lesen, anzeigen, kopieren oder ausgeben.
 - Kontoauszüge gehen nie an die API (Ordner aus `regeln/archivquellen.toml`, von `banking` erkannte Auszüge,
   Stichwortverdacht). `[ordner] bankunterlagen` sperrt einen Ordner ganz; aus einem Ordner in
-  `bankunterlagen_gemischt` gehen nur Text-PDFs, die die Prüfung bestehen, an die API - Bilder, CSV, Scans und
-  alles Unprüfbare dort werden abgelehnt. Vor jedem echten Lauf über einen Baum mit gemischtem Bankordner die
-  Vorschau mit `--dry-run --ausfuehrlich` lesen: die Gruppe „aus gemischten Bankordnern für die API
-  freigegeben“ nennt jede Datei, die von dort gesendet würde; Auffälliges Gunnar vorlegen. Außerhalb der
-  Bankordner lässt sich ein Scan ohne Textebene nicht erkennen: in der Vorschau auf Bankdateien achten.
-  `regeln/archivquellen.toml` nur vorschlagen, nicht ändern.
+  `bankunterlagen_gemischt` gehen nur Text-PDFs, die die Prüfung bestehen, an die API - Bilder, CSV, Tabellen,
+  Office-Dateien, ZIP-Archive, Scans und alles Unprüfbare dort werden abgelehnt. Vor jedem echten Lauf über einen
+  Baum mit gemischtem Bankordner die Vorschau mit `--dry-run --ausfuehrlich` lesen: die Gruppe „aus gemischten
+  Bankordnern für die API freigegeben“ nennt jede Datei, die von dort gesendet würde; Auffälliges Gunnar vorlegen.
+  Außerhalb der Bankordner lässt sich ein Scan ohne Textebene nicht erkennen: in der Vorschau auf Bankdateien
+  achten. `regeln/archivquellen.toml` nur vorschlagen, nicht ändern.
+- Der Typ regelt den Weg (`documents/filetypes/file_types.py`, `docs/archiv.md` „Andere Dateitypen“); die Liste der
+  Endungen nicht aus dem Kopf nennen. Echte API-Aufrufe, auch die kurzen Kopf-Aufrufe für lokal gelesene Typen, nur auf Gunnars
+  Anweisung. Eine als `bankunterlage` abgelehnte Tabelle legt nur Gunnars Wort mit `--lokal` ab. Entpackte ZIP-Mitglieder
+  (`daten\inbox\_entpackt\`) nie von Hand anfassen.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
   ausdrücklich.

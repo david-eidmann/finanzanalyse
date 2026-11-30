@@ -31,17 +31,26 @@ must come before a shorter one, so both carry it; 2 of the 4 breakpoints). A cal
 sends exactly today's request.
 
 A locally unreadable PDF (request.local_unreadable) with no page count is never opened again here:
-only the size limit applies and the transcript must have the markers 1..k without a gap (seiten = k)."""
+only the size limit applies and the transcript must have the markers 1..k without a gap (seiten = k).
+
+A header-only call (request.extracted set - a text extracted locally, HeaderPrompt): the same client
+path and conventions, but the user content is ONE text block with the (cut) extracted text, the schema
+has no `transkript`, max_tokens is HeaderPrompt.MAX_TOKENS; no DocumentLimits, OutputLimit or page
+check. The result's text is the whole extracted text with its notes in front (LocalTextNotes), seiten
+None, prompt_version HeaderPrompt.VERSION; usage and paid failures as for every call. The bytes of an
+EXTRACTED file are never sent: such a request without extracted text raises before anything is built."""
 from __future__ import annotations
 
 import base64
 import dataclasses
 import logging
 
+from ..localtext.local_text_notes import LocalTextNotes
 from .document_limits import DocumentLimits
 from .document_media_type import DocumentMediaType
 from .errors import (ApiAuthenticationError, ApiCallError, InvalidTranscriptionResponseError, TranscriptionError,
                      TranscriptionIncompleteError, TranscriptionRefusedError, TranscriptionTruncatedError)
+from .header_prompt import HeaderPrompt
 from .local_text_extractor import LocalTextExtractor
 from .model_catalog import ModelCatalog
 from .output_limit import OutputLimit
@@ -65,6 +74,10 @@ class ClaudeTranscriber(Transcriber):
     RANGE_CACHE_TTL = "1h"                # cache_control ttl of a page-range call (system + document block)
     INCOMPLETE_ADVICE = ("nichts gespeichert, die Datei bleibt liegen; erneut versuchen, bei schwierigen Vorlagen "
                          f"mit --modell {ModelCatalog.SELECTABLE[-1]}")
+    TRUNCATED_ADVICE = (f"[dokumente] max_output_tokens erhöhen (höchstens {MAX_TOKENS_LIMIT}) oder das Dokument "
+                        "teilen")
+    HEADER_TRUNCATED_ADVICE = (f"erneut versuchen, bei schwierigen Vorlagen mit --modell {ModelCatalog.SELECTABLE[-1]}, "
+                               "oder mit --lokal ablegen")
 
     def __init__(self, client, model: str, max_tokens: int = DEFAULT_MAX_TOKENS,
                  scrubber: SecretScrubber | None = None, extractor: LocalTextExtractor | None = None,
@@ -86,6 +99,9 @@ class ClaudeTranscriber(Transcriber):
         return self._model
 
     def transcribe(self, request: TranscriptionRequest) -> TranscriptionResult:
+        if request.header_only:
+            return self._header_only(request)
+        self._refuse_extracted(request)
         name = request.file_name
         model = request.model or self._model
         pages = self._pages(request)
@@ -99,6 +115,41 @@ class ClaudeTranscriber(Transcriber):
         params = self.build_params(request, prompt, model, pages)
         log.info("%s: transcribing with %s (%s pages%s)", name, model, pages if pages is not None else "?",
                  f", {part.label()}" if part is not None else "")
+
+        def parse(answer: str, answered_by: str, usage: TranscriptionUsage) -> TranscriptionResult:
+            result = TranscriptionResponseParser(name).parse(
+                answer, seiten=pages, quelle=self.source, modell=answered_by,
+                prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens)
+            return self._checked_pages(name, result, request, pages)
+
+        return self._answered(request, params, model, parse, self.max_tokens, self.TRUNCATED_ADVICE)
+
+    def _header_only(self, request: TranscriptionRequest) -> TranscriptionResult:
+        """one call on the locally extracted text that fills only the header (HeaderPrompt); the
+        transcript is that text with its notes. Nothing of the file is sent, no page or output check
+        of a transcript applies"""
+        name, extracted = request.file_name, request.extracted
+        model = request.model or self._model
+        prompt = HeaderPrompt(request.known_tags)
+        params = self.build_header_params(request, prompt, model)
+        log.info("%s: header only with %s (%d of %d characters of the local text)", name, model,
+                 HeaderPrompt.sent_chars(extracted), extracted.total_chars)
+        text = LocalTextNotes.body(HeaderPrompt.notes(extracted), extracted.text)
+
+        def parse(answer: str, answered_by: str, usage: TranscriptionUsage) -> TranscriptionResult:
+            return TranscriptionResponseParser(name).parse_header(
+                answer, text=text, seiten=None, quelle=self.source, modell=answered_by,
+                prompt_version=HeaderPrompt.VERSION, input_tokens=usage.input_tokens,
+                output_tokens=usage.output_tokens)
+
+        return self._answered(request, params, model, parse, HeaderPrompt.MAX_TOKENS, self.HEADER_TRUNCATED_ADVICE)
+
+    def _answered(self, request: TranscriptionRequest, params: dict, model: str, parse, max_tokens: int,
+                  truncated_advice: str) -> TranscriptionResult:
+        """makes the call and turns its answer into the result: parse(answer, answered_by, usage); any
+        TranscriptionError after the call carries the call's usage (a paid failure)"""
+        name = request.file_name
         message = self._call(name, params)
         answered_by = getattr(message, "model", None) or model
         if answered_by != model:
@@ -107,12 +158,7 @@ class ClaudeTranscriber(Transcriber):
         log.info("%s: %d input (cache write %d, cache read %d) / %d output tokens", name, usage.input_tokens,
                  usage.cache_write_tokens, usage.cache_read_tokens, usage.output_tokens)
         try:
-            text = self._answer_text(name, message)
-            result = TranscriptionResponseParser(name).parse(
-                text, seiten=pages, quelle=self.source, modell=answered_by,
-                prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
-                output_tokens=usage.output_tokens)
-            result = self._checked_pages(name, result, request, pages)
+            result = parse(self._answer_text(name, message, max_tokens, truncated_advice), answered_by, usage)
         except TranscriptionError as e:
             raise e.with_usage(usage)
         result = dataclasses.replace(result, cache_write_tokens=usage.cache_write_tokens,
@@ -141,25 +187,58 @@ class ClaudeTranscriber(Transcriber):
             "output_config": {"effort": self.EFFORT,
                               "format": {"type": "json_schema", "schema": prompt.schema()}},
         }
+        return self._with_options(params)
+
+    def build_header_params(self, request: TranscriptionRequest, prompt: HeaderPrompt, model: str) -> dict:
+        """the keyword arguments of the header-only call (public for tests): the same shape as a
+        transcript call - streamed, cached static system text, json-schema output, effort, fallback -
+        with ONE text block as the whole user content and the small fixed output limit"""
+        params = {
+            "model": model,
+            "max_tokens": HeaderPrompt.MAX_TOKENS,
+            "system": [{"type": "text", "text": prompt.system_text(), "cache_control": {"type": "ephemeral"}}],
+            "messages": [{"role": "user", "content": [{"type": "text", "text": prompt.user_text(request)}]}],
+            "output_config": {"effort": self.EFFORT,
+                              "format": {"type": "json_schema", "schema": prompt.schema()}},
+        }
+        return self._with_options(params)
+
+    def _with_options(self, params: dict) -> dict:
         if self.refusal_fallback:
             params["betas"] = [self.FALLBACK_BETA]
             params["fallbacks"] = "default"
         return params
 
+    @staticmethod
+    def _refuse_extracted(request: TranscriptionRequest) -> None:
+        """the bytes of an EXTRACTED file are never sent: without its extracted text there is no call"""
+        if DocumentMediaType.is_extracted(request.media_type):
+            raise TranscriptionError(f"{request.file_name}: lokal ausgelesener Dateityp ohne ausgelesenen Text - "
+                                     "die Datei selbst geht nie an die API; nichts gesendet")
+
     def _document_block(self, request: TranscriptionRequest) -> dict:
         media_type = request.media_type
+        self._refuse_extracted(request)
         if media_type == DocumentMediaType.TEXT:
             text = request.local_text
             if text is None:
                 text, _ = self._extractor.extract(request.path)
             return {"type": "text", "text": f"Inhalt der Textdatei {request.file_name}:\n\n{text or ''}"}
+        if DocumentMediaType.is_image(media_type):
+            block_type = "image"
+        elif media_type == DocumentMediaType.PDF:
+            block_type = "document"
+        else:       # fail closed: nothing else is ever sent as bytes
+            raise TranscriptionError(f"{request.file_name}: Medientyp {media_type!r} wird nicht an die API "
+                                     "gesendet - nichts gesendet")
         data = base64.standard_b64encode(request.path.read_bytes()).decode("ascii")
-        block_type = "image" if DocumentMediaType.is_image(media_type) else "document"
         return {"type": block_type, "source": {"type": "base64", "media_type": media_type, "data": data}}
 
     def _pages(self, request: TranscriptionRequest) -> int | None:
         if request.pages is not None:
             return request.pages
+        if DocumentMediaType.is_extracted(request.media_type):
+            return None
         if request.media_type == DocumentMediaType.PDF:
             if request.local_unreadable:        # the local reader failed already: pages unknown
                 return None
@@ -260,7 +339,7 @@ class ClaudeTranscriber(Transcriber):
         return ApiCallError(text, status=status, retryable=retryable)
 
     # --- answer -------------------------------------------------------------------------
-    def _answer_text(self, name: str, message) -> str:
+    def _answer_text(self, name: str, message, max_tokens: int, truncated_advice: str) -> str:
         reason = message.stop_reason
         if reason == "refusal":
             details = getattr(message, "stop_details", None)
@@ -271,9 +350,8 @@ class ClaudeTranscriber(Transcriber):
                 + " - Datei bleibt im Eingang; ggf. mit --modell claude-opus-5-5 oder --lokal ablegen")
         if reason == "max_tokens":
             raise TranscriptionTruncatedError(
-                f"{name}: die Antwort hat die Grenze von {self.max_tokens} Ausgabe-Tokens erreicht und wäre "
-                "unvollständig - nichts gespeichert; [dokumente] max_output_tokens erhöhen (höchstens "
-                f"{self.MAX_TOKENS_LIMIT}) oder das Dokument teilen", max_tokens=self.max_tokens)
+                f"{name}: die Antwort hat die Grenze von {max_tokens} Ausgabe-Tokens erreicht und wäre "
+                f"unvollständig - nichts gespeichert; {truncated_advice}", max_tokens=max_tokens)
         if reason != "end_turn":
             raise InvalidTranscriptionResponseError(f"{name}: unerwarteter Abschluss der Antwort ({reason})")
         blocks = list(message.content)

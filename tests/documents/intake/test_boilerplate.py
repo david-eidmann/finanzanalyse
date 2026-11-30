@@ -76,7 +76,9 @@ class BoilerplateNamesTest(unittest.TestCase):
         f = AttachmentFilter(boilerplate=seeded())
         self.assertEqual(f.reason("AGB.pdf", "application/pdf", 10), AttachmentFilter.BOILERPLATE)
         self.assertIsNone(f.reason("Rechnung.pdf", "application/pdf", 10))
-        self.assertEqual(f.reason("AGB.docx", "application/msword", 10), AttachmentFilter.OTHER_TYPE)
+        self.assertEqual(f.reason("AGB.docx", "application/msword", 10), AttachmentFilter.BOILERPLATE,
+                         "every wanted type is judged by its name")
+        self.assertEqual(f.reason("AGB.rtf", "application/rtf", 10), AttachmentFilter.OTHER_TYPE)
         self.assertIsNone(AttachmentFilter().reason("AGB.pdf", "application/pdf", 10), "None: --mit-beipack")
 
 

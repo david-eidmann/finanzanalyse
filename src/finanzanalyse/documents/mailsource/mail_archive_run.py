@@ -50,7 +50,7 @@ class MailArchiveRun:
         with contextlib.ExitStack() as stack:
             index = stack.enter_context(MailContext(self.ctx).open_index())
             search = MailSearch(index)
-            hits = self.selection.hits(search)
+            hits = self.selection.hits(search, self.filter)
             report = MailRunReport(self.selection.describe(), mails_found=len(hits))
             if not self.intake.dry_run:      # the run lock before staging; Intake.run takes it again
                 stack.enter_context(ArchiveRunLock(self.ctx.data_dir))
@@ -68,7 +68,7 @@ class MailArchiveRun:
             if sources:
                 self._say(f"Prüfe {len(sources)} Anhänge (Prüfsumme, Seiten, Textebene, Archiv, Kontoauszug) ...")
             intake_report = self.intake.run(sources, self.collector.notes, report.boilerplate,
-                                            self.collector.not_filed)
+                                            self.collector.not_filed, boilerplate_names=self.filter.boilerplate)
         log.info("dokumente mails: %d mails found, %d read, %d attachments, %d mail failures",
                  report.mails_found, report.mails_read, report.attachments, len(report.failures))
         return report, intake_report

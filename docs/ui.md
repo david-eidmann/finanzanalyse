@@ -11,7 +11,7 @@ Abfragen stehen im Modul `documents`. Das Modul `ui` hat keine eigenen Tabellen 
 |---|---|
 | Übersicht | Zahlen (Papiere, Dateien, Fassungen, Seiten), Papiere je Jahr, Schlagwort, Absender, Akte und Herkunft, die zuletzt eingegangenen Papiere, die nächsten offenen Einträge, Kosten der Transkription |
 | Suche | Volltext und Schlagwörter wie `dokumente suche`, dazu Filter (Schlagwort, Akte, Absender, Jahr oder Zeitraum, Herkunft, nur mit Frist, nur mit Handlungsbedarf, Status), Sortierung, Seiten |
-| Dokument | Angaben, Abschrift (gelesen oder roh), Original (PDF, Bild, Text) daneben, Herkunft, Fassungen, Einträge zu Fristen, Verknüpfungen mit Buchungen |
+| Dokument | Angaben, Abschrift (gelesen oder roh), Original daneben (PDF, Bild, Text; jede andere Dateiart nur als Download, siehe Sicherheit), Herkunft, Fassungen, Einträge zu Fristen, Verknüpfungen mit Buchungen |
 | Fristen | dieselbe Liste wie `dokumente fristen` (`alle`, `stichtag`) |
 | Mögliche Dubletten | vorhandene Fassungen und ungültige Verknüpfungen sofort; mögliche und sichere Paare nach „Jetzt berechnen“ |
 | Nicht aufgenommen | Probleme des Index vom Start und die Liste der Quellen, die nicht ins Archiv kamen (gescheitert nach Grund; bewusst ausgelassene zugeklappt), Filter nach Grund und Quelle, Seiten |
@@ -81,8 +81,13 @@ Die Seite zeigt vertrauliche Papiere; jeder Punkt gilt für jede Antwort, auch F
 - **Kein CORS:** nie ein `Access-Control-…`-Header; `Cross-Origin-Resource-Policy` und `Cross-Origin-Opener-Policy`
   je `same-origin`, `Cache-Control: no-store`, `nosniff`, `Referrer-Policy: no-referrer`.
 - **Originale nur über die id:** 64 Hex-Zeichen → Index → `DocumentStore.original_file` (aufgelöst, innerhalb des
-  Archivordners, nie eine Begleitdatei); sonst 404. Typ aus fester Tabelle (pdf, jpg, jpeg, png, txt: inline; alles
-  andere als Download `application/octet-stream`); Dateiname im Header bereinigt.
+  Archivordners, nie eine Begleitdatei); sonst 404. Typ aus fester Erlaubnisliste (`OriginalFile.TYPES`: pdf, jpg, jpeg, png, txt: inline; bewusst
+  nicht aus der Dateityp-Tabelle `FileTypes` abgeleitet): **alles andere** - auch html, xml, svg, docx, xlsx, ics, csv, zip -
+  nie inline, sondern als Download (`application/octet-stream`, `Content-Disposition: attachment`, `nosniff`, die
+  CSP der Originale); Dateiname im Header bereinigt. Die Seite zeigt für so ein Original keinen Rahmen, kein Bild und
+  keinen Link „in neuem Tab“, sondern „<Dateiart> (<endung>): Das Original wird nicht im Browser angezeigt. Die Abschrift
+  zeigt den Inhalt.“ mit dem Link „Original herunterladen“; die Ansicht öffnet dann auf der Abschrift. Die Dateiart
+  kommt als `dateiart` aus `FileTypes.of(name).label`, `anzeigbar` (bool) aus der Erlaubnisliste.
 - **CSP je Antwort:** Seite `default-src 'none'`, Skript und Stil nur mit dem Nonce dieser Antwort (je Antwort neu),
   Bilder, Rahmen und `fetch` nur `'self'`, `base-uri` und `form-action` `'none'`, `frame-ancestors 'none'`;
   JSON und Text `default-src 'none'`; Originale `default-src 'none'; frame-ancestors 'self'` (nur die Seite
@@ -113,14 +118,18 @@ jeweiligen Klasse unter `src/finanzanalyse/ui/routes/`; Schlüssel deutsch, Fehl
 | `/api/uebersicht` | – | Zahlen, Verteilungen, neueste Papiere, „zu tun“, Kosten (`OverviewRoute`) |
 | `/api/filter` | – | alle Auswahlwerte der Filter mit Anzahl Papiere (`FilterRoute`) |
 | `/api/dokumente` | `q`, `tag` (mehrfach, UND), `akte`, `absender` (Schlüssel aus `/api/filter`), `jahr`, `von`, `bis` (JJJJ-MM-TT), `herkunft` (`mail`, `datei`, `eingang`, `ohne`), `frist=1`, `zu_tun=1`, `status` (`offen`, `ueberfaellig`, `erledigt`), `sort` (`relevanz`, `datum_ab`, `datum_auf`, `eingang_ab`), `seite`, `groesse` (10 bis 100, Standard 25) | eine Seite Papiere; Treffer mit `ausschnitt` (Stücke mit `treffer`-Kennzeichen) und `gefunden_in_fassung`; `suche` nennt Stufe und Hinweise zu Schlagwörtern (`DocumentsRoute`) |
-| `/api/dokument/<id>` | – | eine Datei mit allem: Angaben, Einträge, Herkunft, Transkriptionsangaben, Papier (Hauptdokument, Fassungen), getrennt von, Verknüpfungen, Abschrift (`DocumentRoute`) |
+| `/api/dokument/<id>` | – | eine Datei mit allem (u. a. `endung`, `dateiart`, `anzeigbar`, `mime`): Angaben, Einträge, Herkunft, Transkriptionsangaben, Papier (Hauptdokument, Fassungen), getrennt von, Verknüpfungen, Abschrift (`DocumentRoute`) |
 | `/original/<id>` | – | die Bytes des Originals (`OriginalRoute`) |
 | `/api/fristen` | `alle=0\|1`, `stichtag` | genau `dokumente fristen`, gleiche Reihenfolge (`DeadlinesRoute`) |
 | `/api/dubletten` | – | Zustand der Berechnung, Gruppen, ungültige Verknüpfungen, Ergebnis (`DuplicatesRoute`) |
 | `/api/dubletten/berechnen` | – | startet die Berechnung, falls keine läuft, Antwort wie oben (`DuplicatesStartRoute`) |
 | `/api/nicht_aufgenommen` | – | Probleme des Index und die Liste „nicht aufgenommen“, vollständig (die Seite filtert und blättert selbst) (`NotFiledRoute`) |
 
-`<id>` ist der SHA-256 (64 Hex-Zeichen), auch einer Fassung. Ohne Text ist `q` leer und die Schlagwörter sind
+`<id>` ist der SHA-256 (64 Hex-Zeichen), auch einer Fassung. Dokumente anderer Dateitypen (docx, xlsx, xls, pptx,
+odt, csv, html, xml, ics, pkpass …) haben eine lokal ausgezogene Abschrift (`docs/archiv.md`): Tabellen als
+Markdown-Tabellen, Blätter als `<!-- Blatt N: Name -->`, Folien als `<!-- Folie N -->` (der Renderer zeichnet sie wie
+`<!-- Seite N -->` als Trennlinie „Blatt N: Name“ / „Folie N“), davor Zeilen `> Hinweis: …` (Zitatblock); breite
+Tabellen scrollen im Textfeld waagerecht. Ohne Text ist `q` leer und die Schlagwörter sind
 ein einfacher Filter; mit Text gelten die vier Suchstufen von `docs/archiv.md`, die übrigen Filter in jeder Stufe.
 
 ## Mögliche Dubletten

@@ -41,11 +41,11 @@ class LocalTextExtractorTest(TempDirTestCase):
         self.assertEqual(LocalTextExtractor().extract(jpg), (None, 1))
 
     def test_unsupported_and_broken(self):
-        doc = self.tmp / "brief.docx"
+        doc = self.tmp / "brief.rtf"       # .docx is read locally since the file-type table
         doc.write_bytes(b"x")
         with self.assertRaises(UnsupportedDocumentError) as cm:
             LocalTextExtractor().extract(doc)
-        self.assertIn("brief.docx", str(cm.exception))
+        self.assertIn("brief.rtf", str(cm.exception))
         bad = self.tmp / "kaputt.pdf"
         bad.write_bytes(b"kein pdf")
         with self.assertRaises(UnreadableDocumentError):

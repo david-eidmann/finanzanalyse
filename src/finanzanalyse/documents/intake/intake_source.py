@@ -7,15 +7,28 @@ mail_item: a mail extract whose JSON sidecar (and empty folder) goes with it.
 provenance: where the file was found ([[herkunft]]): a new document gets it in its header, a
 duplicate gets it appended (unless the same place is recorded already).
 explicit_move: the caller asked to delete a source outside daten/inbox/ after storing it (only
-'akten add --verschieben'); SourceRelease deletes nothing outside the inbox without it."""
+'akten add --verschieben'); SourceRelease deletes nothing outside the inbox without it.
+container: a member of a ZIP archive (ZipExpansion): the archive's display name ('Rechnungen.zip',
+nested 'aussen.zip!/innen.zip') for the bank rule and the reports; '' for an ordinary file. A member
+lies in the run's ZipStaging, is never released (remove_after False, no mail_item) and goes with
+the staging folder.
+container_path, member_path: a ZIP member: the file of the outermost archive as the run found it
+(drop zone, folder, mail staging) and the member's path inside it ('Belege/r.pdf', nested
+'innen.zip!/r.pdf'); the report names the member '<archive as shown>!/<member_path>' and the list
+'nicht aufgenommen' locates it at list_path '<archive path>!/<member_path>' (not at the staged file,
+so its key stays the same from run to run).
+boilerplate_applies: the source was found by a folder walk or is a mail attachment - where the
+boilerplate names ([beipack], BoilerplateNames) apply, also to the members of a ZIP it is; False
+for the drop zone and files given by name (never left out by their name)."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ..archive.provenance import Provenance
 from ..mail_inbox_item import MailInboxItem
 from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_key import NotFiledKey
 from ..notfiled.not_filed_reason import NotFiledReason
 from ..transcription.transcription_hints import TranscriptionHints
 from .intake_presets import IntakePresets
@@ -24,6 +37,7 @@ from .intake_presets import IntakePresets
 @dataclass(frozen=True)
 class IntakeSource:
     DROP_ZONE, LOCAL_ZONE, FILE, MAIL, AKTE = "eingang", "eingang/lokal", "datei", "mail", "akte"
+    IN_ARCHIVE = "!/"                    # between an archive and a path inside it ('a.zip!/b/c.pdf')
 
     path: Path
     origin: str
@@ -36,16 +50,32 @@ class IntakeSource:
     provenance: Provenance | None = None
     explicit_move: bool = False
     same_name_index: int = 1         # mail: the n-th attachment of this name in its mail (NotFiledKey)
+    container: str = ""              # a ZIP member: the archive's display name (see above)
+    container_path: Path | None = None   # a ZIP member: the outermost archive's file (see above)
+    member_path: str = ""                # a ZIP member: its path inside that archive (see above)
+    boilerplate_applies: bool = False   # found by a folder walk or in a mail (see above)
 
     def not_filed(self, reason: NotFiledReason, reason_text: str, sha256: str = "") -> NotFiledEntry:
-        """this source as an entry of the list 'nicht aufgenommen' (its key: source_key of the entry)"""
-        return NotFiledEntry.of_path(self.provenance, self.path, reason, reason_text, sha256=sha256,
-                                     same_name_index=self.same_name_index)
+        """this source as an entry of the list 'nicht aufgenommen' (its key: source_key of the entry;
+        a ZIP member keeps its own name and the key of its place in the archive, not of the staged file)"""
+        entry = NotFiledEntry.of_path(self.provenance, self.path, reason, reason_text, sha256=sha256,
+                                      name=self.original_name if self.container else "",
+                                      same_name_index=self.same_name_index)
+        if self.list_path is None:
+            return entry
+        return replace(entry, source_key=NotFiledKey.of(entry.provenance, self.same_name_index, self.list_path))
 
     def __post_init__(self):
         object.__setattr__(self, "path", Path(self.path))
         if not self.original_name:
             object.__setattr__(self, "original_name", self.path.name)
+
+    @property
+    def list_path(self) -> Path | None:
+        """a ZIP member: '<archive path>!/<member path>' - its place for NotFiledKey; else None"""
+        if self.container_path is None:
+            return None
+        return Path(f"{self.container_path}{self.IN_ARCHIVE}{self.member_path}")
 
     @property
     def route(self) -> str:

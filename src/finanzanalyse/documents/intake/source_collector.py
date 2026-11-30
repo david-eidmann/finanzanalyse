@@ -142,7 +142,8 @@ class SourceCollector:
                                     sender=given.sender, tags=given.tags, note=given.note or item.note())
         return IntakeSource(item.file, IntakeSource.MAIL, local=self.local, remove_after=True,
                             original_name=Path(item.original_name).name if item.original_name else "",
-                            hints=merged, presets=self.presets, mail_item=item, provenance=item.provenance())
+                            hints=merged, presets=self.presets, mail_item=item, provenance=item.provenance(),
+                            boilerplate_applies=True)
 
     @staticmethod
     def _provenance(path: Path, make, folder: bool = False) -> Provenance | None:

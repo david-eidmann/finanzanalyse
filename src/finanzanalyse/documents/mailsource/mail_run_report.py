@@ -1,11 +1,12 @@
 """What 'dokumente mails' selected before the intake ran: the mails found, read and skipped, the
-attachments taken and those skipped by reason, the mails that could not be read, and per selected
-attachment its sender domain (same order as the intake sources). The intake's own report
+attachments taken and those skipped by reason, the mails that could not be read, and per staged
+attachment (its path in staging) its sender domain. The intake's own report
 (IntakeReport) says what became of each attachment; the attachments left out as boilerplate are
 handed to it (IntakeReport.boilerplate: one group with the folder walk's, JSON 'beipack_ausgelassen')."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .mail_failure import MailFailure
 
@@ -15,13 +16,13 @@ class MailRunReport:
     EXCLUDED_SENDER = "Absender ausgeschlossen"
 
     selection: str                                   # MailSelection.describe()
-    mails_found: int = 0                             # mails with an attachment the selection found
+    mails_found: int = 0                             # mails with a wanted attachment the selection found
     mails_read: int = 0                              # read and staged
     mails_without: int = 0                           # no wanted attachment (not read at all)
     mails_excluded: int = 0                          # sender excluded
     skipped: dict[str, int] = field(default_factory=dict)   # attachments skipped, by reason
     failures: list[MailFailure] = field(default_factory=list)
-    domains: list[str] = field(default_factory=list)          # per staged attachment
+    domains: dict[Path, str] = field(default_factory=dict)    # staged attachment -> its sender domain
     boilerplate: list[str] = field(default_factory=list)      # attachments left out as Beipack (by name)
 
     @property

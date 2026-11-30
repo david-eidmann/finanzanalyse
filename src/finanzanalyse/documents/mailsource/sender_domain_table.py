@@ -1,10 +1,13 @@
 """Per sender domain: how many attachments were selected, how many of them need an API call, their
 pages and estimated cost - so Gunnar can choose exclusions (--ohne-absender, [mail] ohne_absender)
-before the real run. Built from the selected sources' domains and the intake results, which come in
-the same order (one result per source)."""
+before the real run. Built from the staged attachments' domains (by path) and the intake results: a
+result belongs to the attachment it was made from - by its source as the intake shows it, or, for a
+member of an unpacked archive ('<archive>!/<member>'), by the archive's."""
 from __future__ import annotations
 
 from decimal import Decimal
+from pathlib import Path
+from typing import Callable
 
 from ..intake.cost_estimate import CostEstimate
 from ..intake.intake_file_result import IntakeFileResult
@@ -14,13 +17,18 @@ from .sender_domain_row import SenderDomainRow
 
 class SenderDomainTable:
     TOP = 15
+    MEMBER = "!/"                  # '<archive>!/<member>': a member of an unpacked archive
 
-    def __init__(self, domains: list[str], results: list[IntakeFileResult]):
-        if len(domains) != len(results):
-            raise MailSourceError(f"Absender-Tabelle: {len(domains)} Domains für {len(results)} Ergebnisse "
-                                  "des Eingangs - Programmfehler, bitte melden")
+    def __init__(self, domains: dict[Path, str], results: list[IntakeFileResult], shown: Callable[[Path], str]):
+        """domains: staged attachment -> sender domain; shown: how the intake shows a source path
+        (Intake.shown)"""
+        by_source = {shown(path): domain for path, domain in domains.items()}
         rows: dict[str, SenderDomainRow] = {}
-        for domain, r in zip(domains, results):
+        for r in results:
+            domain = by_source.get(r.source) or by_source.get(r.source.split(self.MEMBER, 1)[0])
+            if domain is None:
+                raise MailSourceError(f"Absender-Tabelle: {r.source} ist kein Anhang dieses Laufs - "
+                                      "Programmfehler, bitte melden")
             row = rows.setdefault(domain, SenderDomainRow(domain))
             row.attachments += 1
             if r.estimated_usd is not None:

@@ -13,6 +13,9 @@ Its measured cost is observed per page of a single call (divided by that ranged 
 ranged document does not make the next short one look dearer. rest(): the estimate of the parts of
 a document still to call (they read the cache) - the question RunBudget.gate asks between calls.
 
+A document of a locally read type (EXTRACTED) costs one header-only call: header(chars), from the
+sizes next to the header prompt (HeaderPrompt) - no pages, no transcript output.
+
 Not thread-safe by itself: RunBudget calls it under its lock."""
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ import math
 from decimal import ROUND_HALF_UP, Decimal
 
 from ...core.money import Money
+from ..transcription.header_prompt import HeaderPrompt
 from ..transcription.model_catalog import ModelCatalog
 from .intake_error import IntakeError
 
@@ -54,6 +58,19 @@ class CostEstimate:
     def of(self, pages: int, calls: int = 1) -> Decimal:
         """the estimate of a document of `pages` pages sent in `calls` calls (1: one ordinary call)"""
         return self.per_page * max(1, pages) * self._ranged_factor(pages, calls)
+
+    def header(self, chars: int) -> Decimal:
+        """the estimate of a header-only call on a locally extracted text of `chars` characters
+        (HeaderPrompt: fixed overhead + the part of the text the call sees, a fixed output) - not
+        scaled by the observed rate per page, and such a call is not observed per page"""
+        return ModelCatalog.cost(self.model, HeaderPrompt.input_tokens(chars), HeaderPrompt.OUTPUT_TOKENS)
+
+    def document(self, pages: int, calls: int = 1, header_chars: int | None = None) -> Decimal:
+        """the estimate of one planned document: a header-only call when header_chars is given (the
+        length of its extracted text), else of(pages, calls) - the one rule preview, run and budget use"""
+        if header_chars is not None:
+            return self.header(header_chars)
+        return self.of(pages, calls)
 
     def rest(self, document_pages: int, rest_pages: int, rest_calls: int) -> Decimal:
         """the estimate of the last rest_calls calls of a document in page ranges, writing rest_pages

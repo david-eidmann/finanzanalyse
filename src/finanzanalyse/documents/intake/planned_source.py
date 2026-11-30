@@ -44,6 +44,8 @@ class PlannedSource:
     version_leader: "PlannedSource | None" = None
     charged_pages: int = 1                     # pages the cost estimate counts
     calls: int = 1                             # API calls of its transcription (page ranges, PageRanges)
+    header_chars: int | None = None            # read locally: length of its extracted text (one header-only
+                                               # call, CostEstimate.document); None: an ordinary transcription
     call_state: str = NO_CALL
     outcome: TranscriptionResult | None = None
     outcome_error: Exception | None = None
@@ -66,6 +68,14 @@ class PlannedSource:
     @property
     def needs_api(self) -> bool:
         return self.needs_call and not self.source.local
+
+    @property
+    def header_only(self) -> bool:
+        return self.header_chars is not None
+
+    def estimated(self, estimate) -> Decimal:
+        """its estimate (CostEstimate.document) - preview, run and budget ask the same"""
+        return estimate.document(self.charged_pages, self.calls, self.header_chars)
 
     @property
     def name(self) -> str:

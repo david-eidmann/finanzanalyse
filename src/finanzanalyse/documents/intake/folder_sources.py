@@ -1,9 +1,9 @@
 """A folder tree as IntakeSources ('finanz dokumente intake <ordner>...').
 
 The tree is walked in name order without following symbolic links or junctions (named in the notes,
-not entered). Files of a document type (DocumentMediaType: pdf, jpg, jpeg, png, txt) become sources
+not entered). Files the type table wants (FileTypes: documents and ZIP archives) become sources
 of origin FILE that stay where they are (remove_after False) and carry Provenance.file; everything
-else is counted per extension and never opened. Names the store ignores (temp_*, dot files,
+else is counted per extension - left out on purpose or not supported - and only hashed for the list. Names the store ignores (temp_*, dot files,
 desktop.ini, Thumbs.db) are passed over.
 
 Excluded (counted, folders not entered): a path component or the relative posix path matching

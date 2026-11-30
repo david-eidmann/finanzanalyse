@@ -18,7 +18,7 @@ class NotFiledReason(enum.Enum):
     TOO_LARGE = ("zu_gross", "gescheitert", "zu groß für die API (Seiten, Bytes oder Bildgröße)")
     UNREADABLE = ("nicht_lesbar", "gescheitert", "nicht lesbar (Datei kaputt oder Mail nicht lesbar)")
     PASSWORD = ("passwort", "gescheitert", "mit Passwort geschützt")
-    FILE_TYPE = ("dateityp", "gescheitert", "Dateityp wird nicht transkribiert")
+    FILE_TYPE = ("dateityp", "gescheitert", "Dateityp wird hier nicht gelesen")
     API_FAILURE = ("api_fehler", "gescheitert", "nach einem bezahlten API-Aufruf gescheitert")
     BANK = ("bankunterlage", "gescheitert", "als Bankunterlage abgelehnt (nie an die API)")
     NOT_TRIED = ("nicht_versucht", "gescheitert", "nicht versucht (Budget, --limit, Abbruch, wartet auf andere Datei)")
@@ -28,6 +28,8 @@ class NotFiledReason(enum.Enum):
     SENDER = ("absender", "ausgelassen", "Absender ausgeschlossen")
     IMAGE = ("bild", "ausgelassen", "Bild (nicht angefordert oder zu klein)")
     FOLDER_PATTERN = ("ordnermuster", "ausgelassen", "Ordner oder Name ausgeschlossen")
+    NOT_PAPERWORK = ("keine_unterlage", "ausgelassen",
+                     "keine Unterlage (Programm-, Code-, Hilfsdatei oder Mail-Dekoration)")
 
     def __new__(cls, code: str, kind: str, label: str):
         member = object.__new__(cls)

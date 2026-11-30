@@ -71,7 +71,7 @@ class ProvenanceTest(IntakeCase):
         self.assertEqual([f["vorschau"] for f in data["dateien"]], ["neu", "doppelt im Lauf", "würde scheitern"])
         self.assertEqual(data["vorschau"], {"neu": 1, "schon im Archiv": 0, "doppelt im Lauf": 1, "Fassung": 0,
                                             "würde scheitern": 1, "zu lang für einen Aufruf": 0,
-                                        "schon bezahlt und gescheitert": 0, "wartet": 0})
+                                        "schon bezahlt und gescheitert": 0, "wartet": 0, "ausgelassen": 0})
         self.assertEqual(data["wuerde_scheitern"], 1)
         self.assertEqual(code, 1, "a preview with a file that would fail must not look like success")
         self.assertIn("kaputt.pdf: PDF ist beschädigt", data["dateien"][2]["grund"])

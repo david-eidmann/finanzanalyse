@@ -2,7 +2,8 @@
 
 Structured output guarantees the shape; this re-checks it anyway (the error names the file and
 the field) and normalises: texts stripped, null texts -> "", tags without blanks and duplicates,
-dates parsed. An empty transcript is an error - a stored empty transcript would look complete."""
+dates parsed. An empty transcript is an error - a stored empty transcript would look complete.
+parse_header: the answer of a header-only call (HeaderPrompt) - the same fields, the transcript given."""
 from __future__ import annotations
 
 import json
@@ -18,20 +19,38 @@ class TranscriptionResponseParser:
 
     def parse(self, raw: str, *, seiten: int | None, quelle: str, modell: str, prompt_version: int,
               input_tokens: int, output_tokens: int) -> TranscriptionResult:
+        data = self._data(raw)
+        text = self._text(data, "transkript", nullable=False)
+        if not text:
+            raise self._error("die Abschrift ist leer")
+        return self._result(data, text + "\n", seiten=seiten, quelle=quelle, modell=modell,
+                            prompt_version=prompt_version, input_tokens=input_tokens, output_tokens=output_tokens)
+
+    def parse_header(self, raw: str, *, text: str, seiten: int | None, quelle: str, modell: str,
+                     prompt_version: int, input_tokens: int, output_tokens: int) -> TranscriptionResult:
+        """the answer of a header-only call (HeaderPrompt.schema, no `transkript`): the transcript is
+        `text`, given by the caller (the locally extracted text with its notes)"""
+        if not text.strip():
+            raise self._error("kein Text für die Abschrift")
+        return self._result(self._data(raw), text, seiten=seiten, quelle=quelle, modell=modell,
+                            prompt_version=prompt_version, input_tokens=input_tokens, output_tokens=output_tokens)
+
+    def _data(self, raw: str) -> dict:
         try:
             data = json.loads(raw)
         except json.JSONDecodeError as e:
             raise self._error(f"kein gültiges JSON (Zeichen {e.pos})") from None
         if not isinstance(data, dict):
             raise self._error("kein JSON-Objekt")
-        text = self._text(data, "transkript", nullable=False)
-        if not text:
-            raise self._error("die Abschrift ist leer")
+        return data
+
+    def _result(self, data: dict, text: str, *, seiten: int | None, quelle: str, modell: str,
+                prompt_version: int, input_tokens: int, output_tokens: int) -> TranscriptionResult:
         amount = data.get("betrag_cent")
         if amount is not None and (isinstance(amount, bool) or not isinstance(amount, int)):
             raise self._error(f"betrag_cent = {amount!r}: ganze Zahl erwartet")
         return TranscriptionResult(
-            text=text + "\n",
+            text=text,
             datum=self._date(data, "datum"),
             absender=self._text(data, "absender"),
             titel=self._text(data, "titel"),

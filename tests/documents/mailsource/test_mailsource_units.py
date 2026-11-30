@@ -1,8 +1,10 @@
 """The small rules of 'dokumente mails': which attachment is wanted, which sender is excluded, the
 selection's own checks and the staging folder. Invented data only."""
 import unittest
+from pathlib import Path
 
 from finanzanalyse.core.data_dir import DataDir
+from finanzanalyse.documents.intake.source_rules import SourceRules
 from finanzanalyse.documents.mailsource.attachment_filter import AttachmentFilter
 from finanzanalyse.documents.mailsource.mail_selection import MailSelection
 from finanzanalyse.documents.mailsource.mail_source_error import MailSourceError
@@ -11,13 +13,15 @@ from finanzanalyse.documents.mailsource.sender_exclusion import SenderExclusion
 from support.foreign_process import ForeignProcess
 from support.scratch_dirs import TempDirTestCase
 
+REPO = Path(__file__).resolve().parents[3]
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
 
 class AttachmentFilterTest(unittest.TestCase):
     def test_reasons(self):
         f = AttachmentFilter()
         self.assertIsNone(f.reason("Rechnung.PDF", "application/octet-stream", 10))
         self.assertIsNone(f.reason("Rechnung", "application/pdf; name=x", 10))
-        self.assertEqual(f.reason("a.docx", "application/msword", 10), AttachmentFilter.OTHER_TYPE)
         self.assertEqual(f.reason("a.png", "image/png", 99_000), AttachmentFilter.IMAGE_NOT_ASKED)
         images = AttachmentFilter(images=True, image_min_kb=30)
         self.assertEqual(images.reason("a.jpg", "image/jpeg", 29_999), AttachmentFilter.SMALL_IMAGE)
@@ -26,10 +30,61 @@ class AttachmentFilterTest(unittest.TestCase):
         with self.assertRaises(MailSourceError):
             AttachmentFilter(image_min_kb=-1)
 
+    def test_every_category_of_the_type_table(self):
+        """documents and archives wanted (also by content type alone), left-out types with the
+        table's reason, unreadable types as 'dateityp' with the table's hint"""
+        f = AttachmentFilter()
+        for name, ctype in (("a.docx", "application/msword"), ("Abrechnung.xlsx", XLSX), ("Abrechnung", XLSX),
+                            ("alt.xls", "application/octet-stream"), ("termin.ics", "text/calendar"),
+                            ("notiz.txt", "text/plain"), ("pakete.zip", "application/zip"),
+                            ("", "application/x-zip-compressed")):
+            with self.subTest(name=name):
+                self.assertIsNone(f.reason(name, ctype, 10))
+        for name, ctype, group, code in (
+                ("logo.gif", "image/gif", AttachmentFilter.DECORATION, "bild"),
+                ("smime.p7s", "application/pkcs7-signature", AttachmentFilter.NOT_PAPERWORK, "keine_unterlage"),
+                ("kontakt.vcf", "text/vcard", AttachmentFilter.NOT_PAPERWORK, "keine_unterlage"),
+                ("scan.tiff", "image/tiff", AttachmentFilter.OTHER_TYPE, "dateityp"),
+                ("Rechnung", "application/octet-stream", AttachmentFilter.OTHER_TYPE, "dateityp")):
+            with self.subTest(name=name):
+                self.assertEqual(f.reason(name, ctype, 10), group)
+                reason, text = f.not_filed(name, ctype, group)
+                self.assertEqual(reason.code, code)
+                self.assertTrue(text.startswith(f"{name}: "), text)
+        self.assertIn("als PDF, JPG oder PNG speichern", f.not_filed("scan.tiff", "image/tiff", "anderer Typ")[1])
+        self.assertEqual(f.not_filed("a.png", "image/png", AttachmentFilter.SMALL_IMAGE)[1], "kleines Bild")
+
+    def test_boilerplate_for_every_wanted_type(self):
+        f = AttachmentFilter(boilerplate=SourceRules.from_file(REPO / "regeln" / SourceRules.FILE_NAME).boilerplate)
+        self.assertEqual(f.reason("Terms_of_Service_de_de.html", "text/html", 10), AttachmentFilter.BOILERPLATE)
+        self.assertEqual(f.reason("AGB.docx", "application/msword", 10), AttachmentFilter.BOILERPLATE)
+        self.assertEqual(f.reason("AGB.gif", "image/gif", 10), AttachmentFilter.DECORATION, "the type first")
+        self.assertIsNone(AttachmentFilter().reason("Terms_of_Service_de_de.html", "text/html", 10))
+
+    def test_a_mail_is_selected_by_one_wanted_attachment(self):
+        f = AttachmentFilter(boilerplate=SourceRules.from_file(REPO / "regeln" / SourceRules.FILE_NAME).boilerplate)
+
+        def att(name, ctype, size=10):
+            return {"filename": name, "content_type": ctype, "size": size}
+        self.assertTrue(f.selects([att("logo.gif", "image/gif"), att("Abrechnung.xlsx", XLSX)]))
+        self.assertTrue(f.selects([att("AGB.pdf", "application/pdf")]), "boilerplate: listed as 'beipack'")
+        self.assertFalse(f.selects([att("logo.gif", "image/gif"), att("smime.p7s", "application/pkcs7-signature"),
+                                    att("foto.png", "image/png", 99_000)]))
+        self.assertTrue(AttachmentFilter(images=True).selects([att("foto.png", "image/png", 99_000)]))
+        self.assertFalse(AttachmentFilter(images=True).selects([att("logo.png", "image/png", 5_000)]), "too small")
+        for name, ctype in (("winmail.dat", "application/ms-tnef"), ("scan.tif", "image/tiff"),
+                            ("smime.p7m", "application/pkcs7-mime"), ("brief.rtf", "application/rtf")):
+            with self.subTest(name=name):
+                self.assertTrue(f.selects([att("logo.gif", "image/gif"), att(name, ctype)]),
+                                "an unreadable type is a possible paper: listed as 'dateityp'")
+        self.assertFalse(f.selects([]))
+
     def test_staged_name_gets_the_extension(self):
         self.assertEqual(AttachmentFilter.staged_name("Rechnung", "application/pdf"), "Rechnung.pdf")
-        self.assertEqual(AttachmentFilter.staged_name("scan.dat", "image/jpeg"), "scan.dat.jpg")
+        self.assertEqual(AttachmentFilter.staged_name("scan.xyz", "image/jpeg"), "scan.xyz.jpg")
         self.assertEqual(AttachmentFilter.staged_name("a.Pdf", "application/octet-stream"), "a.Pdf")
+        self.assertEqual(AttachmentFilter.staged_name("Abrechnung", XLSX), "Abrechnung.xlsx")
+        self.assertEqual(AttachmentFilter.staged_name("anhang_1.zip", "application/zip"), "anhang_1.zip")
 
 
 class SenderExclusionTest(unittest.TestCase):
@@ -49,10 +104,9 @@ class MailSelectionTest(unittest.TestCase):
     def test_query_defaults(self):
         q = MailSelection().query()
         self.assertTrue(q.finance and q.has_attachment and not q.include_deleted)
-        self.assertEqual(q.attachment_type, "pdf")
+        self.assertIsNone(q.attachment_type, "the attachment list decides (AttachmentFilter.selects)")
         self.assertGreaterEqual(q.limit, 1_000_000)
-        self.assertFalse(MailSelection(all_mails=True, pdf_only=False).query().finance)
-        self.assertIsNone(MailSelection(pdf_only=False).query().attachment_type)
+        self.assertFalse(MailSelection(all_mails=True).query().finance)
 
     def test_ids_without_filters(self):
         with self.assertRaises(MailSourceError):

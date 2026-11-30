@@ -68,10 +68,10 @@ class RunBudget:
     def _reserved_sum(self, without: int | None = None) -> Decimal:
         return sum((v for k, v in self._reserved.items() if k != without), Decimal(0))
 
-    def cost_of(self, pages: int, calls: int = 1) -> Decimal:
-        """the estimate of a whole document (all its calls)"""
+    def cost_of(self, planned) -> Decimal:
+        """the estimate of a whole document (all its calls; PlannedSource.estimated)"""
         with self._lock:
-            return self.estimate.of(pages, calls) if self.estimate is not None else Decimal(0)
+            return planned.estimated(self.estimate) if self.estimate is not None else Decimal(0)
 
     def fits(self, cost: Decimal) -> bool:
         if self.limit is None:
@@ -84,9 +84,10 @@ class RunBudget:
             self._reserved[key] = cost
 
     def settle(self, key: int, cost: Decimal | None, pages: int, called: bool = True, calls: int = 1,
-               planned_calls: int = 1) -> None:
+               planned_calls: int = 1, per_page: bool = True) -> None:
         """the document of key has finished: cost measured over all its calls (None: no tokens billed
-        or no price known); calls: the paid calls it made, planned_calls: the calls it was planned in"""
+        or no price known); calls: the paid calls it made, planned_calls: the calls it was planned in;
+        per_page False: a header-only call - counted, but not fed into the rate per page of the PDFs"""
         with self._lock:
             self._reserved.pop(key, None)
             if not called:
@@ -94,7 +95,7 @@ class RunBudget:
             self.calls += max(1, calls)
             if cost is not None:
                 self.measured += cost
-                if self.estimate is not None:
+                if self.estimate is not None and per_page:
                     self.estimate.observe(cost, pages, planned_calls)
 
     def gate(self, key: int, name: str, document_pages: int) -> Gate:

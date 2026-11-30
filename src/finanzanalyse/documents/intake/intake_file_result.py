@@ -8,12 +8,16 @@ from decimal import Decimal
 @dataclasses.dataclass
 class IntakeFileResult:
     STORED, KNOWN, WAITING, FAILED, CHECKED = "gespeichert", "schon im Archiv", "wartet", "fehlgeschlagen", "geprüft"
+    LEFT_OUT = "ausgelassen"           # no paper (NotPaperworkError): left out on purpose, never a failure
     # why a file waits (wait_reason)
     WAIT_LIMIT, WAIT_BUDGET, WAIT_LEADER = "--limit", "Budget", "andere Datei"
     # what the dry run expects for the file (preview, JSON 'vorschau')
-    PREVIEWS = (P_NEW, P_KNOWN, P_TWIN, P_VERSION, P_FAIL, P_TOO_LONG, P_PAID, P_WAIT) = (
+    PREVIEWS = (P_NEW, P_KNOWN, P_TWIN, P_VERSION, P_FAIL, P_TOO_LONG, P_PAID, P_WAIT, P_LEFT_OUT) = (
         "neu", "schon im Archiv", "doppelt im Lauf", "Fassung", "würde scheitern", "zu lang für einen Aufruf",
-        "schon bezahlt und gescheitert", "wartet")
+        "schon bezahlt und gescheitert", "wartet", "ausgelassen")
+    # how its transcript is made (JSON 'abschrift'): by the API from the file, or read locally (a
+    # locally read type - only the header from the API - or a lokal source)
+    TRANSCRIPT_API, TRANSCRIPT_LOCAL = "api", "lokal"
 
     source: str                        # the source path as given / found
     origin: str                        # IntakeSource.origin
@@ -34,6 +38,8 @@ class IntakeFileResult:
     bank_refused: bool = False         # refused as a bank statement (never to the API)
     too_long: bool = False             # refused: the transcript would not fit into one answer (OutputLimit)
     paid_failure: bool = False         # refused: the content failed after a paid call before (PaidFailures)
+    left_out: bool = False             # no paper (a type left out on purpose, a decoration html): not a failure
+    header_only: bool = False          # read locally (docx, xlsx, csv ...): the API only fills the header
     no_text_pages: int = 0             # for the API: pages without text layer - not checkable for a statement
     mixed_bank_folder: str | None = None   # for the API: released by this mixed bank folder (checked, no statement)
     estimated_usd: Decimal | None = None   # estimate of its API call(s) (files that need one)
@@ -56,6 +62,10 @@ class IntakeFileResult:
     def file_name(self) -> str:
         return self.source.replace("\\", "/").rsplit("/", 1)[-1]
 
+    @property
+    def transcript(self) -> str:
+        return self.TRANSCRIPT_LOCAL if self.header_only or self.route == "lokal" else self.TRANSCRIPT_API
+
     def to_dict(self) -> dict:
         return {"quelle": self.source, "herkunft": self.origin, "weg": self.route, "status": self.status,
                 "id": self.sha256, "ablage": self.stored_path, "titel": self.title, "tags": list(self.tags),
@@ -66,7 +76,8 @@ class IntakeFileResult:
                 "kosten_usd": str(self.cost_usd) if self.cost_usd is not None else None,
                 "wartet_wegen": self.wait_reason, "hinweis": self.note or None, "fassung_von": self.version_of,
                 "kontoauszug_abgelehnt": self.bank_refused, "zu_lang": self.too_long,
-                "bezahlt_gescheitert": self.paid_failure,
+                "bezahlt_gescheitert": self.paid_failure, "ausgelassen": self.left_out,
+                "abschrift": self.transcript, "nur_kopf_api": self.header_only and self.route == "api",
                 "seiten_ohne_text": self.no_text_pages, "gemischter_bankordner": self.mixed_bank_folder,
                 "aufrufe": self.calls, "schaetzung_aus_groesse": self.estimate_from_size,
                 "vorschau": self.preview,

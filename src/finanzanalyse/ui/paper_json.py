@@ -10,6 +10,7 @@ from ..core.money import Money
 from ..documents.archive.archived_document import ArchivedDocument
 from ..documents.archive.paper_deadline import PaperDeadline
 from ..documents.archive.provenance import Provenance
+from ..documents.filetypes.file_types import FileTypes
 
 
 class PaperJson:
@@ -39,6 +40,11 @@ class PaperJson:
     @staticmethod
     def money(cents: int | None) -> str | None:
         return None if cents is None else Money.format(cents)
+
+    @staticmethod
+    def file_kind(file_name: str) -> str:
+        """the German label of the file type (FileTypes, the one table); '' for a type the table does not know"""
+        return FileTypes.of(file_name).label
 
     @staticmethod
     def extension(file_name: str) -> str:

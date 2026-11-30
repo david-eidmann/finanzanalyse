@@ -49,6 +49,12 @@ class OriginalFile:
         """the content type an original with this name is served as"""
         return cls.TYPES.get(Path(file_name).suffix.lower(), cls.DOWNLOAD)
 
+    @classmethod
+    def is_inline(cls, file_name: str) -> bool:
+        """may the browser show an original with this name inline? Only the allow-list TYPES (html, svg, xml ...
+        could execute): everything else is a download, whatever the file types table says"""
+        return Path(file_name).suffix.lower() in cls.TYPES
+
     @property
     def download_name(self) -> str:
         return self.UNSAFE_NAME.sub("_", self.path.name) or "original"

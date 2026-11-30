@@ -6,7 +6,10 @@ stored original itself (same file, by file identity - not by name) is never dele
 
 Nothing outside daten/inbox/ is ever deleted unless the caller asked for exactly that
 (IntakeSource.explicit_move: 'akten add --verschieben'): a source outside the inbox stays untouched
-whatever remove_after says (SourceLocation.in_inbox, by folder identity, fail closed)."""
+whatever remove_after says (SourceLocation.in_inbox, by folder identity, fail closed).
+
+A ZIP archive is never stored itself: release_container deletes it under the same rules once every
+member is settled (Intake decides that, ZipContainer.releasable)."""
 from __future__ import annotations
 
 import logging
@@ -61,6 +64,23 @@ class SourceRelease:
         if source.mail_item is not None:
             source.mail_item.remove()
         log.info("removed %s (stored as %s)", source.path, doc.index_path)
+        return True
+
+    def release_container(self, source: IntakeSource, sha256: str) -> bool:
+        """a ZIP archive whose every member ended archived, known or left out on purpose (ZipContainer.
+        releasable): deleted like a stored source - only when it leaves its place (remove_after), only
+        below daten/inbox/ unless explicit_move, and only with the bytes it had when it was unpacked
+        (sha256); its mail JSON goes with it. True when removed; otherwise it stays (IntakeError: why)"""
+        if not source.remove_after:
+            return False
+        if not source.explicit_move and not self.location.in_inbox(source.path):
+            raise IntakeError(f"{source.path.name}: liegt nicht im Eingang daten/inbox/ - wird nicht gelöscht")
+        if FileHash.sha256(source.path) != sha256:
+            raise IntakeError(f"{source.path.name}: hat sich während des Laufs geändert - das Archiv bleibt liegen")
+        source.path.unlink()
+        if source.mail_item is not None:
+            source.mail_item.remove()
+        log.info("removed ZIP archive %s (every member archived or left out)", source.path)
         return True
 
     @staticmethod

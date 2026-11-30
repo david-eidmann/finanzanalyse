@@ -34,9 +34,12 @@ Datenhaltung und Modulgrenzen.
    Fehlliste (`finanz akten missing`): welches Dokument, wozu es gebraucht wird, wo es
    vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
-   verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`). Die API sieht nur, was
-   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner, Kontoauszüge nie
-   (`docs/archiv.md`). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text); ein Inhalt, für den die API schon
+   verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`); bei Office-Dateien, Tabellen,
+   Webseiten und ähnlichen Typen liest ein Programm den Text lokal und die API sieht **nur diesen Text** (höchstens die
+   ersten 60.000 Zeichen, für den Kopf), nie die Datei. Welcher Typ welchen Weg geht, steht an einer Stelle
+   (`documents/filetypes/`). Die API sieht nur, was
+   ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner, Kontoauszüge und Bankexporte nie, auch
+   nicht als Tabelle oder in einem ZIP-Archiv (`docs/archiv.md`; ein ZIP wird entpackt, jedes Mitglied ist eine eigene Quelle). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text); ein Inhalt, für den die API schon
    bezahlt wurde und der nicht abgelegt werden konnte, wird nicht von selbst noch einmal gesendet (`--nochmal`
    auf Gunnars Wort). **Nichts, was ein Lauf ansah, fällt still weg:** was nicht ins Archiv kam, steht mit Grund
    auf der Liste „nicht aufgenommen“ (`finanz dokumente nicht-aufgenommen`, gescheitert oder bewusst
@@ -67,8 +70,9 @@ finanzanalyse/
     banking/                 Konten, Buchungen, Importer (CSV, PDF-Auszug), Dedup, Saldenabgleich
     documents/               Akten (Ordnerbaum, Index) und Dokumentenarchiv: archive/ (Ablage, Begleitdatei,
                              Schlagwörter, Herkunft, Index, Suche, Fristen), intake/ (Eingang, Ordnerbäume,
-                             Budget, Kontoauszugsschutz), mailsource/ (`dokumente mails`: Mail-Anhänge),
-                             versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API)
+                             Budget, Kontoauszugsschutz, ZIP-Entpacken), mailsource/ (`dokumente mails`: Mail-Anhänge),
+                             versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API),
+                             filetypes/ (die Typentabelle), localtext/ (lokale Leser für Office, Tabellen, HTML …)
     ui/                      `finanz ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
@@ -134,6 +138,7 @@ inbox/dokumente/     Eingang des Dokumentenarchivs (API erlaubt); `finanz dokume
 inbox/dokumente/lokal/  Eingang für Vertrauliches: nie an die API
 inbox/mail/<ID>/     Mails und Anhänge aus `finanz mail extract`
 inbox/mail/_archivlauf/  Zwischenablage von `finanz dokumente mails`: nur während des Laufs, danach entfernt
+inbox/_entpackt/     entpackte ZIP-Archive eines Archivlaufs: nur während des Laufs, danach entfernt
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
 backups/             lokale Sicherungen der DB
@@ -219,11 +224,11 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten (`list --json`: `nicht_uebernommen`), Akte anlegen, Fehlliste |
 | `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
-| `dokumente intake`, `uebernehmen` | documents | Eingang, Dateien, Ordnerbäume bzw. alte Akten-Dokumente transkribieren und ablegen (`--dry-run` Vorschau: nichts gesendet, nichts abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; `--budget`, `--parallel`, `--nochmal`) |
+| `dokumente intake`, `uebernehmen` | documents | Eingang, Dateien, Ordnerbäume bzw. alte Akten-Dokumente transkribieren (PDF, Bild, `.txt`) oder lokal lesen (Office, Tabellen, HTML …; die API füllt nur den Kopf) und ablegen (`--dry-run` Vorschau: nichts gesendet, nichts abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; `--budget`, `--parallel`, `--nochmal`) |
 | `dokumente mails` | documents | Dokument-Anhänge ausgewählter Mails über den Mail-Index ins Archiv legen (Vorschau mit `--dry-run`) |
 | `dokumente nicht-aufgenommen` | documents | was ein Lauf ansah und nicht ablegte: gescheiterte und bewusst ausgelassene Quellen mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten` | documents | dasselbe Papier in zwei Dateien (Fassungen) zeigen, `suchen` (listet nur), von Hand verknüpfen, trennen |
-| `dokumente transkribieren` | documents | ein Dokument neu transkribieren, Handänderungen bleiben |
+| `dokumente transkribieren` | documents | ein Dokument neu transkribieren (bei lokal gelesenen Typen: den Kopf neu erstellen), Handänderungen bleiben |
 | `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen (`--mit-fassungen`); offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |

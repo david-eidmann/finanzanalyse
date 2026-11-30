@@ -35,12 +35,15 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
    (Skill `/dokumente`) legt sie ins Archiv.
    **Ablegen anbieten:** Nach der Liste der wichtigen Mails bietet die Routine an, deren Anhänge ins Archiv zu
    legen, und zeigt die Vorschau: `finanz dokumente mails --ids <ID…> --dry-run` (Anhänge, Seiten, geschätzte
-   Kosten (lange PDFs laufen in mehreren Aufrufen und sind teurer: die Schätzung „in N Aufrufen“ nennen); nichts wird gesendet oder abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; Exit-Code 1
+   Kosten (lange PDFs laufen in mehreren Aufrufen und sind teurer: die Schätzung „in N Aufrufen“ nennen; Office-Dateien, Tabellen, HTML und
+   ZIP-Mitglieder erscheinen als „lokal gelesen, nur der Kopf über die API“, je Datei ein kurzer Aufruf; gewählt werden Mails mit mindestens
+   einem gewollten oder nicht unterstützten Anhang, nicht nur mit PDF); nichts wird gesendet oder abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; Exit-Code 1
    heißt dort: einige Anhänge würden scheitern). Der echte Lauf
    (`finanz dokumente mails --ids <ID…>`, gedeckelt auf 10 USD, mehr nur mit `--budget USD` auf Gunnars Betrag)
    **nur auf Gunnars Wort**: er kostet API-Geld und schickt die Dokumente an die Claude-API. Danach
    `finanz dokumente nicht-aufgenommen`: die gescheiterten Anhänge (Grund, was Gunnar tun kann; Näheres im Skill
-   `/dokumente`) einzeln nennen, die ausgelassenen (Beipack, Absender, Bilder) nur als Zahlen. Ein schon bezahlt
+   `/dokumente`) einzeln nennen (`dateityp`: der Text nennt, wie der Anhang hineinkommt; `bankunterlage`: nur Gunnar entscheidet über `--lokal`), die
+ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und Logos: nichts zu tun) nur als Zahlen. Ein schon bezahlt
    gescheiterter Anhang wird nicht von selbst erneut gesendet; `--nochmal` kostet wieder Geld und nur auf Gunnars
    Anweisung. Zwischenablage
    `daten/inbox/mail/_archivlauf/` und die Laufsperre `daten/archivlauf.lock` fasst die Routine nicht an; Firmenabsender, die nie in Frage kommen, wären ein

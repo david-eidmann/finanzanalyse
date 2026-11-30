@@ -6,9 +6,10 @@ von CORAmaps. Er legt Dateien in einen Eingangsordner; jede wird **einmal** von 
 vollständig abgeschrieben, bekommt Titel, Absender, Schlagwörter und eine Zusammenfassung und wird
 daraufhin beurteilt: Ist sie wichtig, muss Gunnar etwas tun, bis wann? Die Abschrift liegt als Textdatei
 neben dem Original und ist durchsuchbar. Gesucht und gelesen wird später in der Abschrift, das Original
-bleibt unverändert daneben. Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`,
-`transcription/`, `mailsource/`, `versions/`, `notfiled/`, `commands/`); die Verbindung zu den Akten steht in
-`docs/akten.md`.
+bleibt unverändert daneben. Das gilt für PDF, Bilder und `.txt`; Office-Dateien, Tabellen, Webseiten und
+einige andere Typen liest ein Programm lokal, die API füllt dann nur den Kopf (Abschnitt „Andere Dateitypen“).
+Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`, `transcription/`, `filetypes/`, `localtext/`,
+`mailsource/`, `versions/`, `notfiled/`, `commands/`); die Verbindung zu den Akten steht in `docs/akten.md`.
 
 ## Grundsätze
 
@@ -33,6 +34,7 @@ bleibt unverändert daneben. Code: `src/finanzanalyse/documents/` (`archive/`, `
 daten/inbox/dokumente/            Eingang: Dateien hierhin, die API darf sie lesen
 daten/inbox/dokumente/lokal/      Eingang für Vertrauliches: nie an die API
 daten/inbox/mail/_archivlauf/     Zwischenablagen von `dokumente mails` (je Lauf ein Ordner, danach weg)
+daten/inbox/_entpackt/            entpackte ZIP-Archive eines Laufs (je Lauf ein Ordner, danach weg)
 daten/archivlauf.lock             Laufsperre eines schreibenden Archivlaufs (nur während des Laufs)
 daten/dokumente/<jahr>/           das Archiv
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.pdf   Original, byte-identisch
@@ -48,8 +50,9 @@ regeln/archivquellen.toml         Quellen-Regeln: Bankordner, Ausschlüsse, Mail
 - **Der Name wird beim Eingang einmal vergeben und nie geändert.** Ein später korrigiertes `datum` im Kopf
   verschiebt die Datei nicht; so bleiben Pfade, Verknüpfungen und das Backup-Verzeichnis stabil. Der Kopf
   gilt, nicht der Name.
-- Zulässige Originale: `.pdf`, `.jpg`/`.jpeg`, `.png`, `.txt`. Eine Endung `.md` ist verboten (die
-  Begleitdatei hieße genauso).
+- Zulässige Originale: jeder Typ, den die Typentabelle als Dokument führt (PDF, JPG/PNG, `.txt` und die lokal
+  gelesenen Typen, Abschnitt „Andere Dateitypen“); das Original bleibt immer unverändert. Eine Endung `.md` ist
+  verboten (die Begleitdatei hieße genauso).
 - Pfad im Index und in Verknüpfungen: relativ zum Datenverzeichnis, mit `/` (`dokumente/2026/<datei>`).
 - Ignoriert im Archiv: `temp_*` (Zwischendateien des atomaren Schreibens), Punktdateien, `desktop.ini`,
   `Thumbs.db`.
@@ -267,7 +270,10 @@ alten Akten-Dokumente.
 1. SHA-256 bilden; liegt der Hash schon im Archiv, ist es eine **Dublette** (siehe unten). Danach, noch vor
    jedem API-Aufruf, der Textabdruck: hat ein archiviertes Dokument denselben, wird die Datei als **Fassung**
    abgelegt (siehe „Dubletten und Fassungen“).
-2. Typ, Größe, Seitenzahl und Textebene prüfen. Für die API gelten ihre Grenzen, vorher lokal geprüft: PDF
+2. Typ, Größe, Seitenzahl und Textebene prüfen. Der Typ (Typentabelle `FileTypes`) entscheidet den Weg: PDF, Bild
+   und `.txt` gehen an die API; ein lokal gelesener Typ wird auf diesem Rechner gelesen und kennt weder die Grenzen
+   der API noch `zu_lang` (Abschnitt „Andere Dateitypen“); ein ZIP wird entpackt, jedes Mitglied durchläuft diese
+   Schritte einzeln; andere Typen stehen mit Grund auf der Liste „nicht aufgenommen“. Für die API gelten ihre Grenzen, vorher lokal geprüft: PDF
    höchstens 600 Seiten und etwa 23,6 MB (Anfrage 32 MB, Base64 wächst um ein Drittel), Bild höchstens
    7,5 MB und 8000 Pixel je Kante. Zu groß heißt: verkleinern oder `--lokal`.
    **Lange PDFs in Seitenbereichen:** die Abschrift eines Aufrufs darf höchstens die Ausgabegrenze des Modells
@@ -313,7 +319,8 @@ alten Akten-Dokumente.
    würden N Datei(en) scheitern“ (JSON `wuerde_scheitern`).
 4. Fehlt der API-Schlüssel und braucht mindestens eine Datei die API, bricht der Lauf **vor der ersten
    Datei** ab.
-5. Transkribieren (ein API-Aufruf je Datei, bei `lokal` nur die Textebene; mehrere Aufrufe laufen
+5. Transkribieren (ein API-Aufruf je Datei, bei `lokal` nur die Textebene; bei einem lokal gelesenen Typ ein kurzer
+   Aufruf nur für den Kopf, bei `lokal` keiner; mehrere Aufrufe laufen
    gleichzeitig, geschrieben wird immer eine Datei nach der anderen).
 6. Kopf bauen: erst die Werte des Modells samt Fingerabdrücken, **danach** die Voreinstellungen
    (`--akte`, `--tag`, `--datum`, `--titel`, Hinweise); diese zählen als von Hand gesetzt. Dazu kommen
@@ -337,6 +344,11 @@ nachgetragen, wenn die Begleitdatei ihn noch nicht nennt (ohne dass ein Handeint
 verloren geht); ein Zwilling im selben Lauf wird genauso behandelt. Die Übernahme alter Akten ändert eine
 vorhandene Begleitdatei auch dann nicht. Die beiden weiteren Stufen (gleicher Text, gleiches Papier) stehen
 unter „Dubletten und Fassungen“.
+
+**Bewusst ausgelassen** (`keine_unterlage`, `bild`, Art `ausgelassen`) ist kein Fehler: der Exit-Code bleibt 0, der
+Bericht zählt „N bewusst ausgelassen (keine Unterlage)“, je Datei „ausgelassen <Quelle> - <Grund>“, die Vorschau
+führt sie als „bewusst ausgelassen (keine Unterlage), kein Fehler“. JSON: je Datei `ausgelassen` (bool), `abschrift`
+(`api` oder `lokal`: wer die Abschrift schrieb) und `nur_kopf_api` (bool), in `vorschau` ein Schlüssel `ausgelassen`.
 
 **Fehler** sind je Datei benannt und deutsch: nicht unterstützter Typ, zu groß, nicht lesbar,
 API verweigert die Abschrift, zu lang für einen Aufruf (nicht teilbar), Passwortschutz, nicht lesbares PDF, Antwort wegen Ausgabegrenze abgeschnitten (es wird
@@ -388,8 +400,11 @@ mit der Ausgangsdatei geschieht.
 
 **Ordnerbäume.** `finanz dokumente intake <ordner>…` läuft durch den Baum; Verknüpfungen und Junctions werden
 nicht verfolgt, `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` übergangen. Dateien eines
-Dokumenttyps (`.pdf`, `.jpg`, `.jpeg`, `.png`, `.txt`) werden Quellen, alles andere wird je Endung gezählt und steht
-einzeln (mit Hash, wenn lesbar) als `dateityp` auf der Liste „nicht aufgenommen“; transkribiert wird es nie. Ordner und Dateien lassen sich auslassen: mit `--ohne MUSTER` (mehrfach, Muster wie
+Dokumenttyps (Typentabelle, Abschnitt „Andere Dateitypen“: auch die lokal gelesenen Typen, dazu `.zip`) werden
+Quellen. Alles andere wird je Endung gezählt und steht einzeln (mit Hash, wenn lesbar) auf der Liste „nicht
+aufgenommen“: Dateien, die nie eine Unterlage sind (Code, Konfiguration, Programme, Schriften, Signaturen, Geodaten),
+als `keine_unterlage`, GIF und ICO als `bild` (beide ausgelassen, kein Fehler), Typen, die eine Unterlage sein
+könnten und die hier niemand liest (`.rtf`, `.tiff`, `.eml` …), als `dateityp` mit dem Hinweis, wie sie hineinkommen. Ordner und Dateien lassen sich auslassen: mit `--ohne MUSTER` (mehrfach, Muster wie
 `*_alt`) und mit `[ordner] ausschluss` in `regeln/archivquellen.toml` (siehe unten); verglichen wird mit
 jedem Pfadteil und mit dem relativen Pfad, ein ausgeschlossener Ordner wird gar nicht betreten (er steht einmal als `ordnermuster` auf der Liste). Ein Ordner im
 Datenverzeichnis (Eingang, Archiv, Bankdateien) wird abgelehnt: der Eingang hat seinen eigenen Weg, und was
@@ -413,6 +428,122 @@ Fundort als weiterer Eintrag dazu, außer er steht schon da: gleicher Ort heißt
 Message-ID und gleicher Anhang, bei `datei` derselbe Pfad (Groß-/Kleinschreibung unter Windows egal), bei
 `eingang` derselbe Name mit derselben Änderungszeit. Der Index spiegelt die Einträge in `document_origin`.
 
+## Andere Dateitypen: lokal gelesen, nur der Kopf über die API
+
+**Die Typentabelle** ist `src/finanzanalyse/documents/filetypes/file_types.py` (`FileTypes.of(name)`); jede
+Entscheidung nach der Endung im Archiv, im Eingang, bei Mail-Anhängen und in `finanz ui` geht durch sie. Hier
+stehen nur die Kategorien, die Endungen nennt allein die Tabelle (eine unbekannte Endung ist „nicht unterstützt“,
+nichts fällt still weg):
+
+| Kategorie | Typen | Weg |
+|---|---|---|
+| von der API abgeschrieben | PDF, JPG/PNG, `.txt` | wie bisher: die API schreibt vollständig ab |
+| lokal gelesen, nur der Kopf über die API | Word, Excel, PowerPoint (auch die alten Formate `.doc`, `.xls`, `.ppt`), OpenDocument, CSV, HTML, XML, Kalendereinträge (`.ics`), Wallet-Karten (`.pkpass`) | ein Leser auf diesem Rechner schreibt die Abschrift, die API füllt nur den Kopf |
+| Archiv | `.zip` | wird entpackt, jedes Mitglied ist eine Quelle für sich (unten) |
+| bewusst ausgelassen | Code, Konfiguration, Programme, Schriften, Verknüpfungen, Signaturen (`.p7s`), Kontaktkarten, Geodaten; GIF und ICO | Liste „nicht aufgenommen“, Art `ausgelassen`, Grund `keine_unterlage` (GIF/ICO: `bild`), kein Fehler, Exit-Code 0 |
+| nicht unterstützt | weitere Bildformate (TIFF, BMP, WebP, HEIC, SVG), RTF, Markdown, Mails (`.eml`, `.msg`), `winmail.dat`, 7z/RAR/TAR, Apple-Formate, `.xlsb`, alles Unbekannte | Liste „nicht aufgenommen“, Art `gescheitert`, Grund `dateityp`; der Text nennt, wie die Datei hineinkommt (meist: als PDF speichern oder drucken) |
+
+In „bewusst ausgelassen“ steht nur, was nie eine Unterlage für sich ist; im Zweifel ist ein Typ „nicht
+unterstützt“, damit Gunnar es sieht.
+
+**Lokal gelesen.** Das Original wird unverändert abgelegt. Die Abschrift in der Begleitdatei ist der Text, den ein
+Leser aus `src/finanzanalyse/documents/localtext/` mit der Standardbibliothek herausholt: vollständig,
+deterministisch, kostenlos; Tabellen als Markdown-Tabellen, Tabellenblätter und Folien mit den Marken
+`<!-- Blatt N: Name -->` und `<!-- Folie N -->` (keine Seitenmarken, `seiten` ist leer). Bis 1.000.000 Zeichen;
+ein längerer Text wird gekürzt und trägt am Anfang `> Hinweis: Abschrift gekürzt: die ersten X von Y Zeichen; das
+Original ist vollständig abgelegt`. Eine Datei über 60 MB oder mit einem inneren Teil über 120 MB (entpackt, nach
+den tatsächlich gelesenen Bytes gezählt) liest niemand (`zu_gross`); die Grenzen stehen in `LocalTextLimits`.
+Beschädigt oder ohne lesbaren Text: `nicht_lesbar`, mit Passwort: `passwort` (Gunnar entfernt den Schutz).
+
+Die API bekommt **nie die Datei**, nur Text: **ein** Aufruf auf den ersten 60.000 Zeichen (am Zeilenende
+geschnitten) füllt den Kopf mit denselben Feldern wie bei einem PDF (Datum, Absender, Titel, Zusammenfassung,
+Schlagwörter, Frist, Betrag …). Sah der Aufruf nur einen Teil, sagt es ein `> Hinweis:` vor der Abschrift. Die Kosten
+liegen bei etwa 0,03 bis 0,08 USD je Dokument mit dem Standardmodell (die Vorschau nennt die Schätzung je Datei
+und für alle zusammen). `prompt_version = 101` in `[transkription]` kennzeichnet einen solchen Aufruf. Der
+Aufruf läuft im selben Gespann wie jeder andere (Budget, `--parallel`, Wiederholung, bezahlter Fehlschlag), hat aber keine
+Seitenbereiche und kein `zu_lang`. Mit `--lokal` und in `lokal/` wird der gelesene Text ohne Aufruf abgelegt, der
+Kopf kommt dann nur aus den Hinweisen. Dubletten und Fassungen gelten wie bei einem PDF (der Textabdruck stammt
+aus dem gelesenen Text); `dokumente transkribieren` liest das abgelegte Original neu und fragt noch einmal nur den
+Kopf.
+
+**HTML: Unterlage oder Dekoration** entscheidet das Programm lokal, die API wird nicht gefragt: Dateien nach
+`[beipack]` (dort jetzt auch „terms of service“ und „terms and conditions“; es gilt wie bisher nur in Ordnerläufen und
+Mails) bleiben Beipack, gleiche Hashes sind „schon da“, und eine Seite mit weniger als 40 sichtbaren Zeichen ist
+Dekoration (`LocalTextLimits.MIN_HTML_CHARS`): sie steht als `keine_unterlage` auf der Liste; eine kurze Seite mit
+echtem Text ist ein Dokument.
+
+**Alte Binärformate** (`.xls`, `.doc`, `.ppt`) liest je ein eigener Minimalleser (BIFF8, Word-97-Stücktabelle,
+PowerPoint-Textatome) auf einem eigenen Leser für OLE2-Container. Sie verweigern, was sie nicht sicher verstehen
+(Excel älter als 97, Passwort, beschädigte Struktur), mit dem Hinweis, als `.xlsx`/`.docx`/`.pptx` zu speichern.
+Zu den Lesern allgemein: verbundene Zellen liegen auf dem echten Raster, eine Formel ohne gespeicherten Wert steht als
+„[Formel ohne gespeicherten Wert]“ mit einem Hinweis, Dauern wie `[h]:mm` werden als Dauer gelesen, bei einem ganztägigen
+Kalendereintrag ist das Ende der letzte Tag, Tabellen in `.doc` sind Markdown-Tabellen, Tabellen in `.ppt` kommen als einfache
+Zeilen ohne Struktur.
+
+**Kontoumsätze (Bankregel für diese Typen).** Vor dem bestehenden Wächter (Abschnitt „Kontoauszüge gehen nie an die
+API“) prüft `BankRule` (`intake/bank_rule.py`, schließt im Zweifel aus): ein Export, den die Importer von `banking`
+erkennen (auch als Tabelle gespeichert, etwa als `.xlsx`; auch verschachtelte Tabellen werden geprüft), eine Tabelle, die nach
+Umsätzen aussieht (Kopfzeile mit Datum und Betrag und Konto- oder Vorgangsspalte, oder Datum und Saldo; mindestens drei Zeilen mit
+IBAN, Datum und Betrag), camt-/MT940-/OFX-/QIF-Kennungen in XML oder Text, ein Datei- oder ZIP-Name mit „umsatz“,
+„kontoauszug“ … Auch eine `.txt` bekommt diese Prüfungen (Export, Tabelle, Kennungen), nicht dagegen ein PDF oder Bild. Die Datei wird **lokal abgelehnt**
+(`bankunterlage`, nichts gesendet) und lässt sich mit `--lokal` ablegen; wo der Inhalt nicht gelesen wurde, gilt sie als
+nicht prüfbar und wird abgelehnt. Die Regeln im Einzelnen: Kopfdocstrings von `intake/bank_rule.py` und
+`intake/table_turnover_check.py`.
+**Zu eifrig:** jede Tabelle „Datum | Empfänger/Sender/Konto/Verwendungszweck | Betrag“ (Spendenliste, eigene
+Zahlungsliste, Buchhaltung „Datum | Konto | Gegenkonto | Betrag“, DATEV-Journale), eigene Rechnungslisten mit Spalte „Status“,
+„Name“ oder „Währung“, Kontoblätter eines Vermieters oder Versicherers mit „Saldo“, Stundenlisten „Datum | Name | Stunden |
+Betrag“, Haushaltsbücher mit „Buchung“, Listen von drei oder mehr
+Zahlungsempfängern mit IBAN, Datum und Zahl, Dateinamen mit „umsatz“ („Jahresumsatz“), „camt“, „ofx“, „qif“ und
+`pain.001`-Überweisungsdateien. **Kann durchrutschen:** Datum und Betrag mit nur Beschreibungs- oder Notizspalten („Datum |
+Beschreibung | Betrag“); eine Tabelle ohne Datumsspalte; eine Kopfzeile über zwei Zeilen oder mit
+Zusatztext („Tag der Buchung“); ein Export, dessen Kopf unter der 40. Zeile steht; Kontoformate außer ISO 20022,
+MT940, OFX und QIF (DATEV, FinTS-Abzüge). Die Textregel sieht nur den gelesenen Text und die ersten 8 KB der Datei.
+Die Namensregel gilt auch für den Namen des ZIP-Archivs, aus dem eine Datei stammt.
+In einem **gemischten Bankordner** (`[ordner] bankunterlagen_gemischt`) kommt es darauf nicht an: dort werden diese
+Typen und ZIP-Archive ohne Lesen abgelehnt, nur ein prüfbares Text-PDF geht durch (Regel 4 unten).
+
+**ZIP-Archive.** Ein Archiv wird selbst nie abgelegt, sondern vor der Planung in `daten/inbox/_entpackt/<Lauf>/`
+entpackt (je Lauf ein Ordner, am Ende des Laufs weg, auch nach einer Vorschau oder einem Abbruch). Jedes Mitglied ist
+eine Quelle für sich und durchläuft alle Regeln (Hash-Dubletten, Bankregel, Grenzen); Hinweise, `lokal`
+und Voreinstellungen (`--akte`, `--tag`) erbt es vom Archiv, ein lokales Archiv wird entpackt und seine Mitglieder
+bleiben lokal. Sicherheit durch Bauart: der Pfad eines Mitglieds wird nie als Dateipfad benutzt (erzeugter Ordner,
+bereinigter Dateiname), die Bytes werden mit Zähler gelesen (die angegebene Größe gilt nichts), geschrieben wird nur
+in den Zwischenordner. Grenzen (`ZipLimits`): höchstens 2.000 Einträge im ganzen Baum eines äußeren Archivs (verschachtelte Mitglieder eingerechnet), 200 MB je Mitglied, 1 GB entpackt
+insgesamt (verschachtelte Archive eingerechnet), ein Mitglied mit mehr als 10 MB und mehr als dem 200-fachen seiner
+gepackten Größe ist eine ZIP-Bombe, Verschachtelung bis 2 Ebenen (eine dritte Ebene steht als `dateityp`, „zu tief
+verschachtelt“). **Ein Archiv, das als Ganzes abgelehnt wird** (über einer Grenze: `zu_gross`; kaputt: `nicht_lesbar`; verschlüsselt,
+Archiv oder Mitglied: `passwort`; liegt unter einem Bankordner, ganz gesperrt oder gemischt: `bankunterlage`), ist **ein** gescheitertes Ergebnis des
+Laufs (Exit-Code 1, in der Vorschau „würde scheitern“) mit **einer** Zeile auf der Liste; nichts davon wird genommen. Ein
+kaputtes oder verschlüsseltes Archiv **in** einem Archiv bekommt nur seine eigene Zeile, der Rest des äußeren wird genommen.
+Je Mitglied, in dieser Reihenfolge: Ordner, `__MACOSX/._*`, `.DS_Store`, `desktop.ini` und `Thumbs.db` still übergangen
+(jede andere Punktdatei ist ein gewöhnliches Mitglied); Bankordner: jedes Mitglied wird mit der Bankordner-Regel unter
+`<Pfad des Archivs>/<Pfad des Mitglieds>` geprüft (jeder Ordner des Pfads zählt, auf jeder Verschachtelungsebene; nicht bei einem
+lokalen Archiv), ein Mitglied unter einem Bankordner steht als `bankunterlage` auf der Liste und erreicht die API nie
+(unter einem gemischten Bankordner im Archiv jedes Mitglied, auch ein PDF - Regel 4 im Abschnitt „Kontoauszüge“);
+Ausschlussmuster (`--ohne`, `[ordner] ausschluss`, gelten für die Mitglieder **jedes** Archivs, auch aus dem Eingang und aus Mails)
+`ordnermuster`; Beipack nach Namen, nur für Archive aus Ordnerläufen und Mails, `beipack`;
+dann die Typentabelle (ausgelassen: ihr Grund, nicht unterstützt: `dateityp`, ein ZIP darin: eine Ebene tiefer, ein
+Mitglied, das kein einfacher Datei-Eintrag ist, etwa eine Verknüpfung: `dateityp`). Ein Mitglied, das so nicht zur Quelle
+wird, hat seine eigene Zeile mit seiner Herkunft und ist im Bericht eine Dateizeile wie eine lose Datei: gescheiterte oder
+als Bankunterlage abgelehnte zählen als Fehler (Exit-Code 1), bewusst ausgelassene stehen als „ausgelassen“ (Exit-Code 0);
+dazu fasst eine Zeile „aus ZIP-Archiven: N Datei(en) bewusst ausgelassen, M nicht aufgenommen“ zusammen. Berichte nennen ein Mitglied als `<Archiv>!/<Mitglied>`. Herkunft ohne neue Art: Ordnerlauf/Datei
+`pfad = "<Pfad des Archivs>!/<Mitglied>"`, Eingang
+`pfad = "<Archivname>!/<Mitglied>"`, Mail `anhang = "<Archivname>!/<Mitglied>"`. Das Archiv selbst wird erst nach dem
+Lauf gelöscht (und seine Mail-Zwischenablage mit dem JSON), wenn **jede** Datei darin, auf jeder Verschachtelungsebene, als Dokument abgelegt oder schon da (Zwillinge zählen) oder als
+Beipack ausgelassen ist **und** die üblichen Bedingungen fürs Löschen einer Quelle gelten (liegt unter `daten/inbox/`, Bytes seit
+dem Entpacken unverändert). Jedes andere Ergebnis (bewusst ausgelassen, durch Muster ausgeschlossen, nicht unterstützt,
+gescheitert, abgelehnt, wartet) lässt das Archiv liegen; der Bericht sagt „bleibt liegen - N Datei(en) darin nicht abgelegt“. Ein Archiv aus einem Ordnerlauf
+wird nie gelöscht. Ein älterer Eintrag des Archivs selbst (etwa `dateityp` von früher) verschwindet, sobald ein echter Lauf es entpackt.
+
+**Grenzen.** Die alten Binärformate sind nur gegen eigene Testdateien geprüft (Schreiber und Leser stammen aus
+derselben Lesart der Spezifikation), nie gegen eine Datei, die echtes Excel, Word oder PowerPoint auf diesem Rechner
+schrieb: vor dem Verlass auf die 33 echten `.xls` einmal mit `--lokal` laufen lassen und einige Begleitdateien mit dem
+Original vergleichen. Nicht gelesen werden in `.doc` der Text in Textfeldern und in `.ppt` Diagramme, SmartArt und
+Mastertexte (Tabellen einer `.ppt` nur als einfache Zeilen), **ohne** dass die Abschrift es sagt; die Notizen einer `.ppt` fehlen mit einem Hinweis. Das Original liegt immer
+vollständig im Archiv. Der Kopf entsteht aus den ersten 60.000 Zeichen; was dahinter steht, kennt er nicht. Die Kosten
+je Dokument (0,03 bis 0,08 USD) sind eine Schätzung; die Konstanten (`HeaderPrompt`) sind noch nicht an einem echten
+Lauf nachgemessen.
+
 ## Nicht aufgenommen
 
 Was ein Lauf von `intake`, `mails`, `uebernehmen` oder `akten add` angesehen und nicht abgelegt hat, geht nie
@@ -427,17 +558,18 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 | Art | Code | Bedeutung |
 |---|---|---|
 | `gescheitert` (Gunnar wollte es ablegen, es ging nicht) | `zu_lang` | nicht teilbar: eine lange `.txt` oder eine einzelne Seite, die allein über der Ausgabegrenze eines Aufrufs liegt (siehe „Eingang“, Schritt 2) |
-| | `zu_gross` | über den Grenzen der API (600 Seiten, etwa 23,6 MB, Bildgröße) |
+| | `zu_gross` | über den Grenzen der API (600 Seiten, etwa 23,6 MB, Bildgröße), über den Grenzen der lokalen Leser (60 MB) oder ein ZIP-Archiv über den Grenzen von `ZipLimits` (ein Eintrag für das Archiv) |
 | | `nicht_lesbar` | Datei kaputt (auch PDFium kann sie nicht öffnen, nicht gesendet), PDF ohne lokalen Leser bei `--lokal`/`lokal/`, von der API mit 400 abgelehntes PDF (nichts berechnet), Mail oder Ordner nicht lesbar (dann wurden seine Dateien nicht gesehen) |
-| | `passwort` | PDF mit Passwortschutz (erkannt von PDFium, siehe „Eingang“, Schritt 2), wird nie gesendet; Gunnar entfernt den Schutz und legt die Datei in den Eingang |
-| | `dateityp` | Typ wird nicht transkribiert (`.xlsx`, `.zip`, `.docx` …); aus Ordnern und Mail-Anhängen |
+| | `passwort` | PDF mit Passwortschutz (erkannt von PDFium, siehe „Eingang“, Schritt 2), Office-Datei oder ZIP-Archiv mit Passwort; wird nie gesendet; Gunnar entfernt den Schutz und legt die Datei in den Eingang |
+| | `dateityp` | Typ wird hier nicht gelesen (`.rtf`, `.tiff`, `.eml`, `.7z`, `.xlsb`, Unbekanntes …; Abschnitt „Andere Dateitypen“); der Text der Zeile nennt, wie die Datei hineinkommt; aus Ordnern, Mail-Anhängen und ZIP-Mitgliedern |
 | | `api_fehler` | nach einem bezahlten Aufruf gescheitert, oder wegen eines solchen früher nicht erneut gesendet (siehe „Bezahlt und gescheitert“) |
-| | `bankunterlage` | als Bankunterlage abgelehnt, geht nie an die API |
+| | `bankunterlage` | als Bankunterlage abgelehnt, geht nie an die API; auch eine Tabelle, die nach Kontoumsätzen aussieht (nur mit `--lokal` ablegen, und nur auf Gunnars Wort) |
 | | `nicht_versucht` | in einem echten Lauf nicht an die Reihe gekommen: Budgetstopp, `--limit`, Abbruch, wartet auf einen Zwilling, der scheiterte |
 | | `fehler` | alles andere: Dateifehler, Ablagefehler ohne Zahlung, Unerwartetes (der Text nennt es) |
 | `ausgelassen` (eine Regel hat es mit Absicht ausgelassen) | `beipack` | AGB, Widerruf, Datenschutz nach Dateinamen (`[beipack]`); `--mit-beipack` nimmt es mit |
 | | `absender` | Mail-Anhang eines ausgeschlossenen Absenders (`--ohne-absender`, `[mail] ohne_absender`) |
-| | `bild` | Mail-Bild, das nicht verlangt (`--bilder`) oder zu klein (`--bild-min-kb`) war |
+| | `bild` | Mail-Bild, das nicht verlangt (`--bilder`) oder zu klein (`--bild-min-kb`) war; GIF und ICO (fast immer Logo oder Mail-Dekoration) |
+| | `keine_unterlage` | Datei, die nie eine Unterlage ist (Code, Konfiguration, Programm, Schriftart, Signatur `.p7s`, Kontaktkarte, Geodaten) oder eine HTML-Seite mit weniger als 40 sichtbaren Zeichen; braucht nichts von Gunnar, kein Fehler, Exit-Code 0 (Abschnitt „Andere Dateitypen“) |
 | | `ordnermuster` | ein ausgeschlossener Ordner (`--ohne`, `[ordner] ausschluss`; **eine** Zeile je Ordner, Typ `ordner`, mit der Zahl der Dateien darin, die nicht gelesen wurden), eine ausgeschlossene oder ignorierte Datei (`temp_*`, `desktop.ini`, `Thumbs.db`; einzeln, nicht gelesen) oder ein Unterordner des Eingangs |
 
 Nur gezählt, ohne Zeile, werden Verknüpfungen und Junctions und das Datenverzeichnis, die ein Ordnerlauf nicht
@@ -541,6 +673,11 @@ Gilt für `intake`, `uebernehmen` und `mails`.
   Seitenbereichen …: N mit zusammen M Aufrufen, geschätzt X“ und, wo die Seitenzahl unbekannt ist, „Seitenzahl
   unbekannt, Kosten aus der Dateigröße geschätzt“; eine Datei zählt mindestens eine Seite, eine `.txt` nach Zeichen (3.000 je Seite). Sobald
   Aufrufe des Laufs gemessen sind, gilt je Seite der größere Wert aus Standard und beobachtetem Mittel.
+  **Lokal gelesene Typen:** ein Aufruf nur für den Kopf, geschätzt aus einem festen Aufwand plus der Länge des
+  gesendeten Texts (höchstens 60.000 Zeichen) und einer festen Ausgabe (`CostEstimate.header`, Konstanten in
+  `HeaderPrompt`), mit dem Standardmodell etwa 0,03 bis 0,08 USD. Die Vorschau nennt je Datei „lokal gelesen, nur der Kopf
+  über die API, geschätzt X USD“ und in der Summe „davon M lokal gelesen, nur der Kopf über die API …, geschätzt Y“;
+  diese Aufrufe fließen nicht in den beobachteten Seitenpreis ein.
 - **Budget:** kein Lauf ohne Deckel: ohne `--budget USD` gilt **10 USD je Lauf** (`RunBudget.DEFAULT_USD`,
   auch für `akten add`); mehr nur mit ausdrücklichem `--budget`. Vor jeder Datei muss gelten: gemessene Kosten
   plus reservierte Kosten der laufenden Aufrufe plus Schätzung der nächsten Datei <= Budget; sonst werden keine
@@ -581,7 +718,9 @@ Gilt für `intake`, `uebernehmen` und `mails`.
 
 Der Eingang des Archivs ist von dem der Bankimporte getrennt; trotzdem können Kontoauszüge in Ordnerbäumen
 und Mail-Anhängen stecken. Fünf Regeln halten sie von der API fern (`intake/bank_statement_guard.py`,
-`intake/bank_copies.py`):
+`intake/bank_copies.py`); für die lokal gelesenen Typen (Tabellen, Office, XML …) und ZIP-Mitglieder kommt davor
+`BankRule` (`intake/bank_rule.py`, Abschnitt „Andere Dateitypen“): eine abgelehnte Datei heißt ebenfalls `bankunterlage`
+und geht nur mit `--lokal`. `BankRule` steht überall dort, wo der Wächter steht (Planer, letztes Tor, Neu-Transkription, Übernahme).
 
 1. **Bankordner (ganz gesperrt):** die Datei liegt unter einem Ordner, dessen Name zu `[ordner] bankunterlagen`
    in `regeln/archivquellen.toml` passt (jeder Pfadteil des angegebenen und des aufgelösten Pfads; NFC,
@@ -610,8 +749,9 @@ und Mail-Anhängen stecken. Fünf Regeln halten sie von der API fern (`intake/ba
    (Bankbriefe, Finanzierungsangebote, Rechnungen). Jede Datei wird am Inhalt geprüft - die Regeln 2 und 3
    wie überall, dazu: **was sich nicht prüfen lässt, wird abgelehnt** (Grund „liegt im gemischten Bankordner
    '…' … und lässt sich nicht als Kontoauszug ausschließen (…)“): jeder Typ außer PDF (Bilder, `.txt`/CSV,
-   alles andere; ohne Lesen), ein PDF, das der lokale Leser nicht öffnet, ein PDF mit einer Seite ohne
-   Textebene (eine wirklich leere Seite - kein Text, kein Bild, keine Zeichnung - ist kein Grund), ein PDF mit
+   Tabellen, Office-Dateien, HTML, XML, ZIP-Archive, alles andere; ohne Lesen - die lokal gelesenen Typen
+   gehen dort also auch nicht mit `BankRule` durch), ein PDF, das der lokale Leser nicht öffnet, ein PDF mit
+   einer Seite ohne Textebene (eine wirklich leere Seite - kein Text, kein Bild, keine Zeichnung - ist kein Grund), ein PDF mit
    einer **Scan-Seite** mit weniger als 40 Wörtern Textebene (`PaperShape.MIN_WORDS_PER_PAGE`; Grund „Seite N
    ist ein Scan mit zu wenig Text zum Prüfen“ - etwa nur die Fußzeile der Scan-App), ein unlesbares oder
    passwortgeschütztes PDF. Scan-Seite heißt: Rasterbilder bedecken mindestens **die Hälfte** der Seitenfläche
@@ -619,7 +759,10 @@ und Mail-Anhängen stecken. Fünf Regeln halten sie von der API fern (`intake/ba
    erzeugte Seite mit wenig Text (kurzes Anschreiben, zweite Seite eines Angebots) ist prüfbar: ihre Textebene
    ist alles, was sie zeigt. Lassen sich die Bilder einer Seite nicht lesen, wird die Datei abgelehnt. Nur ein Text-PDF, das die Prüfung besteht, geht wie
    jedes andere Dokument an die API. Das Muster `*kontoausz*` ist absichtlich weit (echte Ordner heißen
-   „kontoauszügge matchen“ u. ä.). Liegt eine Datei unter Ordnern beider Listen, gilt Regel 1.
+   „kontoauszügge matchen“ u. ä.). Liegt eine Datei unter Ordnern beider Listen, gilt Regel 1. Liegt
+   **in einem ZIP-Archiv** ein Mitglied unter einem Ordner, der zu `bankunterlagen_gemischt` passt, wird es
+   abgelehnt, welcher Typ es auch ist (auch ein PDF): entpackt liegt es nicht mehr in dem Ordner, den die
+   Prüfung je Datei braucht.
 5. **Gleiche Bytes:** geprüft wird der Inhalt, nicht nur der Pfad. Bei einem Ordnerlauf werden zuerst alle
    Dateien bestimmt, die als Bankunterlage abgelehnt werden (jede Datei unter einem ganz gesperrten
    Bankordner; aus einem gemischten Bankordner die abgelehnten - dafür werden sie vorab gelesen), und
@@ -786,18 +929,27 @@ finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--
   [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]
 ```
 
-- **Auswahl:** Standard sind die PDF-Anhänge der finanzrelevanten Mails (Vorfilter wie `mail search --finance`,
-  `docs/mail.md`); `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
+- **Auswahl:** Standard sind die Dokument-Anhänge der finanzrelevanten Mails (Vorfilter wie `mail search --finance`,
+  `docs/mail.md`): PDF, `.txt`, alle lokal gelesenen Typen und ZIP-Archive (Typentabelle, Abschnitt „Andere
+  Dateitypen“). Eine Mail wird gewählt, wenn ein Anhang gewollt ist, Beipack ist oder von einem nicht unterstützten oder
+  unbekannten Typ (er steht dann mit dem Hinweis als `dateityp` auf der Liste, aus dem Index; so verschwindet nichts
+  ohne Spur), auch mit `--ids`; Mails, deren Anhänge alle bewusst ausgelassen sind (Logos, Signaturen, Kontaktkarten) oder
+  Bilder, die nicht verlangt oder zu klein sind, werden nicht gelesen und hinterlassen keine Zeilen auf der Liste. `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
   `--since`, `--until`, `--account`, `--folder`, `--class`, `--level`) gelten wie bei `mail search`. `--ids`
   nimmt genau diese Mails (IDs aus `finanz mail search`) und erlaubt keinen weiteren Suchfilter. Gelöschte
   Mails nimmt die Suche nie, `--ids` nimmt sie. `--bilder` nimmt auch JPEG und PNG ab `--bild-min-kb` (Standard
-  30, 1 kB = 1000 Byte; kleinere sind meist Logos). Ein Anhang ohne Dokumentendung, aber mit Typ PDF/JPEG/PNG
-  bekommt die Endung in der Zwischenablage.
+  30, 1 kB = 1000 Byte; kleinere sind meist Logos). Ein Anhang ohne bekannte Endung, aber mit bekanntem Inhaltstyp
+  (PDF, JPEG, PNG, Office, OpenDocument, CSV, HTML, ICS, ZIP …; `FileTypes.CONTENT_TYPES`) bekommt die Endung in der
+  Zwischenablage. Ausgelassene Anhänge stehen in den Gruppen „keine Unterlage“ (Code, Signaturen …; `keine_unterlage`),
+  „Grafik (Logo, Dekoration)“ (GIF/ICO; `bild`), „anderer Typ“ (`dateityp`, mit dem Hinweis der Tabelle), „Bild (nur mit
+  --bilder)“ und „kleines Bild“. Ein ZIP-Anhang wird beim Lauf entpackt (Abschnitt „Andere Dateitypen“); die Herkunft
+  seiner Mitglieder ist `anhang = "<Archiv>!/<Mitglied>"`.
 - **Absender auslassen:** `--ohne-absender TEIL` (mehrfach) und `[mail] ohne_absender` in
   `regeln/archivquellen.toml`: Teil der Adresse (nie des Anzeigenamens, Groß-/Kleinschreibung egal), gilt
   auch mit `--ids`. Das sind Firmenadressen, nie Privatpersonen; deren Anhänge werden nicht einmal gelesen (sie stehen als `absender` auf der Liste „nicht aufgenommen“).
 - **Beipack auslassen:** Anhänge, deren Name nach `[beipack]` in `regeln/archivquellen.toml` AGB, Widerruf,
-  Rücksendeformular oder Datenschutz ist (z. B. `Widerrufsbelehrung.pdf`, `PEARL_AGB.pdf`), werden nicht
+  Rücksendeformular oder Datenschutz ist (z. B. `Widerrufsbelehrung.pdf`, `PEARL_AGB.pdf`, `Terms_of_Service_de_de.html`;
+  für jeden gewollten Typ), werden nicht
   genommen - auch mit `--ids`. Sie stehen als eigene Gruppe in Vorschau und Bericht („Ausgelassen: Beipack
   (AGB, Widerruf, Datenschutz): N Datei(en)“), mit `--ausfuehrlich` und in JSON (`beipack_ausgelassen`,
   „Name (Mail ID)“) mit Namen und als `beipack` auf der Liste „nicht aufgenommen“; kein Fehler. `--mit-beipack`
@@ -812,7 +964,7 @@ finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--
   beim ganzen Rückstau etwa 310 MB), eine Mail nach der anderen. Danach läuft **ein** `Intake` (Budget,
   parallele Aufrufe, Kontoauszugsregeln, Fassungen wie oben). Die Herkunft jedes Dokuments ist die Mail. Die
   Berichtszeilen nennen den Pfad in der Zwischenablage, der nach dem Lauf nicht mehr existiert.
-- **Vorschau:** `--dry-run` nennt die gewählten Mails und Anhänge, die ausgelassenen (anderer Typ, kleines Bild,
+- **Vorschau:** `--dry-run` nennt die gewählten Mails und Anhänge, die ausgelassenen (keine Unterlage, Grafik, anderer Typ, kleines Bild,
   ausgeschlossener Absender), die Vorschau des Eingangs und die häufigsten Absender-Domains mit Zahl, Seiten
   und geschätzten Kosten (Grundlage für `--ohne-absender`). Wie jede Vorschau frischt sie die Liste „nicht
   aufgenommen“ auf: jeder ausgelassene Anhang wird eine Zeile, aus den Angaben des Mail-Index (Name, Größe, Mail),
@@ -851,8 +1003,9 @@ bewirken, steht unter „Kontoauszüge gehen nie an die API“ (Regeln 1, 4 und 
 
 **`[beipack]`** (freiwillig: fehlt die Tabelle oder ein Schlüssel, gibt es keine Muster und alles geht hinein;
 was dasteht, wird so streng geprüft wie der Rest): Dateinamen von Shop-Beipack, das nicht ins Archiv muss
-(AGB, Widerrufsbelehrung/-formular/-recht, Rücksendeformular, Datenschutzerklärung/-hinweise). Gilt für die
-Anhänge von `dokumente mails` und für Ordnerläufe, nie für ausdrücklich genannte Dateien und den Eingang.
+(AGB, Widerrufsbelehrung/-formular/-recht, Rücksendeformular, Datenschutzerklärung/-hinweise, „terms of service“,
+„terms and conditions“). Gilt für die Anhänge von `dokumente mails` (jeden gewollten Typ) und für Ordnerläufe, nie für
+ausdrücklich genannte Dateien und den Eingang.
 
 ```toml
 [beipack]
@@ -893,7 +1046,8 @@ und schreibt nie etwas; `finanz ui` entscheidet damit, ob es beim Start den Inde
 
 `finanz dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben]` transkribiert ein
 archiviertes Dokument noch einmal, etwa mit `--modell claude-opus-5-5` bei Handschrift oder schlechtem
-Scan. Es nutzt dasselbe Gespann wie der Eingang (lange PDFs in Seitenbereichen, Wiederholung bei Überlastung); die
+Scan. Bei einem lokal gelesenen Typ (Abschnitt „Andere Dateitypen“) liest es das abgelegte Original neu und fragt
+noch einmal nur den Kopf (ein Aufruf). Es nutzt dasselbe Gespann wie der Eingang (lange PDFs in Seitenbereichen, Wiederholung bei Überlastung); die
 Ausgabe nennt bei mehr als einem Aufruf „Kosten: X (k Aufrufe, Seitenbereiche)“, beim Fehlschlag „Kosten der k
 fehlgeschlagenen Aufrufe: X“, JSON `aufrufe`. Handänderungen gehen dabei nicht verloren:
 
@@ -1024,7 +1178,8 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
   `.env` nie.
 - An die API gehen nur Dateien, die `dokumente intake`, `dokumente mails`, `dokumente transkribieren`,
   `dokumente uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
-  Dokument selbst (PDF, Bild; eine `.txt` als Text), der Katalog der Schlagwörter mit Beschreibungen, das
+  Dokument selbst (PDF, Bild; eine `.txt` als Text), bei einem lokal gelesenen Typ (Word, Excel, CSV, HTML …) **nur der
+  lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen, nie die Datei, der Katalog der Schlagwörter mit Beschreibungen, das
   heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). **Nie** an die API gehen
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
   `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft), Dateien mit `--lokal` und
@@ -1034,7 +1189,9 @@ weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben 
   `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
   gilt die Datei als lokal. Der Eingang des Archivs ist vom Eingang der Bankimporte
   getrennt, damit ein Kontoauszug nicht aus Versehen bei der API landet; Kontoauszüge in Ordnerbäumen und
-  Mail-Anhängen halten die drei Regeln aus „Kontoauszüge gehen nie an die API“ fern. Antwortet wegen einer
+  Mail-Anhängen halten die Regeln aus „Kontoauszüge gehen nie an die API“ fern (für Tabellen und Office-Dateien samt
+  ZIP-Mitgliedern auch `BankRule`). Ein ZIP-Archiv selbst geht nie an die API; jedes Mitglied durchläuft dieselben Regeln
+  wie eine einzelne Datei, auch den Ordner `lokal/`: ein Archiv dort bleibt mit allen Mitgliedern lokal. Antwortet wegen einer
   Verweigerung ein Ersatzmodell der API, steht dieses in `[transkription] modell`.
 - Echte API-Aufrufe gibt es nur auf Gunnars Anweisung; Tests laufen ohne Netz (`FakeTranscriber`).
 - Der Client spricht immer `https://api.anthropic.com` an; `ANTHROPIC_BASE_URL` und `ANTHROPIC_API_KEY` aus
@@ -1103,4 +1260,7 @@ der frühere Stand bleibt in der Cloud. Einzelheiten und Wiederherstellung: `doc
   hat keinen SHA-256, und ein zweiter Anhang gleichen Namens in derselben Mail wird mit dem ersten ausgeblendet,
   sobald einer von ihnen abgelegt ist.
 - Die Seite `finanz ui` (`docs/ui.md`) zeigt nur; Berechnung der Dubletten und Ergebnis liegen im Speicher.
-- `dokumente mails` zieht vor dem Lauf alle gewählten Anhänge auf die Platte (beim ganzen Rückstau etwa 310 MB).
+- `dokumente mails` zieht vor dem Lauf alle gewählten Anhänge auf die Platte (beim ganzen Rückstau etwa 310 MB mit der alten Auswahl nur der
+  PDF-Mails; mit der erweiterten Auswahl ist es mehr, nicht gemessen).
+- Lokal gelesene Typen: Grenzen und Lücken der Leser (alte Binärformate nie gegen echte Office-Dateien geprüft, Kopf aus den
+  ersten 60.000 Zeichen, Bankregel mit Fehlalarmen und Lücken) stehen im Abschnitt „Andere Dateitypen“.

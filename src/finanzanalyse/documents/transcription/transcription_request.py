@@ -8,13 +8,20 @@ as (name, description) pairs, in catalogue order - it goes into the static promp
 page_range: set only by RangedTranscriber - this call writes down the pages first..last of the whole
 document (pages must be its page count); the whole PDF is still sent. local_unreadable: the local
 reader could not open this PDF (DocumentReader); pages None then means "unknown" and the API
-transcriber never opens the file again to count them."""
+transcriber never opens the file again to count them.
+
+extracted: the text a local reader (or a source that brings its own text, e.g. a mail body) got
+for this document. Set -> the API transcriber makes a header-only call on that text and never sends
+the file; the transcript is the extracted text. local_text is derived from it (None -> extracted.text;
+a different local_text is a ValueError). It does not require media_type EXTRACTED: a source may bring
+its ExtractedText with a staged file of any type. A page_range cannot go with it."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from ..localtext.extracted_text import ExtractedText
 from .document_media_type import DocumentMediaType
 from .page_range import PageRange
 from .transcription_hints import TranscriptionHints
@@ -32,9 +39,17 @@ class TranscriptionRequest:
     known_tags: tuple[tuple[str, str], ...] = ()
     page_range: PageRange | None = None
     local_unreadable: bool = False
+    extracted: ExtractedText | None = None
 
     def __post_init__(self):
         object.__setattr__(self, "path", Path(self.path))
+        if self.extracted is not None:
+            if self.local_text is None:
+                object.__setattr__(self, "local_text", self.extracted.text)
+            elif self.local_text != self.extracted.text:
+                raise ValueError(f"{self.file_name}: local_text differs from extracted.text")
+            if self.page_range is not None:
+                raise ValueError(f"{self.file_name}: a header-only request (extracted) has no page range")
         if self.page_range is not None:
             if self.media_type != DocumentMediaType.PDF or self.pages is None or self.page_range.last > self.pages:
                 raise ValueError(f"{self.file_name}: page range {self.page_range} needs a PDF with a known page "
@@ -43,3 +58,8 @@ class TranscriptionRequest:
     @property
     def file_name(self) -> str:
         return self.path.name
+
+    @property
+    def header_only(self) -> bool:
+        """the API fills only the header; the transcript is extracted.text"""
+        return self.extracted is not None

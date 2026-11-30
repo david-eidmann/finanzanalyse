@@ -1,37 +1,50 @@
-"""Which attachments of a mail go into the archive: PDFs always; JPEG/PNG only when images are asked
-for (--bilder) and only from a minimum size (most mail images are logos and signatures). The type is
-the attachment's extension or, failing that, its content type - an attachment without a document
-extension but with content type pdf/jpeg/png is wanted and gets that extension in staging
+"""Which attachments of a mail go into the archive - judged by the one table of file types
+(FileTypes.of_attachment: the attachment's extension or, failing a known one, its content type):
+
+- documents (PDF, .txt, every type whose text is read locally: docx, xlsx, xls, csv, html, ics, ...)
+  and archives (zip: staged as a file, the intake unpacks it) are wanted;
+- JPEG/PNG only when images are asked for (--bilder) and only from a minimum size (most mail images
+  are logos and signatures);
+- a type left out on purpose (FileCategory.LEFT_OUT: signatures, contact cards, program files,
+  GIF/ICO decoration) is skipped with the table's reason ('keine_unterlage', 'bild');
+- a type nothing here can read (UNSUPPORTED: tiff, rtf, eml, unknown, ...) is skipped as 'anderer Typ'
+  ('dateityp'), with the table's hint how the file gets in.
+A wanted attachment without a matching extension gets the one of its content type in staging
 (staged_name).
 
 Shop boilerplate by attachment name (BoilerplateNames, [beipack] of regeln/archivquellen.toml: AGB,
-Widerruf, Datenschutz) is skipped with the reason BOILERPLATE - only an otherwise wanted attachment,
-and not when boilerplate is None (--mit-beipack).
+Widerruf, Datenschutz, Terms of Service) is skipped with the reason BOILERPLATE - only an otherwise
+wanted attachment, of any wanted type, and not when boilerplate is None (--mit-beipack).
 
-The same rule judges the index's attachment list (before a mail is read at all) and the extracted
-files (after): reason() returns None for a wanted attachment, else why it is skipped."""
+The same rule judges the index's attachment list (before a mail is read at all: which mails are
+selected, see selects) and the extracted files (after): reason() returns None for a wanted
+attachment, else why it is skipped (the group the report counts); not_filed() gives its class and
+text on the list 'nicht aufgenommen'."""
 from __future__ import annotations
 
-from pathlib import PurePath
-
+from ..filetypes.file_category import FileCategory
+from ..filetypes.file_types import FileTypes
 from ..intake.boilerplate_names import BoilerplateNames
 from ..notfiled.not_filed_reason import NotFiledReason
 from .mail_source_error import MailSourceError
 
 
 class AttachmentFilter:
-    PDF_EXTENSIONS = (".pdf",)
-    IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
-    # content type -> the extension a nameless or oddly named attachment gets in staging
-    PDF_TYPES = {"application/pdf": ".pdf", "application/x-pdf": ".pdf"}
-    IMAGE_TYPES = {"image/jpeg": ".jpg", "image/jpg": ".jpg", "image/pjpeg": ".jpg", "image/png": ".png"}
     DEFAULT_IMAGE_MIN_KB = 30
-    # skip reasons (counted in the report)
+    # skip reasons = groups the report counts
     OTHER_TYPE, IMAGE_NOT_ASKED, SMALL_IMAGE = "anderer Typ", "Bild (nur mit --bilder)", "kleines Bild"
+    NOT_PAPERWORK, DECORATION = "keine Unterlage", "Grafik (Logo, Dekoration)"
     BOILERPLATE = BoilerplateNames.LABEL      # reported by name as its own group, not with the counts above
+    # a LEFT_OUT type's reason code (FileTypes) -> its group
+    LEFT_OUT_GROUPS = {FileTypes.NOT_PAPERWORK: NOT_PAPERWORK, FileTypes.IMAGE: DECORATION}
+    # the groups judged by the type alone: their list text is the table's refusal (with its hint)
+    TYPE_GROUPS = (OTHER_TYPE, *LEFT_OUT_GROUPS.values())
+    # the verdicts that make a mail worth looking at (selects)
+    SELECTING = (None, BOILERPLATE, OTHER_TYPE)
     # skip reason -> its class on the list 'nicht aufgenommen'
-    NOT_FILED = {OTHER_TYPE: NotFiledReason.FILE_TYPE, IMAGE_NOT_ASKED: NotFiledReason.IMAGE,
-                 SMALL_IMAGE: NotFiledReason.IMAGE, BOILERPLATE: NotFiledReason.BOILERPLATE}
+    NOT_FILED = {OTHER_TYPE: NotFiledReason.of_code(FileTypes.FILE_TYPE), IMAGE_NOT_ASKED: NotFiledReason.IMAGE,
+                 SMALL_IMAGE: NotFiledReason.IMAGE, BOILERPLATE: NotFiledReason.BOILERPLATE,
+                 **{group: NotFiledReason.of_code(code) for code, group in LEFT_OUT_GROUPS.items()}}
 
     def __init__(self, images: bool = False, image_min_kb: int = DEFAULT_IMAGE_MIN_KB,
                  boilerplate: BoilerplateNames | None = None):
@@ -42,11 +55,13 @@ class AttachmentFilter:
         self.boilerplate = boilerplate
 
     def reason(self, name: str, content_type: str, size: int) -> str | None:
-        """None: wanted; else the skip reason"""
-        kind = self.kind(name, content_type)
-        if kind is None:
+        """None: wanted; else the skip reason (one of the groups above)"""
+        file_type = FileTypes.of_attachment(name, content_type)
+        if not file_type.is_wanted:
+            if file_type.category == FileCategory.LEFT_OUT:
+                return self.LEFT_OUT_GROUPS.get(file_type.reason, self.NOT_PAPERWORK)
             return self.OTHER_TYPE
-        if kind == "image":
+        if file_type.is_image:
             if not self.images:
                 return self.IMAGE_NOT_ASKED
             if size < self.image_min_bytes:
@@ -55,31 +70,28 @@ class AttachmentFilter:
             return self.BOILERPLATE
         return None
 
-    @classmethod
-    def kind(cls, name: str, content_type: str) -> str | None:
-        """'pdf', 'image' or None - by the extension first, then by the content type"""
-        suffix = PurePath(name or "").suffix.casefold()
-        if suffix in cls.PDF_EXTENSIONS:
-            return "pdf"
-        if suffix in cls.IMAGE_EXTENSIONS:
-            return "image"
-        base = cls._base_type(content_type)
-        if base in cls.PDF_TYPES:
-            return "pdf"
-        if base in cls.IMAGE_TYPES:
-            return "image"
-        return None
+    def selects(self, attachments: list[dict]) -> bool:
+        """a mail is looked at when at least one attachment of the index's list is wanted, boilerplate
+        (reported and listed as 'beipack') or of a type nothing reads (UNSUPPORTED: a possible paper,
+        listed as 'dateityp' with the hint - it must never vanish without a trace); a mail whose
+        attachments are all left out on purpose (logos, signatures, contact cards) or images not asked
+        for / too small is not looked at and leaves no list entry"""
+        return any(self.reason(a["filename"], a["content_type"], a["size"]) in self.SELECTING
+                   for a in attachments)
 
     @classmethod
-    def staged_name(cls, name: str, content_type: str) -> str:
-        """the name with a document extension: unchanged when it has one, else the content type's added"""
-        suffix = PurePath(name).suffix.casefold()
-        if suffix in cls.PDF_EXTENSIONS + cls.IMAGE_EXTENSIONS:
-            return name
-        base = cls._base_type(content_type)
-        extension = cls.PDF_TYPES.get(base) or cls.IMAGE_TYPES.get(base)
-        return name + extension if extension else name
+    def not_filed(cls, name: str, content_type: str, reason: str) -> tuple[NotFiledReason, str]:
+        """a skipped attachment on the list 'nicht aufgenommen': its class and the text - for a type
+        reason the table's sentence (why left out, or how the file gets in), else the skip reason"""
+        if reason in cls.TYPE_GROUPS:
+            return cls.NOT_FILED[reason], FileTypes.of_attachment(name, content_type).refusal(name)
+        return cls.NOT_FILED[reason], reason
 
     @staticmethod
-    def _base_type(content_type: str) -> str:
-        return (content_type or "").split(";", 1)[0].strip().casefold()
+    def staged_name(name: str, content_type: str) -> str:
+        """the name with the extension of its type: unchanged when it has it, else the content type's
+        extension added ('Rechnung' + application/pdf -> 'Rechnung.pdf')"""
+        file_type = FileTypes.of_attachment(name, content_type)
+        if not file_type.extension or name.casefold().endswith(file_type.extension):
+            return name
+        return name + file_type.extension

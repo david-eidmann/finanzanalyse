@@ -9,6 +9,13 @@ text-identical, what is new with pages and estimated cost, how much of it fits t
 would fail, the refused bank statements - and what the archive has cost so far. It sends nothing
 and stores nothing; it only refreshes the list 'nicht aufgenommen' with what is certain (NotFiledRun).
 
+Before the first pass, ZIP archives among the sources are unpacked into the run's own ZipStaging
+(ZipExpansion; under the run lock for a real run, removed when the run ends - also a preview, an error,
+Ctrl+C) and replaced by their members, which then pass every rule like any file. An archive leaves its
+place only when every file in it ended stored, known or as Beipack (_release); one refused as a
+whole (broken, password, over a limit, bank folder) and a member that failed before planning are
+failed files of the run, a member left out on purpose is 'ausgelassen' (_zip_results).
+
 Every run ends by recording the sources it did not archive on the list 'nicht aufgenommen' -
 the callers' pre-intake drops (left_out) and its own results - in a finally (NotFiledRun).
 
@@ -33,9 +40,15 @@ without a cap - stops sending before the estimate of the next file would cross i
   -> DocumentStore.add (copy, re-hash, sidecar written and read back) -> index refreshed;
 - then SourceRelease: a source that leaves its place is deleted only after the stored original
   was re-hashed, the sidecar read back and the index holds the document - and never outside
-  daten/inbox/ unless the caller asked for it ('akten add --verschieben')."""
+  daten/inbox/ unless the caller asked for it ('akten add --verschieben').
+
+The bank rule is BankRule (the guard plus the checks of locally read types) in the planner and in
+the last gate; the last gate checks the very request that is sent, so a locally read file (docx,
+xlsx, csv ...) reaches the API only as a header-only call on a text that passed it. A file that is no
+paper (NotPaperworkError) is 'ausgelassen' - named, on the list, never a failure."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import logging
 import sqlite3
@@ -50,19 +63,25 @@ from ..archive.archive_session import ArchiveSession
 from ..archive.deadline_list import DeadlineList
 from ..archive.document_store import DocumentStore
 from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_reason import NotFiledReason
 from ..notfiled.paid_failures import PaidFailures
 from ..transcription.errors import ApiKeyMissingError, UnreadableDocumentError
 from ..transcription.ranged_transcriber import Gate
 from ..transcription.model_catalog import ModelCatalog
 from ..transcription.transcriber import Transcriber
 from ..transcription.transcriber_factory import TranscriberFactory
+from ..transcription.header_prompt import HeaderPrompt
+from ..transcription.transcription_request import TranscriptionRequest
 from ..versions.version_linker import VersionLinker
 from .akte_matcher import AkteMatcher
 from .archive_cost import ArchiveCost
 from .archive_run_lock import ArchiveRunLock
 from .bank_copies import BankCopies
+from .bank_rule import BankRule
 from .bank_statement_guard import BankStatementGuard
+from .boilerplate_names import BoilerplateNames
 from .cost_estimate import CostEstimate
+from .failure_reason import FailureReason
 from .header_builder import HeaderBuilder
 from .intake_error import IntakeError
 from .intake_file_result import IntakeFileResult
@@ -75,9 +94,14 @@ from .intake_step import IntakeStep
 from .not_filed_run import NotFiledRun
 from .planned_source import PlannedSource
 from .run_budget import RunBudget
+from .source_release import SourceRelease
 from .source_location import SourceLocation
 from .source_rules import SourceRules
 from .transcriber_stack import TranscriberStack
+from .zip_expansion import ZipExpansion
+from .zip_container import ZipContainer
+from .zip_expansion_result import ZipExpansionResult
+from .zip_staging import ZipStaging
 
 log = logging.getLogger("finanzanalyse.documents.intake")
 
@@ -111,7 +135,7 @@ class Intake:
         self.store = DocumentStore(ctx.data_dir)
         self.location = SourceLocation(ctx.data_dir)
         self.rules = SourceRules.load(ctx)
-        self.guard = BankStatementGuard(self.rules)
+        self.guard = BankRule(BankStatementGuard(self.rules))     # the bank rule of every type
         self.bank_copies = BankCopies(BankingRepository(ctx.database))
         self.paid_failures = PaidFailures(ctx.database)
         self._output_tokens_limit: int | None = None
@@ -119,29 +143,41 @@ class Intake:
 
     # --- run -----------------------------------------------------------------------------------------
     def run(self, sources: list[IntakeSource], notes: list[str] | None = None,
-            boilerplate: list[str] | None = None, left_out: list[NotFiledEntry] | None = None) -> IntakeReport:
+            boilerplate: list[str] | None = None, left_out: list[NotFiledEntry] | None = None, *,
+            excluded: tuple[str, ...] = (), boilerplate_names: BoilerplateNames | None = None) -> IntakeReport:
         """boilerplate: what the caller left out as Beipack (BoilerplateNames) - reported as a group;
         left_out: the caller's entries for the list 'nicht aufgenommen' (sources dropped before the
-        intake) - written with the run's own at its end (NotFiledRun), also when the run is aborted"""
+        intake) - written with the run's own at its end (NotFiledRun), also when the run is aborted.
+        ZIP archives among the sources are unpacked first (ZipExpansion, into the run's ZipStaging) and
+        replaced by their members; excluded (--ohne) and boilerplate_names (None: --mit-beipack or a
+        command without them) apply to the members as in a folder walk"""
         report = IntakeReport(dry_run=self.dry_run, notes=list(notes or []), budget=self.budget,
                               budget_default=not self.budget_given, boilerplate=list(boilerplate or []))
         not_filed = NotFiledRun(self, left_out)
         planned: list[PlannedSource] = []
-        if self.dry_run:
+        with contextlib.ExitStack() as stack:
+            if not self.dry_run:            # one archive-writing run per data dir (a preview: see NotFiledRun)
+                stack.enter_context(ArchiveRunLock(self.ctx.data_dir))
+            staging = stack.enter_context(ZipStaging(self.ctx.data_dir))   # gone after the run, whatever happens
             try:
-                planned += IntakePlanner(self, ArchiveRepository(self.ctx.database)).plan(sources)
-                self._apply_limit(planned)
-                report.results = self._dry(planned)
-                cost = ArchiveCost(self.ctx.database)
-                report.archive_cost_usd, report.archive_failed_usd = cost.total(), cost.failed_usd
+                zips = ZipExpansion(staging, self.rules, excluded, self.guard).expand(sources, boilerplate_names)
+                sources = zips.sources
+                not_filed.add(zips.not_filed, [c.source.not_filed(FailureReason.NOT_TRIED, "").source_key
+                                               for c in zips.containers if c.refusal is None])
+                if self.dry_run:
+                    planned += IntakePlanner(self, ArchiveRepository(self.ctx.database)).plan(sources)
+                    self._apply_limit(planned)
+                    report.results = self._dry(planned)
+                    cost = ArchiveCost(self.ctx.database)
+                    report.archive_cost_usd, report.archive_failed_usd = cost.total(), cost.failed_usd
+                else:
+                    self._run_locked(report, sources, planned)
+                    self._release(zips, planned, report)
+                report.results += self._zip_results(zips)
+                report.notes += self._zip_notes(zips)
                 return report
-            finally:        # nothing sent, nothing stored - only the list is refreshed (certain states)
-                report.not_filed = not_filed.record(sources, planned, real_run=False)
-        with ArchiveRunLock(self.ctx.data_dir):         # one archive-writing run per data dir
-            try:
-                return self._run_locked(report, sources, planned)
-            finally:        # under the lock; an aborted run records what it knows
-                report.not_filed = not_filed.record(sources, planned, real_run=True)
+            finally:        # a preview records only certain states; a real run under its lock, also when aborted
+                report.not_filed = not_filed.record(sources, planned, real_run=not self.dry_run)
 
     def _run_locked(self, report: IntakeReport, sources: list[IntakeSource],
                     planned: list[PlannedSource]) -> IntakeReport:
@@ -155,7 +191,7 @@ class Intake:
             estimate = CostEstimate(self.transcriber(local=False).model)   # a missing key stops here
             for p in planned:
                 if p.needs_api:
-                    p.result.estimated_usd = estimate.of(p.charged_pages, p.calls)
+                    p.result.estimated_usd = p.estimated(estimate)
         budget = RunBudget(self.budget if needs_api else None, estimate)
         catalog = session.catalog
         step = IntakeStep(self, session, HeaderBuilder(catalog, self.today, session.repo.tag_spellings()),
@@ -172,20 +208,88 @@ class Intake:
         report.deadlines =DeadlineList.for_intake(session.repo.by_shas(stored), self.today)
         return report
 
-    def transcriber_for(self, source: IntakeSource, local_text: str | None = None,
-                        locally_unreadable: bool = False, gate: Gate | None = None) -> Transcriber:
-        """the transcriber of this source - the last gate before anything is sent: a source below
-        inbox/dokumente/lokal/ or marked local gets the local one, or nothing at all (a PDF the local
-        reader cannot open cannot be transcribed locally: refused); a source for the API passes the
-        bank statement guard once more (local_text: its local text layer, locally_unreadable: see
-        FileInspection). gate: asked between the calls of a document in page ranges (RunBudget.gate)"""
+    # --- ZIP archives ---------------------------------------------------------------------------------
+    def _release(self, zips: ZipExpansionResult, planned: list[PlannedSource], report: IntakeReport) -> None:
+        """after a real run: an archive leaves its place (SourceRelease.release_container) only when every
+        file in it ended stored or known (also as a twin) or as Beipack (ZipContainer.releasable); any
+        other outcome keeps it - the next run finds the archived members by their hash"""
+        S = IntakeFileResult
+        status = {id(p.source): p.result.status for p in planned}
+        settled = lambda member: status.get(id(member)) in (S.STORED, S.KNOWN)
+        release = SourceRelease(ArchiveRepository(self.ctx.database), self.location)
+        for c in zips.containers:
+            if c.refusal is not None or not c.source.remove_after:
+                continue
+            name = self.shown(c.source.path)
+            if not c.releasable(settled):
+                report.notes.append(f"{name}: bleibt liegen - {c.unsettled(settled)} Datei(en) darin nicht abgelegt "
+                                    "(Liste 'nicht aufgenommen'); der nächste Lauf erkennt die abgelegten am Inhalt")
+                continue
+            try:
+                if release.release_container(c.source, c.sha256):
+                    report.notes.append(f"{name}: entpackt, jede Datei abgelegt oder bewusst ausgelassen - entfernt")
+            except (IntakeError, OSError) as e:
+                report.notes.append(f"{name}: nicht entfernt ({self.reason(e, c.source.path)})")
+
+    def _zip_results(self, zips: ZipExpansionResult) -> list[IntakeFileResult]:
+        """what of the archives did not become a source, as files of the run: an archive refused as a
+        whole and a member that failed (type, bank folder, broken, too deep) are failed files (a preview:
+        would fail) - like a loose file of the drop zone; a member left out on purpose (Beipack, pattern,
+        no paper) is 'ausgelassen', never a failure"""
+        S = IntakeFileResult
+        results = []
+        for c in zips.containers:
+            archive = self.shown(c.source.path)
+            if c.refusal is not None:
+                results.append(self._entry_result(c, c.refusal, archive, c.reason))
+                continue
+            for e in c.not_filed:
+                inside = (e.provenance.anhang or e.provenance.pfad).split(IntakeSource.IN_ARCHIVE, 1)[-1]
+                results.append(self._entry_result(c, e, f"{archive}{IntakeSource.IN_ARCHIVE}{inside}",
+                                                  f"{e.name}: {e.reason_text}"))
+        return results
+
+    def _entry_result(self, c: ZipContainer, e: NotFiledEntry, shown: str, reason: str) -> IntakeFileResult:
+        S = IntakeFileResult
+        r = S(source=shown, origin=c.source.origin, route=c.source.route, reason=reason,
+              bank_refused=e.reason == NotFiledReason.BANK, left_out=not e.failed,
+              kind=e.file_type.lstrip(".") or None, size_bytes=e.size_bytes)
+        if self.dry_run:
+            r.status, r.preview = S.CHECKED, (S.P_FAIL if e.failed else S.P_LEFT_OUT)
+        else:
+            r.status = S.FAILED if e.failed else S.LEFT_OUT
+        return r
+
+    @staticmethod
+    def _zip_notes(zips: ZipExpansionResult) -> list[str]:
+        """one line for the members that did not become a source (each has its own entry on the list)"""
+        entries = [e for c in zips.containers if c.refusal is None for e in c.not_filed]
+        if not entries:
+            return []
+        failed = sum(1 for e in entries if e.failed)
+        return [f"aus ZIP-Archiven: {len(entries) - failed} Datei(en) bewusst ausgelassen, {failed} nicht "
+                "aufgenommen (einzeln in 'finanz dokumente nicht-aufgenommen')"]
+
+    def transcriber_for(self, source: IntakeSource, request: TranscriptionRequest,
+                        gate: Gate | None = None) -> Transcriber:
+        """the transcriber of this source for exactly this request - the last gate before anything is
+        sent: a source below inbox/dokumente/lokal/ or marked local gets the local one, or nothing at
+        all (a PDF the local reader cannot open cannot be transcribed locally: refused); a source for
+        the API passes the bank rule once more on what the request carries (its local text, the
+        extracted text and tables of a locally read file - a locally read file without them is
+        refused, BankRule -, local_unreadable: see FileInspection). gate: asked between the calls of a
+        document in page ranges (RunBudget.gate)"""
+        if request.path != source.path:
+            raise IntakeError(f"{source.path.name}: interner Fehler - die Anfrage gilt einer anderen Datei "
+                              f"({request.file_name}); nichts gesendet")
         if self.location.in_local_zone(source.path) and not source.local:
             raise IntakeError(f"{source.path.name}: liegt unter inbox/dokumente/lokal/ und darf nicht an die "
                               "API - nichts gesendet")
-        if source.local and locally_unreadable:
+        if source.local and request.local_unreadable:
             raise self.not_local(source.path.name)
         if not source.local:
-            self.guard.check(source.path, local_text, source.original_name, locally_unreadable)
+            self.guard.check(source.path, request.local_text, source.original_name, request.local_unreadable,
+                             extracted=request.extracted, container_name=source.container)
         transcriber = self.transcriber(source.local)
         if source.local and transcriber.source != "lokal":
             raise IntakeError(f"{source.path.name}: darf nicht an die API - kein lokaler Transkribierer, "
@@ -205,6 +309,12 @@ class Intake:
         if self._output_tokens_limit is None:
             self._output_tokens_limit = TranscriberFactory.max_output_tokens(self.ctx)
         return self._output_tokens_limit
+
+    def call_limit(self, header_only: bool) -> int:
+        """the output tokens one call of a document may use: a header-only call its fixed limit
+        (HeaderPrompt.MAX_TOKENS), a transcription output_tokens_limit - the number the paid-failure
+        memory compares against"""
+        return HeaderPrompt.MAX_TOKENS if header_only else self.output_tokens_limit
 
     def transcriber(self, local: bool) -> Transcriber:
         """one transcriber per route for the whole run (the factory is the seam tests patch); the
@@ -263,7 +373,8 @@ class Intake:
                 continue
             r.status, r.reason = S.CHECKED, p.error
             if p.error is not None:
-                r.preview = S.P_TOO_LONG if r.too_long else S.P_PAID if r.paid_failure else S.P_FAIL
+                r.preview = (S.P_LEFT_OUT if r.left_out else S.P_TOO_LONG if r.too_long
+                             else S.P_PAID if r.paid_failure else S.P_FAIL)
                 continue
             if p.twin_of is not None:          # a provenance entry on the document its leader creates
                 r.preview = S.P_TWIN
@@ -274,7 +385,7 @@ class Intake:
                 continue
             r.preview = S.P_NEW
             if p.needs_api:
-                r.estimated_usd = cost = estimate.of(p.charged_pages, p.calls)
+                r.estimated_usd = cost = p.estimated(estimate)
                 if stopped or spent + cost > self.budget:
                     stopped = True
                     r.status, r.wait_reason, r.preview = S.WAITING, S.WAIT_BUDGET, S.P_WAIT
@@ -285,6 +396,12 @@ class Intake:
         return [p.result for p in planned]
 
     # --- texts ---------------------------------------------------------------------------------------
+    def shown_source(self, source: IntakeSource) -> str:
+        """how the report names a source: its path, a ZIP member as '<archive as shown>!/<member path>'"""
+        if source.container_path is not None:
+            return f"{self.shown(source.container_path)}{IntakeSource.IN_ARCHIVE}{source.member_path}"
+        return self.shown(source.path)
+
     def shown(self, path: Path) -> str:
         try:
             return path.resolve().relative_to(self.ctx.data_dir.root).as_posix()

@@ -1,8 +1,8 @@
 """A Transcriber that writes down a long PDF in page ranges: several calls, ONE result.
 
 PageRanges.plan decides from the page count and the local text layer how many calls a PDF needs
-(OutputLimit: up to 37 pages at 64000 output tokens fit into one answer). One range - every file
-that is not a PDF, a PDF without a known page count, a request that already names a range - goes to
+(OutputLimit: up to 37 pages at 64000 output tokens fit into one answer). One range - a header-only
+request (TranscriptionRequest.extracted), every file that is not a PDF, a PDF without a known page count, a request that already names a range - goes to
 the inner transcriber unchanged: exactly today's single call. Otherwise the ranges run one after the
 other through inner.transcribe(request with page_range) - sequentially, so every part after the first
 reads the PDF from the cache the first one wrote (ClaudeTranscriber, 1-hour TTL).
@@ -61,8 +61,10 @@ class RangedTranscriber(Transcriber):
 
     def ranges(self, request: TranscriptionRequest) -> tuple[PageRange, ...]:
         """the ranges this transcriber would call; one range = one ordinary call. Raises
-        DocumentTooLongError when a single page alone does not fit into a part (nothing sent)."""
-        if request.media_type != DocumentMediaType.PDF or not request.pages or request.page_range is not None:
+        DocumentTooLongError when a single page alone does not fit into a part (nothing sent). A
+        header-only request (extracted text) is always one call."""
+        if (request.header_only or request.media_type != DocumentMediaType.PDF or not request.pages
+                or request.page_range is not None):
             return (PageRange(1, request.pages or 1),)
         return PageRanges.plan(request.file_name, request.pages, request.local_text, self.max_tokens)
 

@@ -37,6 +37,13 @@ class IntakeReport:
         return self.with_status(IntakeFileResult.FAILED)
 
     @property
+    def left_out(self) -> list[IntakeFileResult]:
+        """no paper (a type left out on purpose, a decoration html): named, on the list as 'ausgelassen',
+        never a failure (a run) and never 'würde scheitern' (a preview)"""
+        return [r for r in self.results if r.status == IntakeFileResult.LEFT_OUT
+                or r.preview == IntakeFileResult.P_LEFT_OUT]
+
+    @property
     def without_text(self) -> list[IntakeFileResult]:
         """files for the API (sent, or to be sent) with pages without a text layer: the bank statement
         guard could not read them (scans, photos, image pages) - only the bank folder rule held"""

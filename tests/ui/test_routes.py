@@ -82,7 +82,9 @@ class RoutesTest(UiCase):
                  "Bild.jpeg": ("image/jpeg", "inline"), "Bild.png": ("image/png", "inline"),
                  "Notiz.txt": ("text/plain; charset=utf-8", "inline"),
                  "Seite.html": ("application/octet-stream", "attachment"),
-                 "Brief.docx": ("application/octet-stream", "attachment")}
+                 "Brief.docx": ("application/octet-stream", "attachment"),
+                 **{n: ("application/octet-stream", "attachment") for n in (
+                     "Seite.htm", "Daten.xml", "Bild.svg", "Tabelle.xlsx", "Termin.ics", "Liste.csv", "Paket.zip")}}
         docs = {}
         for i, name in enumerate(cases):
             content = f"erfundener Inhalt {i} von {name}".encode()

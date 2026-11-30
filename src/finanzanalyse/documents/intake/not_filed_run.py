@@ -3,7 +3,9 @@ run records what it knows):
 
 - the entries the callers collected before the intake (left_out: folder walk - other types,
   excluded files and folders, boilerplate, unreadable folders -, drop-zone sub-folders, mail
-  attachments left out or in unreadable mails);
+  attachments left out or in unreadable mails) and those of the ZIP archives (add: members not
+  taken, an archive refused as a whole; a real run removes the entry of an archive it unpacked - its
+  members have entries of their own);
 - per planned source: archived (stored, already known, stored as a version - decided by the
   archive, not by the status: a file whose release failed after storing is archived) -> its key goes
   to archived_keys (its entry disappears); otherwise an entry with the class of its failure
@@ -46,13 +48,20 @@ class NotFiledRun:
     def __init__(self, intake, left_out: list[NotFiledEntry] | None = None):
         self.intake = intake
         self.left_out = list(left_out or [])
+        self.cleared: list[str] = []        # keys of places that are settled although not planned (an unpacked ZIP)
+
+    def add(self, entries: list[NotFiledEntry], cleared: list[str]) -> None:
+        """the entries of ZIP archives (ZipExpansion: members not taken, archives refused) and the keys of
+        the archives that were unpacked - a real run removes their old entries"""
+        self.left_out += entries
+        self.cleared += cleared
 
     # --- collecting ----------------------------------------------------------------------------------
     def collect(self, sources: list[IntakeSource], planned: list[PlannedSource],
                 real_run: bool) -> tuple[list[NotFiledEntry], list[str]]:
         """(entries, archived_keys) of this run"""
         entries = [e for e in self.left_out if real_run or e.reason.certain_untried]
-        archived: list[str] = []
+        archived: list[str] = list(self.cleared) if real_run else []
         for index, source in enumerate(sources):
             p = planned[index] if index < len(planned) else None
             if p is None:

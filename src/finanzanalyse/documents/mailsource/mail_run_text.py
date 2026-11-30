@@ -17,7 +17,7 @@ class MailRunText:
 
     def head(self) -> list[str]:
         r = self.report
-        lines = [f"Mails: {r.selection} - {r.mails_found} mit Anhang gefunden, {r.mails_read} gelesen, "
+        lines = [f"Mails: {r.selection} - {r.mails_found} mit Dokument-Anhang gefunden, {r.mails_read} gelesen, "
                  f"{r.attachments} Anhänge ausgewählt."]
         skipped = [f"{n} {reason}" for reason, n in sorted(r.skipped.items(), key=lambda x: (-x[1], x[0]))]
         if r.mails_excluded:

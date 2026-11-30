@@ -7,9 +7,10 @@ ohne_absender = []                # company domains (never private persons): 'do
 # path): nothing below such a folder ever reaches the API (whole folder; also every copy of its files elsewhere).
 # bankunterlagen_gemischt: folders that hold statements AND other papers (bank letters, invoices), same matching;
 # required, an empty list is allowed. Each file there is judged by its content: refused when the bank import
-# recognises it, when it looks like a statement, or when it cannot be checked (not a PDF - images, csv, txt, any
-# other type -, a PDF not readable locally, a non-empty page without text layer, or a scan page - images cover at
-# least half of it - with under 40 words of text, e.g. only the scan app's footer); a born-digital page with little
+# recognises it, when it looks like a statement, or when it cannot be checked (not a PDF - images, csv, txt, office
+# files, spreadsheets, html, xml, ZIP archives, any other type; inside a ZIP every member below such a folder -,
+# a PDF not readable locally, a non-empty page without text layer, or a scan page - images cover at least half of
+# it - with under 40 words of text, e.g. only the scan app's footer); a born-digital page with little
 # text is checkable. Only a text PDF that passes goes to the API like any other document. Only the refused files
 # protect their copies elsewhere. '*kontoausz*' is
 # deliberately wide: real folder names are spelled inconsistently ('kontoauszügge matchen'). A folder in both
@@ -31,6 +32,6 @@ woerter = ["agb", "geschäftsbedingungen", "nutzungsbedingungen", "lieferbedingu
            "widerrufsbelehrung", "widerrufs belehrung", "widerrufsformular", "widerrufs formular",
            "widerrufsrecht", "rücksendeformular", "rücksende formular",
            "datenschutzerklärung", "datenschutz erklärung", "datenschutzhinweis", "datenschutzhinweise",
-           "datenschutz hinweise"]
+           "datenschutz hinweise", "terms of service", "terms and conditions"]
 # namen: the words are the whole name ('Datenschutz.pdf' yes, 'Datenschutz-Auskunft.pdf' no).
 namen = ["datenschutz"]

@@ -1,0 +1,120 @@
+"""The prompt and answer schema of the header-only call: the text of a document was extracted on this
+machine (TranscriptionRequest.extracted - a local reader, later also a mail body); the API only fills
+the header fields, the transcript is that text.
+
+Shared with the transcript prompt (TranscriptionPrompt, the one place of these parts): the field
+rules, the tag rules, the tag list, the hint lines and the schema fields besides `transkript`. Own:
+the purpose (system, static and cached like the transcript's) and the user text - ONE text block with
+file name, the type's label (FileTypes), today, the hints, what the extracted text is, and the first
+HEADER_TEXT_CHARS characters of the text, cut at a line end; a cut text ends with a line that says so.
+
+VERSION goes into the sidecar ([transkription] prompt_version) of a document made by this call; it is
+counted apart from the transcript prompt's (101 = header prompt, wording 1). Raise it whenever the
+wording or the schema changes.
+
+Size of the call (next to the prompt, for the cost estimate - CostEstimate.header uses them, nothing
+else does its own sums): INPUT_OVERHEAD_TOKENS (system text with a tag catalogue, schema, frame of the
+user text), CHARS_PER_TOKEN for the extracted text (German with numbers and table syntax), the fixed
+OUTPUT_TOKENS of an answer (the header JSON plus thinking), MAX_TOKENS the limit of the call (a header
+with a large margin; reaching it is the ordinary truncated error)."""
+from __future__ import annotations
+
+import math
+from decimal import Decimal
+
+from ..filetypes.file_types import FileTypes
+from ..localtext.extracted_text import ExtractedText
+from .transcription_prompt import FIELD_RULES, TAG_RULES, TranscriptionPrompt
+from .transcription_request import TranscriptionRequest
+
+HEADER_PURPOSE = """\
+Du füllst für das private Papierarchiv von Gunnar die Angaben über ein Dokument aus. Gunnar führt keine \
+Ablage: das Archiv ist die einzige durchsuchbare Fassung seiner Unterlagen, gesucht wird darin oft Jahre \
+später. Diesmal liest du kein Papier, sondern den Text, den ein Programm aus einer Datei ausgelesen hat \
+(Word, Excel, Präsentation, CSV-Tabelle, Webseite, Kalendereintrag …). Dieser Text wird vollständig als \
+Abschrift abgelegt – du schreibst ihn nicht ab, du leitest nur die Angaben daraus ab. Wo unten vom \
+Papier die Rede ist, ist dieser Text gemeint. Fehlt in den Angaben eine Frist, ein Betrag oder eine \
+Vertragsnummer, oder steht dort etwas, das nicht im Text steht, verpasst Gunnar eine Zahlung oder eine \
+Frist, ohne es zu merken: eine ehrlich leere Angabe ist besser als eine plausible Vermutung."""
+
+EXTRACTION_NOTE = """\
+Den folgenden Text hat ein Programm auf Gunnars Rechner aus dieser Datei ausgelesen. Zahlen aus Tabellen \
+sind Rohwerte mit Dezimalpunkt (1234.5 bedeutet 1.234,50), Daten stehen als JJJJ-MM-TT, die Zeilen \
+`<!-- Blatt N: Name -->` und `<!-- Folie N -->` markieren Tabellenblätter und Folien. Schreib nichts ab, \
+fülle nur die Felder."""
+
+
+class HeaderPrompt:
+    VERSION = 101
+    HEADER_TEXT_CHARS = 60_000
+    MAX_TOKENS = 16_000
+    INPUT_OVERHEAD_TOKENS = 4_000
+    CHARS_PER_TOKEN = Decimal("2.5")
+    OUTPUT_TOKENS = 2_000
+
+    def __init__(self, known_tags: tuple[tuple[str, str], ...] = ()):
+        self._shared = TranscriptionPrompt(known_tags)
+
+    def system_text(self) -> str:
+        return "\n\n".join((HEADER_PURPOSE, FIELD_RULES, TAG_RULES, self._shared.tag_list()))
+
+    def user_text(self, request: TranscriptionRequest) -> str:
+        extracted = self._extracted(request)
+        label = FileTypes.of(request.path).label or "Datei"
+        lines = [f"Dokument: {request.file_name} ({label}). Heute ist der {request.today.isoformat()}."]
+        lines.extend(TranscriptionPrompt.hint_lines(request.hints))
+        lines += [EXTRACTION_NOTE, "", "Text der Datei:", "", self.shown(extracted.text).rstrip("\n")]
+        if self.seen_part(extracted):
+            lines += ["", f"[… gekürzt: die ersten {self._count(self.sent_chars(extracted))} von "
+                          f"{self._count(extracted.total_chars)} Zeichen]"]
+        return "\n".join(lines)
+
+    @staticmethod
+    def schema() -> dict:
+        return TranscriptionPrompt.object_schema(TranscriptionPrompt.header_properties())
+
+    # --- the part of the text the call sees ---------------------------------------------------
+    @classmethod
+    def shown(cls, text: str) -> str:
+        """the first HEADER_TEXT_CHARS characters of text, cut at the last line end inside them (at
+        the limit itself when that part has no line end)"""
+        if len(text) <= cls.HEADER_TEXT_CHARS:
+            return text
+        cut = text.rfind("\n", 0, cls.HEADER_TEXT_CHARS)
+        return text[:cut if cut > 0 else cls.HEADER_TEXT_CHARS]
+
+    @classmethod
+    def sent_chars(cls, extracted: ExtractedText) -> int:
+        return len(cls.shown(extracted.text))
+
+    @classmethod
+    def seen_part(cls, extracted: ExtractedText) -> bool:
+        """the call sees only a part of the document's text (cut here, or already by the reader)"""
+        return cls.sent_chars(extracted) < extracted.total_chars
+
+    @classmethod
+    def notes(cls, extracted: ExtractedText) -> tuple[str, ...]:
+        """the notes in front of the stored transcript: the reader's, and when the call saw only a part
+        of the text, which part the header was made from"""
+        if not cls.seen_part(extracted):
+            return extracted.notes
+        return extracted.notes + (f"Kopfdaten (Titel, Datum, Betrag, Schlagwörter) aus den ersten "
+                                  f"{cls._count(cls.sent_chars(extracted))} von "
+                                  f"{cls._count(extracted.total_chars)} Zeichen erstellt.",)
+
+    # --- size of the call (cost estimate) --------------------------------------------------------
+    @classmethod
+    def input_tokens(cls, chars: int) -> int:
+        """the estimated input tokens of a header call on a text of `chars` characters"""
+        sent = min(max(0, chars), cls.HEADER_TEXT_CHARS)
+        return cls.INPUT_OVERHEAD_TOKENS + math.ceil(Decimal(sent) / cls.CHARS_PER_TOKEN)
+
+    @staticmethod
+    def _count(n: int) -> str:
+        return f"{n:,}".replace(",", ".")
+
+    @staticmethod
+    def _extracted(request: TranscriptionRequest) -> ExtractedText:
+        if request.extracted is None:
+            raise ValueError(f"{request.file_name}: header prompt without extracted text")
+        return request.extracted

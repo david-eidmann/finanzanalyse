@@ -92,7 +92,7 @@ class NotFiledListTest(IntakeCase):
         out = self.run_ok("dokumente", "nicht-aufgenommen")
         self.assertIn("1 gescheitert, 2 ausgelassen", out)
         self.assertIn("(--grund dateityp)", out)
-        self.assertIn("konten.xlsx - Dateityp wird nicht transkribiert", out)
+        self.assertIn("konten.xlsx - Dateityp wird hier nicht gelesen", out)
         self.assertIn(f"Datei {self.xlsx}", out)
         self.assertIn("bezahlt: 1 Aufruf,", out)
         self.assertIn("foto.jpg", out)

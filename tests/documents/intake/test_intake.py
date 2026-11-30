@@ -147,7 +147,7 @@ class ReportTest(IntakeCase):
         self.assertTrue(lines[todo + 3].startswith("Kosten:"))
 
         self.drop("s.txt", "Zweite Rechnung.\n")
-        self.drop("kaputt.docx", "x")
+        self.drop("kaputt.rtf", "x")
         code, out, _ = self.finanz("dokumente", "intake", "--json")
         self.assertEqual(code, 1)
         data = json.loads(out)
@@ -160,7 +160,7 @@ class ReportTest(IntakeCase):
                                      "nicht_aufgenommen"})
         self.assertEqual(data["anzahl"], {"fehlgeschlagen": 1, "gespeichert": 1})
         failed = next(f for f in data["dateien"] if f["status"] == "fehlgeschlagen")
-        self.assertIn("kaputt.docx: Dateityp '.docx' wird nicht transkribiert", failed["grund"])
+        self.assertIn("kaputt.rtf: RTF-Dokument ('.rtf') wird nicht gelesen - in Word oder LibreOffice", failed["grund"])
         self.assertEqual(data["kosten"]["input_tokens"], 1000)
         self.assertEqual(len(data["zu_tun"]), 2)
 
@@ -176,7 +176,7 @@ class LimitAndDryRunTest(IntakeCase):
 
     def test_dry_run_stores_nothing_calls_nothing_and_refreshes_only_the_list(self):
         self.pdf(self.zone / "brief.pdf", "Erfundener Brief")
-        self.drop("tabelle.xlsx", "x")
+        self.drop("tabelle.rtf", "x")
         self.drop("geheim.txt", "Geheim.\n", local=True)
         known = self.put(self.outside / "k.txt", "Bekannt.\n")
         self.run_ok("dokumente", "intake", str(known))
@@ -191,12 +191,12 @@ class LimitAndDryRunTest(IntakeCase):
         self.assertEqual(self.create_calls, [], "no transcriber, no API call")
         self.assertIn("Probelauf ohne API und ohne Ablage: 4 Datei(en)", out)
         # the list: only the certain failure (type), not 'key missing'; the preview says it refreshed it
-        self.assertEqual(self.rows("SELECT name, reason, tries FROM document_not_filed"), [("tabelle.xlsx", "dateityp", 0)])
+        self.assertEqual(self.rows("SELECT name, reason, tries FROM document_not_filed"), [("tabelle.rtf", "dateityp", 0)])
         self.assertTrue(out.rstrip().endswith("zeigen mit 'finanz dokumente nicht-aufgenommen'."), out)
         self.assertIn("Nicht aufgenommen (nur diese Liste aufgefrischt): 1 gescheitert, 0 ausgelassen", out)
         self.assertIn("inbox/dokumente/brief.pdf (pdf, 1 kB, 1 S., api) - würde scheitern: Gunnar, der Schlüssel", out)
-        self.assertIn("tabelle.xlsx", out)
-        self.assertIn("wird nicht transkribiert", out)
+        self.assertIn("tabelle.rtf", out)
+        self.assertIn("wird nicht gelesen - in Word oder LibreOffice als .docx oder PDF speichern", out)
         self.assertIn("inbox/dokumente/lokal/geheim.txt (txt, 1 kB, lokal) - würde gespeichert", out)
         self.assertIn("schon da", out)
 

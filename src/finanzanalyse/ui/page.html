@@ -212,6 +212,9 @@ mark { background: var(--mark); color: var(--text); border-radius: 2px; padding:
 .page-sep:first-child { margin-top: 0; }
 .illegible { color: var(--warn); font-style: italic; }
 .table-wrap { overflow-x: auto; margin: 0 0 10px; }
+.transcript .table-wrap { max-width: 100%; }
+.transcript table { overflow-wrap: normal; }
+.transcript td { min-width: 4ch; }
 table { border-collapse: collapse; }
 .transcript table, table.data { font-size: .93em; }
 .transcript th, .transcript td, table.data th, table.data td { border: 1px solid var(--border); padding: 3px 8px; vertical-align: top; text-align: left; }
@@ -332,7 +335,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
   // so no server value can ever become markup, a script or an event handler.
   const SAFE_ATTRS = new Set(['class', 'id', 'href', 'src', 'alt', 'title', 'type', 'for', 'name', 'value',
     'placeholder', 'role', 'tabindex', 'colspan', 'scope', 'start', 'target', 'rel', 'disabled', 'checked',
-    'selected', 'hidden', 'min', 'max', 'autocomplete', 'loading', 'span', 'open']);
+    'selected', 'hidden', 'min', 'max', 'autocomplete', 'loading', 'span', 'open', 'download']);
   const SAFE_URL = /^(#[^\s]*|\/original\/[0-9a-f]{64}\?t=[A-Za-z0-9_%-]*)$/;
 
   function h(tag, attrs, ...children) {
@@ -511,6 +514,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
   // so raw HTML in a transcript is shown literally.
   const markdown = {
     PAGE: /^\s*<!--\s*Seite\s+(\d+)\s*-->\s*$/,
+    // sheet and slide markers of locally extracted documents (xlsx, pptx ...): drawn like a page marker
+    PART: /^\s*<!--\s*(?:(Blatt\s+\d+(?::[^\r\n]*?)?)|(Folie\s+\d+))\s*-->\s*$/,
     HEADING: /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/,
     BULLET: /^\s*[-*+]\s+(.*)$/,
     ORDERED: /^\s*(\d{1,9})[.)]\s+(.*)$/,
@@ -529,6 +534,9 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         if (!line.trim()) { i += 1; continue; }
         if ((m = markdown.PAGE.exec(line))) {
           out.appendChild(h('div', { class: 'page-sep', role: 'separator' }, 'Seite ' + m[1]));
+          i += 1;
+        } else if ((m = markdown.PART.exec(line))) {
+          out.appendChild(h('div', { class: 'page-sep', role: 'separator' }, (m[1] || m[2]).trim()));
           i += 1;
         } else if (markdown.FENCE.test(line)) {
           const body = [];
@@ -565,7 +573,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
 
     startsBlock(lines, i) {
       const line = lines[i];
-      return markdown.PAGE.test(line) || markdown.FENCE.test(line) || markdown.HEADING.test(line) ||
+      return markdown.PAGE.test(line) || markdown.PART.test(line) || markdown.FENCE.test(line) || markdown.HEADING.test(line) ||
         markdown.RULE.test(line) || markdown.BULLET.test(line) || markdown.ORDERED.test(line) ||
         markdown.QUOTE.test(line) || markdown.isTableStart(lines, i);
     },
@@ -594,7 +602,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       const aligns = markdown.splitRow(lines[i + 1]).map((c) => (c.startsWith(':') && c.endsWith(':') ? 'al-center' : c.endsWith(':') ? 'al-right' : null));
       i += 2;
       const tbody = h('tbody');
-      while (i < lines.length && lines[i].trim() && lines[i].includes('|') && !markdown.PAGE.test(lines[i])) {
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|') && !markdown.PAGE.test(lines[i]) && !markdown.PART.test(lines[i])) {
         const cells = markdown.splitRow(lines[i]);
         const tr = h('tr');
         for (let c = 0; c < Math.max(cells.length, head.length); c += 1) {
@@ -1126,6 +1134,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
     VIEWS: ['original', 'abschrift', 'roh'],
     viewer(d, id, text, requested) {
       const src = urls.original(id);
+      const shown = d.anzeigbar !== false;   // false: the original is a download only (nothing is rendered inline)
       const initial = DocumentView.VIEWS.includes(requested) ? requested : (String(text || '').trim() ? 'abschrift' : 'original');
       const sw = switcher('Ansicht', [
         { key: 'original', text: 'Original', build: () => DocumentView.original(d, src) },
@@ -1134,12 +1143,18 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       ], initial, (key) => history.replaceState(null, '', urls.doc(id) + '?ansicht=' + key));
       return h('section', { 'aria-label': 'Original und Abschrift' },
         h('div', { class: 'viewer-head' }, sw.bar,
-          h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, 'Original in neuem Tab')),
+          shown ? h('a', { href: src, target: '_blank', rel: 'noopener noreferrer' }, 'Original in neuem Tab') : null),
         sw.body);
     },
     original(d, src) {
       const ext = String(d.endung || '').toLowerCase();
       const mime = String(d.mime || '');
+      if (d.anzeigbar === false) {
+        const kind = d.dateiart || 'Datei';
+        return h('div', { class: 'download-box' },
+          h('p', { class: 'state', role: 'status' }, kind + ' (' + (ext || 'unbekannt') + '): Das Original wird nicht im Browser angezeigt. Die Abschrift zeigt den Inhalt.'),
+          h('p', null, h('a', { href: src, download: d.datei || 'original' }, 'Original herunterladen')));
+      }
       if (ext === 'pdf' || mime === 'application/pdf') return h('iframe', { class: 'viewer', src, title: 'Original (PDF)' });
       if (/^image\/(png|jpeg)$/.test(mime) || ['png', 'jpg', 'jpeg'].includes(ext)) return h('img', { class: 'viewer-img', src, alt: 'Original: ' + (d.titel || d.datei || '') });
       if (ext === 'txt' || mime.startsWith('text/plain')) return h('iframe', { class: 'viewer', src, title: 'Original (Text)' });

@@ -6,18 +6,20 @@ its attachments go to disk, never all into memory):
 2. the index's attachment list judged by AttachmentFilter; the skipped ones are counted by reason,
    boilerplate (AttachmentFilter.BOILERPLATE) is listed by name in report.boilerplate instead;
    no wanted attachment -> the mail is not read at all;
-3. MailExtractor writes the attachments (only PDFs when no images are wanted) with their JSON into
-   staging/<ID>/; a mail that cannot be read (MailError) is a named failure, its folder is dropped,
-   the run goes on;
-4. each extracted file is judged once more from its JSON: unwanted -> deleted from staging at once;
-   wanted without a document extension (content type pdf/jpeg/png) -> renamed with the extension;
+3. MailExtractor writes all attachments of the mail with their JSON into staging/<ID>/; a mail that
+   cannot be read (MailError) is a named failure, its folder is dropped, the run goes on;
+4. each extracted file the index already judged unwanted is deleted from staging at once (its count
+   and list entry come from step 2); every other one is judged once more from its JSON: unwanted ->
+   deleted with a list entry; wanted without the extension of its type (by content type) -> renamed
+   with that extension (a zip stays a zip: the intake unpacks it);
 5. SourceCollector.mail(item): an IntakeSource of origin MAIL, removed after storing, with the
    hints, presets and the provenance of its mail ([[herkunft]]).
 
 Every attachment left out here becomes an entry of the list 'nicht aufgenommen' in
 collector.not_filed (one per attachment, from the index data - name, size, type; nothing extracted
 for it, no sha256; MailAttachmentPlace builds the same provenance an extract gets): excluded sender
-('absender', the attachments the counts name), other type ('dateityp'), image not asked for / small
+('absender', the attachments the counts name), a type nothing reads ('dateityp', text with the hint),
+a type left out on purpose ('keine_unterlage', 'bild' for GIF/ICO), image not asked for / small
 ('bild'), boilerplate ('beipack'), every wanted attachment of a mail that cannot be read
 ('nicht_lesbar'), and a file judged unwanted after extraction. The counts above stay as they are."""
 from __future__ import annotations
@@ -71,15 +73,16 @@ class MailAttachmentStager:
                 report.boilerplate.append(self._boilerplate_name(attachment["filename"], hit.id))
             elif reason is not None:
                 report.skip(reason)
-        self._left_out(place, [self._judged(v) for v in verdicts])
+        self._left_out(place, [None if v is None else self.filter.not_filed(place.name(a), a["content_type"], v)
+                               for a, v in zip(hit.attachments, verdicts)])
         if not wanted:
             report.mails_without += 1
             return []
+        judged = {key: v for key, v in zip(place.keys(), verdicts) if v is not None}
         try:
-            files = self.extractor.extract(hit.id, self.staging.path, eml=False, attachments=True,
-                                           attachment_type=None if self.filter.images else "pdf")
+            files = self.extractor.extract(hit.id, self.staging.path, eml=False, attachments=True)
             seen: dict[str, int] = {}
-            sources = [s for s in (self._source(f, seen) for f in files) if s is not None]
+            sources = [s for s in (self._source(f, seen, judged) for f in files) if s is not None]
         except (MailError, DocumentsError) as e:
             log.warning("mail %d not staged: %s", hit.id, e)
             self.staging.discard(hit.id)
@@ -88,37 +91,42 @@ class MailAttachmentStager:
                                    for v in verdicts])
             return []
         report.mails_read += 1
-        report.domains += [SenderExclusion.domain(hit.from_addr)] * len(sources)
+        domain = SenderExclusion.domain(hit.from_addr)
+        report.domains.update({source.path: domain for source in sources})
         return sources
 
     def _left_out(self, place: MailAttachmentPlace, reasons: list) -> None:
         self.collector.not_filed.extend(place.entries(reasons))
 
-    @staticmethod
-    def _judged(verdict: str | None) -> tuple | None:
-        """an attachment the filter left out: (its class on the list, the filter's reason as text)"""
-        return None if verdict is None else (AttachmentFilter.NOT_FILED[verdict], verdict)
-
-    def _source(self, file: Path, seen: dict[str, int]) -> IntakeSource | None:
-        """seen: per attachment name, how many of that name this mail had so far (NotFiledKey)"""
+    def _source(self, file: Path, seen: dict[str, int], judged: dict[tuple[str, int], str]) -> IntakeSource | None:
+        """seen: per attachment name, how many of that name this mail had so far (NotFiledKey);
+        judged: the index's verdicts on the unwanted attachments, by (name, same_name_index)"""
         item = MailInboxItem.load(file)
         name = item.original_name or file.name
         seen[name] = seen.get(name, 0) + 1
+        if (name, seen[name]) in judged:
+            self._remove(file, item)                       # counted and listed from the index already
+            return None
         reason = self.filter.reason(name, item.content_type, file.stat().st_size)
         if reason is not None:
             entry = self._boilerplate_name(name, file.parent.name)
             if reason == AttachmentFilter.BOILERPLATE and entry not in self.report.boilerplate:
                 self.report.boilerplate.append(entry)     # the index named it otherwise
             log.info("%s: not wanted after extraction (%s) - removed from staging", file.name, item.content_type)
+            listed, text = self.filter.not_filed(name, item.content_type, reason)
             self.collector.not_filed.append(NotFiledEntry.of_path(
-                item.provenance(), file, AttachmentFilter.NOT_FILED[reason], reason, same_name_index=seen[name]))
-            file.unlink()
-            item.sidecar.unlink(missing_ok=True)
+                item.provenance(), file, listed, text, same_name_index=seen[name]))
+            self._remove(file, item)
             return None
         staged = self.filter.staged_name(file.name, item.content_type)
         if staged != file.name:
             item = MailInboxItem.load(self._rename(file, item.sidecar, staged))
         return dataclasses.replace(self.collector.mail(item), same_name_index=seen[name])
+
+    @staticmethod
+    def _remove(file: Path, item: MailInboxItem) -> None:
+        file.unlink()
+        item.sidecar.unlink(missing_ok=True)
 
     @staticmethod
     def _boilerplate_name(name: str, mail_id) -> str:

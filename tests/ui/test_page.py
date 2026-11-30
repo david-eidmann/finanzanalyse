@@ -58,6 +58,19 @@ class PageTest(unittest.TestCase):
         self.assertIsNone(re.search(r"(src|href)\s*=\s*[\"']?(https?:)?//", html, re.IGNORECASE),
                           "no external resources")
 
+    @unittest.skipIf(real_page() is None, "page.html gibt es noch nicht")
+    def test_real_page_offers_other_types_as_download_only(self):
+        html = real_page()
+        self.assertIn("Das Original wird nicht im Browser angezeigt. Die Abschrift zeigt den Inhalt.", html)
+        self.assertIn("Original herunterladen", html)
+        original = html[html.index("    original(d, src) {"):]
+        original = original[:original.index("\n    },")]
+        self.assertLess(original.index("d.anzeigbar === false"), original.index("'iframe'"))
+        self.assertLess(original.index("d.anzeigbar === false"), original.index("'img'"))
+        self.assertEqual(original.count("'iframe'"), 2, "only pdf and txt are framed")
+        for marker in ("Blatt", "Folie"):
+            self.assertIn(marker, html)
+
 
 if __name__ == "__main__":
     unittest.main()

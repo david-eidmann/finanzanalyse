@@ -28,12 +28,19 @@
    gescheitert" unless --nochmal, or a cut-off one with a higher output limit now) - nothing sent; and
    the pages its API calls are charged for (CostEstimate.pages; a PDF whose page count is unknown:
    PageRanges.pages_from_size, said so in the preview).
+A file of a locally read type (FileInspection.header_only: docx, xlsx, csv, html ...) goes through
+the same steps: its bank check is BankRule with the extracted text and tables (and the zip it came
+from); then ONE header-only call - no byte, page or output limits (never "zu lang"), priced by the
+length of its text (PlannedSource.header_chars, CostEstimate.document); the paid-failure memory as
+for every API document. A file that is no paper (NotPaperworkError: a type left out on purpose, a
+decoration html) is named as left out (IntakeFileResult.left_out), not as a failure.
 A failure is named for that file (PlannedSource.error); the others go on."""
 from __future__ import annotations
 
 import logging
 
 from ...core.file_hash import FileHash
+from ..notfiled.not_filed_reason import NotFiledReason
 from ..archive.archive_repository import ArchiveRepository
 from ..archive.sidecar import Sidecar
 from ..archive.sidecar_error import SidecarError
@@ -86,7 +93,7 @@ class IntakePlanner:
 
     def _plan(self, index: int, source: IntakeSource) -> PlannedSource:
         intake = self.intake
-        result = IntakeFileResult(source=intake.shown(source.path), origin=source.origin, route=source.route)
+        result = IntakeFileResult(source=intake.shown_source(source), origin=source.origin, route=source.route)
         p = PlannedSource(source, result, index=index)
         try:
             if not source.path.is_file():
@@ -112,15 +119,21 @@ class IntakePlanner:
                 raise intake.not_local(source.path.name)
             if not source.local:
                 intake.guard.check(source.path, inspection.local_text, source.original_name,
-                                   inspection.locally_unreadable)
+                                   inspection.locally_unreadable, extracted=inspection.extracted,
+                                   container_name=source.container)
                 result.mixed_bank_folder = intake.rules.is_mixed_bank_path(source.path)    # released by it
             self._by_sha[p.sha256] = p
+            if inspection.header_only:       # one header-only call on the extracted text, never zu_lang
+                p.header_chars = len(inspection.extracted.text)
+                result.header_only = True
             p.fingerprint = TextFingerprint.of(p.inspection.local_text)
             self._follow_text(p)
             if p.needs_api:         # the API limits only for a file that is sent
-                DocumentLimits.check(source.path, inspection.media_type, inspection.pages)
-                limit = intake.output_tokens_limit       # every answer must hold its part (review M2)
-                p.calls = result.calls = self._calls(source.path.name, inspection, limit)
+                limit = intake.call_limit(p.header_only)    # every answer must hold its part (review M2)
+                if not p.header_only:   # its bytes are never sent: no byte, page or output limits
+                    DocumentLimits.check(source.path, inspection.media_type, inspection.pages)
+                    p.calls = self._calls(source.path.name, inspection, limit)
+                result.calls = p.calls
                 intake.paid_failures.check(p.sha256, source.path.name, limit, intake.retry_paid)
                 # what has no text layer cannot be checked for being a statement: shown as its own group
                 result.no_text_pages = inspection.pages_without_text
@@ -135,6 +148,7 @@ class IntakePlanner:
             result.bank_refused = isinstance(e, BankStatementError)
             result.too_long = isinstance(e, DocumentTooLongError)
             result.paid_failure = isinstance(e, PaidFailureError)
+            result.left_out = p.failure.kind == NotFiledReason.LEFT_OUT     # no paper: not a failure
         return p
 
     @staticmethod

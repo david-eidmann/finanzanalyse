@@ -6,12 +6,19 @@ reason.
 
 locally_unreadable: the local reader could not open this PDF, but it is neither password-protected
 nor broken - it may go to the API. Its text is None (nothing about its content was checked locally:
-no bank content check, no text fingerprint), pages is the second reader's count or None (unknown)."""
+no bank content check, no text fingerprint), pages is the second reader's count or None (unknown).
+
+extracted: a file of a locally read type (DocumentMediaType.EXTRACTED: docx, xlsx, csv, html ...) -
+what its local reader got out of it (local_text is its text, pages None). Such a file goes to the
+API only as ONE header-only call on that text (header_only), never as bytes; the bank rule checks
+its tables. extension: the file's extension ('.xlsx') - the kind of such a file."""
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..filetypes.file_types import FileTypes
+from ..localtext.extracted_text import ExtractedText
 from ..transcription.document_limits import DocumentLimits
 from ..transcription.document_media_type import DocumentMediaType
 from ..transcription.document_reader import DocumentReader
@@ -25,6 +32,8 @@ class FileInspection:
     pages: int | None
     local_text: str | None
     locally_unreadable: bool = False
+    extracted: ExtractedText | None = None
+    extension: str = ""
 
     @classmethod
     def of(cls, path: Path, api: bool, reader: DocumentReader | None = None) -> "FileInspection":
@@ -33,14 +42,20 @@ class FileInspection:
         reading = (reader or DocumentReader()).read(path)
         if api:
             DocumentLimits.check(path, media_type, reading.pages)
-        return cls(media_type, path.stat().st_size, reading.pages, reading.text, reading.locally_unreadable)
+        return cls(media_type, path.stat().st_size, reading.pages, reading.text, reading.locally_unreadable,
+                   reading.extracted, FileTypes.of(path).extension)
+
+    @property
+    def header_only(self) -> bool:
+        """read locally: the transcript is the extracted text, the API only fills the header"""
+        return self.extracted is not None
 
     @property
     def pages_without_text(self) -> int:
         """pages without a text layer (a scan, a photo, an image page in a PDF, a PDF the local reader
-        cannot open): what the local checks (bank statement, same text) cannot read. A .txt has none;
-        an image is one such page."""
-        if self.media_type == DocumentMediaType.TEXT:
+        cannot open): what the local checks (bank statement, same text) cannot read. A .txt and a
+        locally read file have none; an image is one such page."""
+        if self.media_type == DocumentMediaType.TEXT or DocumentMediaType.is_extracted(self.media_type):
             return 0
         if self.local_text is None:
             return max(1, self.pages or 1)
@@ -48,6 +63,8 @@ class FileInspection:
 
     @property
     def kind(self) -> str:
-        """short type for the output ('pdf', 'jpg', ...)"""
+        """short type for the output ('pdf', 'jpg', ...; a locally read file: its extension, 'xlsx')"""
+        if DocumentMediaType.is_extracted(self.media_type):
+            return self.extension.lstrip(".")
         return {DocumentMediaType.PDF: "pdf", DocumentMediaType.JPEG: "jpg", DocumentMediaType.PNG: "png",
                 DocumentMediaType.TEXT: "txt"}.get(self.media_type, self.media_type)

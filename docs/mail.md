@@ -75,12 +75,13 @@ JSON, legt ihn ins Dokumentenarchiv und entfernt danach das JSON; `finanz akten 
 weiter und legt ebenfalls ins Archiv ab (`docs/archiv.md`).
 
 **Der Ein-Schritt-Weg:** `finanz dokumente mails` macht beides auf einmal. Es wählt Mails mit denselben Filtern
-wie `search` (`--ids` für genau diese Mails), zieht deren Dokument-Anhänge (Standard: PDFs der
-finanzrelevanten Mails; `--bilder` auch JPEG/PNG) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
+wie `search` (`--ids` für genau diese Mails), zieht deren Dokument-Anhänge (Standard: PDF, `.txt`, Office-Dateien,
+Tabellen, HTML und ZIP-Archive der finanzrelevanten Mails, die Typentabelle steht in `docs/archiv.md`; `--bilder` auch
+JPEG/PNG; eine Mail wird gewählt, wenn ein Anhang gewollt, Beipack oder von nicht unterstütztem Typ ist) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
 und legt sie durch die Pipeline des Archivs ab; die Herkunft (Absender, Betreff, Anhang, Message-ID) steht
 danach in der Begleitdatei. Zuerst `--dry-run`: Vorschau mit Seiten, geschätzten Kosten und den häufigsten
 Absender-Domains, nichts wird gesendet und nichts abgelegt; aufgefrischt wird nur die Liste „nicht aufgenommen“, auf
-der jeder ausgelassene Anhang (Absender, Bild, Beipack, anderer Typ) und jede nicht lesbare Mail mit Grund steht
+der jeder ausgelassene Anhang einer gewählten Mail (Absender, Bild, Beipack, keine Unterlage, anderer Typ) und jede nicht lesbare Mail mit Grund steht
 (`finanz dokumente nicht-aufgenommen`). Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
 Geld (`--budget USD` als Deckel). Absender lassen sich auslassen (`--ohne-absender`, `regeln/archivquellen.toml`).
 Der Mail-Index wird nur gelesen. Alles Weitere: `docs/archiv.md`, Abschnitt „Mail-Anhänge ablegen“.

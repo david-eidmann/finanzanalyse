@@ -39,7 +39,9 @@ class DocumentRoute(Route):
             titles = {d.sha256: d.title for d in separated}
             data = {
                 "dokument": {**doc.to_dict(), "betrag": papers.money(doc.amount_cents),
-                             "endung": papers.extension(doc.file_name), "mime": OriginalFile.type_for(doc.file_name),
+                             "endung": papers.extension(doc.file_name), "dateiart": papers.file_kind(doc.file_name),
+                             "anzeigbar": OriginalFile.is_inline(doc.file_name),
+                             "mime": OriginalFile.type_for(doc.file_name),
                              "original_url": f"/original/{sha}", "herkunft_zeilen": [o.line() for o in doc.origins],
                              "eintraege": DeadlineJson.many(DeadlineList.own_entries(doc, today)),
                              "transkription": self.transcription(reader, doc)},

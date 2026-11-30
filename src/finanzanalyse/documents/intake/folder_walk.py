@@ -10,10 +10,15 @@ pattern of [ordner] ausschluss. A document file whose name is boilerplate (owner
 with --mit-beipack) is listed in `boilerplate`, not taken; the intake report shows it as a group.
 
 Besides the counts, every source left out becomes an entry of the list 'nicht aufgenommen'
-(`not_filed`): a file of another type one by one (hashed when readable; 'dateityp'), an excluded or
+(`not_filed`): a file the type table (FileTypes) does not want one by one (hashed when readable; a
+type left out on purpose with its reason - 'keine_unterlage', 'bild' -, an unsupported one as
+'dateityp'; the table's sentence with the hint as text), an excluded or
 ignored file one by one (not read; 'ordnermuster'), an excluded folder ONCE with the count of its
 files ('ordnermuster', type 'ordner'), a boilerplate file ('beipack'), a folder that cannot be
-listed ('nicht_lesbar', type 'ordner')."""
+listed ('nicht_lesbar', type 'ordner').
+
+A wanted file (a document type or a ZIP, which is unpacked later) becomes a source marked
+boilerplate_applies (the boilerplate names apply to its ZIP members as well)."""
 from __future__ import annotations
 
 import os
@@ -25,13 +30,13 @@ from ..archive.document_store import DocumentStore
 from ..archive.provenance import Provenance
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
-from ..transcription.document_media_type import DocumentMediaType
+from ..filetypes.file_category import FileCategory
+from ..filetypes.file_types import FileTypes
 from .boilerplate_names import BoilerplateNames
 from .intake_source import IntakeSource
 
 
 class FolderWalk:
-    NO_EXTENSION = "(ohne Endung)"
     IGNORED = "ignoriert (versteckt, temp_*, desktop.ini)"
     SHOWN_TYPES = 8
 
@@ -40,7 +45,8 @@ class FolderWalk:
         self.root = root
         self.sources: list[IntakeSource] = []
         self.boilerplate: list[str] = []                 # document files left out as Beipack (BoilerplateNames)
-        self.skipped: Counter[str] = Counter()
+        self.skipped: Counter[str] = Counter()            # extension -> files of an unsupported type
+        self.left_out_types: Counter[str] = Counter()     # extension -> files of a type left out (no paper)
         self.excluded: Counter[str] = Counter()          # pattern -> files below / excluded files
         self.excluded_dirs: Counter[str] = Counter()     # pattern -> excluded folders
         self.links = 0
@@ -116,15 +122,17 @@ class FolderWalk:
                                                f"ausgelassen ({pattern})", size_bytes=self._size(path)))
 
     def _file(self, path: Path) -> None:
-        if path.suffix.lower() not in DocumentMediaType.BY_EXTENSION:
-            self.skipped[path.suffix.lower() or self.NO_EXTENSION] += 1
+        file_type = FileTypes.of(path)
+        if not file_type.is_wanted:
+            left_out = file_type.category == FileCategory.LEFT_OUT
+            (self.left_out_types if left_out else self.skipped)[file_type.shown] += 1
             try:
                 sha256 = FileHash.sha256(path)
             except OSError:
                 sha256 = ""
             self.not_filed.append(NotFiledEntry.of(
-                NotFiledEntry.place(path), NotFiledReason.FILE_TYPE,
-                f"Dateityp '{path.suffix.lower() or self.NO_EXTENSION}' wird nicht transkribiert",
+                NotFiledEntry.place(path), NotFiledReason.of_code(file_type.reason),
+                file_type.refusal(path.name).removeprefix(f"{path.name}: "),
                 sha256=sha256, size_bytes=self._size(path)))
             return
         owner = self.owner
@@ -135,7 +143,8 @@ class FolderWalk:
                 f"{BoilerplateNames.LABEL} - mitnehmen mit {BoilerplateNames.FLAG}", size_bytes=self._size(path)))
             return
         self.sources.append(IntakeSource(path, IntakeSource.FILE, local=owner.local, remove_after=False,
-                                         presets=owner.presets, provenance=Provenance.file(path)))
+                                         presets=owner.presets, provenance=Provenance.file(path),
+                                         boilerplate_applies=True))
 
     def _is_data_dir(self, path: Path) -> bool:
         """fail closed: a folder whose identity cannot be told counts as the data dir (not entered)"""
@@ -170,11 +179,13 @@ class FolderWalk:
 
     def note(self) -> str:
         parts = [f"{len(self.sources)} Dokument(e)"]
-        if self.skipped:
-            shown = ", ".join(f"{ext} {n}" for ext, n in self._ranked(self.skipped)[:self.SHOWN_TYPES])
-            more = len(self.skipped) - self.SHOWN_TYPES
-            parts.append(f"{sum(self.skipped.values())} andere Datei(en) nicht gelesen ({shown}"
-                         + (f", {more} weitere Typen" if more > 0 else "") + ")")
+        for counts, what in ((self.left_out_types, "bewusst ausgelassen (keine Unterlage)"),
+                             (self.skipped, "nicht unterstützt (wie sie hineinkommen: 'finanz dokumente nicht-aufgenommen')")):
+            if counts:
+                shown = ", ".join(f"{ext} {n}" for ext, n in self._ranked(counts)[:self.SHOWN_TYPES])
+                more = len(counts) - self.SHOWN_TYPES
+                parts.append(f"{sum(counts.values())} Datei(en) {what}: {shown}"
+                             + (f", {more} weitere Typen" if more > 0 else ""))
         if self.excluded:
             parts.append(f"{sum(self.excluded.values())} Datei(en) ausgelassen ("
                          + ", ".join(self._excluded_text(p, n) for p, n in self._ranked(self.excluded)) + ")")

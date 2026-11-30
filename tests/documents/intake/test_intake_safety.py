@@ -163,14 +163,14 @@ class NamedFailureTest(IntakeCase):
             "netz.txt": ApiCallError("netz.txt: API nicht erreichbar", status=503, retryable=True),
         })
         files = [self.drop(n, f"Inhalt {n}.\n") for n in ("abgelehnt.txt", "lang.txt", "netz.txt", "gut.txt")]
-        files.append(self.drop("tabelle.xlsx", "x"))
+        files.append(self.drop("tabelle.rtf", "x"))
         files.append(self.drop("kaputt.pdf", b"%PDF-1.4 kein echtes pdf"))
         files.append(self.drop("riesig.txt", "x" * 2000))
         with mock.patch.object(DocumentLimits, "max_file_bytes", return_value=1000):
             out, err = self.run_fails("dokumente", "intake")
         failed = out[out.index("Fehlgeschlagen"):]
         for fragment in ("abgelehnt.txt: das Modell hat abgelehnt", "lang.txt: Antwort abgeschnitten",
-                         "netz.txt: API nicht erreichbar", "tabelle.xlsx: Dateityp '.xlsx' wird nicht transkribiert",
+                         "netz.txt: API nicht erreichbar", "tabelle.rtf: RTF-Dokument ('.rtf') wird nicht gelesen",
                          "kaputt.pdf: PDF ist beschädigt", "riesig.txt: 0.0 MB - für die API sind höchstens"):
             self.assertIn(fragment, failed)
         self.assertIn("6 Datei(en) nicht abgelegt", err)

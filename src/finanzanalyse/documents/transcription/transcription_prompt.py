@@ -8,11 +8,18 @@ so the model reads and writes down the whole paper before it derives any metadat
 VERSION goes into every sidecar ([transkription] prompt_version): raise it whenever the wording
 or the schema changes in a way that changes results. A call for a page range (a long document in
 parts, RangedTranscriber) differs only in the closing line of the user text: system text, schema
-and the document block are the same in every call of the document, so they come from the cache."""
+and the document block are the same in every call of the document, so they come from the cache.
+
+FIELD_RULES, TAG_RULES, the tag list (tag_list), the hint lines (hint_lines) and the fields of the
+schema besides `transkript` (header_properties) are shared with the header-only call on a locally
+extracted text (HeaderPrompt) - they exist only here. KIND_NAMES: the labels of the transcribed
+types from the table of file types (FileTypes)."""
 from __future__ import annotations
 
-from .document_media_type import DocumentMediaType
+from ..filetypes.file_category import FileCategory
+from ..filetypes.file_types import FileTypes
 from .page_markers import PageMarkers
+from .transcription_hints import TranscriptionHints
 from .transcription_request import TranscriptionRequest
 
 PURPOSE = """\
@@ -97,8 +104,7 @@ Papier es zeigt."""
 
 NO_TAGS = "Es gibt noch keine Tagliste; vergib kurze, kleingeschriebene deutsche Tags."
 
-KIND_NAMES = {DocumentMediaType.PDF: "PDF", DocumentMediaType.JPEG: "Bild (JPG)",
-              DocumentMediaType.PNG: "Bild (PNG)", DocumentMediaType.TEXT: "Textdatei"}
+KIND_NAMES = {row.media_type: row.label for row in FileTypes.ROWS if row.category == FileCategory.TRANSCRIBED}
 
 
 class TranscriptionPrompt:
@@ -108,30 +114,19 @@ class TranscriptionPrompt:
         self.known_tags = tuple(known_tags)
 
     def system_text(self) -> str:
-        if self.known_tags:
-            tag_list = "\n".join(f"- `{name}`: {description}" if description else f"- `{name}`"
-                                 for name, description in self.known_tags)
-        else:
-            tag_list = NO_TAGS
-        return "\n\n".join((PURPOSE, TRANSCRIPT_RULES, FIELD_RULES, TAG_RULES, tag_list))
+        return "\n\n".join((PURPOSE, TRANSCRIPT_RULES, FIELD_RULES, TAG_RULES, self.tag_list()))
+
+    def tag_list(self) -> str:
+        if not self.known_tags:
+            return NO_TAGS
+        return "\n".join(f"- `{name}`: {description}" if description else f"- `{name}`"
+                         for name, description in self.known_tags)
 
     def user_text(self, request: TranscriptionRequest, pages: int | None) -> str:
         kind = KIND_NAMES.get(request.media_type, request.media_type)
         size = f", {pages} Seite{'n' if pages != 1 else ''}" if pages else ""
         lines = [f"Dokument: {request.file_name} ({kind}{size}). Heute ist der {request.today.isoformat()}."]
-        hints = request.hints
-        if not hints.is_empty():
-            lines.append("Hinweise (können falsch sein – das Papier gilt):")
-            if hints.date:
-                lines.append(f"- Datum: {hints.date.isoformat()}")
-            if hints.title:
-                lines.append(f"- Titel: {hints.title}")
-            if hints.sender:
-                lines.append(f"- Absender: {hints.sender}")
-            if hints.tags:
-                lines.append(f"- Tags: {', '.join(hints.tags)}")
-            if hints.note:
-                lines.append(f"- Notiz von Gunnar: {hints.note}")
+        lines.extend(self.hint_lines(request.hints))
         part = request.page_range
         if part is None:
             lines.append("Schreib das Dokument vollständig ab und fülle die Felder.")
@@ -144,12 +139,39 @@ class TranscriptionPrompt:
         return "\n".join(lines)
 
     @staticmethod
-    def schema() -> dict:
+    def hint_lines(hints: TranscriptionHints) -> list[str]:
+        if hints.is_empty():
+            return []
+        lines = ["Hinweise (können falsch sein – das Papier gilt):"]
+        if hints.date:
+            lines.append(f"- Datum: {hints.date.isoformat()}")
+        if hints.title:
+            lines.append(f"- Titel: {hints.title}")
+        if hints.sender:
+            lines.append(f"- Absender: {hints.sender}")
+        if hints.tags:
+            lines.append(f"- Tags: {', '.join(hints.tags)}")
+        if hints.note:
+            lines.append(f"- Notiz von Gunnar: {hints.note}")
+        return lines
+
+    @classmethod
+    def schema(cls) -> dict:
+        transcript = {"type": "string",
+                      "description": "vollständige, wörtliche Abschrift als Markdown mit <!-- Seite N -->"}
+        return cls.object_schema({"transkript": transcript, **cls.header_properties()})
+
+    @staticmethod
+    def object_schema(properties: dict) -> dict:
+        return {"type": "object", "properties": properties, "required": list(properties),
+                "additionalProperties": False}
+
+    @staticmethod
+    def header_properties() -> dict:
+        """the fields about the document (everything but `transkript`), in schema order"""
         date_or_null = {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]}
         text_or_null = {"anyOf": [{"type": "string"}, {"type": "null"}]}
-        properties = {
-            "transkript": {"type": "string",
-                           "description": "vollständige, wörtliche Abschrift als Markdown mit <!-- Seite N -->"},
+        return {
             "datum": {**date_or_null, "description": "Datum des Schreibens"},
             "absender": {**text_or_null, "description": "Aussteller, ohne Anschrift"},
             "titel": {"type": "string"},
@@ -167,5 +189,3 @@ class TranscriptionPrompt:
                 "required": ["art", "wert"],
                 "additionalProperties": False}},
         }
-        return {"type": "object", "properties": properties, "required": list(properties),
-                "additionalProperties": False}

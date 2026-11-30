@@ -109,7 +109,7 @@ class IntakeScheduler:
             return
         while self._queue and len(self._in_flight) < self.parallel:
             p = self._queue[0]
-            cost = self.budget.cost_of(p.charged_pages, p.calls) if p.needs_api else None
+            cost = self.budget.cost_of(p) if p.needs_api else None
             if cost is not None:
                 if self.budget.stop_text is None and not self.budget.fits(cost):
                     if self._in_flight:
@@ -181,7 +181,8 @@ class IntakeScheduler:
             elif isinstance(p.outcome_error, TranscriptionError):
                 usage = p.outcome_error.usage
             self.budget.settle(p.index, usage.cost() if usage is not None else None, p.charged_pages,
-                               calls=usage.calls if usage is not None else 1, planned_calls=p.calls)
+                               calls=usage.calls if usage is not None else 1, planned_calls=p.calls,
+                               per_page=not p.header_only)
             if self._unreadable_for_api(p, usage):
                 return
             self._judge(p)

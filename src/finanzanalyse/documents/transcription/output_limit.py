@@ -8,7 +8,11 @@ Estimate of the output tokens: the larger of
 plus RESERVE for the metadata of the answer and the thinking. Above max_tokens: DocumentTooLongError
 ("zu lang für einen Aufruf"), nothing is sent - unless the document goes in page ranges (PageRanges,
 RangedTranscriber): then each part is checked on its own (check_range), page by page: a page needs
-the larger of TOKENS_PER_PAGE and its own characters / CHARS_PER_TOKEN (page_needs)."""
+the larger of TOKENS_PER_PAGE and its own characters / CHARS_PER_TOKEN (page_needs).
+
+Only for a call that writes a transcript: a header-only call on a locally extracted text (EXTRACTED
+types, TranscriptionRequest.extracted) writes no transcript and has its own fixed limit
+(HeaderPrompt.MAX_TOKENS) - it is never checked here and never 'zu lang'."""
 from __future__ import annotations
 
 import math

@@ -5,7 +5,9 @@ the API); both are moved. Given files are copied (unless they lie in the drop zo
 extract with its JSON: moved). A given folder is walked (FolderSources): its document files are
 copied, never moved, changed or deleted; --ohne and [ordner] ausschluss of regeln/archivquellen.toml
 exclude folders and files; shop boilerplate ([beipack]: AGB, Widerruf, Datenschutz by file name) is
-left out of a folder walk unless --mit-beipack - never a file given by name or the drop zone."""
+left out of a folder walk unless --mit-beipack - never a file given by name or the drop zone.
+A ZIP archive is unpacked by the intake (ZipExpansion): --ohne and [ordner] ausschluss apply to its
+members wherever it came from, the boilerplate names where its source applies them."""
 from __future__ import annotations
 
 from ...cli.command import Command
@@ -32,14 +34,15 @@ class DokumenteIntakeCommand(Command):
                                 tags=tuple(args.tag))
         collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
         intake = IntakeOptions.intake(ctx, args)
+        boilerplate = IntakeOptions.boilerplate(intake, args)
         if args.pfade:
-            sources = collector.paths(args.pfade, intake.rules, tuple(args.ohne),
-                                      IntakeOptions.boilerplate(intake, args))
+            sources = collector.paths(args.pfade, intake.rules, tuple(args.ohne), boilerplate)
         else:
             if not args.dry_run:
                 collector.ensure_zone()
             sources = collector.drop_zone()
-        report = intake.run(sources, collector.notes, collector.boilerplate, collector.not_filed)
+        report = intake.run(sources, collector.notes, collector.boilerplate, collector.not_filed,
+                            excluded=tuple(args.ohne), boilerplate_names=boilerplate)
         return IntakeOutput.finish(ctx, report, args.json,
                                    f"Gunnar, der Eingang {ctx.data_dir.documents_inbox} ist leer "
                                    "(Dateien für die API dorthin, vertrauliche nach lokal/).", args.ausfuehrlich)

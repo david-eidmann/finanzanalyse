@@ -1,6 +1,7 @@
 """The text layer of a file, read locally (no network): PDF via pdfplumber, page by page with the
-same page markers the API transcript uses (PageMarkers); .txt decoded (UTF-8, else
-Windows-1252); images have no text layer (None, 1 page).
+same page markers the API transcript uses (PageMarkers); .txt decoded by the one rule of the local
+readers (TextDecoding: UTF-16 with BOM, UTF-8, else Windows-1252); images have no text layer (None, 1 page); an EXTRACTED type (docx, xlsx, ...) through
+its local reader (LocalTextReaders - text only, no pages; DocumentReader keeps the reader's notes).
 
 A PDF the parser cannot read - whatever pdfplumber/pdfminer raise on a damaged file, which is more
 than their own exception classes - is an UnreadableDocumentError naming the exception type and
@@ -15,8 +16,10 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
+from ..localtext.local_text_readers import LocalTextReaders
+from ..localtext.text_decoding import TextDecoding
 from .document_media_type import DocumentMediaType
-from .errors import UnreadableDocumentError
+from .errors import UnreadableDocumentError, UnsupportedDocumentError
 from .page_markers import PageMarkers
 
 log = logging.getLogger("finanzanalyse.documents.transcription")
@@ -33,7 +36,11 @@ class LocalTextExtractor:
             return self._pdf(path)
         if media_type == DocumentMediaType.TEXT:
             return self._text(path), None
-        return None, 1
+        if DocumentMediaType.is_extracted(media_type):     # the text only; the notes: DocumentReader
+            return LocalTextReaders.read(path).text, None
+        if DocumentMediaType.is_image(media_type):
+            return None, 1
+        raise UnsupportedDocumentError(f"{path.name}: Medientyp {media_type!r} hat keinen lokalen Leser")
 
     def page_count(self, path: Path) -> int:
         pdf = self._open_pdf(path)
@@ -114,10 +121,5 @@ class LocalTextExtractor:
 
     @staticmethod
     def _text(path: Path) -> str | None:
-        raw = path.read_bytes()
-        try:
-            text = raw.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            text = raw.decode("cp1252", errors="replace")
-        text = text.replace("\r\n", "\n").strip()
+        text = TextDecoding.decode(path.read_bytes()).strip()
         return text + "\n" if text else None

@@ -19,7 +19,7 @@ from support.foreign_process import ForeignProcess
 GEN = "Beispiel Versicherung <service@versicherung-beispiel.example>"
 SHOP = "Beispiel Shop <rechnung@shop.beispiel.example>"
 FRIEND = "Erika Muster <erika@privat.example>"
-DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+RTF = "application/rtf"           # a type nothing reads: 'anderer Typ' (dateityp)
 
 
 class SelectionCase(MailsCase):
@@ -29,7 +29,7 @@ class SelectionCase(MailsCase):
         self.index(
             self.mail("a1@example.de", "Ihre Rechnung 2026", GEN,
                       [self.attachment("Rechnung_A.pdf", self.pdf_bytes("a.pdf")),
-                       self.attachment("vertrag.docx", b"PK invented docx", DOCX),
+                       self.attachment("vertrag.rtf", b"{\\rtf1 invented}", RTF),
                        self.attachment("logo.png", self.image(5), "image/png"),
                        self.attachment("scan.png", self.image(40), "image/png")]),
             self.mail("b2@example.de", "Ihre Rechnung zur Bestellung", SHOP,
@@ -99,7 +99,7 @@ class SelectionTest(SelectionCase):
     def test_preview_text_shows_counts_and_domains(self):
         code, out, err = self.mails("--dry-run")
         self.assertEqual(code, 0, out + err)
-        self.assertIn("Mails: finanzrelevante Mails - 2 mit Anhang gefunden, 2 gelesen, 2 Anhänge ausgewählt.", out)
+        self.assertIn("Mails: finanzrelevante Mails - 2 mit Dokument-Anhang gefunden, 2 gelesen, 2 Anhänge ausgewählt.", out)
         self.assertIn("Ausgelassen: 2 Bild (nur mit --bilder), 1 anderer Typ.", out)
         self.assertIn("neu: 2, davon an die API 2 mit 2 Seite(n)", out)
         self.assertIn("Absender-Domains", out)

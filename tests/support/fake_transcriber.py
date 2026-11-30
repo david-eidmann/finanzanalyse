@@ -8,12 +8,15 @@ request, can raise a TranscriptionError for a file. No network, no key.
     fake.requests  # the TranscriptionRequests in call order
 
 A file with no entry gets FakeTranscriber.result() with its stem as title (default=None: raise
-KeyError instead, to catch unexpected calls)."""
+KeyError instead, to catch unexpected calls). A header-only request (request.extracted, a locally
+read file) gets by default what ClaudeTranscriber returns for it: the local text with its notes."""
 from __future__ import annotations
 
 from datetime import date
 
 from finanzanalyse.core.file_hash import FileHash
+from finanzanalyse.documents.localtext.local_text_notes import LocalTextNotes
+from finanzanalyse.documents.transcription.header_prompt import HeaderPrompt
 from finanzanalyse.documents.transcription.transcriber import Transcriber
 from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
 from finanzanalyse.documents.transcription.transcription_result import TranscriptionResult
@@ -53,6 +56,11 @@ class FakeTranscriber(Transcriber):
 
     def _default_result(self, request: TranscriptionRequest) -> TranscriptionResult:
         model = (request.model or self._model) if self._source == "api" else ""
+        if request.header_only:     # as ClaudeTranscriber: the transcript is the local text, the API fills the header
+            extracted = request.extracted
+            return self.result(titel=request.path.stem, kurzname=request.path.stem, quelle=self._source,
+                               modell=model, prompt_version=HeaderPrompt.VERSION, seiten=None,
+                               text=LocalTextNotes.body(HeaderPrompt.notes(extracted), extracted.text))
         return self.result(titel=request.path.stem, kurzname=request.path.stem, quelle=self._source,
                            modell=model, prompt_version=1 if self._source == "api" else 0)
 
