@@ -298,7 +298,7 @@ details.mehr[open]{padding-bottom:12px}
 
 <div class="karte">
 <h4><kbd class="cmd">papierkram dokumente mailtexte</kbd> (Gespräche)</h4>
-<p><b>Auswahl</b> nach <code>regeln/mailtexte.toml</code>; jede Mail bekommt höchstens einen Grund: <code>adresse_ausgeschlossen</code> → <code>geloescht</code> → <code>anhang_im_archiv</code> → Einordnung (Werbewort im Betreff, Werbeabsender, die erste <code>[[art]]</code> mit passendem Betreffwort, sonst <code>korrespondenz</code> oder <code>keine_regel</code>) → <code>massenabsender</code>. Ausgewählt wird eine Mail ohne Grund, deren Art <code>aufnehmen = true</code> hat. Diese Gründe werden <b>nur gezählt</b>, nie als Zeile geführt; einzeln zeigt sie <kbd class="cmd">papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE]</kbd> (ohne <code>--grund</code>: <code>keine_regel</code>; liest nur, schreibt nichts, kein Aufruf).</p>
+<p><b>Auswahl</b> nach <code>regeln/mailtexte.toml</code>; jede Mail bekommt höchstens einen Grund: <code>adresse_ausgeschlossen</code> → <code>geloescht</code> → <code>anhang_im_archiv</code> → Einordnung (Werbewort im Betreff, Werbeabsender, die erste <code>[[art]]</code> mit passendem Betreffwort, sonst <code>korrespondenz</code> oder <code>keine_regel</code>) → <code>massenabsender</code>. Ausgewählt wird eine Mail ohne Grund, deren Art <code>aufnehmen = true</code> hat. Würde der Betreff sie nicht aufnehmen (Werbewort, Art mit <code>aufnehmen = false</code>, <code>keine_regel</code>, Massenabsender), steht aber eine ihrer Adressen (Absender, An oder Cc) auf einer <b>Korrespondentenliste</b>, wird sie doch ausgewählt: zuerst deine Liste <code>[mailtexte] korrespondenten</code> in <code>settings.toml</code> (Regel <code>korrespondent_privat</code>), dann <code>[korrespondenten] adressen</code> in <code>regeln/mailtexte.toml</code> (Regel <code>korrespondent</code>, nur was für jeden gleich ist, etwa Behörden und Förderstellen). Ein Eintrag ist eine ganze Adresse oder eine Domain samt Unterdomains; <code>!</code> davor heißt: diese Adresse oder Domain zählt nie. Nie gilt die Liste für eine Mail von einem Werbeabsender, außer du hast sie geschrieben. Jede ausgewählte Mail trägt die Regel, die sie nahm (Name der Art, <code>korrespondenz</code>, <code>korrespondent</code>, <code>korrespondent_privat</code>); die Ausgabe nennt sie im Kopf („Ausgewählt je Regel“) und je Gespräch („Regel …“), die Begleitdatei nicht. Die Gründe nicht ausgewählter Mails werden <b>nur gezählt</b>, nie als Zeile geführt; einzeln zeigt sie <kbd class="cmd">papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE]</kbd> (ohne <code>--grund</code>: <code>keine_regel</code>; liest nur, schreibt nichts, kein Aufruf).</p>
 <p><b>Gespräch</b> = gleicher Betreff (ohne Re:/AW:/WG: …) und gleiche Gegenseite; mehr als <code>pause_tage</code> (120) Tage Pause oder eine Mail ohne Antwortpräfix beginnt ein neues.</p>
 <p><b><span class="term" tabindex="0" data-tip="Griffe: id (Mail-ID oder Message-ID), betreff (Muster), absender (Teil einer Adresse, auch [mail] ohne_absender), konto (Kontoname). Trifft ein Griff eine einzige Mail, bleibt das ganze Gespräch zurück: nicht gelesen, nicht gesendet, nicht abgelegt." data-regel="regeln/mailtexte.toml [zurueckhalten]" data-cmd="--ohne-id, --ohne-betreff, --ohne-absender, --ohne-konto">Zurückhalten</span></b>: ein Treffer auf einer Mail hält das ganze Gespräch. Es breitet sich über den gleichen Betreff aus (Weiterleitung, Antwort einer Partei, bis <code>pause_tage</code> danach) und wird über alle Gespräche entschieden, bevor <code>--since</code>/<code>--until</code>/<code>--ids</code> das Fenster schneiden. Liste: <span class="chip liste">zurueckgehalten</span>. Ein Gespräch mit Mail eines gemeinsamen Postfachs (Griff <code>adresse</code>) wird nie archiviert, auch nicht lokal.</p>
 <p><b>Stand gegen das Archiv</b>: <code>entfernt</code> (Vorrang, nie wieder, Liste <span class="chip liste">entfernt</span>), <code>schon im Archiv</code> (nicht abgelegt; für die Namensprüfung gelesen nur, wenn ein neues oder gewachsenes Gespräch denselben Betreff hat), <code>gewachsen</code> oder <code>neu</code>: nur diese beiden werden abgelegt.</p>
@@ -309,7 +309,7 @@ details.mehr[open]{padding-bottom:12px}
 
 <div class="karte">
 <h4>Ordnerlauf <kbd class="cmd">papierkram dokumente intake &lt;ordner&gt;</kbd></h4>
-<p>Es gibt keinen eingestellten Spiegelordner: ein Ordner wird nur durchlaufen, wenn du ihn als Pfad angibst. Abgelehnt (vor dem Lauf, ohne Listeneintrag) wird ein Ordner im Eingang <code>daten/inbox/</code>, im Archiv oder im Datenordner.</p>
+<p>Es gibt keinen eingestellten Spiegelordner: ein Ordner wird nur durchlaufen, wenn du ihn als Pfad angibst. Abgelehnt (vor dem Lauf, ohne Listeneintrag) wird ein Ordner im Eingang <code>daten/inbox/</code>, im schnellen Eingang <code>inbox/</code> (dafür <kbd class="cmd">papierkram eingang</kbd>), im Archiv oder im Datenordner.</p>
 <p>Tiefensuche nach Namen. Je Eintrag: Verknüpfung oder Junction → nicht verfolgt, <span class="chip liste">ordnermuster</span> „Verknüpfung nicht verfolgt“ mit dem Ziel; Ausschlussmuster (<code>[ordner] ausschluss</code>, <code>--ohne</code>) → <span class="chip liste">ordnermuster</span> (ein ausgeschlossener Ordner als eine Zeile mit Dateizahl); ignorierter Name (<code>temp_*</code>, Punktdatei, <code>desktop.ini</code>, <code>Thumbs.db</code>) → <span class="chip liste">ordnermuster</span> „ignoriert“; ungewollter Typ → <span class="chip liste">keine_unterlage</span>, <span class="chip liste">bild</span> oder <span class="chip liste">dateityp</span>; Beipack nach Namen → <span class="chip liste">beipack</span>; sonst wird die Datei Quelle. Quellen eines Ordners werden nie verschoben oder gelöscht.</p>
 <p class="quelle">Doku: <code>docs/archiv.md § Quellen und Herkunft</code> · Code: <code>documents/intake/folder_walk.py</code>, <code>documents/intake/folder_sources.py</code></p>
 </div>
@@ -326,6 +326,15 @@ details.mehr[open]{padding-bottom:12px}
 <p><kbd class="cmd">papierkram dokumente intake</kbd> ohne Pfad liest nur die <b>direkten</b> Einträge des Eingangs und von <code>lokal/</code>. <code>temp_*</code> und Punktnamen liest er nicht, sie stehen als <span class="chip liste">ordnermuster</span> „ignoriert“ auf der Liste; still übergeht er nur <code>desktop.ini</code>, <code>Thumbs.db</code>, <code>.gitkeep</code>, <code>.DS_Store</code>. Ein Unterordner wird nicht gelesen: <span class="chip liste">ordnermuster</span> „Unterordner werden nicht gelesen“. Dateien direkt in <code>lokal/</code> sind <span class="chip lokal">lokal</span>; tiefer unter <code>lokal/</code> erreichst du eine Datei nur als ausdrücklichen Dateipfad, dann immer lokal.</p>
 <p>Eine ausdrücklich genannte Datei, die schon im Archiv <code>daten/dokumente/</code> liegt, bricht den Befehl vor dem Lauf ab („liegt schon im Archiv“), ohne Listeneintrag.</p>
 <p class="quelle">Doku: <code>docs/archiv.md § Eingang</code> · Code: <code>documents/intake/source_collector.py</code></p>
+</div>
+
+<div class="karte">
+<h4>Schneller Eingang <code>inbox/</code>: <kbd class="cmd">papierkram eingang</kbd></h4>
+<p>Ein Ordner für alles, was du ablegst: <code>inbox/</code> im Repo-Ordner, Vertrauliches nach <code>inbox/lokal/</code>. Ort: <code>[eingang] ordner</code> in <code>settings.toml</code> (voller Pfad, <code>""</code> schaltet ihn ab); ohne Eintrag <code>&lt;Repo&gt;/inbox</code>, aber nur beim Standard-Datenverzeichnis <code>&lt;Repo&gt;/daten</code>. Er darf das Datenverzeichnis weder enthalten noch darin liegen.</p>
+<p><b>Gesammelt</b> werden die Dateien direkt in <code>inbox/</code> und jede Datei unter <code>inbox/lokal/</code> in jeder Tiefe (<span class="chip lokal">lokal</span>), dazu die Dateien direkt in <code>daten/inbox/</code> und der Eingang <code>daten/inbox/dokumente/</code> mit <code>lokal/</code> wie in der Karte davor. Andere Unterordner von <code>inbox/</code> und jede Verknüpfung oder Junction werden nicht gelesen: <span class="chip liste">ordnermuster</span>. Ein echter Lauf legt <code>inbox/lokal/</code> und <code>daten/inbox/dokumente/lokal/</code> an. <code>dokumente intake</code> ohne Pfad liest <code>inbox/</code> nicht.</p>
+<p><b>Banking zuerst</b>, je Datei, die Datei wird dafür nur gelesen: erkennt genau ein Importer die ersten Bytes oder hat ein PDF ein bekanntes Auszugs-Layout, geht sie in den <span class="chip bank">Bankimport</span>, auch aus <code>lokal/</code>, und verlässt den Eingang erst, wenn der Import festgeschrieben ist und das Rohdatei-Archiv dieselben Bytes hält. Altes 11-Spalten-Sparkasse-CSV, mehrere passende Formate, ein Auszug in unbekanntem Layout, oder der Import lehnt ab: sie bleibt liegen, wird im Bericht genannt (nicht auf der Liste), geht <b>nie</b> ins Archiv, Exit-Code 1. Eine Datei, die sich nicht lesen lässt, bleibt ebenfalls liegen. Alles andere läuft durch die gemeinsame Prüfstrecke unten, mit allen Regeln von <code>dokumente intake</code>, auch der Bankregel.</p>
+<p><code>--dry-run</code> zeigt je Datei den Weg (Bankimport, ins Archiv über die API mit Kostenschätzung, ins Archiv ohne API, schon im Archiv, wartet, bleibt liegen mit Grund); nichts wird importiert, verschoben oder gesendet, nur die Liste „nicht aufgenommen“ wird aufgefrischt. Sonst gelten die Optionen von <code>dokumente intake</code> außer <code>--akte</code>, <code>--tag</code>, <code>--ohne</code>, <code>--mit-beipack</code>.</p>
+<p class="quelle">Doku: <code>docs/archiv.md § Der Eingang für alles</code> · Code: <code>automation/inbox_sorter.py</code>, <code>automation/commands/eingang_command.py</code>, <code>core/quick_inbox.py</code>, <code>banking/bank_file_recognition.py</code>, <code>documents/intake/source_collector.py</code></p>
 </div>
 </div>
 
@@ -370,13 +379,13 @@ details.mehr[open]{padding-bottom:12px}
 <span class="ausgang liste">kein Schlüssel: Lauf endet, Liste <code>nicht_versucht</code></span></li>
 <li><b>Budget vor jedem Absenden</b> <span class="chip lokal">lokal: kein Deckel</span><p>Gemessene Kosten, laufende Aufrufe und die Schätzung der nächsten Datei müssen in <code>--budget</code> passen (Standard 10 USD). Passt es nicht, warten alle weiteren API-Dateien; lokale Dateien, Zwillinge und Fassungen werden weiter erledigt.</p>
 <span class="ausgang liste">Liste: <code>nicht_versucht</code> „das Budget des Laufs war erreicht“</span></li>
-<li><b>Letztes Tor vor dem Senden</b><p>Eine Quelle unter <code>lokal/</code> ohne Lokal-Markierung wird verweigert; eine lokale bekommt nur den lokalen Leser; eine API-Quelle läuft noch einmal durch die Bankregel, jetzt auf dem, was die Anfrage tatsächlich trägt.</p>
+<li><b>Letztes Tor vor dem Senden</b><p>Eine Quelle unter einem <code>lokal/</code>-Ordner (<code>daten/inbox/dokumente/lokal/</code>, <code>inbox/lokal/</code>) ohne Lokal-Markierung wird verweigert; eine lokale bekommt nur den lokalen Leser; eine API-Quelle läuft noch einmal durch die Bankregel, jetzt auf dem, was die Anfrage tatsächlich trägt.</p>
 <span class="ausgang api">gesendet: Abschrift von der API</span>
 <span class="ausgang liste">verweigert: Liste <code>bankunterlage</code> oder <code>fehler</code>, nichts gesendet</span>
 <span class="ausgang liste">nach Zahlung gescheitert (Verweigerung, abgeschnitten, unbrauchbar): <code>api_fehler</code>, ins Gedächtnis</span></li>
 <li><b>Ablegen</b><p>Original als <code>temp_&lt;name&gt;</code> kopieren, atomar umbenennen, Hash vergleichen; Begleitdatei schreiben und zurücklesen; in den Index. Ablageort <code>daten/dokumente/&lt;jahr&gt;/&lt;datum&gt;_&lt;kurzname&gt;_&lt;hash8&gt;.&lt;ext&gt;</code>.</p>
 <span class="ausgang lokal">abgelegt</span></li>
-<li><b>Quelle löschen</b><p>Nur wenn die Quelle ihren Platz verlässt (Eingang, <code>lokal/</code> direkt, Mail-Anhang) und unter <code>daten/inbox/</code> liegt; erst nachdem das Original im Archiv neu gehasht, die Begleitdatei mit derselben <code>id</code> zurückgelesen und der Indexeintrag gefunden wurde; nur wenn die Quelle seit dem Start unverändert ist und nicht selbst das archivierte Original ist.</p>
+<li><b>Quelle löschen</b><p>Nur wenn die Quelle ihren Platz verlässt (Eingang, <code>lokal/</code> direkt, Mail-Anhang, was <code>papierkram eingang</code> gesammelt hat) und unter <code>daten/inbox/</code> oder im schnellen Eingang <code>inbox/</code> liegt; erst nachdem das Original im Archiv neu gehasht, die Begleitdatei mit derselben <code>id</code> zurückgelesen und der Indexeintrag gefunden wurde; nur wenn die Quelle seit dem Start unverändert ist und nicht selbst das archivierte Original ist.</p>
 <span class="ausgang">eine Bedingung fehlt: die Quelle bleibt liegen, der nächste Lauf erkennt sie als „schon im Archiv“</span></li>
 <li><b>Liste „nicht aufgenommen“ schreiben</b><p>Am Ende jedes Laufs in einem <code>finally</code>, also auch nach Abbruch oder Strg+C: eine Zeile je gesehener, nicht abgelegter Quelle; Zeilen abgelegter Quellen verschwinden. Die Vorschau schreibt nur Zustände, die ohne Versuch feststehen.</p>
 <span class="ausgang liste">Tabelle <code>document_not_filed</code>, zeigen mit <kbd class="cmd">papierkram dokumente nicht-aufgenommen</kbd></span></li>
@@ -385,7 +394,7 @@ details.mehr[open]{padding-bottom:12px}
 
 
 <h3>Die Bankregel im Einzelnen</h3>
-<p>Sie gilt für jede Quelle, die an die API gehen würde: Eingang, Mail-Anhang, Ordnerlauf, ZIP-Mitglied, Übernahme, <code>akten add</code>, Mail-Gespräch, auch <kbd class="cmd">papierkram dokumente transkribieren</kbd>. Sie gilt nie für eine <span class="chip lokal">lokale</span> Quelle, denn die sendet nichts. Sie greift im Zweifel: jeder Fehler beim Prüfen ist selbst eine Ablehnung.</p>
+<p>Sie gilt für jede Quelle, die an die API gehen würde: Eingang, schneller Eingang (was Banking dort nicht als Bankdatei erkannt hat), Mail-Anhang, Ordnerlauf, ZIP-Mitglied, Übernahme, <code>akten add</code>, Mail-Gespräch, auch <kbd class="cmd">papierkram dokumente transkribieren</kbd>. Sie gilt nie für eine <span class="chip lokal">lokale</span> Quelle, denn die sendet nichts. Sie greift im Zweifel: jeder Fehler beim Prüfen ist selbst eine Ablehnung.</p>
 <div class="grid2">
 <div class="karte bank"><h4>Ganzer Bankordner</h4><p><code>[ordner] bankunterlagen</code>: jede Datei unter einem Ordner, dessen Name ein Muster trifft (jeder Ordner des Pfads), wird ohne Lesen abgelehnt, gleich welcher Typ. Steht ein Ordner in beiden Listen, gilt er als ganz gesperrt.</p></div>
 <div class="karte bank"><h4>Gemischter Bankordner</h4><p><code>[ordner] bankunterlagen_gemischt</code>: alles außer PDF wird ohne Lesen abgelehnt. Ein PDF geht nur durch, wenn es lokal lesbar ist, jede Seite eine Textschicht hat (oder wirklich leer ist), keine Scan-Seite (Bild über der halben Seite) unter 40 Wörtern hat und die übrigen Regeln besteht.</p></div>
@@ -399,16 +408,17 @@ details.mehr[open]{padding-bottom:12px}
 <p>Steht der SHA-256 des Inhalts in <code>regeln/archivquellen.toml</code>, überstimmt er jede Bankregel: Bankordner, gemischter Ordner, erkannter Auszug, Verdacht, Kopie, Tabellen und Exporte. Es zählt nur der Inhalt, nie Name oder Ordner. Nie überstimmt werden Budget, API-Grenzen, Beipack und alle übrigen Prüfungen; eine Datei, die sich nicht hashen lässt, und ein ZIP-Mitglied unter einem Bankordner bleiben abgelehnt. Ein Eintrag, der nicht aus 64 Hex-Zeichen besteht, lässt jeden Lauf abbrechen. Die Begleitdatei einer freigegebenen Datei bekommt eine Kommentarzeile „von Gunnar freigegebene Bankunterlage“.</p>
 <p class="quelle">Doku: <code>docs/archiv.md § Kontoauszüge gehen nie an die API</code> · Code: <code>documents/intake/bank_rule.py</code>, <code>documents/intake/bank_statement_guard.py</code>, <code>documents/intake/statement_suspicion.py</code>, <code>documents/intake/table_turnover_check.py</code>, <code>documents/intake/bank_copies.py</code>, <code>documents/intake/bank_release.py</code></p>
 </div>
-<div class="hinweis">Der Ablehnungstext endet mit „geht nie an die API; nur mit --lokal ablegen“ (scheitert die Prüfung selbst: „sicherheitshalber nicht an die API“). Er verweist <b>nicht</b> auf den Bankimport. Ist die Datei ein echter Auszug oder Export, gehört sie nicht in <code>daten/inbox/dokumente/</code>, sondern direkt nach <code>daten/inbox/</code> und wird mit <kbd class="cmd">papierkram import --inbox</kbd> (oder <kbd class="cmd">papierkram import &lt;datei&gt;</kbd>) eingelesen; der Bankimport kennt die Sparkasse-CSV- und PDF-Formate und das Consorsbank-Umsatz-CSV. <code>--lokal</code> legt sie dagegen als Dokument ins Archiv, ohne Buchungen.</div>
+<div class="hinweis">Der Ablehnungstext endet mit „geht nie an die API; nur mit --lokal ablegen“ (scheitert die Prüfung selbst: „sicherheitshalber nicht an die API“). Er verweist <b>nicht</b> auf den Bankimport. Ist die Datei ein echter Auszug oder Export, gehört sie nicht in <code>daten/inbox/dokumente/</code>, sondern direkt nach <code>daten/inbox/</code> und wird mit <kbd class="cmd">papierkram import --inbox</kbd> (oder <kbd class="cmd">papierkram import &lt;datei&gt;</kbd>) eingelesen, oder in den schnellen Eingang <code>inbox/</code>: <kbd class="cmd">papierkram eingang</kbd> gibt sie dem Bankimport, bevor die Bankregel sie sieht, aber nur, wenn Banking sie erkennt; der Bankimport kennt die Sparkasse-CSV- und PDF-Formate und das Consorsbank-Umsatz-CSV. <code>--lokal</code> legt sie dagegen als Dokument ins Archiv, ohne Buchungen.</div>
 
 <h3>Was mit der Quelle geschieht</h3>
 <div class="scroll"><table class="tab"><thead><tr><th>Quelle</th><th>abgelegt oder schon im Archiv</th><th>abgelehnt, gescheitert, wartet</th></tr></thead><tbody>
 <tr><td>Datei direkt im Eingang oder in <code>lokal/</code></td><td>gelöscht, erst nach der Prüfung (siehe Stufe „Quelle löschen“)</td><td>bleibt liegen</td></tr>
+<tr><td><code>papierkram eingang</code>: Datei direkt in <code>inbox/</code>, unter <code>inbox/lokal/</code> oder direkt in <code>daten/inbox/</code></td><td>gelöscht wie oben; eine Bankdatei erst, wenn der Import festgeschrieben ist und die Rohdatei-Kopie dieselben Bytes hat (auch wenn sie schon importiert war)</td><td>bleibt liegen</td></tr>
 <tr><td>Mail-Anhang</td><td>Datei und JSON im Zwischenordner gelöscht; der Ordner verschwindet ohnehin am Laufende. Die Mail in Thunderbird bleibt unberührt.</td><td>nichts bleibt im Zwischenordner; der nächste Lauf zieht neu</td></tr>
 <tr><td>Ausdrückliche Datei außerhalb des Eingangs, Dateien eines Ordnerlaufs, Übernahme</td><td>bleibt liegen (kopiert wird nur ins Archiv)</td><td>bleibt liegen</td></tr>
 <tr><td>ZIP aus dem Eingang oder einer Mail</td><td>gelöscht nur, wenn jedes Mitglied abgelegt, schon da oder Beipack ist und das Archiv seit dem Entpacken unverändert ist</td><td>bleibt liegen: „N Datei(en) darin nicht abgelegt“</td></tr>
 <tr><td>ZIP aus einem Ordnerlauf</td><td>bleibt liegen</td><td>bleibt liegen</td></tr>
-<tr><td><code>akten add --verschieben</code></td><td>gelöscht (die einzige Ausnahme außerhalb von <code>daten/inbox/</code>)</td><td>bleibt liegen</td></tr>
+<tr><td><code>akten add --verschieben</code></td><td>gelöscht (die einzige Ausnahme außerhalb von <code>daten/inbox/</code> und dem schnellen Eingang <code>inbox/</code>)</td><td>bleibt liegen</td></tr>
 </tbody></table></div>
 <p>Halb abgelegt wird nichts, und es gibt keinen Ordner „nicht aufgenommen“ auf der Platte: das einzige Protokoll ist die Liste.</p>
 <p class="quelle">Doku: <code>docs/archiv.md § Quellen und Herkunft</code> · Code: <code>documents/intake/source_release.py</code>, <code>documents/intake/intake.py</code> (<code>_release</code>)</p>
@@ -438,8 +448,9 @@ details.mehr[open]{padding-bottom:12px}
 <div class="hinweis">
 <p><b>Was keine Zeile hinterlässt.</b> Jede Quelle, die ein Lauf prüft, steht danach im Archiv oder mit Grund auf der Liste; auch was die Vorfilter auslassen (ignorierte Namen, Verknüpfungen, nicht verlangte Bilder ab der Mindestgröße, was <code>uebernehmen</code> übergeht), Gespräche jenseits von <code>--limit</code> und Mails, die beim Bereitstellen scheitern. Ohne Listeneintrag bleiben nur:</p>
 <ul>
-<li>Hilfsdateien <code>desktop.ini</code>, <code>Thumbs.db</code>, <code>.gitkeep</code>, <code>.DS_Store</code> im Eingang, in <code>lokal/</code> und bei <code>uebernehmen</code>, und bekannter ZIP-Müll (Ordnereinträge, <code>__MACOSX/._*</code>, <code>.DS_Store</code>, <code>desktop.ini</code>, <code>Thumbs.db</code>);</li>
+<li>Hilfsdateien <code>desktop.ini</code>, <code>Thumbs.db</code>, <code>.gitkeep</code>, <code>.DS_Store</code> in den Eingängen (auch <code>inbox/</code>), in <code>lokal/</code> und bei <code>uebernehmen</code>, und bekannter ZIP-Müll (Ordnereinträge, <code>__MACOSX/._*</code>, <code>.DS_Store</code>, <code>desktop.ini</code>, <code>Thumbs.db</code>);</li>
 <li>der Datenordner in einem Ordnerlauf (nur die Notiz im Bericht, er wird nie gelesen);</li>
+<li><code>papierkram eingang</code>: Bankdateien, die liegen bleiben (genannt im Bericht des Laufs, Exit-Code 1);</li>
 <li>ein Lauf, der abbricht, bevor er etwas ansieht: Datei liegt schon im Archiv, Ordner im Eingang, Archiv oder Datenordner als Pfad, belegte Laufsperre, fehlerhafte Regeldatei, kein Mail-Index;</li>
 <li><code>dokumente mails</code>: Mails, die die Auswahl nicht trifft, und Mails, deren Anhänge nur Logos, Signaturen, Kontaktkarten, GIF/ICO oder Bilder unter der Mindestgröße sind; bei ausgeschlossenen Mails nur die gewollten Anhänge und der Beipack;</li>
 <li><code>dokumente mailtexte</code>: die nicht ausgewählten Mails (<code>keine_regel</code>, <code>werbung</code>, <code>massenabsender</code> …): gezählt, einzeln mit <code>--nicht-ausgewaehlt</code>; ein zurückgehaltenes Gespräch, das schon lokal im Archiv liegt;</li>
@@ -464,7 +475,7 @@ details.mehr[open]{padding-bottom:12px}
 <tr><td><span class="chip api">lokal gelesene Typen</span><br><span class="klein blass">Word (docx/docm, doc), Excel (xlsx/xlsm, xls), PowerPoint (pptx/ppsx, ppt/pps), OpenDocument (odt, ods, odp), CSV, HTML/HTM, XML, ICS, PKPASS</span></td><td>Nie die Datei. Ein <span class="term" tabindex="0" data-tip="Ein Aufruf, der nur die Kopfdaten ausfüllt. Die Abschrift ist der Text, den dein Rechner selbst aus der Datei gelesen hat; sie wird vollständig abgelegt." data-doku="docs/archiv.md § Andere Dateitypen: lokal gelesen, nur der Kopf über die API">Kopfaufruf</span> auf dem lokal ausgelesenen Text, davon die <b>ersten</b> 60.000 Zeichen (am letzten Zeilenende davor geschnitten).</td><td>nur Kopfdaten; abgelegt wird der lokale Text (bis 1.000.000 Zeichen)</td><td>1</td></tr>
 <tr><td><span class="chip api">Mail-Schriftwechsel</span> <code>.mailtext</code><br><span class="klein blass">nur aus <kbd class="cmd">papierkram dokumente mailtexte</kbd></span></td><td>Kopfaufruf auf der Lesefassung, davon die <b>letzten</b> 60.000 Zeichen (ab einer Mail-Überschrift). Darin stehen je Mail <code>Von:</code> und <code>An:</code> mit Namen und Adressen, <code>Betreff:</code>, die <b>Namen</b> der Anhänge und der Text; wörtlich Wiederholtes ist durch <code>[… N Zeilen ausgelassen …]</code> ersetzt. Nie die Anhänge, nie die Originaldatei, kein Bcc.</td><td>nur Kopfdaten für den Vorgang</td><td>1 je Gespräch</td></tr>
 <tr><td><span class="chip api">Namenseinordnung</span><br><span class="klein blass">nur <code>mailtexte</code>, nur bei unklarem Vornamen-Treffer</span></td><td>Die getroffenen Vornamen deiner Liste, dein Familienname (oder „(nicht angegeben)“), der Betreff, die „Beteiligten“ (Absendernamen, sonst Adressen) und bis zu 8 Ausschnitte: je die Fundzeile (bis 300 Zeichen) mit bis zu 150 Zeichen der Zeile davor und danach. Nie der ganze Schriftwechsel.</td><td><code>einordnung</code> (<code>familie</code>, <code>nicht_familie</code>, <code>unklar</code>) und <code>vorname</code></td><td>1 je unklarem Gespräch, Urteil gemerkt</td></tr>
-<tr><td><span class="chip lokal">lokale Quellen</span><br><span class="klein blass"><code>inbox/dokumente/lokal/</code>, <code>--lokal</code>, Name im Dateinamen</span></td><td>Nichts. Sie gehen immer den lokalen Weg (zweimal geprüft); nur bei <code>--lokal</code> wird gar kein API-Client gebaut.</td><td>–</td><td>0</td></tr>
+<tr><td><span class="chip lokal">lokale Quellen</span><br><span class="klein blass"><code>inbox/dokumente/lokal/</code>, <code>inbox/lokal/</code>, <code>--lokal</code>, Name im Dateinamen</span></td><td>Nichts. Sie gehen immer den lokalen Weg (zweimal geprüft); nur bei <code>--lokal</code> wird gar kein API-Client gebaut.</td><td>–</td><td>0</td></tr>
 <tr><td><span class="chip bank">Bankunterlagen</span></td><td>Nichts. Vor jedem Aufruf abgelehnt (<span class="chip liste">bankunterlage</span>).</td><td>–</td><td>0</td></tr>
 <tr><td><span class="chip">ZIP</span></td><td>Das Archiv selbst nie. Es wird entpackt; jedes Mitglied läuft wie eine einzelne Datei durch alle Regeln.</td><td>je Mitglied</td><td>je Mitglied</td></tr>
 </tbody></table></div>
@@ -556,7 +567,8 @@ details.mehr[open]{padding-bottom:12px}
 <thead><tr><th>Was</th><th>wer sorgt dafür</th></tr></thead>
 <tbody>
 <tr><td><span class="chip bank">Bankunterlagen</span> (PDF, .txt, Tabellen, ZIP-Mitglieder, Gespräche, die wie ein Auszug lesen)</td><td>Code: Bankregel im Planer, erneut direkt vor der Wahl des Transkribierers und bei <code>transkribieren</code>; Ablehnung <span class="chip liste">bankunterlage</span>. Ausnahme nur über deine Freigabeliste <code>[freigabe] bankunterlagen_sha256</code>.</td></tr>
-<tr><td>Dateien unter <code>inbox/dokumente/lokal/</code>, in jeder Tiefe</td><td>Code: zweimal geprüft, auch über Verknüpfungen und andere Schreibweisen des Pfads; im Zweifel gilt lokal.</td></tr>
+<tr><td>Dateien unter <code>daten/inbox/dokumente/lokal/</code> oder im schnellen Eingang unter <code>inbox/lokal/</code>, in jeder Tiefe</td><td>Code: zweimal geprüft, auch über Verknüpfungen und andere Schreibweisen des Pfads; im Zweifel gilt lokal.</td></tr>
+<tr><td>Bankdateien, die Banking bei <code>papierkram eingang</code> erkennt</td><td>Code: sie gehen in den Bankimport oder bleiben liegen, nie in den Dokumentenweg. Was Banking nicht erkennt, prüft danach die Bankregel wie jede andere Quelle.</td></tr>
 <tr><td>Läufe mit <code>--lokal</code></td><td>Code: es wird kein API-Client gebaut.</td></tr>
 <tr><td>Dokumente mit <code>nur_lokal = true</code></td><td>Code: <code>transkribieren</code> lehnt sie ab, außer mit <code>--api-erlauben</code>; auch Fassungen davon bleiben <code>nur_lokal</code>.</td></tr>
 <tr><td>Dateien mit einem Namen deiner Liste im Dateinamen</td><td>Code: die Muster aus <code>[privat] nur_lokal</code> (der <code>familienname</code> allein zählt im Dateinamen nicht); die Quelle wird im selben Lauf lokal. Der <i>Inhalt</i> von Dateien wird nicht geprüft.</td></tr>
@@ -610,7 +622,7 @@ details.mehr[open]{padding-bottom:12px}
 ├── papierkram.log            <span class="k">alle · Log, rotiert bei 1 MB, 3 Rückstände · nicht gesichert</span>
 ├── archivlauf.lock           <span class="k">Laufsperre, nur während eines schreibenden Archivlaufs · nicht gesichert</span>
 ├── <span class="term" tabindex="0" data-tip="Gemerkte Antworten der Namens-Einordnung von Mail-Schriftwechseln (familie, nicht_familie, unklar), mit Vorname, Kosten und Datum, ohne Mailtext. Unlesbar: der Lauf stoppt, statt ohne sie zu entscheiden." data-cmd="papierkram dokumente mailtexte">namen_einordnung.json</span>     <span class="k">dokumente mailtexte · gemerkte Antworten · nicht gesichert</span>
-├── <span class="bank">inbox/</span>                    <span class="k">Eingang; Dateien direkt darin = Bankexporte für import --inbox · nicht gesichert</span>
+├── <span class="bank">inbox/</span>                    <span class="k">Eingang; Dateien direkt darin = Bankexporte für import --inbox (eingang nimmt sie auch) · nicht gesichert</span>
 │   ├── dokumente/            <span class="k">Eingang des Archivs, darf an die API · nicht gesichert</span>
 │   │   └── <span class="lokal">lokal/</span>                <span class="k">Eingang für Vertrauliches, geht nie an die API · nicht gesichert</span>
 │   ├── mail/                 <span class="k">Ablage von mail extract (je Mail ein Ordner) · nicht gesichert</span>
@@ -622,7 +634,7 @@ details.mehr[open]{padding-bottom:12px}
 │   └── entfernt.toml         <span class="k">dokumente entfernen · Vermerk, Wahrheit · Cloud: gespiegelt</span>
 ├── reports/                  <span class="k">report · HTML-Berichte, jederzeit neu erzeugbar · nicht gesichert</span>
 └── backups/                  <span class="k">backup run, Migration, Restore · lokale Sicherungen, Klartext</span></pre>
-<p class="klein blass">Nicht in <code>daten/</code>: der Sicherungsschlüssel (Windows-Anmeldeinformationsverwaltung), der API-Schlüssel (<code>.env</code> im Repo oder Umgebung), die Regeldateien <code>regeln/</code> und die Akten <code>akten/</code> (in git).</p>
+<p class="klein blass">Nicht in <code>daten/</code>: der schnelle Eingang <code>inbox/</code> im Repo-Ordner mit <code>inbox/lokal/</code> (gitignored, nicht gesichert, Ort <code>[eingang] ordner</code>, gelesen nur von <code>papierkram eingang</code>), der Sicherungsschlüssel (Windows-Anmeldeinformationsverwaltung), der API-Schlüssel (<code>.env</code> im Repo oder Umgebung), die Regeldateien <code>regeln/</code> und die Akten <code>akten/</code> (in git).</p>
 <p class="quelle">Doku: <code>docs/architecture.md § Datenverzeichnis</code>, <code>docs/archiv.md § Ablage und Namen</code> · Code: <code>core/data_dir.py</code>, <code>documents/mailsource/name_verdict_store.py</code>, <code>documents/intake/archive_run_lock.py</code></p>
 
 <h3>Wahrheit und Index</h3>
@@ -700,7 +712,7 @@ dokumente/2031/2031-04-12_abschlag-strom_3f9a0c21.md    <span class="k">Begleitd
 <div class="grid2">
   <div class="karte liste">
     <h4>Nicht gesichert</h4>
-    <p><code>inbox/</code> mit allen Unterordnern (auch <code>dokumente/</code>, <code>lokal/</code>, <code>mail/</code>), <code>mail_index.db</code>, <code>papierkram.log</code>, <code>archivlauf.lock</code>, <code>reports/</code>, <code>namen_einordnung.json</code>. Im Archivbaum übergangen: <code>temp_*</code>, Punktdateien und -ordner, <code>desktop.ini</code>, <code>Thumbs.db</code>; im Bankbaum nur <code>temp_*</code>.</p>
+    <p><code>inbox/</code> mit allen Unterordnern (auch <code>dokumente/</code>, <code>lokal/</code>, <code>mail/</code>), der schnelle Eingang <code>inbox/</code> im Repo-Ordner, <code>mail_index.db</code>, <code>papierkram.log</code>, <code>archivlauf.lock</code>, <code>reports/</code>, <code>namen_einordnung.json</code>. Im Archivbaum übergangen: <code>temp_*</code>, Punktdateien und -ordner, <code>desktop.ini</code>, <code>Thumbs.db</code>; im Bankbaum nur <code>temp_*</code>.</p>
   </div>
   <div class="karte lokal">
     <h4>„nur lokal“ heißt „nie an die API“</h4>
@@ -732,7 +744,7 @@ dokumente/2031/2031-04-12_abschlag-strom_3f9a0c21.md    <span class="k">Begleitd
   <li><b>Manifest</b> je Baum: relativer Pfad → <code>sha256</code>, Größe, <code>added</code>, <code>missing_since</code>, <code>replaced</code>. Es wächst nur: eine lokal verschwundene Datei behält ihren Eintrag mit <code>missing_since</code>; geänderter Inhalt bekommt einen neuen <code>sha256</code>, der frühere landet in <code>replaced</code>, die alte Kopie bleibt in der Cloud. Eine geänderte Bankdatei ergibt eine Warnung, eine geänderte Begleitdatei wird still neu hochgeladen. Einzige Ausnahme vom Wachsen: entfernte Dokumente (nächster Abschnitt). Reihenfolge: Blobs hochladen, dann Manifest schreiben, erst dann nicht mehr genannte Blobs löschen.</li>
   <li><b>Rotation</b> der Tagesdateien, lokal und Cloud getrennt: die neuesten <code>keep_days</code> (Standard 10) bleiben, von jedem älteren Monat die neueste. Ein zweiter Lauf am selben Tag ersetzt den Tagesstand. Sicherheitskopien vor Migration und vor Restore: je die neuesten 5; <code>finanz-before-damaged-…db</code> wird nie rotiert.</li>
   <li><b>Kennung</b>: <code>cloud_id.txt</code> im Cloud-Ordner und <code>[backup] cloud_id</code> in <code>state.toml</code> müssen zusammenpassen. Abgewiesen wird: Ordner fehlt, obwohl schon dorthin gesichert wurde; Ordner ohne oder mit fremder Kennung; beim ersten Mal ein Ordner mit Dateien, aber ohne Kennung. <code>--adopt-cloud</code> übernimmt den Ordner bewusst. Ein fehlendes Laufwerk wird nie angelegt, auch damit nicht.</li>
-  <li><b>Automatisch</b> läuft eine Sicherung, wenn der neueste lokale Tagesstand älter ist als <code>auto_after_hours</code> (Standard 6 Stunden), und zwar nach <code>import</code> und <code>depot import</code>, die etwas Neues importiert haben, nach Eingangsläufen, die etwas abgelegt haben (<code>dokumente intake</code>, <code>dokumente mails</code>, <code>dokumente mailtexte</code>, <code>dokumente uebernehmen</code>, <code>akten add</code>), und nach <code>dokumente transkribieren</code>.</li>
+  <li><b>Automatisch</b> läuft eine Sicherung, wenn der neueste lokale Tagesstand älter ist als <code>auto_after_hours</code> (Standard 6 Stunden), und zwar nach <code>import</code> und <code>depot import</code>, die etwas Neues importiert haben, nach Eingangsläufen, die etwas abgelegt haben (<code>dokumente intake</code>, <code>dokumente mails</code>, <code>dokumente mailtexte</code>, <code>dokumente uebernehmen</code>, <code>akten add</code>), nach <code>eingang</code>, wenn es eine Bankdatei neu importiert oder etwas abgelegt hat, und nach <code>dokumente transkribieren</code>.</li>
   <li><b><code>backup verify</code></b> prüft den neuesten lokalen Stand (Integrität, Fremdschlüssel, Migrationen), in der Cloud Kennung, Schlüssel, die neueste entschlüsselte DB, Einstellungen und Zustand, und je Baum, ob jede lokale Datei mit gleichem SHA-256 im Manifest steht und ihr Blob da ist. Ist der neueste Cloud-Stand älter als der lokale, meldet es „Cloud-Sicherung ist zuletzt fehlgeschlagen“. <code>--full</code> entschlüsselt zusätzlich die aktuelle Kopie jedes Manifest-Eintrags und prüft ihren SHA-256; frühere Stände (<code>replaced</code>) prüft es nicht.</li>
 </ul>
 </details>
@@ -961,7 +973,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <p>Es gibt keine Mengenprüfung, die Gesehenes gegen Abgelegtes und Gelistetes zählt. Die Garantie kommt aus dem Aufbau: für jede Quelle, die ein Lauf plant, entsteht entweder „abgelegt“ oder ein Eintrag mit dem Grund ihres Fehlschlags; was nie versucht oder vor dem Abbruch gar nicht mehr geplant wurde, wird <code>nicht_versucht</code>. Was vorher ausgelassen wurde (Ordnerlauf, Eingang, <code>lokal/</code>, Übernahme, Mail-Auswahl, ZIP-Mitglieder), reichen die Aufrufer mit; bricht das Bereitstellen der Mails ab, wird vorher geschrieben, was gesammelt ist. Geschrieben wird im <code>finally</code> des Laufs, also auch bei Abbruch.</p>
 <ul>
   <li>Scheitert das Schreiben selbst (Datenbank belegt), meldet der Lauf: „die Liste 'nicht aufgenommen' wurde nicht geschrieben … den Lauf wiederholen“.</li>
-  <li>Ohne Zeile bleiben nur: das Datenverzeichnis im Ordnerlauf (Notiz im Bericht), die Hilfsdateien <code>desktop.ini</code>, <code>Thumbs.db</code>, <code>.gitkeep</code>, <code>.DS_Store</code> (außer im Ordnerlauf), Mails nur mit Logos, Signaturen oder Bildern unter der Mindestgröße, die nicht ausgewählten Mails von <code>mailtexte</code> (einzeln: <code>--nicht-ausgewaehlt</code>) und ein Lauf, der abbricht, bevor er etwas ansieht. Verknüpfungen und Junctions, <code>temp_*</code> und Punktnamen stehen als <code>ordnermuster</code> auf der Liste.</li>
+  <li>Ohne Zeile bleiben nur: das Datenverzeichnis im Ordnerlauf (Notiz im Bericht), die Hilfsdateien <code>desktop.ini</code>, <code>Thumbs.db</code>, <code>.gitkeep</code>, <code>.DS_Store</code> (außer im Ordnerlauf), Mails nur mit Logos, Signaturen oder Bildern unter der Mindestgröße, die nicht ausgewählten Mails von <code>mailtexte</code> (einzeln: <code>--nicht-ausgewaehlt</code>), Bankdateien, die <code>papierkram eingang</code> liegen lässt (im Bericht genannt), und ein Lauf, der abbricht, bevor er etwas ansieht. Verknüpfungen und Junctions, <code>temp_*</code> und Punktnamen stehen als <code>ordnermuster</code> auf der Liste.</li>
   <li>Die Liste kennt nur, was ein Lauf angesehen hat. Ein nie gezogener Mail-Anhang hat keinen SHA-256; von zwei gleichnamigen Anhängen einer Mail wird die Zeile des ersten ausgeblendet, wenn der zweite mit gleicher Größe im Archiv liegt (umgekehrt nicht); zwei ZIP-Mitglieder gleichen Pfads bekommen getrennte Zeilen (<code>#2</code>).</li>
 </ul>
 <p class="quelle">Doku: <code>docs/archiv.md § Nicht aufgenommen</code>, <code>§ Grenzen</code> · Code: <code>documents/intake/not_filed_run.py</code>, <code>documents/intake/intake.py</code>, <code>documents/notfiled/not_filed_listing.py</code>, <code>documents/commands/dokumente_nicht_aufgenommen_command.py</code></p>
@@ -977,14 +989,15 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <li><kbd class="cmd">papierkram import</kbd>, wenn etwas importiert wurde,</li>
 <li><kbd class="cmd">papierkram depot import</kbd>, wenn etwas neu war,</li>
 <li><kbd class="cmd">papierkram dokumente transkribieren</kbd>, wenn die neue Abschrift abgelegt ist,</li>
-<li><code>dokumente intake</code>, <code>mails</code>, <code>mailtexte</code>, <code>uebernehmen</code> und <code>akten add</code>, wenn mindestens eine Datei abgelegt oder schon da war, nie in einer Vorschau.</li>
+<li><code>dokumente intake</code>, <code>mails</code>, <code>mailtexte</code>, <code>uebernehmen</code> und <code>akten add</code>, wenn mindestens eine Datei abgelegt oder schon da war, nie in einer Vorschau,</li>
+<li><kbd class="cmd">papierkram eingang</kbd>, wenn eine Bankdatei neu importiert wurde oder (wie bei <code>dokumente intake</code>) eine Datei abgelegt oder schon da war, nie in einer Vorschau.</li>
 </ul>
 <p>Scheitert ein Ziel (Cloud-Laufwerk fehlt, Schlüssel fehlt), kommt eine Warnung „Sicherung …“; der Befehl selbst bleibt erfolgreich. Nach <code>categorize</code>, <code>booking merge/confirm</code>, <code>findings --decide</code>, <code>dokumente tag|akte|entfernen|dubletten</code> und <code>akten new</code> wird nicht gesichert.</p></div>
 <div class="karte"><h4>Sonst nur noch</h4>
 <ul>
 <li>Vor jeder Schema-Migration einer bestehenden Datenbank und vor jedem Restore entsteht eine Sicherheitskopie <code>finanz-before-migration-…db</code> bzw. <code>finanz-before-restore-…db</code> (je die neuesten 5).</li>
 <li><kbd class="cmd">papierkram ui</kbd> läuft als Server, bis du das Fenster schließt; gestartet wird er nur von dir.</li>
-<li><code>docs/automation.md</code> ist ein Entscheidungspapier (Bankabruf, Ordnerüberwachung als Plan). Ein Modul <code>automation/</code> gibt es im Code nicht, obwohl <code>docs/architecture.md</code> und <code>docs/modules.md</code> es nennen.</li>
+<li><code>docs/automation.md</code> ist ein Entscheidungspapier (Bankabruf, Ordnerüberwachung als Plan). Im Modul <code>automation/</code> gibt es bisher nur <kbd class="cmd">papierkram eingang</kbd>, und das startest du; Bankabruf und Ordnerüberwachung gibt es nicht.</li>
 <li>Es gibt keine Erinnerung an eine fällige Sicherung.</li>
 </ul></div>
 </div>
@@ -997,6 +1010,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <details class="mehr" open><summary>/dokumente: neue Post und Unterlagen</summary>
 <p class="klein blass">Auslöser: „/dokumente“, „neue Post“, „neue Unterlagen“, „Dokumente ablegen“, „was muss ich tun“, „welche Fristen laufen“, „wo ist der Bescheid“, „such mir das Schreiben“.</p>
 <ol class="stufen">
+<li><b>Alles auf einmal</b><p><kbd class="cmd">papierkram eingang --dry-run</kbd>: der schnelle Eingang <code>inbox\</code> (Vertrauliches in <code>inbox\lokal\</code>), dazu <code>daten\inbox\</code> und <code>daten\inbox\dokumente\</code>; je Datei der Weg. Ein echtes <kbd class="cmd">papierkram eingang</kbd> nur auf dein Wort (sendet an die API, kostet, importiert auch Bankdateien). Agenten legen Dateien in <code>inbox\</code>, löschen nie daraus.</p></li>
 <li><b>Eingang ansehen</b><p><kbd class="cmd">papierkram dokumente intake --dry-run</kbd>: was wartet, Seiten, was an die API ginge, geschätzte Kosten.</p></li>
 <li><b>Ablegen</b><p><kbd class="cmd">papierkram dokumente intake</kbd>. Dein Start der Routine gilt als Auftrag; eine bloße Frage nach dem Stand nicht. Ein Ordnerbaum oder Rückstau nur nach deinem Ja zu genau dieser Vorschau; lange PDFs: die Schätzung „in N Aufrufen“ vorher nennen.</p><span class="ausgang api">Kosten, Deckel 10 USD; mehr nur mit <code>--budget</code> auf deinen Betrag</span><span class="ausgang lokal">sichert danach selbst, wenn fällig</span></li>
 <li><b>Nicht Aufgenommenes</b><p><kbd class="cmd">papierkram dokumente nicht-aufgenommen</kbd>: Gescheiterte einzeln mit Grund, Ausgelassene als Zahlen.</p></li>
@@ -1006,7 +1020,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <li><b>Abhaken, suchen, entfernen</b><p>Nur auf dein Wort: <code>tag add &lt;ref&gt; erledigt|bezahlt</code>; Entfernen erst als Vorschau, dann mit <code>--ja --grund</code>.</p></li>
 <li><b>Bericht</b><p>Eine Zeile, dann Handeln nach Dringlichkeit, Neues, Nicht Aufgenommenes, Dubletten, die <b>Kostenzeile</b> aus der Ausgabe und höchstens 3 bis 5 Fragen. Keine eigene Sicherung.</p></li>
 </ol>
-<p class="klein">Mail-Schriftwechsel in dieser Routine: erst die Anhänge, dann <kbd class="cmd">papierkram dokumente mailtexte --dry-run</kbd>; der echte Lauf nur auf dein Wort.</p>
+<p class="klein">Mail-Schriftwechsel in dieser Routine: erst die Anhänge, dann <kbd class="cmd">papierkram dokumente mailtexte --dry-run</kbd>; der echte Lauf nur auf dein Wort. Danach <code>--nicht-ausgewaehlt</code> ansehen; kommen echte Briefe immer wieder von derselben Gegenseite, schlägt der Agent eine Zeile für deine Liste <code>[mailtexte] korrespondenten</code> vor, eintragen tust du sie.</p>
 </details>
 
 <details class="mehr"><summary>/mails: Finanzpost in Thunderbird</summary>
@@ -1025,6 +1039,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <details class="mehr"><summary>/kontoauszuege: Konten prüfen</summary>
 <p class="klein blass">Auslöser: „/kontoauszuege“, „check die Konten“, „neue Kontoauszüge“, „Konten prüfen“, „was kostet mich unnötig Geld“, „ist alles abgedeckt“.</p>
 <ol class="stufen">
+<li><b>Zuerst der Eingang</b><p><kbd class="cmd">papierkram eingang --dry-run</kbd> zeigt für <code>inbox\</code> (und <code>daten\inbox\</code>) je Datei den Weg und ändert nichts. Ein echtes <code>eingang</code> nur auf dein Wort (es kann Dokumente an die API senden); Bankdateien allein importiert weiter <code>import --inbox</code>.</p></li>
 <li><b>Neue Bankdateien suchen</b><p>In <code>daten\inbox\</code> und im Download-Ordner; was in Downloads liegt, erst dir nennen, dann kopieren (nie verschieben, nie gefilterte Exporte).</p></li>
 <li><b>Importieren</b><p><kbd class="cmd">papierkram import --inbox</kbd>, Depot: <kbd class="cmd">papierkram depot import &lt;Datei&gt;</kbd>.</p><span class="ausgang bank">Bank-Import, sichert danach, wenn fällig</span></li>
 <li><b>Stand</b><p><kbd class="cmd">papierkram status</kbd>: Abdeckung, Lücken, Saldenabgleich, Eingang.</p></li>
@@ -1038,7 +1053,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <p class="quelle">Code: <code>.claude/skills/dokumente/SKILL.md</code>, <code>.claude/skills/mails/SKILL.md</code>, <code>.claude/skills/kontoauszuege/SKILL.md</code></p>
 
 <h3>Was eine Vorschau tut und nicht tut</h3>
-<p>Vorschau heißt <code>--dry-run</code> bei <code>dokumente intake</code>, <code>mails</code>, <code>mailtexte</code>, <code>uebernehmen</code>, außerdem <code>dokumente dubletten suchen --dry-run</code> und <code>dokumente entfernen</code> ohne <code>--ja</code>.</p>
+<p>Vorschau heißt <code>--dry-run</code> bei <code>eingang</code> (für den Bankteil: was importiert würde, nichts wird importiert), <code>dokumente intake</code>, <code>mails</code>, <code>mailtexte</code>, <code>uebernehmen</code>, außerdem <code>dokumente dubletten suchen --dry-run</code> und <code>dokumente entfernen</code> ohne <code>--ja</code>.</p>
 <div class="grid2">
 <div class="karte lokal"><h4>Tut</h4>
 <ul>
@@ -1073,7 +1088,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 </ul></div>
 <div class="karte api"><h4>Agent nur auf dein Wort</h4>
 <ul>
-<li>echte API-Läufe: <code>dokumente intake</code>, <code>mails</code>, <code>mailtexte</code> (auch <code>--nur-einordnen</code>), <code>transkribieren</code>, <code>uebernehmen</code>, <code>akten add</code>, jeweils ohne <code>--lokal</code>,</li>
+<li>echte API-Läufe: <code>eingang</code>, <code>dokumente intake</code>, <code>mails</code>, <code>mailtexte</code> (auch <code>--nur-einordnen</code>), <code>transkribieren</code>, <code>uebernehmen</code>, <code>akten add</code>, jeweils ohne <code>--lokal</code>,</li>
 <li><code>--nochmal</code>, <code>--budget</code> über 10 USD, <code>--modell claude-opus-5-5</code>,</li>
 <li><code>booking merge/confirm</code>, <code>findings --decide</code>,</li>
 <li><code>erledigt</code>/<code>bezahlt</code> abhaken, Dubletten verknüpfen/trennen, <code>entfernen --ja</code>,</li>
@@ -1081,7 +1096,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 </ul></div>
 <div class="karte liste"><h4>Agent nie</h4>
 <ul>
-<li>von Hand in <code>daten/</code> schreiben (Dateien in den Eingang legen ist erlaubt),</li>
+<li>von Hand in <code>daten/</code> schreiben (Dateien in den Eingang legen ist erlaubt), aus dem schnellen Eingang <code>inbox/</code> löschen (hineinlegen ist erlaubt),</li>
 <li>Daten, Dokumente, Datenbanken committen; <code>git clean -x</code>,</li>
 <li>API- oder Sicherungsschlüssel lesen oder zeigen,</li>
 <li>die Sperrdatei löschen,</li>
@@ -1095,6 +1110,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <p class="klein blass">Schreibt = ändert Datenbank, Archiv oder Dateien; API = kann die Claude-API rufen; Vorschau = hat eine. Aufruf überall auch über den alten Alias <code>finanz</code>.</p>
 <details class="mehr"><summary>Dokumente und Akten</summary>
 <div class="scroll"><table class="tab"><thead><tr><th>Befehl</th><th>wofür</th><th>schreibt</th><th>API</th><th>Vorschau</th></tr></thead><tbody>
+<tr><td><code>eingang</code></td><td>alles aus <code>inbox/</code> (und <code>daten/inbox/</code>, <code>daten/inbox/dokumente/</code>) einsortieren: Bankdateien importieren, Dokumente ablegen</td><td>ja</td><td>ja</td><td><code>--dry-run</code></td></tr>
 <tr><td><code>dokumente intake</code></td><td>Eingang oder Ordner ablegen</td><td>ja</td><td>ja</td><td><code>--dry-run</code></td></tr>
 <tr><td><code>dokumente mails</code></td><td>Anhänge gewählter Mails ablegen</td><td>ja</td><td>ja</td><td><code>--dry-run</code></td></tr>
 <tr><td><code>dokumente mailtexte</code></td><td>Schriftwechsel als Dokumente</td><td>ja</td><td>ja</td><td><code>--dry-run</code></td></tr>
@@ -1142,7 +1158,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <h3>Kleine Fakten</h3>
 <div class="grid2">
 <div class="karte"><h4><span class="term" tabindex="0" data-tip="Eine Datei, die nur ein schreibender Archivlauf zur Zeit anlegen kann. Sie enthält Prozess, Rechner, Befehl und Startzeit." data-doku="docs/archiv.md § Laufsperre">Laufsperre</span> <code>daten/archivlauf.lock</code></h4>
-<p>Genommen von jedem echten Lauf von <code>intake</code>, <code>mails</code>, <code>mailtexte</code> (auch <code>--nur-einordnen</code>), <code>uebernehmen</code>, <code>akten add</code>, <code>transkribieren</code>, <code>dubletten suchen|verknuepfen|trennen</code> und <code>entfernen --ja</code> bzw. <code>--wiederzulassen</code>. Ein zweiter Lauf bricht ab: „es läuft schon ein Archivlauf … nichts getan“. Die Sperre eines abgestürzten Prozesses auf diesem Rechner übernimmt der nächste Lauf von selbst; die eines anderen Rechners oder eine unlesbare nie. <code>tag</code>, <code>akte</code> und <code>tags umbenennen</code> (schreibt viele Begleitdateien um) nehmen sie nicht. Die Datei liegt im Datenverzeichnis; <code>daten/</code> ist das Standardverzeichnis.</p></div>
+<p>Genommen von jedem echten Lauf von <code>eingang</code> (einmal für den ganzen Lauf, vor dem Bankimport), <code>intake</code>, <code>mails</code>, <code>mailtexte</code> (auch <code>--nur-einordnen</code>), <code>uebernehmen</code>, <code>akten add</code>, <code>transkribieren</code>, <code>dubletten suchen|verknuepfen|trennen</code> und <code>entfernen --ja</code> bzw. <code>--wiederzulassen</code>. Ein zweiter Lauf bricht ab: „es läuft schon ein Archivlauf … nichts getan“. Die Sperre eines abgestürzten Prozesses auf diesem Rechner übernimmt der nächste Lauf von selbst; die eines anderen Rechners oder eine unlesbare nie. <code>tag</code>, <code>akte</code> und <code>tags umbenennen</code> (schreibt viele Begleitdateien um) nehmen sie nicht. Die Datei liegt im Datenverzeichnis; <code>daten/</code> ist das Standardverzeichnis.</p></div>
 <div class="karte"><h4><code>state.toml</code></h4>
 <p>Was das Programm sich merkt, im Datenverzeichnis: <code>[backup]</code> mit <code>cloud_id</code> und <code>cloud_dir</code> (Kennung des Cloud-Ordners) und <code>[[banking.decisions]]</code> (deine Entscheidungen zu Buchungsfällen, sie überleben einen Neuaufbau der Datenbank). Ein „zuletzt geprüft“ je Routine steht dort nicht; die Prüfmarke von /mails liegt im Mail-Index (<code>last_checked</code>), für /dokumente und /kontoauszuege gibt es keine.</p></div>
 <div class="karte"><h4><code>finanz</code> (Alias)</h4>
@@ -1237,6 +1253,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <div class="grid2">
 <div class="karte bank" tabindex="0" data-tip="Ein Scan ohne Textschicht oder ein Bild wird außerhalb gemischter Bankordner an die API gesendet, wenn weder Ordnername, Dateiname noch gleiche Bytes treffen." data-doku="docs/archiv.md § Kontoauszüge gehen nie an die API"><h4>Scans sind nicht auf Kontoauszug prüfbar</h4><p>Am Inhalt prüft die Bankregel alles, wovon der Rechner Text hat: PDFs mit Textschicht, <code>.txt</code>, Tabellen, Office-Dateien und Mail-Gespräche. Ein Scan, ein Foto oder ein PDF, das der lokale Leser nicht öffnet, wird nur über Ordnername, Dateiname und gleiche Bytes gefangen; sonst geht er an die API. Die Vorschau zeigt solche Dateien als Gruppe „ohne Textschicht - nicht auf Bankunterlage prüfbar“.</p><p class="quelle">Code: <code>documents/intake/bank_statement_guard.py</code>, <code>documents/intake/bank_rule.py</code></p></div>
 <div class="karte bank"><h4>Nur Sparkasse-Layouts</h4><p>Der Bankimport erkennt nur die Sparkasse-Auszüge (zwei Giro-Layouts und den Darlehensauszug). Auszüge anderer Banken fängt nur der Stichwortverdacht (Dateiname, oder im Text Titel, Konto und Saldo zusammen).</p><p class="quelle">Doku: <code>docs/archiv.md § Grenzen</code> · Code: <code>banking/pdf/layout_detector.py</code>, <code>documents/intake/statement_suspicion.py</code></p></div>
+<div class="karte bank"><h4>Schneller Eingang: Banking erkennt nur seine Formate</h4><p><kbd class="cmd">papierkram eingang</kbd> gibt eine Datei nur dann dem Bankimport, wenn Banking sie als eine seiner Bankdateien erkennt (seine CSV-Formate, ein bekanntes Auszugs-Layout, das alte 11-Spalten-CSV, ein Auszug in unbekanntem Layout). Was es nicht erkennt, etwa den CSV-Export einer anderen Bank, den Scan eines Auszugs oder eine Bankdatei in einem ZIP, geht in den Dokumentenweg; dort hält es allein die Bankregel des Archivs auf, mit denselben Lücken wie im Eingang <code>inbox/dokumente/</code> (Scans ohne Textschicht, fremde Layouts ohne Stichwort). Was sicher nie an die API soll, gehört nach <code>inbox/lokal/</code>.</p><p class="quelle">Doku: <code>docs/archiv.md § Der Eingang für alles</code> · Code: <code>banking/bank_file_recognition.py</code>, <code>automation/inbox_sorter.py</code>, <code>documents/intake/bank_rule.py</code></p></div>
 <div class="karte bank"><h4>Tabellenregel mit Fehlalarmen und Lücken</h4><p>Absichtlich übereifrig: eine Spendenliste mit Datum, Konto und Betrag oder ein „Jahresumsatz“ im Namen wird abgelehnt. Durchrutschen kann eine Tabelle mit Datum und Betrag, aber nur einer Beschreibungsspalte, eine Tabelle, deren Kopfzeile erst nach der 40. Zeile steht, DATEV- oder FinTS-Formate.</p><p class="quelle">Doku: <code>docs/archiv.md § Andere Dateitypen</code> · Code: <code>documents/intake/table_turnover_check.py</code></p></div>
 <div class="karte lokal"><h4>Private Namen nur in Dateinamen und Mail-Gesprächen</h4><p>Der Inhalt von Dokumentdateien (PDF, Scan, Bild, Office, Mail-Anhang) wird nie gegen <code>[privat] nur_lokal</code> geprüft. Ein Anhang aus <code>dokumente mails</code> wird nicht lokal, nur weil seine Mail einen Namen nennt. Geprüft werden Dateinamen aller Quellen und der ganze Text von Mail-Gesprächen.</p><p class="quelle">Doku: <code>docs/archiv.md § Private Namen</code> · Code: <code>documents/private_names.py</code>, <code>documents/intake/intake.py</code></p></div>
 <div class="karte"><h4>Fassungen nur bei echtem Text</h4><p>Ein Textabdruck braucht mindestens 200 Zeichen Textschicht. Von selbst zur Fassung werden nur gleicher Textabdruck mit gleicher Papierform und gewachsene Mail-Gespräche. Einen Scan neben seinem Original findet der vorsichtige Abgleich am Ende jedes echten Eingangslaufs und <kbd class="cmd">papierkram dokumente dubletten suchen</kbd>; beide listen nur, verknüpft wird von Hand. Scans ohne Textschicht liest die Suche bei jedem Lauf neu.</p><p class="quelle">Doku: <code>docs/archiv.md § Grenzen</code> · Code: <code>documents/archive/text_fingerprint.py</code>, <code>documents/versions/version_linker.py</code></p></div>
@@ -1247,7 +1264,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <div class="grid2">
 <div class="karte"><h4>Nur mbox, nur was Thunderbird offline hat</h4><p>Der Index liest die mbox-Dateien des Thunderbird-Profils. Maildir-Konten liest er nicht, und was nur auf dem IMAP-Server liegt, fehlt. Er sieht den Stand des letzten Abgleichs.</p><p class="quelle">Doku: <code>docs/mail.md § Grenzen</code> · Code: <code>mail/thunderbird_profile.py</code></p></div>
 <div class="karte"><h4>Bcc fehlt</h4><p>Der Index speichert nur An und Cc. Eine Adresse, die nur in Bcc stand, sieht weder die Regel für gemeinsame Postfächer (<code>[mail] ohne_adresse</code>) noch das Zurückhalten nach Absender oder Empfänger.</p><p class="quelle">Code: <code>mail/message_parser.py</code>, <code>mail/repository.py</code></p></div>
-<div class="karte"><h4>Mailtext-Auswahl nach dem Betreff</h4><p><code>dokumente mailtexte</code> wählt über Wörter im Betreff. Ein Brief ohne Stichwort im Betreff fehlt, außer er ist eine Finanzmail, die Gunnar geschrieben hat oder die eine Antwort ist (<code>[korrespondenz]</code>). Auch die Finanzbewertung des Index ist nur eine Stichwortregel.</p><p class="quelle">Doku: <code>docs/archiv.md § Mail-Texte als Dokumente</code> · Code: <code>documents/mailtext/mail_text_selection.py</code></p></div>
+<div class="karte"><h4>Mailtext-Auswahl nach Betreff und Gegenseite</h4><p><code>dokumente mailtexte</code> wählt über Wörter im Betreff und über die Korrespondentenlisten (<code>[korrespondenten]</code> in <code>regeln/mailtexte.toml</code>, deine <code>[mailtexte] korrespondenten</code> in <code>settings.toml</code>). Ein Brief ohne Stichwort im Betreff von einer Gegenseite, die auf keiner Liste steht, fehlt, außer er ist eine Finanzmail, die du geschrieben hast oder die eine Antwort ist (<code>[korrespondenz]</code>). Umgekehrt bringt ein Listeneintrag jede Mail mit dieser Adresse oder Domain, auch Rundschreiben, solange der Absender nicht als Werbeabsender gilt; Ausnahmen trägst du mit <code>!</code> ein. Auch die Finanzbewertung des Index ist nur eine Stichwortregel.</p><p class="quelle">Doku: <code>docs/archiv.md § Mail-Texte als Dokumente</code> · Code: <code>documents/mailtext/mail_text_selection.py</code>, <code>documents/mailtext/correspondent_list.py</code></p></div>
 <div class="karte bank"><h4>Ein Gespräch, das wie ein Auszug liest</h4><p>Ein Schriftwechsel durchläuft die Bankregel wie eine Tabelle oder ein Text. Steht im Betreff ein Auszugswort oder im Text Titel, Konto und Saldo zusammen, wird er als <span class="chip liste">bankunterlage</span> abgelehnt, auch gewöhnliche Post mit der Bank über einen Auszug. Er geht nur mit <code>--lokal</code> hinein oder über deine Freigabeliste <code>[freigabe] bankunterlagen_sha256</code>. Ob die Regel gelockert wird, ist deine offene Entscheidung.</p><p class="quelle">Doku: <code>docs/archiv.md § Mail-Texte als Dokumente</code> · Code: <code>documents/intake/bank_rule.py</code></p></div>
 <div class="karte"><h4>Signaturen bleiben</h4><p>Die Lesefassung lässt nur wörtlich Wiederholtes am Mailende weg; Signaturen werden nicht erkannt.</p><p class="quelle">Code: <code>documents/mailtext/conversation_text.py</code></p></div>
 <div class="karte"><h4>Alle Anhänge vorher auf die Platte</h4><p><code>dokumente mails</code> zieht alle gewählten Anhänge in einen Zwischenordner, bevor geprüft wird; beim ganzen Rückstau etwa 310 MB mit der alten Auswahl. <span class="chip">nur Doku</span> (gemessen mit der alten Auswahl, die erweiterte nicht)</p><p class="quelle">Doku: <code>docs/archiv.md § Grenzen</code> · Code: <code>documents/mailsource/mail_archive_run.py</code></p></div>
@@ -1276,7 +1293,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <div class="grid2">
 <div class="karte"><h4>Nichts läuft von selbst</h4><p>Es gibt keinen Zeitplan, keinen Dienst und keine Überwachung des Eingangs: jeder Lauf beginnt, wenn du ihn startest. Gesichert wird nur am Ende eines Bank- oder Depotimports, eines Eingangslaufs mit abgelegten oder schon vorhandenen Dateien und nach <code>dokumente transkribieren</code>, und nur, wenn die letzte Sicherung älter als 6 Stunden ist. Nach <code>categorize</code>, <code>booking</code>, <code>dokumente tag</code>, <code>entfernen</code> usw. sichert nichts. Nichts erinnert dich an eine fällige Sicherung.</p><p class="quelle">Doku: <code>docs/backup.md</code> · Code: <code>app_context.py</code> (<code>backup_if_due</code>), <code>backup/backup_service.py</code></p></div>
 <div class="karte lokal"><h4>„Nur lokal“ heißt nicht „nicht in der Cloud“</h4><p><code>nur_lokal = true</code> bedeutet: nie an die API. Diese Dokumente gehen trotzdem, verschlüsselt, in die Cloud-Sicherung; ein Ausschluss existiert im Code nicht.</p><p class="quelle">Code: <code>backup/mirrored_tree.py</code></p></div>
-<div class="karte"><h4>Was nicht gesichert wird</h4><p><code>namen_einordnung.json</code> (die gemerkten Namensurteile samt Kosten), <code>mail_index.db</code>, der ganze Eingang <code>inbox/</code>, das Log und <code>reports/</code>. Der Mail-Index lässt sich neu aufbauen; die Namensurteile würden neu erfragt (und kosten neu).</p><p class="quelle">Doku: <code>docs/backup.md § Was gesichert wird</code> · Code: <code>backup/mirrored_tree.py</code>, <code>documents/mailsource/name_verdict_store.py</code></p></div>
+<div class="karte"><h4>Was nicht gesichert wird</h4><p><code>namen_einordnung.json</code> (die gemerkten Namensurteile samt Kosten), <code>mail_index.db</code>, der ganze Eingang <code>daten/inbox/</code>, der schnelle Eingang <code>inbox/</code> im Repo-Ordner, das Log und <code>reports/</code>. Der Mail-Index lässt sich neu aufbauen; die Namensurteile würden neu erfragt (und kosten neu).</p><p class="quelle">Doku: <code>docs/backup.md § Was gesichert wird</code> · Code: <code>backup/mirrored_tree.py</code>, <code>documents/mailsource/name_verdict_store.py</code></p></div>
 <div class="karte"><h4>Lokal unverschlüsselt</h4><p>Dieses Programm verschlüsselt nichts in <code>daten/</code>: Datenbank, Archiv und die lokalen Sicherungen unter <code>daten/backups</code> (auch <code>settings-…toml</code> mit der privaten Namensliste) liegen im Klartext. Schutz ist Sache der Festplattenverschlüsselung.</p><p class="quelle">Doku: <code>docs/architecture.md § Backup und Verschlüsselung</code> · Code: <code>db/database.py</code>, <code>backup/backup_layout.py</code></p></div>
 <div class="karte"><h4>Alte Stände bleiben in der Cloud</h4><p>Ändert sich eine Begleitdatei, wird sie neu hochgeladen; der frühere Stand bleibt für immer in der Cloud. Aufgeräumt werden nur von dir entfernte Dokumente, bei der nächsten Sicherung (auch der automatischen). Einen älteren Stand holt <code>restore</code> nicht zurück, nur Handarbeit.</p><p class="quelle">Doku: <code>docs/backup.md § Grenzen</code> · Code: <code>backup/tree_manifest.py</code>, <code>backup/backup_restorer.py</code></p></div>
 <div class="karte"><h4>Was der Cloud-Ordner verrät</h4><p>Inhalte und Pfade sind verschlüsselt. Sichtbar bleiben Anzahl, Größen und Zeiten der Dateien, die Tagesdaten der Datenbankstände und als Dateiname der SHA-256 jedes Klartexts. Jeder Lauf hasht das ganze Archiv neu, was bei sehr vielen Dokumenten spürbar wird.</p><p class="quelle">Doku: <code>docs/backup.md § Was gesichert wird</code>, <code>§ Grenzen</code> · Code: <code>backup/backup_layout.py</code>, <code>backup/mirrored_tree.py</code></p></div>
@@ -1285,7 +1302,7 @@ Stadtwerke Musterstadt · Abschlagsrechnung …</pre>
 <h3>Bank</h3>
 <div class="grid2">
 <div class="karte bank"><h4>Gefilterte Exporte werden nur gemeldet</h4><p>Erkannt wird ein gefilterter Export nur beim Sparkasse-CSV: ab 20 Buchungszeilen, die alle Belastungen oder alle Gutschriften sind. Er wird mit Warnung trotzdem importiert und zählt nur für seine Seite. Ein nach Text gefilterter Export, einer mit weniger Zeilen, ein Consorsbank-CSV oder ein PDF wird nicht erkannt. Darum gilt: keine gefilterten Exporte einlesen.</p><p class="quelle">Doku: <code>docs/banking.md § Gefilterte Exporte</code> · Code: <code>banking/sparkasse_csv_importer.py</code></p></div>
-<div class="karte bank"><h4>Nur bekannte Formate</h4><p><code>papierkram import</code> kennt Sparkasse CSV-CAMT, das kurze Sparkasse-CSV, den Sparkasse-PDF-Auszug (auch Darlehen) und das Consorsbank-Umsatz-CSV. Alles andere wird als „unbekanntes Dateiformat“ abgelehnt oder als Schreiben übersprungen.</p><p class="quelle">Doku: <code>docs/banking.md § Formate</code> · Code: <code>banking/importer_catalog.py</code></p></div>
+<div class="karte bank"><h4>Nur bekannte Formate</h4><p><code>papierkram import</code> kennt Sparkasse CSV-CAMT, das kurze Sparkasse-CSV, den Sparkasse-PDF-Auszug (auch Darlehen) und das Consorsbank-Umsatz-CSV. Alles andere wird als „unbekanntes Dateiformat“ abgelehnt oder als Schreiben übersprungen; <code>papierkram eingang</code> gibt es stattdessen in den Dokumentenweg.</p><p class="quelle">Doku: <code>docs/banking.md § Formate</code> · Code: <code>banking/importer_catalog.py</code></p></div>
 <div class="karte bank"><h4>Zusammenführen entscheidest du</h4><p>Eine Buchung, die die Bank zwischen zwei Exporten umdatiert, steht unter beiden Tagen und wird gemeldet; nichts wird von selbst gelöscht oder zusammengeführt. Bei drei oder mehr verschieden formulierten Quellen derselben Gruppe kann die Import-Reihenfolge Nebenfelder beeinflussen. <span class="chip">nur Doku</span> (Reihenfolge-Grenze)</p><p class="quelle">Doku: <code>docs/banking.md § Grenzen</code> · Code: <code>banking/import_service.py</code></p></div>
 </div>
 
@@ -4187,179 +4204,197 @@ function renderSchema(root) {
 /* Laufzettel: Stationen, Kanten, Beispiele. Alle Namen und Dateien in den Beispielen sind erfunden. */
 const A = "docs/archiv.md § ";
 const FLOW = {
-  breite: 1240, hoehe: 1196,
+  breite: 1240, hoehe: 1346,
   zonen: [
-    { x: 660, y: 234, w: 240, h: 648, f: "liste", t: "Liste „nicht aufgenommen“" },
-    { x: 956, y: 0, w: 284, h: 636, f: "bank", t: "Bankimport: kein Schritt ruft die API" },
-    { x: -8, y: 252, w: 186, h: 438, f: "lokal", t: "Ohne Aufruf erledigt" }
+    { x: 292, y: 0, w: 620, h: 144, f: "", t: "papierkram eingang: Banking zuerst" },
+    { x: 660, y: 384, w: 240, h: 648, f: "liste", t: "Liste „nicht aufgenommen“" },
+    { x: 956, y: 150, w: 284, h: 636, f: "bank", t: "Bankimport: kein Schritt ruft die API" },
+    { x: -8, y: 402, w: 186, h: 438, f: "lokal", t: "Ohne Aufruf erledigt" }
   ],
   st: [
+    /* ---- Schneller Eingang (papierkram eingang) ---- */
+    { id: "s_schnell", x: 304, y: 14, w: 140, h: 50, k: "quelle", t: "Schneller Eingang", s: "inbox/ im Repo-Ordner",
+      tip: "Ein Ordner für alles, was du ablegst: Kontoauszüge, Bankexporte, Post, Scans. „papierkram eingang“ liest die Dateien direkt in inbox/; andere Unterordner und Verknüpfungen nennt es und liest sie nicht. Im selben Lauf nimmt es auch die Dateien direkt in daten/inbox/ und den Eingang daten/inbox/dokumente/ mit lokal/. Ort: [eingang] ordner in settings.toml, sonst <Repo>/inbox, aber nur beim Standard-Datenverzeichnis. Erst --dry-run: je Datei der Weg, nichts wird importiert, verschoben oder gesendet.",
+      cmd: "papierkram eingang --dry-run", regel: "settings.toml [eingang] ordner (nur du)", doku: A + "Der Eingang für alles (papierkram eingang)" },
+    { id: "s_schnell_lokal", x: 456, y: 14, w: 140, h: 50, k: "quelle", f: "lokal", t: "inbox/lokal/", s: "jede Tiefe, nie an die API",
+      tip: "Vertrauliches in den schnellen Eingang: jede Datei unter inbox/lokal/, auch in Unterordnern, ist eine lokale Quelle und geht nie an die API (am letzten Tor noch einmal geprüft). Banking fragt trotzdem zuerst: eine Bankdatei wird auch von hier importiert.",
+      cmd: "papierkram eingang", doku: A + "Der Eingang für alles (papierkram eingang)" },
+    { id: "q_bank", x: 304, y: 86, w: 292, h: 46, k: "frage", f: "bank", t: "Bankdatei? Banking prüft zuerst", s: "importierbar · nicht importierbar · keine",
+      tip: "Für jede gesammelte Datei fragt „papierkram eingang“ den Bankimport, bevor etwas anderes geschieht; die Datei wird dafür nur gelesen. Genau ein Importer erkennt die ersten Bytes, oder ein PDF hat ein bekanntes Auszugs-Layout: importierbar, weiter in den Bankimport. Altes 11-Spalten-Sparkasse-CSV, mehrere passende Formate, ein Auszug in unbekanntem Layout: Bankdatei, nicht importierbar, sie bleibt liegen. Eine Datei, die sich nicht lesen lässt, bleibt ebenfalls liegen. Alles andere ist für Banking keine Bankdatei und geht in den Dokumentenweg, wo die Bankregel des Archivs noch einmal prüft.",
+      cmd: "papierkram eingang --dry-run", doku: A + "Der Eingang für alles (papierkram eingang); docs/banking.md" },
+    { id: "e_bleibt", x: 620, y: 14, w: 280, h: 50, f: "bank", t: "Bankdatei bleibt im Eingang", s: "nie ins Archiv · Exit-Code 1",
+      tip: "Eine Bankdatei, die der Bankimport nicht importieren kann oder die er ablehnt, bleibt, wo sie ist, und wird mit Grund genannt. Sie geht nie in den Dokumentenweg, auch nicht lokal, und steht nicht auf der Liste „nicht aufgenommen“, nur im Bericht des Laufs. Der Lauf endet mit Exit-Code 1.",
+      cmd: "papierkram eingang --dry-run", doku: A + "Der Eingang für alles (papierkram eingang)" },
     /* ---- Quellen ---- */
-    { id: "s_gespraech", x: 0, y: 14, w: 140, h: 50, k: "quelle", t: "Mail-Gespräch", s: "Schriftwechsel als Text",
+    { id: "s_gespraech", x: 0, y: 164, w: 140, h: 50, k: "quelle", t: "Mail-Gespräch", s: "Schriftwechsel als Text",
       tip: "Mails zu einem Betreff mit derselben Gegenseite werden zu einem Schriftwechsel zusammengefasst und als eine erzeugte Textdatei (.mailtext) ins Archiv gelegt. Quelle ist der Mail-Index; Thunderbird selbst wird nur gelesen.",
       cmd: "papierkram dokumente mailtexte", regel: "regeln/mailtexte.toml", doku: A + "Mail-Texte als Dokumente" },
-    { id: "s_anhang", x: 152, y: 14, w: 140, h: 50, k: "quelle", t: "Mail-Anhang", s: "aus dem Mail-Index",
+    { id: "s_anhang", x: 152, y: 164, w: 140, h: 50, k: "quelle", t: "Mail-Anhang", s: "aus dem Mail-Index",
       tip: "Anhänge der Mails, die der Mail-Index als finanzrelevant führt (mit --alle-mails aus allen Mails mit Anhang). Jeder Lauf zieht die gewählten Anhänge in einen eigenen Zwischenordner unter daten/inbox/mail/_archivlauf/ und räumt ihn am Ende wieder ab.",
       cmd: "papierkram dokumente mails", regel: "regeln/archivquellen.toml [mail], [beipack]", doku: A + "Mail-Anhänge ablegen" },
-    { id: "s_eingang", x: 304, y: 14, w: 140, h: 50, k: "quelle", t: "Eingang", s: "inbox/dokumente/",
-      tip: "Dateien, die du direkt in daten/inbox/dokumente/ legst. Gelesen werden nur die direkten Einträge; ein Unterordner wird nicht gelesen und steht als ordnermuster auf der Liste. Nach geprüfter Ablage wird die Datei im Eingang gelöscht.",
-      cmd: "papierkram dokumente intake", doku: A + "Eingang" },
-    { id: "s_lokal", x: 456, y: 14, w: 140, h: 50, k: "quelle", f: "lokal", t: "Eingang lokal/", s: "nie an die API",
-      tip: "Der Eingang für Vertrauliches: daten/inbox/dokumente/lokal/. Was hier liegt, geht nie an die API. Es wird nur auf deinem Rechner gelesen (Textebene) und sonst ohne Abschrift abgelegt. Der Eingangslauf liest auch hier nur die direkten Einträge; tiefer liegende Dateien erreicht nur ein ausdrücklich genannter Dateipfad.",
-      cmd: "papierkram dokumente intake", doku: A + "Eingang" },
-    { id: "s_ordner", x: 608, y: 14, w: 140, h: 50, k: "quelle", t: "Ordner", s: "als Pfad genannt",
+    { id: "s_eingang", x: 304, y: 164, w: 140, h: 50, k: "quelle", t: "Eingang", s: "inbox/dokumente/",
+      tip: "Dateien, die du direkt in daten/inbox/dokumente/ legst. Gelesen werden nur die direkten Einträge; ein Unterordner wird nicht gelesen und steht als ordnermuster auf der Liste. Nach geprüfter Ablage wird die Datei im Eingang gelöscht. „papierkram eingang“ nimmt diesen Eingang mit; dann fragt es für jede Datei zuerst den Bankimport (Station „Bankdatei?“).",
+      cmd: "papierkram dokumente intake · papierkram eingang", doku: A + "Eingang" },
+    { id: "s_lokal", x: 456, y: 164, w: 140, h: 50, k: "quelle", f: "lokal", t: "Eingang lokal/", s: "nie an die API",
+      tip: "Der Eingang für Vertrauliches: daten/inbox/dokumente/lokal/. Was hier liegt, geht nie an die API. Es wird nur auf deinem Rechner gelesen (Textebene) und sonst ohne Abschrift abgelegt. Der Eingangslauf liest auch hier nur die direkten Einträge; tiefer liegende Dateien erreicht nur ein ausdrücklich genannter Dateipfad. Auch „papierkram eingang“ liest hier nur die direkten Einträge (anders als im schnellen Eingang inbox/lokal/).",
+      cmd: "papierkram dokumente intake · papierkram eingang", doku: A + "Eingang" },
+    { id: "s_ordner", x: 608, y: 164, w: 140, h: 50, k: "quelle", t: "Ordner", s: "als Pfad genannt",
       tip: "Ein Ordnerbaum, etwa die Spiegelung des Laptops, wird nur durchlaufen, wenn du ihn als Pfad nennst. Eine Liste fester Quellordner gibt es nicht. Die Dateien dort werden gelesen und ins Archiv kopiert, nie verschoben oder gelöscht. Jeder Lauf hasht alle Dateien neu; was schon im Archiv liegt, erkennt er am Inhalt.",
       cmd: "papierkram dokumente intake <ordner>", regel: "regeln/archivquellen.toml [ordner]", doku: A + "Quellen und Herkunft" },
-    { id: "s_zip", x: 760, y: 14, w: 140, h: 50, k: "quelle", t: "ZIP-Datei", s: "wird entpackt",
+    { id: "s_zip", x: 760, y: 164, w: 140, h: 50, k: "quelle", t: "ZIP-Datei", s: "wird entpackt",
       tip: "Ein ZIP aus Eingang, Ordner oder Mail wird nie selbst abgelegt und nie gesendet. Es wird entpackt, jedes Mitglied läuft wie eine einzelne Datei weiter.",
       cmd: "papierkram dokumente intake", doku: A + "Andere Dateitypen" },
-    { id: "s_bank", x: 968, y: 22, w: 260, h: 50, k: "quelle", f: "bank", t: "Bankdatei", s: "CSV-Export oder Kontoauszug-PDF, direkt in daten/inbox/",
-      tip: "Kontoexporte und Kontoauszüge gehören direkt nach daten/inbox/, nicht in den Dokumenten-Eingang daten/inbox/dokumente/. Sie gehen einen eigenen Weg und kommen mit der API nie in Berührung.",
-      cmd: "papierkram import --inbox", doku: "docs/banking.md" },
+    { id: "s_bank", x: 968, y: 172, w: 260, h: 50, k: "quelle", f: "bank", t: "Bankdatei", s: "CSV-Export oder Kontoauszug-PDF, direkt in daten/inbox/",
+      tip: "Kontoexporte und Kontoauszüge gehören direkt nach daten/inbox/, nicht in den Dokumenten-Eingang daten/inbox/dokumente/. Sie gehen einen eigenen Weg und kommen mit der API nie in Berührung. Auch in den schnellen Eingang inbox/ darfst du sie legen (oben). „papierkram eingang“ nimmt die Dateien direkt in daten/inbox/ ebenfalls mit; was Banking dort nicht als Bankdatei erkennt, geht dann in den Dokumentenweg.",
+      cmd: "papierkram import --inbox · papierkram eingang", doku: "docs/banking.md" },
     /* ---- Vorfilter je Quelle ---- */
-    { id: "g_auswahl", x: 0, y: 92, w: 140, h: 58, k: "frage", t: "Auswahl · Zurückhalten", s: "Betreff, Griffe",
-      tip: "Regeln nach dem Betreff entscheiden, welche Mails ein Gespräch begründen; Werbung, Versandmeldungen und Massenabsender fallen heraus und werden nur gezählt. Trifft ein Zurückhalten-Griff (Betreffmuster, Absender, Konto, Mail-Kennung) eine einzige Mail, bleibt das ganze Gespräch zurück: nicht gelesen, nicht gesendet, nicht abgelegt. Ein Gespräch, das du entfernt hast, kommt nicht wieder. Liste: zurueckgehalten, entfernt.",
-      cmd: "papierkram dokumente mailtexte --dry-run", regel: "regeln/mailtexte.toml [[art]], [zurueckhalten]; regeln/archivquellen.toml [mail] ohne_adresse", doku: A + "Mail-Texte als Dokumente" },
-    { id: "m_filter", x: 152, y: 92, w: 140, h: 58, k: "frage", t: "Postfach · Absender · Anhangfilter", s: "",
+    { id: "g_auswahl", x: 0, y: 242, w: 140, h: 58, k: "frage", t: "Auswahl · Zurückhalten", s: "Betreff, Griffe",
+      tip: "Regeln nach dem Betreff entscheiden, welche Mails ein Gespräch begründen; Werbung, Versandmeldungen und Massenabsender fallen heraus und werden nur gezählt. Steht aber eine Adresse der Mail (Absender, An oder Cc) auf einer Korrespondentenliste, wird sie doch genommen, egal was im Betreff steht: deine Liste [mailtexte] korrespondenten (Regel korrespondent_privat) oder [korrespondenten] in regeln/mailtexte.toml (Regel korrespondent); nie bei einem Werbeabsender, außer du hast die Mail geschrieben. Die Vorschau nennt je Gespräch die Regel, die es aufnahm. Trifft ein Zurückhalten-Griff (Betreffmuster, Absender, Konto, Mail-Kennung) eine einzige Mail, bleibt das ganze Gespräch zurück: nicht gelesen, nicht gesendet, nicht abgelegt. Ein Gespräch, das du entfernt hast, kommt nicht wieder. Liste: zurueckgehalten, entfernt.",
+      cmd: "papierkram dokumente mailtexte --dry-run", regel: "regeln/mailtexte.toml [[art]], [korrespondenten], [zurueckhalten]; settings.toml [mailtexte] korrespondenten (nur du); regeln/archivquellen.toml [mail] ohne_adresse", doku: A + "Mail-Texte als Dokumente" },
+    { id: "m_filter", x: 152, y: 242, w: 140, h: 58, k: "frage", t: "Postfach · Absender · Anhangfilter", s: "",
       tip: "Erst die Mail: Ist ein gemeinsames Postfach beteiligt oder der Absender ausgeschlossen, wird sie nicht gelesen. Dann jeder Anhang: Dateityp, Bilder nur mit --bilder und ab 30 kB (ein ungefragtes ab 30 kB steht als bild auf der Liste), Beipack nach dem Namen (AGB, Widerruf, Datenschutz). Liste: absender, bild, beipack, keine_unterlage, dateityp, zurueckgehalten.",
       cmd: "papierkram dokumente mails --dry-run", regel: "regeln/archivquellen.toml [mail] ohne_adresse, ohne_absender; [beipack] woerter, namen", doku: A + "Mail-Anhänge ablegen" },
-    { id: "o_walk", x: 608, y: 92, w: 140, h: 58, k: "frage", t: "Ausschluss · Typ · Beipack", s: "",
+    { id: "o_walk", x: 608, y: 242, w: 140, h: 58, k: "frage", t: "Ausschluss · Typ · Beipack", s: "",
       tip: "Ausgeschlossene Ordner werden nicht betreten und stehen als eine Zeile auf der Liste. Dateien anderer Typen und Beipack nach dem Namen werden ausgelassen. Verknüpfungen werden nicht verfolgt und stehen mit ihrem Ziel auf der Liste; ignorierte Namen (temp_*, Punktnamen, auch desktop.ini) ebenso. Liste: ordnermuster, keine_unterlage, bild, dateityp, beipack.",
       cmd: "papierkram dokumente intake <ordner> --ohne MUSTER", regel: "regeln/archivquellen.toml [ordner] ausschluss; [beipack]", doku: A + "Quellen und Herkunft" },
-    { id: "z_unpack", x: 760, y: 92, w: 140, h: 58, k: "frage", t: "Entpacken", s: "Grenzen · je Mitglied",
+    { id: "z_unpack", x: 760, y: 242, w: 140, h: 58, k: "frage", t: "Entpacken", s: "Grenzen · je Mitglied",
       tip: "Entpackt in einen Zwischenordner unter daten/inbox/_entpackt/, der am Ende des Laufs verschwindet. Grenzen: 2000 Einträge, 200 MB je Mitglied, 1 GB insgesamt, Schutz vor ZIP-Bomben; darüber wird das ganze Archiv abgelehnt (zu_gross). Ein ZIP im ZIP wird noch entpackt, eines in dritter Ebene nicht (dateityp für dieses Mitglied). Ein kaputtes oder passwortgeschütztes äußeres Archiv wird ganz abgelehnt (nicht_lesbar, passwort); ein solches inneres bekommt nur seine eigene Zeile. Je Mitglied gelten Bankordner, Ausschlussmuster, Beipack und die Typentabelle.",
       cmd: "papierkram dokumente intake", doku: A + "Andere Dateitypen" },
-    { id: "g_namen", x: 0, y: 178, w: 140, h: 46, k: "frage", t: "Private Namen im Gespräch?", s: "",
+    { id: "g_namen", x: 0, y: 328, w: 140, h: 46, k: "frage", t: "Private Namen im Gespräch?", s: "",
       tip: "Text, Betreff, Adressen und Anhangnamen des Gesprächs werden gegen deine private Namensliste geprüft. Ein Name deiner Liste neben dem Familiennamen (auch in einer Adresse) oder ein Listeneintrag, der den Familiennamen enthält: das Gespräch wird lokal abgelegt, ohne Aufruf. Der Familienname allein ist kein Treffer. Nur ein Vorname: ein kleiner Einordnungsaufruf schickt höchstens 8 Ausschnitte um die Fundstellen, dazu Betreff, Beteiligte, die getroffenen Vornamen und den Familiennamen. Nur das Urteil nicht_familie führt auf den API-Weg; familie, unklar, ein Fehler oder ein Gespräch, das sich für die Prüfung nicht lesen lässt, heißen lokal.",
       cmd: "papierkram dokumente mailtexte [--nur-einordnen]", regel: "settings.toml [privat] nur_lokal, familienname (nur du); Urteile in daten/namen_einordnung.json", doku: A + "Private Namen: nur lokal" },
-    { id: "p_name", x: 152, y: 178, w: 748, h: 46, k: "frage", t: "Privater Name im Dateinamen?", s: "ja: ab hier nur lokal, ohne Rückfrage",
+    { id: "p_name", x: 152, y: 328, w: 748, h: 46, k: "frage", t: "Privater Name im Dateinamen?", s: "ja: ab hier nur lokal, ohne Rückfrage",
       tip: "Steht ein Name deiner privaten Liste als ganzes Wort im Dateinamen (bei einem ZIP-Mitglied auch im Namen des Archivs), wird die Datei in diesem Lauf lokal: kein Aufruf, keine Rückfrage. Der Inhalt von Dateien wird nie gegen die Liste geprüft. Die Begleitdatei vermerkt nur_lokal = true, aber nicht, welcher Listeneintrag getroffen hat. Der Dateiname selbst bleibt als Originalname, in der Herkunft und im Ablagenamen erhalten.",
       regel: "settings.toml [privat] nur_lokal (nur du)", doku: A + "Private Namen: nur lokal" },
     /* ---- Gemeinsame Prüfstrecke ---- */
-    { id: "k_hash", x: 200, y: 262, w: 420, h: 44, k: "frage", t: "Schon im Archiv?", s: "gleiche Bytes (SHA-256)",
+    { id: "k_hash", x: 200, y: 412, w: 420, h: 44, k: "frage", t: "Schon im Archiv?", s: "gleiche Bytes (SHA-256)",
       tip: "Der SHA-256 der Datei wird gebildet. Liegt genau dieser Inhalt schon im Archiv, wird nichts gelesen und nichts gesendet; in der Begleitdatei werden nur ein neuer Fundort und die Voreinstellungen des Laufs (--akte, --tag) ergänzt.",
       doku: A + "Dubletten und Fassungen" },
-    { id: "k_entfernt", x: 200, y: 324, w: 420, h: 44, k: "frage", t: "Früher von dir entfernt?", s: "Vermerk entfernt.toml",
+    { id: "k_entfernt", x: 200, y: 474, w: 420, h: 44, k: "frage", t: "Früher von dir entfernt?", s: "Vermerk entfernt.toml",
       tip: "Der Vermerk daten/dokumente/entfernt.toml merkt sich den SHA-256 jedes Dokuments, das du mit „dokumente entfernen“ gelöscht hast. Ein Treffer wird nicht gelesen, nicht gesendet und nicht abgelegt. Ist der Vermerk nicht lesbar, scheitert jede Datei: im Zweifel zu.",
       cmd: "papierkram dokumente entfernen --wiederzulassen <id>", doku: A + "Entfernen" },
-    { id: "k_zwilling", x: 200, y: 386, w: 420, h: 44, k: "frage", t: "Doppelt in diesem Lauf?", s: "gleiche Bytes wie eine frühere Datei",
+    { id: "k_zwilling", x: 200, y: 536, w: 420, h: 44, k: "frage", t: "Doppelt in diesem Lauf?", s: "gleiche Bytes wie eine frühere Datei",
       tip: "Gleiche Bytes wie eine frühere Datei desselben Laufs: der Zwilling wartet auf die erste und bekommt keinen eigenen Aufruf.",
       doku: A + "Dubletten und Fassungen" },
-    { id: "k_bank1", x: 200, y: 448, w: 420, h: 44, k: "frage", t: "Bankregel ohne Lesen", s: "Bankordner · Kopie einer Bankdatei",
+    { id: "k_bank1", x: 200, y: 598, w: 420, h: 44, k: "frage", t: "Bankregel ohne Lesen", s: "Bankordner · Kopie einer Bankdatei",
       tip: "Nur für Dateien, die an die API gingen. Liegt die Datei unter einem Bankordner, wird sie ohne Lesen abgelehnt; im gemischten Bankordner alles außer PDF. Ebenso jede Datei mit denselben Bytes wie eine Datei, die dieser Lauf wegen eines Bankordners ablehnt, oder wie eine Rohdatei, die der Bankimport abgelegt hat. Die Kopie einer Datei, die nur wegen ihres Namens abgelehnt wurde, ist davon nicht erfasst. Deine Freigabeliste hebt die Ablehnung für einzelne Inhalte auf.",
       regel: "regeln/archivquellen.toml [ordner] bankunterlagen, bankunterlagen_gemischt; [freigabe] bankunterlagen_sha256", doku: A + "Kontoauszüge gehen nie an die API" },
-    { id: "k_lesen", x: 200, y: 510, w: 420, h: 44, k: "frage", t: "Lokal lesen", s: "Typ · Passwort · lesbar · Seiten · Textebene",
+    { id: "k_lesen", x: 200, y: 660, w: 420, h: 44, k: "frage", t: "Lokal lesen", s: "Typ · Passwort · lesbar · Seiten · Textebene",
       tip: "Die Datei wird auf deinem Rechner geöffnet: Typ nach der Endung, Größe, Seiten, Textebene. Nicht unterstützte Typen, Passwortschutz und kaputte Dateien enden hier. Bei Passwort oder Beschädigung wird eine lokale Quelle trotzdem abgelegt, dann ohne Abschrift.",
       doku: A + "Andere Dateitypen; § Nicht aufgenommen" },
-    { id: "k_bank2", x: 200, y: 572, w: 420, h: 44, k: "frage", t: "Bankregel mit Inhalt", s: "erkannter Auszug · sieht so aus · Export, Umsatztabelle",
+    { id: "k_bank2", x: 200, y: 722, w: 420, h: 44, k: "frage", t: "Bankregel mit Inhalt", s: "erkannter Auszug · sieht so aus · Export, Umsatztabelle",
       tip: "Auf dem lokal gelesenen Text: Erkennt der Bankimport das PDF als Kontoauszug, oder nennt der Text Auszugstitel, Konto und Saldo zugleich, oder trägt der Dateiname ein Auszugswort, wird abgelehnt. Tabellen und Exporte werden auf Bankexporte und Umsatzlisten geprüft. Ein Scan ohne Textebene lässt sich so nicht prüfen: ihn halten nur Ordner, Dateiname oder gleiche Bytes auf.",
       regel: "regeln/archivquellen.toml [freigabe] bankunterlagen_sha256", doku: A + "Kontoauszüge gehen nie an die API" },
-    { id: "k_fassung", x: 200, y: 634, w: 420, h: 44, k: "frage", t: "Gleicher Text wie ein Papier im Archiv?", s: "Textabdruck ab 200 Zeichen",
+    { id: "k_fassung", x: 200, y: 784, w: 420, h: 44, k: "frage", t: "Gleicher Text wie ein Papier im Archiv?", s: "Textabdruck ab 200 Zeichen",
       tip: "Ab 200 Zeichen Textebene wird ein Textabdruck gebildet. Stimmt er mit einem archivierten Dokument überein und ist es sicher dasselbe Papier (gleiche Seitenzahl, jede Seite mit Textebene, im Mittel mindestens 40 Wörter je Seite), wird die Datei als Fassung abgelegt: ohne Aufruf, mit dem Zeiger fassung_von.",
       cmd: "papierkram dokumente dubletten", doku: A + "Dubletten und Fassungen" },
-    { id: "k_grenzen", x: 200, y: 696, w: 420, h: 44, k: "frage", t: "API-Grenzen · Aufrufe planen", s: "Seiten, Bytes, Bildgröße · Seitenbereiche",
+    { id: "k_grenzen", x: 200, y: 846, w: 420, h: 44, k: "frage", t: "API-Grenzen · Aufrufe planen", s: "Seiten, Bytes, Bildgröße · Seitenbereiche",
       tip: "Nur für Dateien, die wirklich gesendet würden: PDF höchstens 600 Seiten und etwa 23,6 MB, Bild höchstens 7,5 MB und 8000 Pixel je Kante. Ein langes PDF wird in Seitenbereiche geteilt (bis 37 Seiten reicht ein Aufruf); nur Unteilbares ist zu lang.",
       doku: A + "Kosten, Budget, parallele Aufrufe" },
-    { id: "k_bezahlt", x: 200, y: 758, w: 420, h: 44, k: "frage", t: "Schon bezahlt und gescheitert?", s: "Gedächtnis je Inhalt",
+    { id: "k_bezahlt", x: 200, y: 908, w: 420, h: 44, k: "frage", t: "Schon bezahlt und gescheitert?", s: "Gedächtnis je Inhalt",
       tip: "Scheiterte dieser Inhalt früher nach einem bezahlten Aufruf, wird er nicht noch einmal gesendet. Das Gedächtnis liegt in der Datenbank (Tabelle document_paid_failure). --nochmal hebt es für einen Lauf auf.",
       cmd: "papierkram dokumente intake --nochmal", doku: A + "Nicht aufgenommen (Bezahlt und gescheitert)" },
-    { id: "k_budget", x: 200, y: 820, w: 420, h: 44, k: "frage", t: "--limit und Budget", s: "Deckel je Lauf, Standard 10 USD",
+    { id: "k_budget", x: 200, y: 970, w: 420, h: 44, k: "frage", t: "--limit und Budget", s: "Deckel je Lauf, Standard 10 USD",
       tip: "--limit N lässt höchstens N Dateien mit eigenem Aufruf zu, lokale eingeschlossen; ein PDF in Seitenbereichen zählt einmal. Der Rest wartet. Vor jedem Absenden muss die Schätzung der nächsten Datei noch in den Deckel passen (Standard 10 USD je Lauf), sonst warten alle weiteren Dateien, die die API brauchen. Lokale Dateien, Zwillinge und Fassungen werden nach einem Budget-Stopp trotzdem erledigt.",
       cmd: "papierkram dokumente intake --budget USD --limit N", doku: A + "Kosten, Budget, parallele Aufrufe" },
-    { id: "k_tor", x: 200, y: 882, w: 420, h: 44, k: "frage", t: "Letztes Tor vor dem Senden", s: "lokal bleibt lokal · Bankregel noch einmal",
-      tip: "Unmittelbar bevor der Transkribierer gewählt wird: Liegt die Quelle unter lokal/ und ist nicht als lokal markiert, bricht sie mit einem Fehler ab, nichts wird gesendet. Die Bankregel läuft noch einmal auf der tatsächlichen Anfrage. Eine lokale Quelle bekommt nur den lokalen Transkribierer.",
+    { id: "k_tor", x: 200, y: 1032, w: 420, h: 44, k: "frage", t: "Letztes Tor vor dem Senden", s: "lokal bleibt lokal · Bankregel noch einmal",
+      tip: "Unmittelbar bevor der Transkribierer gewählt wird: Liegt die Quelle unter einem lokal/-Ordner (daten/inbox/dokumente/lokal/ oder inbox/lokal/) und ist nicht als lokal markiert, bricht sie mit einem Fehler ab, nichts wird gesendet. Die Bankregel läuft noch einmal auf der tatsächlichen Anfrage. Eine lokale Quelle bekommt nur den lokalen Transkribierer.",
       doku: A + "Der API-Schlüssel und was an die API geht" },
     /* ---- Wege und Ablage ---- */
-    { id: "r_voll", x: 200, y: 962, w: 135, h: 56, f: "api", t: "API: ganze Datei", s: "PDF · JPG/PNG · .txt",
+    { id: "r_voll", x: 200, y: 1112, w: 135, h: 56, f: "api", t: "API: ganze Datei", s: "PDF · JPG/PNG · .txt",
       tip: "PDF und Bild gehen als ganze Datei an die Claude-API, eine .txt als Text. Zurück kommen Abschrift und Kopfdaten (Datum, Absender, Titel, Zusammenfassung, Schlagwörter, Betrag, Fristen). Scheitert ein bezahlter Aufruf, steht die Datei als api_fehler auf der Liste.",
       doku: A + "Der API-Schlüssel und was an die API geht" },
-    { id: "r_kopf", x: 343, y: 962, w: 135, h: 56, f: "api", t: "API: nur der Kopf", s: "Office · Tabellen · HTML · .mailtext",
+    { id: "r_kopf", x: 343, y: 1112, w: 135, h: 56, f: "api", t: "API: nur der Kopf", s: "Office · Tabellen · HTML · .mailtext",
       tip: "Die Datei selbst geht nie an die API. Der Text wird lokal ausgelesen und ist die Abschrift; ein Aufruf auf höchstens 60.000 Zeichen dieses Textes liefert nur die Kopfdaten. Bei einem Mail-Gespräch sind es die letzten 60.000 Zeichen.",
       doku: A + "Andere Dateitypen: lokal gelesen, nur der Kopf über die API" },
-    { id: "r_lokal", x: 486, y: 962, w: 134, h: 56, f: "lokal", t: "Lokal: kein Aufruf", s: "Textebene oder ohne Abschrift",
+    { id: "r_lokal", x: 486, y: 1112, w: 134, h: 56, f: "lokal", t: "Lokal: kein Aufruf", s: "Textebene oder ohne Abschrift",
       tip: "Kein Aufruf. Abschrift ist die Textebene oder der lokal gelesene Text; Scans und Bilder werden ohne Abschrift abgelegt. Titel, Datum und Schlagwörter kommen nur aus Hinweisen und Voreinstellungen, es gibt keine Zusammenfassung und keine Fristen.",
       cmd: "papierkram dokumente intake --lokal", doku: A + "Eingang" },
-    { id: "a_archiv", x: 0, y: 1052, w: 620, h: 54, t: "Archiv: Original + Begleitdatei", s: "daten/dokumente/<jahr>/<datum>_<kurzname>_<hash8>.<endung> und .md",
-      tip: "Das Original wird kopiert, sein Hash geprüft, die Begleitdatei (.md, sie ist die Wahrheit) geschrieben und zurückgelesen, dann kommt das Dokument in den Index. Erst danach, und nur unter daten/inbox/, wird die Quelle gelöscht.",
+    { id: "a_archiv", x: 0, y: 1202, w: 620, h: 54, t: "Archiv: Original + Begleitdatei", s: "daten/dokumente/<jahr>/<datum>_<kurzname>_<hash8>.<endung> und .md",
+      tip: "Das Original wird kopiert, sein Hash geprüft, die Begleitdatei (.md, sie ist die Wahrheit) geschrieben und zurückgelesen, dann kommt das Dokument in den Index. Erst danach, und nur unter daten/inbox/ oder im schnellen Eingang inbox/, wird die Quelle gelöscht.",
       doku: A + "Ablage und Namen; § Begleitdatei" },
-    { id: "a_nach", x: 0, y: 1132, w: 620, h: 50, t: "Danach", s: "Index · Suche · Fristen · Browser-Ansicht · Sicherung, wenn fällig",
+    { id: "a_nach", x: 0, y: 1282, w: 620, h: 50, t: "Danach", s: "Index · Suche · Fristen · Browser-Ansicht · Sicherung, wenn fällig",
       tip: "Der Index in finanz.db macht das Dokument auffindbar: Suche, Liste, Fristen, Browser-Ansicht. Am Ende jedes Laufs wird die Liste „nicht aufgenommen“ geschrieben, auch nach einem Abbruch. Hat der Lauf etwas abgelegt oder schon Vorhandenes gefunden, folgt eine Sicherung, wenn die letzte älter als 6 Stunden ist.",
       cmd: "papierkram dokumente suche · fristen · papierkram ui", doku: A + "Wahrheit und Index; docs/backup.md" },
     /* ---- Ohne Aufruf erledigt ---- */
-    { id: "e_bekannt", x: 4, y: 262, w: 162, h: 44, f: "lokal", t: "Schon im Archiv", s: "Fundort ergänzt",
+    { id: "e_bekannt", x: 4, y: 412, w: 162, h: 44, f: "lokal", t: "Schon im Archiv", s: "Fundort ergänzt",
       tip: "Kein zweites Dokument. In der vorhandenen Begleitdatei kommt der neue Fundort unter [[herkunft]] dazu; Voreinstellungen (--akte, --tag) werden eingearbeitet. Eine Datei im Eingang wird gelöscht.",
       doku: A + "Dubletten und Fassungen" },
-    { id: "e_zwilling", x: 4, y: 386, w: 162, h: 44, f: "lokal", t: "Zwilling", s: "folgt der ersten Datei",
+    { id: "e_zwilling", x: 4, y: 536, w: 162, h: 44, f: "lokal", t: "Zwilling", s: "folgt der ersten Datei",
       tip: "Sobald die erste Datei abgelegt ist, gilt der Zwilling als schon da. Wird die erste nicht abgelegt, wartet er und steht als nicht_versucht auf der Liste.",
       doku: A + "Dubletten und Fassungen" },
-    { id: "e_fassung", x: 4, y: 634, w: 162, h: 44, f: "lokal", t: "Fassung", s: "ohne Aufruf abgelegt",
+    { id: "e_fassung", x: 4, y: 784, w: 162, h: 44, f: "lokal", t: "Fassung", s: "ohne Aufruf abgelegt",
       tip: "Ein eigenes Dokument mit eigenem Original und eigener Begleitdatei, die auf das Hauptdokument zeigt (fassung_von). Datum, Absender, Titel, Zusammenfassung, Betrag und Referenzen werden übernommen; Schlagwörter, Akten und Fristen nicht. Das Hauptdokument bleibt unberührt.",
       cmd: "papierkram dokumente dubletten liste", doku: A + "Dubletten und Fassungen" },
     /* ---- Liste "nicht aufgenommen" ---- */
-    { id: "l_vor", x: 672, y: 250, w: 216, h: 66, f: "liste", t: "aus den Vorfiltern", s: "absender · beipack · bild · ordnermuster · zurueckgehalten · dateityp · keine_unterlage",
+    { id: "l_vor", x: 672, y: 400, w: 216, h: 66, f: "liste", t: "aus den Vorfiltern", s: "absender · beipack · bild · ordnermuster · zurueckgehalten · dateityp · keine_unterlage",
       tip: "Was schon vor der gemeinsamen Prüfstrecke ausgelassen wird, steht mit seinem Grund auf der Liste. Die meisten dieser Gründe zählen als bewusst ausgelassen, nicht als Fehler. Nicht gelistet, nur gezählt: Mails, die die Auswahl der Mail-Texte gar nicht erst trifft (einzeln: dokumente mailtexte --nicht-ausgewaehlt).",
       cmd: "papierkram dokumente nicht-aufgenommen --art ausgelassen", doku: A + "Nicht aufgenommen" },
-    { id: "l_entfernt", x: 672, y: 324, w: 216, h: 44, f: "liste", t: "entfernt", s: "ausgelassen, kein Fehler",
+    { id: "l_entfernt", x: 672, y: 474, w: 216, h: 44, f: "liste", t: "entfernt", s: "ausgelassen, kein Fehler",
       tip: "Die Zeile nennt Tag, deinen Grund und den Befehl zum Wiederzulassen. Die Quelle bleibt liegen.",
       cmd: "papierkram dokumente entfernen --liste", doku: A + "Entfernen" },
-    { id: "l_bank1", x: 672, y: 448, w: 216, h: 44, f: "liste", t: "bankunterlage", s: "gescheitert · nie an die API",
-      tip: "Die Datei bleibt, wo sie ist; der Lauf endet mit Exit-Code 1. Der Text nennt die Regel und endet mit „geht nie an die API; nur mit --lokal ablegen“. Er verweist nicht auf den Bankimport: eine echte Bankdatei gehört nach daten/inbox/ und in „papierkram import“.",
+    { id: "l_bank1", x: 672, y: 598, w: 216, h: 44, f: "liste", t: "bankunterlage", s: "gescheitert · nie an die API",
+      tip: "Die Datei bleibt, wo sie ist; der Lauf endet mit Exit-Code 1. Der Text nennt die Regel und endet mit „geht nie an die API; nur mit --lokal ablegen“. Er verweist nicht auf den Bankimport: eine echte Bankdatei gehört nach daten/inbox/ und in „papierkram import“, oder in den schnellen Eingang inbox/ und in „papierkram eingang“, wenn der Bankimport ihr Format kennt.",
       cmd: "papierkram dokumente nicht-aufgenommen --grund bankunterlage", doku: A + "Kontoauszüge gehen nie an die API" },
-    { id: "l_lesen", x: 672, y: 510, w: 216, h: 44, f: "liste", t: "passwort · nicht_lesbar · dateityp", s: "ausgelassen: keine_unterlage · bild",
+    { id: "l_lesen", x: 672, y: 660, w: 216, h: 44, f: "liste", t: "passwort · nicht_lesbar · dateityp", s: "ausgelassen: keine_unterlage · bild",
       tip: "passwort, nicht_lesbar und dateityp zählen als gescheitert; die Zeile zu dateityp nennt, wie die Datei doch hineinkommt. Programm-, Code- und Hilfsdateien (keine_unterlage) und GIF/ICO (bild) gelten als bewusst ausgelassen.",
       cmd: "papierkram dokumente nicht-aufgenommen", doku: A + "Nicht aufgenommen" },
-    { id: "l_bank2", x: 672, y: 572, w: 216, h: 44, f: "liste", t: "bankunterlage", s: "gescheitert · nie an die API",
+    { id: "l_bank2", x: 672, y: 722, w: 216, h: 44, f: "liste", t: "bankunterlage", s: "gescheitert · nie an die API",
       tip: "Die Datei bleibt, wo sie ist. Der Text nennt, welche Regel griff: vom Bankimport erkannt, sieht nach einem Kontoauszug aus, ist ein Bankexport, sieht nach Kontoumsätzen aus. Ob sie mit --lokal ins Archiv soll, entscheidest nur du.",
       cmd: "papierkram dokumente nicht-aufgenommen --grund bankunterlage", doku: A + "Kontoauszüge gehen nie an die API" },
-    { id: "l_grenzen", x: 672, y: 696, w: 216, h: 44, f: "liste", t: "zu_gross · zu_lang", s: "gescheitert, nichts gesendet",
+    { id: "l_grenzen", x: 672, y: 846, w: 216, h: 44, f: "liste", t: "zu_gross · zu_lang", s: "gescheitert, nichts gesendet",
       tip: "zu_gross: über den Grenzen der API (Seiten, Bytes, Bildgröße), auch ein ZIP über seinen Grenzen. zu_lang: nicht teilbar und zu lang für einen Aufruf, etwa eine sehr lange .txt.",
       doku: A + "Nicht aufgenommen" },
-    { id: "l_bezahlt", x: 672, y: 758, w: 216, h: 44, f: "liste", t: "api_fehler", s: "bezahlt, aber nicht abgelegt",
+    { id: "l_bezahlt", x: 672, y: 908, w: 216, h: 44, f: "liste", t: "api_fehler", s: "bezahlt, aber nicht abgelegt",
       tip: "Die Zeile nennt Aufrufe und Kosten aus dem Gedächtnis. Ohne --nochmal wird dieser Inhalt nicht wieder gesendet. Ausnahme: Eine abgeschnittene Antwort wird von selbst neu versucht, wenn die Ausgabegrenze inzwischen höher liegt.",
       cmd: "papierkram dokumente nicht-aufgenommen --grund api_fehler", doku: A + "Nicht aufgenommen (Bezahlt und gescheitert)" },
-    { id: "l_warten", x: 672, y: 820, w: 216, h: 44, f: "liste", t: "nicht_versucht", s: "wartet: Budget, --limit, Abbruch",
+    { id: "l_warten", x: 672, y: 970, w: 216, h: 44, f: "liste", t: "nicht_versucht", s: "wartet: Budget, --limit, Abbruch",
       tip: "Die Datei bleibt liegen, ein neuer Lauf macht dort weiter. Eine Vorschau schreibt diesen Zustand nicht auf die Liste.",
       cmd: "papierkram dokumente nicht-aufgenommen --grund nicht_versucht", doku: A + "Kosten, Budget, parallele Aufrufe" },
     /* ---- Bankimport ---- */
-    { id: "b_import", x: 968, y: 100, w: 260, h: 44, f: "bank", t: "papierkram import --inbox", s: "nur auf deinen oder eines Agenten Aufruf",
-      tip: "Nimmt die Dateien, die direkt in daten/inbox/ liegen. Nichts läuft von selbst: der Import startet nur, wenn du oder ein Agent ihn aufruft, etwa in der Routine /kontoauszuege.",
+    { id: "b_import", x: 968, y: 250, w: 260, h: 44, f: "bank", t: "papierkram import --inbox", s: "nur auf deinen oder eines Agenten Aufruf",
+      tip: "Nimmt die Dateien, die direkt in daten/inbox/ liegen. „papierkram eingang“ gibt dem Import nur die Dateien, die Banking vorher als importierbar erkannt hat (auch aus inbox/), und steigt bei „Schon importiert?“ ein. Nichts läuft von selbst: der Import startet nur, wenn du oder ein Agent ihn aufruft, etwa in der Routine /kontoauszuege.",
       cmd: "papierkram import --inbox", doku: "docs/banking.md; .claude/skills/kontoauszuege" },
-    { id: "b_bekannt", x: 968, y: 166, w: 260, h: 44, f: "bank", k: "frage", t: "Schon importiert?", s: "SHA-256 gegen import_file",
+    { id: "b_bekannt", x: 968, y: 316, w: 260, h: 44, f: "bank", k: "frage", t: "Schon importiert?", s: "SHA-256 gegen import_file",
       tip: "Der SHA-256 der Datei wird mit der Tabelle import_file verglichen. Bekannt heißt: nichts ändert sich; fehlt nur die Archivkopie, wird sie wiederhergestellt.",
       doku: "docs/banking.md" },
-    { id: "b_format", x: 968, y: 232, w: 260, h: 44, f: "bank", k: "frage", t: "Format am Inhalt erkennen", s: "die ersten 8192 Bytes, nicht der Name",
-      tip: "Unterstützt sind Sparkasse CSV-CAMT, das kurze Sparkasse-CSV, der Sparkasse-Kontoauszug als PDF und die Consorsbank-Umsatzübersicht. Ein PDF ohne Auszugstitel wird übersprungen: es ist ein Schreiben und bleibt im Eingang. Ein unbekanntes Format wird abgelehnt.",
+    { id: "b_format", x: 968, y: 382, w: 260, h: 44, f: "bank", k: "frage", t: "Format am Inhalt erkennen", s: "die ersten 8192 Bytes, nicht der Name",
+      tip: "Unterstützt sind Sparkasse CSV-CAMT, das kurze Sparkasse-CSV, der Sparkasse-Kontoauszug als PDF und die Consorsbank-Umsatzübersicht. Ein PDF ohne Auszugstitel wird übersprungen: es ist ein Schreiben und bleibt im Eingang (bei „papierkram eingang“ kommt es gar nicht hierher, sondern in den Dokumentenweg). Ein unbekanntes Format wird abgelehnt.",
       doku: "docs/banking.md § Formate" },
-    { id: "b_pruefen", x: 968, y: 298, w: 260, h: 44, f: "bank", k: "frage", t: "Lesen und prüfen", s: "Saldo · Buchungstage · gefilterter Export?",
+    { id: "b_pruefen", x: 968, y: 448, w: 260, h: 44, f: "bank", k: "frage", t: "Lesen und prüfen", s: "Saldo · Buchungstage · gefilterter Export?",
       tip: "PDF-Auszug: Anfangssaldo plus Buchungen muss auf den Cent den Endsaldo ergeben, sonst wird nichts übernommen. Buchungstage vor 1990 oder mehr als 7 Tage in der Zukunft lehnen die Datei ab. Ein Sparkasse-CSV mit 20 oder mehr Zeilen nur Belastungen oder nur Gutschriften gilt als gefilterter Export: es gibt eine Warnung, importiert wird trotzdem.",
       doku: "docs/banking.md" },
-    { id: "b_roh", x: 968, y: 364, w: 260, h: 44, f: "bank", t: "Rohdatei ablegen", s: "daten/bank/<bank>/<konto>/",
+    { id: "b_roh", x: 968, y: 514, w: 260, h: 44, f: "bank", t: "Rohdatei ablegen", s: "daten/bank/<bank>/<konto>/",
       tip: "Die Datei wird byteidentisch kopiert und der Hash der Kopie geprüft. Die Rohdateien bleiben unverändert liegen. Die Datei im Eingang wird erst gelöscht, wenn die Kopie nachweislich gleich ist.",
       doku: "docs/banking.md" },
-    { id: "b_buch", x: 968, y: 430, w: 260, h: 44, f: "bank", t: "Buchungen abgleichen", s: "Datenbank finanz.db, eine Transaktion",
+    { id: "b_buch", x: 968, y: 580, w: 260, h: 44, f: "bank", t: "Buchungen abgleichen", s: "Datenbank finanz.db, eine Transaktion",
       tip: "Konto über Bank und Kontonummer, eine Zeile in import_file, Buchungen je Tag und Betrag mit vorhandenen gepaart (bekannte werden ergänzt, neue eingefügt), Kontostände. Scheitert etwas, bleibt die Datenbank unverändert und die Kopie wird wieder entfernt.",
       doku: "docs/banking.md; docs/data_model.md" },
-    { id: "b_faelle", x: 968, y: 496, w: 260, h: 44, f: "bank", k: "frage", t: "Fälle für dich", s: "nichts wird von selbst zusammengeführt",
+    { id: "b_faelle", x: 968, y: 646, w: 260, h: 44, f: "bank", k: "frage", t: "Fälle für dich", s: "nichts wird von selbst zusammengeführt",
       tip: "Fehlt eine Buchung in einem Export, der ihren Tag abdeckt, oder gleichen sich zwei in Tag und Betrag, ohne dass eine Datei beide zusammen aufführt, wird das gemeldet. Du entscheidest; die Entscheidung liegt in state.toml und übersteht einen Neuaufbau der Datenbank.",
       cmd: "papierkram booking cases · booking merge · booking confirm", doku: "docs/banking.md" },
-    { id: "b_danach", x: 968, y: 562, w: 260, h: 50, f: "bank", t: "Danach", s: "status · categorize · Sicherung, wenn fällig",
+    { id: "b_danach", x: 968, y: 712, w: 260, h: 50, f: "bank", t: "Danach", s: "status · categorize · Sicherung, wenn fällig",
       tip: "Wurde etwas importiert, folgt eine Sicherung, wenn die letzte älter als 6 Stunden ist. Kategorisieren und Auswerten laufen nicht beim Import, sondern erst mit categorize, recurring, findings und report.",
       cmd: "papierkram status · categorize · findings · report", doku: "docs/banking.md; docs/analysis.md" }
   ],
   /* Kanten: [von, nach, Art, Optionen]. Art: "" Fluss, "aus" Ausgang. */
   kanten: [
-    ["s_gespraech", "g_auswahl"], ["g_auswahl", "g_namen"], ["g_namen", "k_hash", "", { tx: 242, mid: 234 }],
+    ["s_schnell", "q_bank", "", { x: 374 }], ["s_schnell_lokal", "q_bank", "", { x: 526 }],
+    ["q_bank", "e_bleibt", "aus", { punkte: [[596, 100], [760, 100], [760, 69]] }],
+    ["q_bank", "b_bekannt", "", { punkte: [[596, 120], [940, 120], [940, 338], [963, 338]] }],
+    ["q_bank", "p_name", "", { x: 450 }],
+    ["s_gespraech", "g_auswahl"], ["g_auswahl", "g_namen"], ["g_namen", "k_hash", "", { tx: 242, mid: 384 }],
     ["s_anhang", "m_filter"], ["m_filter", "p_name", "", { x: 222 }],
     ["s_eingang", "p_name", "", { x: 374 }], ["s_lokal", "p_name", "", { x: 526 }],
     ["s_ordner", "o_walk"], ["o_walk", "p_name", "", { x: 678 }],
     ["s_zip", "z_unpack"], ["z_unpack", "p_name", "", { x: 830 }],
     ["p_name", "k_hash", "", { x: 410 }],
-    ["g_auswahl", "l_vor", "aus", { fx: 116, sammel: 164, um: 914 }], ["m_filter", "l_vor", "aus", { fx: 268, sammel: 164, um: 914 }],
-    ["o_walk", "l_vor", "aus", { fx: 724, sammel: 164, um: 914 }], ["z_unpack", "l_vor", "aus", { fx: 876, sammel: 164, um: 914 }],
+    ["g_auswahl", "l_vor", "aus", { fx: 116, sammel: 314, um: 914 }], ["m_filter", "l_vor", "aus", { fx: 268, sammel: 314, um: 914 }],
+    ["o_walk", "l_vor", "aus", { fx: 724, sammel: 314, um: 914 }], ["z_unpack", "l_vor", "aus", { fx: 876, sammel: 314, um: 914 }],
     ["k_hash", "k_entfernt"], ["k_entfernt", "k_zwilling"], ["k_zwilling", "k_bank1"], ["k_bank1", "k_lesen"],
     ["k_lesen", "k_bank2"], ["k_bank2", "k_fassung"], ["k_fassung", "k_grenzen"], ["k_grenzen", "k_bezahlt"],
     ["k_bezahlt", "k_budget"], ["k_budget", "k_tor"],
-    ["k_tor", "r_voll", "", { fx: 300, mid: 944 }], ["k_tor", "r_kopf", "", { x: 410 }], ["k_tor", "r_lokal", "", { fx: 520, mid: 944 }],
+    ["k_tor", "r_voll", "", { fx: 300, mid: 1094 }], ["k_tor", "r_kopf", "", { x: 410 }], ["k_tor", "r_lokal", "", { fx: 520, mid: 1094 }],
     ["r_voll", "a_archiv", "", { x: 267 }], ["r_kopf", "a_archiv", "", { x: 410 }], ["r_lokal", "a_archiv", "", { x: 553 }],
     ["a_archiv", "a_nach", "", { x: 310 }],
     ["k_hash", "e_bekannt", "aus", { seite: "l" }], ["k_zwilling", "e_zwilling", "aus", { seite: "l" }],
@@ -4453,6 +4488,20 @@ const BEISPIELE = [
       ["s_gespraech", "„dokumente mailtexte“ sieht die Mails im Index."],
       ["g_auswahl", "Das Betreffmuster *krankmeldung* steht in regeln/mailtexte.toml unter [zurueckhalten] betreff. Ein Treffer in einer Mail hält das ganze Gespräch zurück: nicht gelesen, nicht gesendet, nicht abgelegt.", "liste", "zurückgehalten"],
       ["l_vor", "Auf der Liste als zurueckgehalten, mit Griff und Muster. Lokal ablegen kannst du solche Gespräche mit „dokumente mailtexte --nur-zurueckgehaltene --lokal“.", "liste", "Liste: zurueckgehalten"] ] },
+  { gruppe: "Mail", id: "korrespondent", titel: "Mail-Gespräch mit einem Handwerker, Betreff ohne Stichwort",
+    ding: "Schriftwechsel „Termin nächste Woche“ mit „info@dachdecker-beispiel.de“; „dachdecker-beispiel.de“ steht in deiner Liste [mailtexte] korrespondenten",
+    weg: [
+      ["s_gespraech", "„dokumente mailtexte“ liest den Mail-Index und fasst die Mails mit diesem Betreff und dieser Gegenseite zu einem Gespräch zusammen."],
+      ["g_auswahl", "Angenommen, keine Art nimmt den Betreff auf: ohne Liste hieße der Grund keine_regel. Aber eine Adresse der Mails gehört zur Domain dachdecker-beispiel.de aus deiner Liste in settings.toml, Unterdomains eingeschlossen. Ausgewählt mit der Regel korrespondent_privat, auch deine eigenen Mails an diese Adresse. Die Vorschau zeigt „Regel korrespondent_privat“ an der Gesprächszeile und zählt im Kopf „Ausgewählt je Regel“.", "", "Regel korrespondent_privat"],
+      ["g_namen", "Kein Name deiner Liste im Gespräch: kein Einordnungsaufruf."],
+      ["k_hash", ""], ["k_entfernt", ""], ["k_zwilling", ""], ["k_bank1", ""],
+      ["k_lesen", "Die erzeugte .mailtext-Datei wird lokal in eine Lesefassung gebracht."],
+      ["k_bank2", "Betreff und Text sehen nicht nach Kontoauszug aus."], ["k_fassung", ""],
+      ["k_grenzen", "Für lokal gelesene Typen gelten die Grenzen der API nicht."], ["k_bezahlt", ""],
+      ["k_budget", "Ein Kopf-Aufruf ist auf 0,03 bis 0,08 USD geschätzt."], ["k_tor", ""],
+      ["r_kopf", "Ein Kopf-Aufruf auf der Lesefassung, höchstens die letzten 60.000 Zeichen.", "api", "nur Text an die API"],
+      ["a_archiv", "Abgelegt wie jedes Gespräch. Welche Regel es aufnahm, steht nur im Bericht des Laufs, nicht in der Begleitdatei."],
+      ["a_nach", ""] ] },
   { gruppe: "Eingang", id: "vertrag60", titel: "Ein Vertrag mit 60 Seiten",
     ding: "„Bauvertrag_Musterhaus.pdf“, 60 Seiten mit Textebene, im Eingang",
     weg: [
@@ -4472,7 +4521,7 @@ const BEISPIELE = [
       ["k_bank1", "Kein Bankordner im Pfad, und die Bytes gleichen keiner Rohdatei des Bankimports. Wäre der Auszug schon importiert, wäre hier Schluss."],
       ["k_lesen", "PDF mit Textebene, 3 Seiten."],
       ["k_bank2", "Die Erkennung des Bankimports findet auf der ersten Seite den Auszugstitel und den Spaltenkopf eines Layouts, das sie kennt: „ist ein Kontoauszug (vom Bankimport erkannt)“.", "liste", "abgelehnt"],
-      ["l_bank2", "Auf der Liste als bankunterlage. Nichts gesendet, die Datei bleibt im Eingang. Der richtige Weg: nach daten/inbox/ legen und „papierkram import --inbox“. Ob sie zusätzlich mit --lokal ins Archiv soll, entscheidest nur du.", "liste", "Liste: bankunterlage"] ] },
+      ["l_bank2", "Auf der Liste als bankunterlage. Nichts gesendet, die Datei bleibt im Eingang. Der richtige Weg: nach daten/inbox/ legen und „papierkram import --inbox“. Ob sie zusätzlich mit --lokal ins Archiv soll, entscheidest nur du. Mit „papierkram eingang“ statt „dokumente intake“ hätte Banking den Auszug schon vorher erkannt und importiert.", "liste", "Liste: bankunterlage"] ] },
   { gruppe: "Eingang", id: "namedatei", titel: "Eine Datei mit einem Vornamen der Familie im Namen",
     ding: "„Tilda_Zeugnis_2031.pdf“ im Eingang; „Tilda“ steht in [privat] nur_lokal",
     weg: [
@@ -4554,6 +4603,44 @@ const BEISPIELE = [
       ["k_bank2", "Auch der Name des Archivs wird auf Auszugswörter geprüft: nichts."], ["k_fassung", ""], ["k_grenzen", ""], ["k_bezahlt", ""], ["k_budget", ""], ["k_tor", ""],
       ["r_voll", "Jedes PDF geht für sich an die API.", "api", "geht an die API"],
       ["a_archiv", "Drei Dokumente im Archiv. Das ZIP selbst wird nie abgelegt. Aus dem Eingang gelöscht wird es erst, wenn jedes Mitglied abgelegt, schon da oder Beipack ist; sonst bleibt es liegen."],
+      ["a_nach", ""] ] },
+  { gruppe: "Schneller Eingang", id: "schnell-bank", titel: "Ein Bankexport im schnellen Eingang inbox/",
+    ding: "„Girokonto_Export_2031-04.csv“, ein CSV-Export in einem Format, das der Bankimport kennt, in inbox/ gelegt",
+    weg: [
+      ["s_schnell", "Du hast die Datei in inbox/ im Repo-Ordner gelegt. „papierkram eingang --dry-run“ zeigt sie unter „Bankimport“ und ändert nichts; danach startest du „papierkram eingang“."],
+      ["q_bank", "Genau ein CSV-Importer erkennt die ersten Bytes: eine Bankdatei, importierbar. Sie geht in den Bankimport und nie in den Dokumentenweg.", "bank", "Bankdatei"],
+      ["b_bekannt", "Dieser Inhalt wurde noch nicht importiert.", "bank", "neu"],
+      ["b_format", "Das Format steht fest; die Buchungen werden gelesen.", "bank", "erkannt"],
+      ["b_pruefen", "Die Buchungstage sind plausibel.", "bank", "geprüft"],
+      ["b_roh", "Kopie nach daten/bank/<bank>/<konto>/. Aus inbox/ entfernt wird die Datei erst, wenn der Import festgeschrieben ist und die Kopie dieselben Bytes hat.", "bank", "abgelegt"],
+      ["b_buch", "Neue Buchungen kommen in die Datenbank, bekannte werden ergänzt.", "bank", "in der Datenbank"],
+      ["b_danach", "Kein Schritt hat eine API berührt. Die übrigen Dateien des Eingangs gehen danach durch den Dokumentenweg; weil etwas importiert wurde, folgt eine Sicherung, wenn die letzte älter als 6 Stunden ist.", "bank", "fertig"] ] },
+  { gruppe: "Schneller Eingang", id: "schnell-alt", titel: "Ein Bankexport im alten Format",
+    ding: "„Umsaetze_alt.csv“, ein Sparkasse-CSV im alten Format mit 11 Spalten, in inbox/",
+    weg: [
+      ["s_schnell", "Die Datei liegt direkt in inbox/."],
+      ["q_bank", "Die erste Zeile ist der Kopf des alten Sparkasse-CSV: eine Bankdatei, die Banking nicht importieren kann.", "bank", "nicht importierbar"],
+      ["e_bleibt", "Die Datei bleibt in inbox/, genannt mit dem Grund „altes Format - bitte im Online-Banking als 'CSV-CAMT' exportieren“. Sie geht nie in den Dokumentenweg; der Lauf endet mit Exit-Code 1.", "bank", "bleibt liegen"] ] },
+  { gruppe: "Schneller Eingang", id: "schnell-fremd", titel: "Eine Umsatzliste einer anderen Bank in inbox/",
+    ding: "„export_2031_q1.csv“ aus dem Online-Banking einer Bank, deren Format der Bankimport nicht kennt; Kopfzeile „Buchungstag;Empfänger;Verwendungszweck;Betrag“",
+    weg: [
+      ["s_schnell", "Die Datei liegt direkt in inbox/."],
+      ["q_bank", "Kein Importer erkennt die Bytes: „kein bekanntes Bankformat“. Für Banking ist das keine Bankdatei, sie geht in den Dokumentenweg. Ab hier schützt sie nur noch die Bankregel des Archivs."],
+      ["p_name", ""], ["k_hash", ""], ["k_entfernt", ""], ["k_zwilling", ""], ["k_bank1", ""],
+      ["k_lesen", "Die CSV wird lokal als Tabelle gelesen."],
+      ["k_bank2", "Die Tabellenregel findet in der Kopfzeile eine Buchungstag- und eine Betragsspalte: sieht nach Kontoumsätzen aus.", "liste", "abgelehnt"],
+      ["l_bank2", "Auf der Liste als bankunterlage. Nichts gesendet, die Datei bleibt in inbox/. Importieren kann der Bankimport sie nicht; ob sie mit --lokal ins Archiv soll, entscheidest nur du.", "liste", "Liste: bankunterlage"] ] },
+  { gruppe: "Schneller Eingang", id: "schnell-lokal", titel: "Ein Scan in inbox/lokal/",
+    ding: "„Arztbrief_2031-06.pdf“, Scan ohne Textebene, in inbox/lokal/Praxis/",
+    weg: [
+      ["s_schnell_lokal", "Unter inbox/lokal/ wird jede Datei gelesen, auch im Unterordner Praxis/. Alles dort ist von Anfang an eine lokale Quelle.", "lokal", "lokal"],
+      ["q_bank", "Auch hier fragt Banking zuerst. Das PDF hat keinen Text, die Layout-Erkennung findet keinen Kontoauszug: keine Bankdatei, weiter in den Dokumentenweg."],
+      ["k_hash", ""], ["k_entfernt", ""], ["k_zwilling", ""],
+      ["k_lesen", "Scan ohne Textebene. Bankregel, API-Grenzen, Budget und das Gedächtnis „bezahlt und gescheitert“ entfallen; nur --limit zählt auch lokale Dateien.", "lokal", "lokal"],
+      ["k_fassung", "Ohne Text kein Textabdruck."],
+      ["k_tor", "Die Quelle liegt unter inbox/lokal/ und ist als lokal markiert: nur der lokale Transkribierer kommt in Frage.", "lokal", "lokal"],
+      ["r_lokal", "Ohne Textebene gibt es keine Abschrift. Titel ist der Dateiname.", "lokal", "kein Aufruf"],
+      ["a_archiv", "Im Kopf steht nur_lokal = true. Die Datei wird aus inbox/lokal/Praxis/ erst nach geprüfter Ablage entfernt.", "lokal", "nur lokal"],
       ["a_nach", ""] ] },
   { gruppe: "Bank", id: "bankdatei", titel: "Ein Kontoexport in daten/inbox/",
     ding: "„umsaetze_2031-03.csv“, CSV-Export des Girokontos",
@@ -4698,6 +4785,7 @@ const BEISPIELE = [
   });
   function pfad(a, b, o) {
     const ax = a.x + a.w / 2, bx = b.x + b.w / 2, ay = a.y + a.h, by = b.y;
+    if (o.punkte) return "M" + o.punkte.map((p) => p[0] + " " + p[1]).join(" L");
     if (o.seite === "r") return "M" + (a.x + a.w) + " " + (a.y + a.h / 2) + " H" + (b.x - 5);
     if (o.seite === "l") return "M" + a.x + " " + (a.y + a.h / 2) + " H" + (b.x + b.w + 5);
     if (o.sammel) return "M" + o.fx + " " + ay + " V" + o.sammel + " H" + o.um + " V" + (b.y + b.h / 2) + " H" + (b.x + b.w + 5);
