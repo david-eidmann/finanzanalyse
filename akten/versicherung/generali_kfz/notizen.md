@@ -57,9 +57,25 @@ Ohne Aufschlag läge 2027 bei ≈ 2.024 / 1,63 ≈ **1.240 €**. Marktvergleich
   [versicherung/generali_kfz_staudengaertnerei](../generali_kfz_staudengaertnerei/notizen.md) (DA-V 200) und
   [versicherung/aachenmuenchener_kfz](../aachenmuenchener_kfz/notizen.md) (Vorgänger DA-B 1089).
 
+## Antrag Tarifumstellung ab 01.01.2027 (Stand 30.11.2026)
+
+- Herr Vogler hat am 30.11.2026 einen Antrag zur Unterschrift geschickt (Vorschlags-Nr. VJUZGLWG3, Link gültig bis
+  18.01.2027; im Archiv `2026-11-30_generali-kfz-antrag-optimal-2027_e633972e`): Haftpflicht Optimal, Tarif 07/2026,
+  **595,56 €/Jahr**, 6.000 km/Jahr, SF 4 / 50 %, R6, TK 16, Fahrer „Sonstige“ ab 23 (keine Obergrenze genannt),
+  Kundenbonus, Unfallbonus und VSP-Bonus je 10 % (hängen an den anderen Generali-Verträgen). Noch nicht unterschrieben.
+- Abweichung zur Rechnung vom 26.11.2026 (ab 01.01.2027 SF 5 / 46 %, R7): Der Antrag nennt den Stand von 2026.
+  Herr Vogler per WhatsApp am 30.11.2026 auf die Frage, ob 2027 wieder SF 5 gilt: „Das wird dann automatisch
+  umgestellt“. Zur Regionalklasse (R6/R7) und zum Beitrag nach der Umstellung gibt es keine Aussage → der Betrag im
+  Versicherungsschein kann von 595,56 € abweichen.
+- Eine schriftliche Antwort auf die vier Fragen der Mail vom 27.11.2026 (Rücknahme der Neueinstufung, Erstattung,
+  Schadenhistorie, SF bei Wechsel) liegt nicht vor.
+
 ## Offene Punkte
 
-- [ ] Mail an Heiko Vogler (Entwurf unten) mit Kilometerstand absenden; Rücknahme der Neueinstufung + Erstattung 2025/2026.
+- [x] Mail an Heiko Vogler mit Kilometerstand abgesendet (27.11.2026).
+- [ ] Rücknahme der Neueinstufung + Erstattung 2025/2026 (706,29 € für 2025, rund 735 € für 2026): unbeantwortet.
+- [ ] Nach Unterschrift: Versicherungsschein prüfen (SF 5, Regionalklasse, Beitrag, Fahrleistung 6.000 km,
+      Fahreralter); Widerruf 14 Tage ab Zugang.
 - [ ] **Fahreralter prüfen:** DA-X 1818 nur für Fahrer < 60 (außer bei Vertragsbeginn mitversichert). Falls die Mutter
       bei Vertragsbeginn 02/2021 schon ≥ 60 war → Risiko Nachforderung/Vertragsstrafe, offen klären.
 - [ ] Welche Schäden über welchen Vertrag reguliert wurden.
