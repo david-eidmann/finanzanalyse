@@ -46,4 +46,18 @@ namen = ["datenschutz"]
 # sha256: PowerShell 'Get-FileHash <datei>' oder 'py -3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],
 # 'rb').read()).hexdigest())" <datei>'. Beispiel einer Zeile:
 #   "0123…cdef",   # 2026-11-30 Kontoauszug 03/2016, altes Konto, Gunnar freigegeben
-bankunterlagen_sha256 = []
+bankunterlagen_sha256 = [
+    "4417989ea02b5588f58f3361913b006d6d3e09604a84b7f2063056ee73c6d13e",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.001 darf an die API
+    "9785ad078235466eb766adcc19ff4371c76f90e868dac5c41d7c93f6d9815807",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.002 darf an die API
+    "9401b75ee99420dce158c27c28faddd8a2ae68cf4f542999b6c82fb0e6fb1ab5",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.003 darf an die API
+    "40883006f5bdce582050e7b88116c190af43ab18baa0639ea745f76dee8fbec1",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.004 darf an die API
+    "6c9180645ea6004dbb5608edd3bdf7eb9a4639396ed72b613115fddd23690ebb",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.005 darf an die API
+    "ea40225bc36d08ed45feb98728060c0ebff654d94754b94935c0f7f583e1a24f",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.006 darf an die API
+    "82e7bf27ff70c199a9660e10c829387b7124b3f22d77b9a877058864f67c4457",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.007 darf an die API
+    "3d8203833f66421b662de24623df7f422d5b536190686f6ca0a4fa6faef1135e",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.008 darf an die API
+    "1f70bf82e30c9734e539ef9c55f4e9af09bb0d62cc1365c5a9fa6db6b8dcadd7",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.009 darf an die API
+    "61c4f47a776474328527256db69920297daa2a76e46c5694baef17a0ad63adfb",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2016_Nr.010 darf an die API
+    "4bf2fb472bf53f5af9cfeeb4b817c16d5ef56c1dca54ded66c47ea1d2d3016ec",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2017_Nr.001 darf an die API
+    "fdf0edca98edbc09c6bff6d6186353aedff5913213fdf6ae71fa1f1099331e62",   # 2026-11-30 Gunnar: MLP-Kontoauszug 2017_Nr.011 darf an die API
+    "c6df4f8a52bcbf81676cdb3dd5e77f442453c7b76ad2ddfc318c6dda794717d5",   # 2026-11-30 Gunnar: Sparkassen-Kontoauszug (Scan, 16 Seiten) darf an die API
+]
