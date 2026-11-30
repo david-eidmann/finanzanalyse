@@ -2,13 +2,13 @@ import datetime as dt
 import unittest
 
 from analysis.run_factory import RunFactory
-from finanzanalyse.analysis.insurance_checklist import InsuranceChecklist
-from finanzanalyse.analysis.insurance_overview import InsuranceOverview
-from finanzanalyse.contracts.akte_record import AkteRecord
-from finanzanalyse.contracts.contract_term import ContractTerm
-from finanzanalyse.contracts.dated_note import DatedNote
-from finanzanalyse.contracts.period import Period
-from finanzanalyse.contracts.premium import Premium
+from papierkram.analysis.insurance_checklist import InsuranceChecklist
+from papierkram.analysis.insurance_overview import InsuranceOverview
+from papierkram.contracts.akte_record import AkteRecord
+from papierkram.contracts.contract_term import ContractTerm
+from papierkram.contracts.dated_note import DatedNote
+from papierkram.contracts.period import Period
+from papierkram.contracts.premium import Premium
 
 D = dt.date
 YEARLY = ContractTerm(first_term_end=D(2026, 12, 31), renewal_kind=ContractTerm.RENEWS,

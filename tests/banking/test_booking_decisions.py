@@ -5,14 +5,14 @@ import json
 
 from banking.bank_files import CAMT_HEADER, camt_row, write_sparkasse
 from banking.test_dedup_rule import DedupCase
-from finanzanalyse.banking.booking_case_text import BookingCaseText
-from finanzanalyse.banking.booking_cases import BookingCases
-from finanzanalyse.banking.booking_decision import BookingDecision
-from finanzanalyse.banking.booking_decision_error import BookingDecisionError
-from finanzanalyse.banking.booking_decisions import BookingDecisions
-from finanzanalyse.banking.booking_merger import BookingMerger
-from finanzanalyse.banking.booking_resolver import BookingResolver
-from finanzanalyse.banking.decision_applier import DecisionApplier
+from papierkram.banking.booking_case_text import BookingCaseText
+from papierkram.banking.booking_cases import BookingCases
+from papierkram.banking.booking_decision import BookingDecision
+from papierkram.banking.booking_decision_error import BookingDecisionError
+from papierkram.banking.booking_decisions import BookingDecisions
+from papierkram.banking.booking_merger import BookingMerger
+from papierkram.banking.booking_resolver import BookingResolver
+from papierkram.banking.decision_applier import DecisionApplier
 from support.cli_case import CliCase
 
 SHA = "a" * 64
@@ -90,8 +90,8 @@ class CasesTest(DecisionCase):
         self.assertEqual([c["id"] for c in cases[late]["candidates"]], [early])
         self.assertEqual([(r["file"], r["line"]) for r in cases[early]["booking"]["rows"]], [("alt.CSV", 3)])
         text = "\n".join(BookingCaseText().lines(cases[early]))
-        self.assertIn(f"finanz booking merge {early} {late}", text)
-        self.assertIn(f"finanz booking confirm {early}", text)
+        self.assertIn(f"papierkram booking merge {early} {late}", text)
+        self.assertIn(f"papierkram booking confirm {early}", text)
         self.assertIn("alt.CSV", text)
 
     def test_no_case_without_findings(self):
@@ -330,15 +330,15 @@ class DecisionValueTest(DecisionCase):
 class BookingCliTest(CliCase):
     def setUp(self):
         super().setUp()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
         src = self.tmp / "quelle"
         src.mkdir()
         self.old, self.new = write_export(src / "alt.CSV", OLD), write_export(src / "neu.CSV", NEW)
-        code, out, err = self.finanz("import", str(self.old), str(self.new))
+        code, out, err = self.cli("import", str(self.old), str(self.new))
         self.assertEqual(code, 0, err)
 
     def json_of(self, *argv):
-        code, out, err = self.finanz(*argv, "--json")
+        code, out, err = self.cli(*argv, "--json")
         self.assertEqual(code, 0, err)
         return json.loads(out)
 
@@ -348,27 +348,27 @@ class BookingCliTest(CliCase):
         early, late = (c["booking"]["id"] for c in cases)
         self.assertEqual(self.json_of("booking", "confirm", str(early)),
                          {"kind": "real", "transaction_id": early, "missing_in": ["neu.CSV"], "problems": []})
-        code, out, err = self.finanz("booking", "confirm", str(late))
+        code, out, err = self.cli("booking", "confirm", str(late))
         self.assertEqual(code, 0, err)
         self.assertIn("gilt als echt", out)
         self.assertEqual(self.json_of("booking", "cases"), [])
-        code, out, err = self.finanz("booking", "cases")
+        code, out, err = self.cli("booking", "cases")
         self.assertIn("keine offenen Fälle", out)
 
     def test_merge_and_derive_as_json(self):
-        code, out, err = self.finanz("booking", "cases")
-        self.assertIn("finanz booking merge", out)
+        code, out, err = self.cli("booking", "cases")
+        self.assertIn("papierkram booking merge", out)
         early, late = (c["booking"]["id"] for c in self.json_of("booking", "cases"))
         merged = self.json_of("booking", "merge", str(early), str(late))
         self.assertEqual((merged["survivor"], merged["removed"], merged["problems"]), (late, early, []))
         derived = self.json_of("booking", "derive")
         self.assertEqual(derived["decisions"], {"merged": 0, "acknowledged": 0, "dormant": 0, "problems": []})
         self.assertEqual(derived["loan"]["instalments"], 0)
-        code, out, err = self.finanz("booking", "derive")
+        code, out, err = self.cli("booking", "derive")
         self.assertEqual(code, 0, err)
         self.assertIn("Darlehensraten: 0", out)
 
     def test_a_refused_merge_exits_with_the_reason(self):
-        code, out, err = self.finanz("booking", "merge", "1", "999")
+        code, out, err = self.cli("booking", "merge", "1", "999")
         self.assertNotEqual(code, 0)
         self.assertIn("Buchung 999 gibt es nicht", out + err)

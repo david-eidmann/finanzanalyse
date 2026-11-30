@@ -1,6 +1,6 @@
 """ContractLinkStore: auto rows follow the matches; manual and rejected rows stay untouched."""
 from analysis.category_fixture import CategoryFixture
-from finanzanalyse.analysis.contract_link_store import ContractLinkStore
+from papierkram.analysis.contract_link_store import ContractLinkStore
 from support.scratch_dirs import TempDirTestCase
 
 

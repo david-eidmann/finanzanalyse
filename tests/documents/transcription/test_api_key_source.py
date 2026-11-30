@@ -2,9 +2,9 @@
 never appears in a message, a log line or a repr."""
 import logging
 
-from finanzanalyse.documents.transcription.api_key_source import ApiKeySource
-from finanzanalyse.documents.transcription.errors import ApiKeyMissingError
-from finanzanalyse.documents.transcription.secret_scrubber import SecretScrubber
+from papierkram.documents.transcription.api_key_source import ApiKeySource
+from papierkram.documents.transcription.errors import ApiKeyMissingError
+from papierkram.documents.transcription.secret_scrubber import SecretScrubber
 from support.scratch_dirs import TempDirTestCase
 
 INVENTED_KEY = "sk-ant-api03-ERFUNDEN1111nurfuertests1111abc"
@@ -48,7 +48,7 @@ class ApiKeySourceTest(TempDirTestCase):
     def test_key_never_in_logs_messages_repr(self):
         self.env_file.write_text(f"kaputte zeile {INVENTED_KEY}\nCLAUDE_API_KEY={INVENTED_KEY}\n", encoding="utf-8")
         source = self.source()
-        with self.assertLogs("finanzanalyse", level=logging.DEBUG) as logs:
+        with self.assertLogs("papierkram", level=logging.DEBUG) as logs:
             self.assertEqual(source.read(), INVENTED_KEY)
         self.assertNotIn(INVENTED_KEY, "\n".join(logs.output))
         self.assertIn("line 1", "\n".join(logs.output))

@@ -1,7 +1,7 @@
 # Depot
 
 Das Modul `depot` liest die Depotübersicht von Consorsbank, speichert jeden Export als Stand
-(Snapshot) und zeigt den letzten Stand samt Veränderung zum vorigen. Code: `src/finanzanalyse/depot/`,
+(Snapshot) und zeigt den letzten Stand samt Veränderung zum vorigen. Code: `src/papierkram/depot/`,
 Migration: `0500_depot.sql`, Tests: `tests/depot/`.
 
 ## Export bei Consorsbank
@@ -60,8 +60,8 @@ Anzeige berechnet.
 ## Kommandos
 
 ```
-finanz depot import <datei...>            Export(e) einlesen
-finanz depot status [--depot NR] [--json] letzter Stand je Depot
+papierkram depot import <datei...>            Export(e) einlesen
+papierkram depot status [--depot NR] [--json] letzter Stand je Depot
 ```
 
 `import` ist idempotent: dieselbe Datei (SHA-256) ein zweites Mal ändert nichts; ein neuerer Export

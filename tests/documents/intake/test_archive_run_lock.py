@@ -8,10 +8,10 @@ import textwrap
 from pathlib import Path
 from unittest import mock
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.intake.archive_run_busy_error import ArchiveRunBusyError
-from finanzanalyse.documents.intake.archive_run_lock import ArchiveRunLock
-from finanzanalyse.documents.intake.process_probe import ProcessProbe
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.intake.archive_run_busy_error import ArchiveRunBusyError
+from papierkram.documents.intake.archive_run_lock import ArchiveRunLock
+from papierkram.documents.intake.process_probe import ProcessProbe
 from documents.intake.intake_case import IntakeCase
 from support.foreign_process import ForeignProcess
 from support.scratch_dirs import TempDirTestCase
@@ -37,7 +37,7 @@ class LockFileCase(TempDirTestCase):
         self.data_dir.root.mkdir()
         self.lock_path = self.data_dir.root / ArchiveRunLock.NAME
 
-    def write_lock(self, pid: int, host: str | None = None, command: str = "finanz dokumente mails") -> str:
+    def write_lock(self, pid: int, host: str | None = None, command: str = "papierkram dokumente mails") -> str:
         text = json.dumps({"pid": pid, "host": host or socket.gethostname(), "command": command,
                            "since": "2026-11-29T10:00:00"})
         self.lock_path.write_text(text, encoding="utf-8")
@@ -46,10 +46,10 @@ class LockFileCase(TempDirTestCase):
 
 class ArchiveRunLockTest(LockFileCase):
     def test_taken_and_released(self):
-        with ArchiveRunLock(self.data_dir, command="finanz dokumente intake"):
+        with ArchiveRunLock(self.data_dir, command="papierkram dokumente intake"):
             holder = json.loads(self.lock_path.read_text(encoding="utf-8"))
             self.assertEqual((holder["pid"], holder["host"], holder["command"]),
-                             (os.getpid(), socket.gethostname(), "finanz dokumente intake"))
+                             (os.getpid(), socket.gethostname(), "papierkram dokumente intake"))
         self.assertFalse(self.lock_path.exists())
 
     def test_reentrant_in_one_process(self):
@@ -66,7 +66,7 @@ class ArchiveRunLockTest(LockFileCase):
         with self.assertRaises(ArchiveRunBusyError) as caught:
             with ArchiveRunLock(self.data_dir):
                 self.fail("entered although another run holds the lock")
-        self.assertIn("finanz dokumente mails", str(caught.exception))
+        self.assertIn("papierkram dokumente mails", str(caught.exception))
         self.assertIn(str(living.pid), str(caught.exception))
         self.assertEqual(self.lock_path.read_text(encoding="utf-8"), text)
         self.assertTrue(living.running())
@@ -89,9 +89,9 @@ class ArchiveRunLockTest(LockFileCase):
     def test_a_real_second_process_cannot_take_it(self):
         holder = ForeignProcess(textwrap.dedent(f"""
             import os, sys
-            from finanzanalyse.core.data_dir import DataDir
-            from finanzanalyse.documents.intake.archive_run_lock import ArchiveRunLock
-            with ArchiveRunLock(DataDir({str(self.data_dir.root)!r}), command="finanz dokumente intake"):
+            from papierkram.core.data_dir import DataDir
+            from papierkram.documents.intake.archive_run_lock import ArchiveRunLock
+            with ArchiveRunLock(DataDir({str(self.data_dir.root)!r}), command="papierkram dokumente intake"):
                 print(os.getpid(), flush=True)
                 sys.stdin.readline()
                 os._exit(3)                 # a crash: the lock is not released
@@ -119,13 +119,13 @@ class LockedCommandsTest(IntakeCase):
         self.addCleanup(self.living.stop)
         self.lock_path = self.data / ArchiveRunLock.NAME
         self.lock_path.write_text(json.dumps({"pid": self.living.pid, "host": socket.gethostname(),
-                                              "command": "finanz dokumente mails", "since": "2026-11-29T10:00:00"}),
+                                              "command": "papierkram dokumente mails", "since": "2026-11-29T10:00:00"}),
                                   encoding="utf-8")
 
     def test_intake_stops_with_the_holders_name(self):
         source = self.drop("rechnung.pdf", self.pdf(self.tmp / "r.pdf", "Erfundene Rechnung 1").read_bytes())
         out, err = self.run_fails("dokumente", "intake")
-        self.assertIn("es läuft schon ein Archivlauf: 'finanz dokumente mails'", out + err)
+        self.assertIn("es läuft schon ein Archivlauf: 'papierkram dokumente mails'", out + err)
         self.assertEqual(self.api.requests, [])
         self.assertEqual(self.indexed(), [])
         self.assertTrue(source.exists())
@@ -133,7 +133,7 @@ class LockedCommandsTest(IntakeCase):
 
     def test_a_dry_run_is_not_blocked(self):
         self.drop("rechnung.pdf", self.pdf(self.tmp / "r.pdf", "Erfundene Rechnung 2").read_bytes())
-        code, out, err = self.finanz("dokumente", "intake", "--dry-run")
+        code, out, err = self.cli("dokumente", "intake", "--dry-run")
         self.assertNotIn("es läuft schon ein Archivlauf", err)
         self.assertEqual(self.api.requests, [])
         # only the refresh of the list 'nicht aufgenommen' is skipped - and said
@@ -155,7 +155,7 @@ class SidecarWritingCommandsTest(IntakeCase):
         living = ForeignProcess()
         self.addCleanup(living.stop)
         self.lock_path.write_text(json.dumps({"pid": living.pid, "host": socket.gethostname(),
-                                              "command": "finanz dokumente mails", "since": "2026-11-29T10:00:00"}),
+                                              "command": "papierkram dokumente mails", "since": "2026-11-29T10:00:00"}),
                                   encoding="utf-8")
 
     def test_writing_commands_stop_while_another_run_holds_the_lock(self):
@@ -164,7 +164,7 @@ class SidecarWritingCommandsTest(IntakeCase):
         for argv in (("dubletten", "suchen"), ("dubletten", "verknuepfen", self.sha[:8], "abcd1234"),
                      ("dubletten", "trennen", self.sha[:8], "abcd1234"), ("transkribieren", self.sha[:8])):
             out, err = self.run_fails("dokumente", *argv)
-            self.assertIn("es läuft schon ein Archivlauf: 'finanz dokumente mails'", out + err, argv)
+            self.assertIn("es läuft schon ein Archivlauf: 'papierkram dokumente mails'", out + err, argv)
         self.assertEqual(self.api_names(), ["a.txt"], "transkribieren sent nothing")
         self.assertEqual(self.store.find(self.sha).sidecar_path.read_bytes(), sidecar)
         self.assertTrue(self.lock_path.exists())
@@ -187,6 +187,6 @@ class SidecarWritingCommandsTest(IntakeCase):
             self.run_ok("dokumente", "dubletten", "suchen")
             self.run_ok("dokumente", "dubletten", "suchen", "--dry-run")
             self.run_ok("dokumente", "transkribieren", self.sha[:8])
-        self.assertEqual(seen, ["finanz dokumente dubletten suchen", "finanz dokumente transkribieren"])
+        self.assertEqual(seen, ["papierkram dokumente dubletten suchen", "papierkram dokumente transkribieren"])
         self.assertFalse(self.lock_path.exists())
 

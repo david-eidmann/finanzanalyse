@@ -1,5 +1,5 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
-# 'finanz akten missing'. Nach jeder Änderung: 'finanz akten sync'.
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
 # Quellen: Angebot 20.03.2025 (f9be0dc3) und Antrag 27.03.2025 (bbfd1b60) im Archiv; ein Versicherungsschein fehlt.
 titel = "Kfz-Haftpflicht und Vollkasko DA-V 200 (Opel Vivaro, Staudengärtnerei)"
 anbieter = "Generali Deutschland Versicherung AG"

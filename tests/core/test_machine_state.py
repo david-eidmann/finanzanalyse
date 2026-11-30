@@ -1,8 +1,8 @@
 """state.toml: machine-written values, atomic, never mixed with Gunnar's settings.toml."""
 import unittest
 
-from finanzanalyse.core.errors import ConfigError
-from finanzanalyse.core.machine_state import MachineState
+from papierkram.core.errors import ConfigError
+from papierkram.core.machine_state import MachineState
 from support.scratch_dirs import TempDirTestCase
 
 

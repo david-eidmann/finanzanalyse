@@ -1,7 +1,8 @@
 # Architektur
 
-Privates Langzeit-Repo für Gunnars Finanzen. Ziel: unnötige oder unnötig teure Ausgaben finden und
-finanzielle Sicherheit gewährleisten. Dieses Dokument ist die verbindliche Vorgabe für Layout,
+Privates Langzeit-Repo für Gunnars gesamten Papierkram (Post, Dokumente, Akten, Verträge, Konten). Ziel:
+kein Papier geht verloren, keine Frist wird verpasst, unnötige oder unnötig teure Ausgaben fallen auf.
+Dieses Dokument ist die verbindliche Vorgabe für Layout,
 Datenhaltung und Modulgrenzen.
 
 ## Grundsätze
@@ -19,7 +20,7 @@ Datenhaltung und Modulgrenzen.
    nie direkt aus Exportdateien, und die Rohdateien bleiben unverändert liegen, damit sich die DB
    neu aufbauen lässt. Für Verträge ist es der Ordnerbaum `akten/` (`akte.toml`), für Dokumente das
    Archiv `daten/dokumente/` (Original plus Begleitdatei mit Kopf und Abschrift): **Dateien sind die
-   Wahrheit, die DB führt darüber nur einen neu aufbaubaren Index** (`finanz akten sync`, `finanz
+   Wahrheit, die DB führt darüber nur einen neu aufbaubaren Index** (`papierkram akten sync`, `papierkram
    dokumente reindex`). Nur in der DB steht die Wahrheit der Verknüpfungen (`document_link`,
    `contract_transaction`) und das Gedächtnis des Eingangs über Dateien, die nicht im Archiv liegen
    (`document_not_filed`, `document_paid_failure`).
@@ -29,10 +30,10 @@ Datenhaltung und Modulgrenzen.
 4. **Importe sind idempotent.** Dieselbe Datei oder derselbe Zeitraum zweimal importiert ändert nichts.
 5. **Das System sucht, Gunnar liefert nur gezielt nach.** Gunnar führt keine Ablage. Verträge und
    Versicherungen werden deshalb aus wiederkehrenden Buchungen und aus den Mails erkannt, Dokumente
-   aus Mail-Anhängen gezogen (`finanz dokumente mails`: Mails wählen, Anhänge ziehen und ins Archiv
+   aus Mail-Anhängen gezogen (`papierkram dokumente mails`: Mails wählen, Anhänge ziehen und ins Archiv
    ablegen in einem Schritt; ein Kostendeckel und eine Vorschau schützen vor Überraschungen; den Schriftwechsel selbst legt
-   `finanz dokumente mailtexte` als ein Dokument je Gespräch ab). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
-   Fehlliste (`finanz akten missing`): welches Dokument, wozu es gebraucht wird, wo es
+   `papierkram dokumente mailtexte` als ein Dokument je Gespräch ab). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
+   Fehlliste (`papierkram akten missing`): welches Dokument, wozu es gebraucht wird, wo es
    vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`); bei Office-Dateien, Tabellen,
@@ -43,7 +44,7 @@ Datenhaltung und Modulgrenzen.
    nicht als Tabelle oder in einem ZIP-Archiv (`docs/archiv.md`; ein ZIP wird entpackt, jedes Mitglied ist eine eigene Quelle). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text); ein Inhalt, für den die API schon
    bezahlt wurde und der nicht abgelegt werden konnte, wird nicht von selbst noch einmal gesendet (`--nochmal`
    auf Gunnars Wort). **Nichts, was ein Lauf ansah, fällt still weg:** was nicht ins Archiv kam, steht mit Grund
-   auf der Liste „nicht aufgenommen“ (`finanz dokumente nicht-aufgenommen`, gescheitert oder bewusst
+   auf der Liste „nicht aufgenommen“ (`papierkram dokumente nicht-aufgenommen`, gescheitert oder bewusst
    ausgelassen). Endpunkt fest
    `https://api.anthropic.com`, nur über die optionale Einstellung `[dokumente] api_url` änderbar.
 6. **Python-Regeln:** objektbasiert, eine Klasse pro Datei, Exceptions mit knapper Fallinfo statt
@@ -56,14 +57,14 @@ Datenhaltung und Modulgrenzen.
 finanzanalyse/
   README.md                  Zweck, Schnellstart, Verweis auf docs/
   CLAUDE.md                  Regeln für Agenten in diesem Repo
-  pyproject.toml             Paket `finanzanalyse`, Kommando `finanz`, Python >= 3.13
-  unterlagen.cmd             Starter für `finanz ui` (Ziel der Desktop-Verknüpfung)
+  pyproject.toml             Paket `papierkram`, Kommando `papierkram` (Alias `finanz`), Python >= 3.13
+  unterlagen.cmd             Starter für `papierkram ui` (Ziel der Desktop-Verknüpfung)
   .gitignore
   .claude/skills/
     kontoauszuege/SKILL.md   /kontoauszuege: neue Exporte importieren, Vollständigkeit, Auffälligkeiten
     mails/SKILL.md           /mails: Finanzpost in Thunderbird finden, Anhänge ablegen, Fristen
     dokumente/SKILL.md       /dokumente: neue Post ins Archiv, Handlungsbedarf und Fristen melden
-  src/finanzanalyse/
+  src/papierkram/
     cli/                     Kommando-Rahmen (argparse), Registry
     core/                    Config, Datenverzeichnis, Logging, atomares Schreiben, Geldbetrag
     db/                      Database, MigrationRunner, migrations/NNNN_name.sql
@@ -74,7 +75,7 @@ finanzanalyse/
                              Budget, Kontoauszugsschutz, ZIP-Entpacken), mailsource/ (`dokumente mails`: Mail-Anhänge),
                              versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API),
                              filetypes/ (die Typentabelle), localtext/ (lokale Leser für Office, Tabellen, HTML …)
-    ui/                      `finanz ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
+    ui/                      `papierkram ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
@@ -107,7 +108,7 @@ Eine Akte besteht nur noch aus `akte.toml` und Notizen. **Dokumente verweisen au
 Die Begleitdatei eines Dokuments im Archiv nennt in `akten = [...]` seine Akte(n); die Dokumente einer
 Akte sind die Archivdokumente, die sie nennen. `quelle`-Angaben in `akte.toml` benennen ein Dokument der
 Akte im Archiv (`docs/akten.md`). Die früheren Ordner `dokumente/` und `_unsortiert/` gelten, solange
-sie noch in git liegen, als Altbestand: `finanz dokumente uebernehmen` holt ihn ins Archiv.
+sie noch in git liegen, als Altbestand: `papierkram dokumente uebernehmen` holt ihn ins Archiv.
 
 ## Dokumentenarchiv (`daten/dokumente/`, gitignored)
 
@@ -118,14 +119,14 @@ daten/dokumente/<jahr>/<datum>_<kurzname>_<hash8>.md         Begleitdatei: TOML-
 
 Die Begleitdatei ist die Wahrheit für alles über das Dokument (Titel, Absender, Datum, Schlagwörter,
 Akten, Betrag, Frist, Handlungsbedarf, Abschrift). Die Tabellen `document*` der DB sind ein Index, den
-jeder lesende Befehl auffrischt und `finanz dokumente reindex` neu aufbaut. Schlagwörter sind offen und
+jeder lesende Befehl auffrischt und `papierkram dokumente reindex` neu aufbaut. Schlagwörter sind offen und
 flach; der Katalog `regeln/tags.toml` gibt ihnen Beschreibungen und Beziehungen. Format, Eingang,
 Suche und Fristen: `docs/archiv.md`; Ansicht im Browser: `docs/ui.md`.
 
 ## Datenverzeichnis (`daten/`, gitignored)
 
 Standard ist `<Repo>/daten`, überschreibbar mit `--data-dir` oder der Umgebungsvariable
-`FINANZ_DATA_DIR`.
+`PAPIERKRAM_DATA_DIR` (ist sie nicht gesetzt, gilt der frühere Name `FINANZ_DATA_DIR`).
 
 ```
 finanz.db            die Datenbank
@@ -133,12 +134,12 @@ mail_index.db        Mail-Index, reiner Cache, jederzeit neu aufbaubar, nicht im
 settings.toml        Einstellungen (Backup-Ziele, Thunderbird-Profil); nur Gunnar ändert sie
 state.toml           vom Programm geschriebener Zustand (Cloud-Kennung, Entscheidungen zu
                      Buchungsfällen); mit im Backup
-finanzanalyse.log    rotierendes Log
-inbox/               Eingang der Bankexporte (nur Dateien direkt hier); `finanz import --inbox` sortiert ein
-inbox/dokumente/     Eingang des Dokumentenarchivs (API erlaubt); `finanz dokumente intake` legt ab
+papierkram.log       rotierendes Log (bis zur Umbenennung finanzanalyse.log; die alte Datei bleibt liegen)
+inbox/               Eingang der Bankexporte (nur Dateien direkt hier); `papierkram import --inbox` sortiert ein
+inbox/dokumente/     Eingang des Dokumentenarchivs (API erlaubt); `papierkram dokumente intake` legt ab
 inbox/dokumente/lokal/  Eingang für Vertrauliches: nie an die API
-inbox/mail/<ID>/     Mails und Anhänge aus `finanz mail extract`
-inbox/mail/_archivlauf/  Zwischenablage von `finanz dokumente mails`: nur während des Laufs, danach entfernt
+inbox/mail/<ID>/     Mails und Anhänge aus `papierkram mail extract`
+inbox/mail/_archivlauf/  Zwischenablage von `papierkram dokumente mails`: nur während des Laufs, danach entfernt
 inbox/_entpackt/     entpackte ZIP-Archive eines Archivlaufs: nur während des Laufs, danach entfernt
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
@@ -204,12 +205,12 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
   eine geänderte Begleitdatei wird neu hochgeladen).
 - Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung (`keyring`) und wird einmal
   ausgegeben, damit Gunnar ihn im Passwortmanager ablegt. Ohne ihn ist die Cloud-Sicherung wertlos.
-- `finanz backup run`, `finanz backup verify` (entschlüsselt die neueste Sicherung probeweise und
-  prüft die DB; kontrolliert, dass Bank- und Archivdateien gesichert sind), `finanz backup restore`
+- `papierkram backup run`, `papierkram backup verify` (entschlüsselt die neueste Sicherung probeweise und
+  prüft die DB; kontrolliert, dass Bank- und Archivdateien gesichert sind), `papierkram backup restore`
   (`--bank`, `--dokumente` holen fehlende Dateien zurück). Einzelheiten: `docs/backup.md`.
 - Eine Sicherung läuft automatisch nach jedem Import, wenn die letzte älter als 6 Stunden ist.
 
-## Kommandos (`finanz …`)
+## Kommandos (`papierkram …`)
 
 | Kommando | Modul | Zweck |
 |---|---|---|

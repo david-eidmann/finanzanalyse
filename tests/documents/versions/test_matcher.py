@@ -3,12 +3,12 @@ review that must never be linked (each one a case below)."""
 import datetime as dt
 from collections import Counter
 
-from finanzanalyse.documents.archive.reference import Reference
-from finanzanalyse.documents.versions.pair_verdict import PairVerdict
-from finanzanalyse.documents.versions.paper_text import PaperText
-from finanzanalyse.documents.versions.sender_key import SenderKey
-from finanzanalyse.documents.versions.text_similarity import TextSimilarity
-from finanzanalyse.documents.versions.word_difference import WordDifference
+from papierkram.documents.archive.reference import Reference
+from papierkram.documents.versions.pair_verdict import PairVerdict
+from papierkram.documents.versions.paper_text import PaperText
+from papierkram.documents.versions.sender_key import SenderKey
+from papierkram.documents.versions.text_similarity import TextSimilarity
+from papierkram.documents.versions.word_difference import WordDifference
 from documents.versions.versions_case import VersionsCase, insurer, invoice, telco
 
 

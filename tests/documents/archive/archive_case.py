@@ -4,15 +4,15 @@ import datetime as dt
 import hashlib
 import io
 
-from finanzanalyse.app_context import AppContext
-from finanzanalyse.cli.output import Output
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.archive.archive_index import ArchiveIndex
-from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
-from finanzanalyse.documents.archive.document_header import DocumentHeader
-from finanzanalyse.documents.archive.document_store import DocumentStore
-from finanzanalyse.documents.archive.reference import Reference
-from finanzanalyse.documents.archive.transcription_info import TranscriptionInfo
+from papierkram.app_context import AppContext
+from papierkram.cli.output import Output
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.archive.archive_index import ArchiveIndex
+from papierkram.documents.archive.archive_repository import ArchiveRepository
+from papierkram.documents.archive.document_header import DocumentHeader
+from papierkram.documents.archive.document_store import DocumentStore
+from papierkram.documents.archive.reference import Reference
+from papierkram.documents.archive.transcription_info import TranscriptionInfo
 from support.cli_case import CliCase
 
 TODAY = dt.date(2026, 11, 29)
@@ -45,7 +45,7 @@ def full_header(content: bytes) -> DocumentHeader:
 class ArchiveCase(CliCase):
     def setUp(self):
         super().setUp()
-        code, _, err = self.finanz("init")
+        code, _, err = self.cli("init")
         self.assertEqual(code, 0, err)
         self.out = io.StringIO()
         self.ctx = AppContext(DataDir(self.data), Output(self.out, io.StringIO()), key_backend=self.keyring)

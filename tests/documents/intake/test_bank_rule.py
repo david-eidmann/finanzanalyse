@@ -6,11 +6,11 @@ from banking.bank_files import (CAMT_HEADER, LEGACY_HEADER, SHORT_HEADER, camt_r
                                 write_consors, write_sparkasse)
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.intake.test_bank_statement_guard import statement
-from finanzanalyse.documents.intake.bank_rule import BankRule
-from finanzanalyse.documents.intake.bank_statement_error import BankStatementError
-from finanzanalyse.documents.intake.bank_statement_guard import BankStatementGuard
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.localtext.extracted_text import ExtractedText
+from papierkram.documents.intake.bank_rule import BankRule
+from papierkram.documents.intake.bank_statement_error import BankStatementError
+from papierkram.documents.intake.bank_statement_guard import BankStatementGuard
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.localtext.extracted_text import ExtractedText
 from support.scratch_dirs import TempDirTestCase
 
 FAKE_IBAN = "DE00 1234 0000 0000 0000 00"

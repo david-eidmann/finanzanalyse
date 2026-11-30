@@ -1,4 +1,4 @@
-"""The eight 'finanz dokumente ...' commands end to end (CliCase), text and --json. The tag catalogue
+"""The eight 'papierkram dokumente ...' commands end to end (CliCase), text and --json. The tag catalogue
 is the committed regeln/tags.toml (arbeit umfasst gärtnerei and coramaps)."""
 import datetime as dt
 import hashlib
@@ -8,7 +8,7 @@ from unittest import mock
 
 from documents.archive.archive_case import ArchiveCase, full_header
 from documents.archive.test_tag_service import content
-from finanzanalyse.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.sidecar import Sidecar
 
 A = b"%PDF-1.4 erfundene Jahresabrechnung"
 SHA_A = hashlib.sha256(A).hexdigest()
@@ -24,18 +24,18 @@ class DokumenteCommandsTest(ArchiveCase):
         self.c = self.put(content(2), slug="notiz", name="notiz.txt", titel="Notiz", datum=dt.date(2025, 5, 5))
 
     def ok(self, *argv) -> str:
-        code, out, err = self.finanz("dokumente", *argv)
+        code, out, err = self.cli("dokumente", *argv)
         self.assertEqual(code, 0, out + err)
         return out
 
     def fails(self, *argv) -> str:
-        code, out, err = self.finanz("dokumente", *argv)
+        code, out, err = self.cli("dokumente", *argv)
         self.assertNotEqual(code, 0, out)
         return out + err
 
     def usage_error(self, *argv):
         with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as cm:
-            self.finanz("dokumente", *argv)
+            self.cli("dokumente", *argv)
         self.assertEqual(cm.exception.code, 2)
 
     def js(self, *argv):
@@ -46,7 +46,7 @@ class DokumenteCommandsTest(ArchiveCase):
         out = self.ok("reindex")
         self.assertIn("3 Dokument(e) im Index, 3 Begleitdatei(en) gelesen, 1 Problem(e)", out)
         self.assertIn("haus/beispiel_strom unbekannt", out)
-        code, out, _ = self.finanz("dokumente", "reindex", "--pruefen", "--json")
+        code, out, _ = self.cli("dokumente", "reindex", "--pruefen", "--json")
         self.assertEqual(code, 1, "--pruefen is a check: a problem fails it")
         data = json.loads(out)
         self.assertEqual(set(data), {"dokumente", "gelesen", "entfernt", "verknuepfungen_nachgezogen", "probleme"})

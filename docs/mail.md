@@ -1,8 +1,8 @@
-# Mail-Modul (`finanz mail …`)
+# Mail-Modul (`papierkram mail …`)
 
 Gunnar führt keine Ablage – Policen, Beitragsanpassungen, Rechnungen, Kündigungsfristen,
 Bank- und Depotpost liegen in Thunderbird. Das Modul macht diese Post durchsuchbar und zieht
-Mails und Anhänge gezielt heraus. Code: `src/finanzanalyse/mail/`, Tests: `tests/mail/`,
+Mails und Anhänge gezielt heraus. Code: `src/papierkram/mail/`, Tests: `tests/mail/`,
 Skill: `.claude/skills/mails/SKILL.md` (`/mails`).
 
 ## Wie der Index funktioniert
@@ -15,7 +15,7 @@ Skill: `.claude/skills/mails/SKILL.md` (`/mails`).
   mit `<name>.msf` daneben oder ohne Endung; Unterordner (`.sbd`) werden zu `INBOX/Sent` usw.
   Konto = Verzeichnisname (`imap.web.de`), nie die Mailadresse.
 - **Ziel:** `<Datenverzeichnis>/mail_index.db`, eigene SQLite-Datei, **reiner Cache**: nicht in
-  `finanz.db`, nicht im Backup, jederzeit mit `finanz mail index --rebuild` neu aufbaubar.
+  `finanz.db`, nicht im Backup, jederzeit mit `papierkram mail index --rebuild` neu aufbaubar.
   Eigenes kleines Schema mit eigener Versionsnummer (`MailIndexSchema.VERSION`); weicht sie ab,
   wird der Index verworfen und neu gelesen (nur die Prüfmarke von `/mails` bleibt erhalten).
 - **Tabellen:** `mbox_file` (Postfachdatei und Buchführung), `message` (eine Zeile je Mail,
@@ -51,12 +51,12 @@ Skill: `.claude/skills/mails/SKILL.md` (`/mails`).
 
 | Kommando | Zweck |
 |---|---|
-| `finanz mail index [--rebuild] [--reclassify] [--quiet]` | Index aktualisieren; `--reclassify` wendet nur die Regeln neu an |
-| `finanz mail search [Wörter] [Filter] [--json]` | Suche, neueste zuerst, Tabelle oder JSON |
-| `finanz mail show <ID> [--max-chars N]` | Kopf, Anhänge und Text einer Mail |
-| `finanz mail extract <ID>… [--eml] [--attachments] [--type pdf] [--target DIR]` | Mail als `.eml` und/oder Anhänge schreiben |
-| `finanz mail status` | Umfang je Konto, letzter Lauf, letzte Prüfung |
-| `finanz mail checked [--at …] [--show]` | Prüfmarke setzen (für `--new` und `/mails`) |
+| `papierkram mail index [--rebuild] [--reclassify] [--quiet]` | Index aktualisieren; `--reclassify` wendet nur die Regeln neu an |
+| `papierkram mail search [Wörter] [Filter] [--json]` | Suche, neueste zuerst, Tabelle oder JSON |
+| `papierkram mail show <ID> [--max-chars N]` | Kopf, Anhänge und Text einer Mail |
+| `papierkram mail extract <ID>… [--eml] [--attachments] [--type pdf] [--target DIR]` | Mail als `.eml` und/oder Anhänge schreiben |
+| `papierkram mail status` | Umfang je Konto, letzter Lauf, letzte Prüfung |
+| `papierkram mail checked [--at …] [--show]` | Prüfmarke setzen (für `--new` und `/mails`) |
 
 Filter von `search`: Wörter (alle müssen vorkommen, `Wort*` = Wortanfang), `--fts` (eigener
 FTS5-Ausdruck, z. B. `'"DA-X 1818" OR generali'`, Spalten `subject: sender: attachments: body:`),
@@ -70,12 +70,12 @@ ID, Datum, Konto/Ordner, Absender, Betreff, Anhänge, Finanzklasse, Grund und Si
 `message.eml` und die Anhänge unter ihrem (für Windows bereinigten) Namen, jede Datei mit
 `<datei>.json` daneben: `index_id`, `message_id`, `date`, `from`, `subject`, `account`,
 `folder`, `original_name`, `content_type`, `size`, `sha256`, `finance_class`. Ohne `--eml` und
-`--attachments` wird beides geschrieben. Ablegen macht ein anderes Modul: `finanz dokumente intake <pfad>` erkennt
+`--attachments` wird beides geschrieben. Ablegen macht ein anderes Modul: `papierkram dokumente intake <pfad>` erkennt
 einen Mailanhang (Datei in `inbox/mail/<ID>/` mit JSON daneben), nimmt Datum und Titelvorschlag aus dem
-JSON, legt ihn ins Dokumentenarchiv und entfernt danach das JSON; `finanz akten add --from-inbox` funktioniert
+JSON, legt ihn ins Dokumentenarchiv und entfernt danach das JSON; `papierkram akten add --from-inbox` funktioniert
 weiter und legt ebenfalls ins Archiv ab (`docs/archiv.md`).
 
-**Der Ein-Schritt-Weg:** `finanz dokumente mails` macht beides auf einmal. Es wählt Mails mit denselben Filtern
+**Der Ein-Schritt-Weg:** `papierkram dokumente mails` macht beides auf einmal. Es wählt Mails mit denselben Filtern
 wie `search` (`--ids` für genau diese Mails), zieht deren Dokument-Anhänge (Standard: PDF, `.txt`, Office-Dateien,
 Tabellen, HTML und ZIP-Archive der finanzrelevanten Mails, die Typentabelle steht in `docs/archiv.md`; `--bilder` auch
 JPEG/PNG; eine Mail wird gewählt, wenn ein Anhang gewollt, Beipack oder von nicht unterstütztem Typ ist) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
@@ -83,11 +83,11 @@ und legt sie durch die Pipeline des Archivs ab; die Herkunft (Absender, Betreff,
 danach in der Begleitdatei. Zuerst `--dry-run`: Vorschau mit Seiten, geschätzten Kosten und den häufigsten
 Absender-Domains, nichts wird gesendet und nichts abgelegt; aufgefrischt wird nur die Liste „nicht aufgenommen“, auf
 der jeder ausgelassene Anhang einer gewählten Mail (Absender, Bild, Beipack, keine Unterlage, anderer Typ) und jede nicht lesbare Mail mit Grund steht
-(`finanz dokumente nicht-aufgenommen`). Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
+(`papierkram dokumente nicht-aufgenommen`). Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
 Geld (`--budget USD` als Deckel). Absender lassen sich auslassen (`--ohne-absender`, `regeln/archivquellen.toml`).
 Der Mail-Index wird nur gelesen. Alles Weitere: `docs/archiv.md`, Abschnitt „Mail-Anhänge ablegen“.
 
-**Der Ein-Schritt-Weg für Mail-Texte:** `finanz dokumente mailtexte` legt nicht die Anhänge, sondern den Schriftwechsel selbst
+**Der Ein-Schritt-Weg für Mail-Texte:** `papierkram dokumente mailtexte` legt nicht die Anhänge, sondern den Schriftwechsel selbst
 ab: Es liest den ganzen Index über `MailCatalog`, wählt die Mails nach `regeln/mailtexte.toml`, fasst sie zu Gesprächen
 zusammen und legt jedes Gespräch als ein Dokument ins Archiv (Mails werden dafür über `MessageReader`/`MessageParser`
 gelesen, der Index nur gelesen). Zuerst `--dry-run`; ein echter Lauf schickt die Lesefassungen an die Claude-API und kostet
@@ -102,7 +102,7 @@ außerhalb von `mail/` (kein SQL außerhalb des Moduls): `MailCatalog(index).ent
 
 ## Regeldatei (Finanz-Vorfilter)
 
-`src/finanzanalyse/mail/finance_rules.toml` – eine Datei, frei editierbar, Format im Kopf der
+`src/papierkram/mail/finance_rules.toml` – eine Datei, frei editierbar, Format im Kopf der
 Datei erklärt. Eigene Datei statt dieser: `[mail] finance_rules = "<Pfad>"`.
 
 - Klassen (`versicherung`, `bank`, `depot`, `energie`, `telekom`, `steuer`, `vertrag`) mit
@@ -159,7 +159,7 @@ das Doppelte bis Dreifache.
 | Variante | Was sie leistet | Kosten / Aufwand | Bewertung |
 |---|---|---|---|
 | **Nur Regeln** (Ist) | Klasse, Grund, Signale `preis`/`frist`; keine Felder | 0 € | gut als Vorfilter, extrahiert nichts |
-| **Regeln + Claude-API-Batch** über die Kandidaten | strukturiertes JSON je Mail: Anbieter, Vertragsart, Vertrags-/Versicherungsnummer, Betrag alt/neu, Fälligkeit, Kündigungsfrist/-datum, Dokumentart, „aufheben ja/nein“ (Structured Outputs, `output_config.format`) | Altbestand mit **Claude Haiku 5.5** (`claude-haiku-5-5`, $0,10/$0,50 je Mio. Token, Batch −50 %): **≈ 0,50 $**; mit **Claude Sonnet 5.5** (`claude-sonnet-5-5`, $2/$10, Batch −50 %): **≈ 9 $**; laufend Cent-Beträge. Aufwand: `anthropic`-Abhängigkeit, Klasse `finanz mail classify`, Ergebnistabelle im Index. | technisch passend; aber **kein `ANTHROPIC_API_KEY` gesetzt** (geprüft), und die Mailtexte gingen an die API |
+| **Regeln + Claude-API-Batch** über die Kandidaten | strukturiertes JSON je Mail: Anbieter, Vertragsart, Vertrags-/Versicherungsnummer, Betrag alt/neu, Fälligkeit, Kündigungsfrist/-datum, Dokumentart, „aufheben ja/nein“ (Structured Outputs, `output_config.format`) | Altbestand mit **Claude Haiku 5.5** (`claude-haiku-5-5`, $0,10/$0,50 je Mio. Token, Batch −50 %): **≈ 0,50 $**; mit **Claude Sonnet 5.5** (`claude-sonnet-5-5`, $2/$10, Batch −50 %): **≈ 9 $**; laufend Cent-Beträge. Aufwand: `anthropic`-Abhängigkeit, Klasse `papierkram mail classify`, Ergebnistabelle im Index. | technisch passend; aber **kein `ANTHROPIC_API_KEY` gesetzt** (geprüft), und die Mailtexte gingen an die API |
 | **Jev** (`api.typesafe.ai`, `jev_cli/permission_judge.py`) | Fragen nur als `noul` (Ja/Nein-Wahrscheinlichkeit) und `choice` (Wahrscheinlichkeiten über feste Kategorien) über einen `state` | könnte „finanzrelevant?“ oder eine Klasse wählen, aber **keine Freitext-Felder** (Nummer, Betrag, Datum) liefern; Client auf 12-s-Genehmigungsentscheidungen getrimmt, sperrt per `NEVER_SEND_MARKERS` Texte mit „password“, „token=“ u. ä. (in Mails häufig); Daten gingen an einen Drittanbieter | ungeeignet: ersetzt höchstens die Regeln, liefert nicht die gewünschten Felder |
 | **`/mails`-Agent liest selbst** | der Claude-Code-Agent liest mit `mail show` die neuen Kandidaten, gruppiert, extrahiert Fristen/Beträge im Bericht | keine zusätzliche Abhängigkeit oder Schlüssel; ~45 Mails/Monat passen gut in eine Sitzung; Altbestand (4 778) passt nicht | für den laufenden Betrieb passend; Ergebnis ist ein Bericht, keine Tabelle |
 

@@ -8,11 +8,11 @@ import time
 from unittest import mock
 from urllib.parse import quote
 
-from finanzanalyse.documents.versions.version_listing import VersionListing
-from finanzanalyse.ui.archive_reader import ArchiveReader
-from finanzanalyse.ui.duplicates_job import DuplicatesJob
-from finanzanalyse.ui.query_deadline import QueryDeadline
-from finanzanalyse.ui.read_only_connection import ReadOnlyConnection
+from papierkram.documents.versions.version_listing import VersionListing
+from papierkram.ui.archive_reader import ArchiveReader
+from papierkram.ui.duplicates_job import DuplicatesJob
+from papierkram.ui.query_deadline import QueryDeadline
+from papierkram.ui.read_only_connection import ReadOnlyConnection
 from ui.ui_case import UiCase
 
 CRAFTED = " ".join(["a"] * 20_000)
@@ -130,7 +130,7 @@ class DuplicatesCancelTest(LimitsCase):
         def report(listing, progress=None):
             job._cancel.set()                       # what cancel() does when the server stops
             listing.repo.db.query(SLOW)
-        with mock.patch.object(VersionListing, "report", report), self.assertLogs("finanzanalyse.ui", "INFO"):
+        with mock.patch.object(VersionListing, "report", report), self.assertLogs("papierkram.ui", "INFO"):
             started = time.monotonic()
             self.assertTrue(job.start())
             job._thread.join(5)

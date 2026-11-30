@@ -10,12 +10,12 @@ from pathlib import Path
 from unittest import mock
 
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
-from finanzanalyse.db.database import Database
-from finanzanalyse.documents.archive.document_store import DocumentStore
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
-from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
-from finanzanalyse.core.data_dir import DataDir
+from papierkram.db.database import Database
+from papierkram.documents.archive.document_store import DocumentStore
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.intake.retrying_transcriber import RetryingTranscriber
+from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
+from papierkram.core.data_dir import DataDir
 from documents.intake.recording_local_transcriber import RecordingLocalTranscriber
 from support.cli_case import CliCase
 from support.fake_transcriber import FakeTranscriber
@@ -26,7 +26,7 @@ TODAY = dt.date.today()
 class IntakeCase(CliCase):
     def setUp(self):
         super().setUp()
-        code, _, err = self.finanz("init")
+        code, _, err = self.cli("init")
         self.assertEqual(code, 0, err)
         self.akten = self.tmp / "akten"
         self.akten.mkdir()
@@ -103,7 +103,7 @@ class IntakeCase(CliCase):
     def tree(self) -> dict[str, bytes]:
         """every file below the data dir except the log and the DB files (dry-run: nothing written)"""
         return {p.relative_to(self.data).as_posix(): p.read_bytes() for p in sorted(self.data.rglob("*"))
-                if p.is_file() and not p.name.startswith(("finanzanalyse.log", "finanz.db"))}
+                if p.is_file() and not p.name.startswith(("papierkram.log", "finanz.db"))}
 
     def api_names(self) -> list[str]:
         return [r.file_name for r in self.api.requests]
@@ -120,11 +120,11 @@ class IntakeCase(CliCase):
                 db.close()
 
     def run_ok(self, *argv) -> str:
-        code, out, err = self.finanz(*argv)
+        code, out, err = self.cli(*argv)
         self.assertEqual(code, 0, out + err)
         return out
 
     def run_fails(self, *argv) -> tuple[str, str]:
-        code, out, err = self.finanz(*argv)
+        code, out, err = self.cli(*argv)
         self.assertEqual(code, 1, out + err)
         return out, err

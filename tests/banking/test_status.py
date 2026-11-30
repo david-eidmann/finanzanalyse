@@ -6,9 +6,9 @@ from banking.bank_files import (CAMT_HEADER, GIRO, LEGACY_HEADER, LOAN, camt_row
 from banking.fake_statement_importer import write_statement
 from banking.import_case import ImportCase
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
-from finanzanalyse.banking.gap_finder import GapFinder
-from finanzanalyse.banking.reconciler import Reconciler
-from finanzanalyse.banking.status_service import StatusService
+from papierkram.banking.gap_finder import GapFinder
+from papierkram.banking.reconciler import Reconciler
+from papierkram.banking.status_service import StatusService
 from support.cli_case import CliCase
 
 
@@ -244,7 +244,7 @@ class StatusServiceTest(ImportCase):
 class ImportCliTest(CliCase):
     def setUp(self):
         super().setUp()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
         self.src = self.tmp / "quelle"
         self.src.mkdir()
         self.good = write_sparkasse(self.src / "umsatz.CSV", CAMT_HEADER,
@@ -255,14 +255,14 @@ class ImportCliTest(CliCase):
         self.letter = StatementPdfWriter().write(self.src / "Information.pdf", [[(68.0, 100.0, "Neue Preise")]])
 
     def test_letter_pdf_alone_is_skipped_with_exit_code_0(self):
-        code, out, err = self.finanz("import", str(self.letter))
+        code, out, err = self.cli("import", str(self.letter))
         self.assertEqual(code, 0, err)
         self.assertIn("Information.pdf: übersprungen - keine Bankdatei", out)
         self.assertIn("1 übersprungen", out)
         self.assertNotIn("Information.pdf: abgelehnt", out + err)
 
     def test_letter_pdf_in_json_has_status_skipped(self):
-        code, out, err = self.finanz("import", "--json", str(self.letter))
+        code, out, err = self.cli("import", "--json", str(self.letter))
         self.assertEqual(code, 0, err)
         data = json.loads(out)
         self.assertEqual([d["status"] for d in data], ["übersprungen"])
@@ -273,32 +273,32 @@ class ImportCliTest(CliCase):
         (inbox / "umsatz.CSV").write_bytes(self.good.read_bytes())
         (inbox / "Information.pdf").write_bytes(self.letter.read_bytes())
         (inbox / "alt.CSV").write_bytes(self.legacy.read_bytes())
-        code, out, err = self.finanz("import", "--inbox", "--json")
+        code, out, err = self.cli("import", "--inbox", "--json")
         self.assertEqual(code, 1)
         self.assertEqual({d["file_name"]: d["status"] for d in json.loads(out)},
                          {"alt.CSV": "abgelehnt", "Information.pdf": "übersprungen", "umsatz.CSV": "importiert"})
         self.assertEqual(sorted(p.name for p in inbox.iterdir()), ["Information.pdf", "alt.CSV"])
         (inbox / "alt.CSV").unlink()
-        code, out, err = self.finanz("import", "--inbox")
+        code, out, err = self.cli("import", "--inbox")
         self.assertEqual(code, 0, err)
         self.assertIn("übersprungen", out)
         self.assertEqual([p.name for p in inbox.iterdir()], ["Information.pdf"])
 
     def test_rejected_line_does_not_repeat_the_file_name(self):
-        code, out, err = self.finanz("import", str(self.legacy))
+        code, out, err = self.cli("import", str(self.legacy))
         self.assertEqual(code, 1)
         self.assertNotIn("alt.CSV: abgelehnt - alt.CSV", out + err)
 
     def test_import_ok_and_rejected_exit_codes(self):
-        code, out, err = self.finanz("import", str(self.good))
+        code, out, err = self.cli("import", str(self.good))
         self.assertEqual(code, 0, err)
         self.assertIn("2 neu", out)
-        code, out, err = self.finanz("import", str(self.good), str(self.legacy))
+        code, out, err = self.cli("import", str(self.good), str(self.legacy))
         self.assertEqual(code, 1)
         self.assertIn("abgelehnt", out + err)
 
     def test_import_json_parses(self):
-        code, out, err = self.finanz("import", "--json", str(self.good), str(self.legacy))
+        code, out, err = self.cli("import", "--json", str(self.good), str(self.legacy))
         self.assertEqual(code, 1)
         data = json.loads(out)
         self.assertEqual([d["status"] for d in data], ["importiert", "abgelehnt"])
@@ -306,37 +306,37 @@ class ImportCliTest(CliCase):
         self.assertTrue(data[1]["reason"])
 
     def test_import_needs_files_or_inbox(self):
-        self.assertNotEqual(self.finanz("import")[0], 0)
-        self.assertNotEqual(self.finanz("import", "--inbox", str(self.good))[0], 0)
+        self.assertNotEqual(self.cli("import")[0], 0)
+        self.assertNotEqual(self.cli("import", "--inbox", str(self.good))[0], 0)
 
     def test_inbox_removes_imported_and_keeps_rejected(self):
         inbox = self.data / "inbox"
         (inbox / "umsatz.CSV").write_bytes(self.good.read_bytes())
         (inbox / "alt.CSV").write_bytes(self.legacy.read_bytes())
-        code, out, err = self.finanz("import", "--inbox")
+        code, out, err = self.cli("import", "--inbox")
         self.assertEqual(code, 1)
         self.assertEqual(sorted(p.name for p in inbox.iterdir()), ["alt.CSV"])
         self.assertTrue(self.good.exists(), "files given by path are never removed")
-        code, out, err = self.finanz("import", "--inbox", "--json")
+        code, out, err = self.cli("import", "--inbox", "--json")
         self.assertEqual(code, 1)
         self.assertEqual([d["status"] for d in json.loads(out)], ["abgelehnt"])
 
     def test_empty_inbox_is_ok(self):
-        code, out, err = self.finanz("import", "--inbox")
+        code, out, err = self.cli("import", "--inbox")
         self.assertEqual(code, 0)
         self.assertIn("leer", out + err)
 
     def test_status_text_and_json(self):
-        code, out, err = self.finanz("status")
+        code, out, err = self.cli("status")
         self.assertEqual(code, 0)
         self.assertIn("noch keine Konten", out + err)
-        self.finanz("import", str(self.good))
+        self.cli("import", str(self.good))
         (self.data / "inbox" / "wartet.CSV").write_bytes(self.legacy.read_bytes())
-        code, out, err = self.finanz("status")
+        code, out, err = self.cli("status")
         self.assertEqual(code, 0)
         self.assertIn("Buchungen: 2", out)
         self.assertIn("wartet.CSV", out + err)
-        code, out, err = self.finanz("status", "--json")
+        code, out, err = self.cli("status", "--json")
         self.assertEqual(code, 0)
         data = json.loads(out)
         self.assertEqual(data["inbox"], ["wartet.CSV"])
@@ -347,25 +347,25 @@ class ImportCliTest(CliCase):
         self.assertEqual((account["reconciliation"]["state"], account["reconciliation"]["ok"]), ("unchecked", False),
                          "an account without balances must not read as reconciled")
         self.assertEqual(account["unconfirmed"], [])
-        code, out, err = self.finanz("status")
+        code, out, err = self.cli("status")
         self.assertIn("Saldenabgleich: NICHT GEPRÜFT", out)
         self.assertIn("Bei 1 Konto/Konten ist kein Saldenabgleich möglich", out)
 
     def test_status_tells_documents_from_bank_files_in_the_inbox(self):
-        """a letter PDF waits for the Akten module, not for 'finanz import --inbox'"""
+        """a letter PDF waits for the Akten module, not for 'papierkram import --inbox'"""
         inbox = self.data / "inbox"
         (inbox / "Information.pdf").write_bytes(self.letter.read_bytes())
         (inbox / "wartet.CSV").write_bytes(self.legacy.read_bytes())
-        code, out, err = self.finanz("status", "--json")
+        code, out, err = self.cli("status", "--json")
         self.assertEqual(code, 0, err)
         data = json.loads(out)
         self.assertEqual((data["inbox_bank_files"], data["inbox_documents"]), (["wartet.CSV"], ["Information.pdf"]))
         self.assertEqual(sorted(data["inbox"]), ["Information.pdf", "wartet.CSV"])
-        code, out, err = self.finanz("status")
+        code, out, err = self.cli("status")
         self.assertIn("Im Eingang warten 1 Datei(en): wartet.CSV", out)
         self.assertIn("1 Dokument(e) im Eingang, keine Bankdateien (Information.pdf)", out)
         (inbox / "wartet.CSV").unlink()
-        code, out, err = self.finanz("status")
+        code, out, err = self.cli("status")
         self.assertNotIn("Im Eingang warten", out)
         self.assertIn("Dokument(e) im Eingang", out)
 

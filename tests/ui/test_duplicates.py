@@ -7,9 +7,9 @@ import unittest
 from unittest import mock
 
 from documents.versions.versions_case import DIGITAL_FP, invoice
-from finanzanalyse.documents.versions.version_listing import VersionListing
-from finanzanalyse.documents.versions.version_report import VersionReport
-from finanzanalyse.ui.duplicates_job import DuplicatesJob
+from papierkram.documents.versions.version_listing import VersionListing
+from papierkram.documents.versions.version_report import VersionReport
+from papierkram.ui.duplicates_job import DuplicatesJob
 from ui.ui_case import UiCase
 
 
@@ -69,8 +69,8 @@ class DuplicatesTest(UiCase):
         self.assertIn(pair["art"], ("sicher", "moeglich"))
         self.assertEqual(pair["schluessel"], f"{self.digital.sha256}-{self.scan.sha256}")
         self.assertEqual(pair["befehle"]["verknuepfen"],
-                         f"finanz dokumente dubletten verknuepfen {self.digital.sha256[:8]} {self.scan.sha256[:8]}")
-        self.assertTrue(pair["befehle"]["trennen"].startswith("finanz dokumente dubletten trennen "))
+                         f"papierkram dokumente dubletten verknuepfen {self.digital.sha256[:8]} {self.scan.sha256[:8]}")
+        self.assertTrue(pair["befehle"]["trennen"].startswith("papierkram dokumente dubletten trennen "))
         self.assertTrue(pair["grund"])
         self.assertFalse(done["veraltet"])
         # the index changes: the result is outdated
@@ -108,7 +108,7 @@ class DuplicatesTest(UiCase):
 
     def test_failure_is_a_german_text_without_traceback(self):
         with mock.patch.object(VersionListing, "report", side_effect=RuntimeError("geheim C:/intern")), \
-                self.assertLogs("finanzanalyse.ui", "ERROR"):
+                self.assertLogs("papierkram.ui", "ERROR"):
             self.start_server()
             self.get_json("/api/dubletten/berechnen")
             data = self.wait_for("fehler")

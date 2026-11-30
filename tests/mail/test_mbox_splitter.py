@@ -1,8 +1,8 @@
 import unittest
 from unittest import mock
 
-from finanzanalyse.mail.mail_error import MailError
-from finanzanalyse.mail.mbox_splitter import MboxSplitter
+from papierkram.mail.mail_error import MailError
+from papierkram.mail.mbox_splitter import MboxSplitter
 from mail.mail_fixtures import make_message
 from support.scratch_dirs import TempDirTestCase
 

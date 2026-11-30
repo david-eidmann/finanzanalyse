@@ -2,7 +2,7 @@ import datetime as dt
 import unittest
 
 from analysis.series_factory import SeriesFactory
-from finanzanalyse.analysis.recurring_detector import RecurringDetector
+from papierkram.analysis.recurring_detector import RecurringDetector
 
 D = dt.date
 START, HORIZON = D(2023, 1, 1), D(2025, 12, 31)

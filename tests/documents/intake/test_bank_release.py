@@ -14,12 +14,12 @@ from PIL import Image
 from banking.bank_files import CAMT_HEADER, camt_row, write_sparkasse
 from documents.intake.intake_case import IntakeCase
 from documents.intake.test_bank_statement_guard import statement
-from finanzanalyse.documents.intake.bank_copies import BankCopies
-from finanzanalyse.documents.intake.bank_release import BankRelease
-from finanzanalyse.documents.intake.bank_rule import BankRule
-from finanzanalyse.documents.intake.bank_statement_error import BankStatementError
-from finanzanalyse.documents.intake.bank_statement_guard import BankStatementGuard
-from finanzanalyse.documents.intake.source_rules import SourceRules
+from papierkram.documents.intake.bank_copies import BankCopies
+from papierkram.documents.intake.bank_release import BankRelease
+from papierkram.documents.intake.bank_rule import BankRule
+from papierkram.documents.intake.bank_statement_error import BankStatementError
+from papierkram.documents.intake.bank_statement_guard import BankStatementGuard
+from papierkram.documents.intake.source_rules import SourceRules
 
 REPO = Path(__file__).resolve().parents[3]
 # the committed list, whatever Gunnar has released by now (empty, or entries with comments over several lines)
@@ -51,7 +51,7 @@ class BankReleaseTest(IntakeCase):
         Image.new("RGB", (60, 80), "white").save(mixed / "scan.jpg", "JPEG")   # mixed folder: not checkable
         export = write_sparkasse(self.outside / "umsaetze.txt", CAMT_HEADER, [camt_row("01.08.2016", "-1,00")])
         self.released(self.sha(old), self.sha(mixed / "scan.jpg").upper(), self.sha(export))
-        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", str(self.outside), "--dry-run", "--json")
         data = json.loads(out)
         files = {f["quelle"].replace("\\", "/").rsplit("/", 1)[-1]: f for f in data["dateien"]}
         self.assertEqual({n for n, f in files.items() if f["kontoauszug_abgelehnt"]},
@@ -63,7 +63,7 @@ class BankReleaseTest(IntakeCase):
         self.assertIsNone(files["scan.jpg"]["gemischter_bankordner"], "its own group, not the mixed folder's")
         self.assertEqual(files["kopie.pdf"]["vorschau"], "neu", "the copy elsewhere: released by its content")
         self.assertEqual(files["Kontoauszug_2016_03.pdf"]["vorschau"], "doppelt im Lauf")
-        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run")
+        code, out, _ = self.cli("dokumente", "intake", str(self.outside), "--dry-run")
         lines = out.splitlines()
         group = next(i for i, line in enumerate(lines) if line.startswith(BankRelease.LABEL))
         self.assertIn("3 Datei(en)", lines[group])
@@ -97,14 +97,14 @@ class BankReleaseTest(IntakeCase):
     def test_a_malformed_or_missing_list_stops_the_run_before_anything_is_sent(self):
         self.drop("brief.txt", "Erfundener Brief.\n")
         self.released(raw='["abc"]')
-        code, out, err = self.finanz("dokumente", "intake")
+        code, out, err = self.cli("dokumente", "intake")
         self.assertNotEqual(code, 0)
         self.assertIn("[freigabe] bankunterlagen_sha256: 'abc' ist keine sha256", out + err)
         self.assertEqual(self.api_names(), [])
         path = self.tmp / "regeln" / SourceRules.FILE_NAME
         path.write_text(path.read_text(encoding="utf-8").replace('bankunterlagen_sha256 = ["abc"]', ""),
                         encoding="utf-8")
-        code, out, err = self.finanz("dokumente", "intake")
+        code, out, err = self.cli("dokumente", "intake")
         self.assertNotEqual(code, 0)
         self.assertIn("[freigabe] bankunterlagen_sha256 fehlt", out + err)
         self.assertEqual(self.api_names(), [])

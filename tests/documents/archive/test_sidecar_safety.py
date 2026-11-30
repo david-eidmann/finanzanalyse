@@ -4,10 +4,10 @@ from unittest import mock
 
 from documents.archive.archive_case import ArchiveCase
 from documents.archive.test_tag_service import CATALOG, content
-from finanzanalyse.core.errors import TomlValueError
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.archive.sidecar_error import SidecarError
-from finanzanalyse.documents.archive.tag_service import TagService
+from papierkram.core.errors import TomlValueError
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.sidecar_error import SidecarError
+from papierkram.documents.archive.tag_service import TagService
 
 
 class SidecarWriteSafetyTest(ArchiveCase):

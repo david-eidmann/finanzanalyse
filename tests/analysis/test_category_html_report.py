@@ -4,8 +4,8 @@ import unittest
 
 from analysis.category_report_case import CategoryReportCase
 from analysis.test_html_report import _TagChecker
-from finanzanalyse.analysis.category_html_report import CategoryHtmlReport
-from finanzanalyse.analysis.category_report_builder import CategoryReportBuilder
+from papierkram.analysis.category_html_report import CategoryHtmlReport
+from papierkram.analysis.category_report_builder import CategoryReportBuilder
 
 
 class CategoryHtmlReportTest(unittest.TestCase):

@@ -6,9 +6,9 @@ import subprocess
 import sys
 import unittest
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.ui.desktop_shortcut import DesktopShortcut
-from finanzanalyse.ui.ui_error import UiError
+from papierkram.core.data_dir import DataDir
+from papierkram.ui.desktop_shortcut import DesktopShortcut
+from papierkram.ui.ui_error import UiError
 from support.scratch_dirs import TempDirTestCase
 
 
@@ -97,7 +97,7 @@ class LauncherTest(unittest.TestCase):
         self.assertTrue(text.isascii())
         self.assertNotIn(b"\n", text.replace(b"\r\n", b""), "cmd files need CRLF")
         self.assertIn(b'cd /d "%~dp0"', text)
-        self.assertIn(b'".venv\\Scripts\\finanz.exe" ui', text)
+        self.assertIn(b'".venv\\Scripts\\papierkram.exe" ui', text)
         self.assertIn(b"if errorlevel 1 pause", text)
 
 

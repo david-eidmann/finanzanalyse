@@ -4,15 +4,15 @@ decided by DeadlineList, only the page loaded). Invented data only."""
 from unittest import mock
 
 from documents.archive.paper_case import D, TODAY, PaperCase
-from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
-from finanzanalyse.documents.archive.archive_search import ArchiveSearch
-from finanzanalyse.documents.archive.deadline_list import DeadlineList
-from finanzanalyse.documents.archive.folded_snippet import FoldedSnippet
-from finanzanalyse.documents.archive.paper_deadline import PaperDeadline
-from finanzanalyse.documents.archive.paper_filter import PaperFilter
-from finanzanalyse.documents.archive.paper_query import PaperQuery
-from finanzanalyse.documents.documents_error import DocumentsError
-from finanzanalyse.documents.versions.sender_key import SenderKey
+from papierkram.documents.archive.archive_repository import ArchiveRepository
+from papierkram.documents.archive.archive_search import ArchiveSearch
+from papierkram.documents.archive.deadline_list import DeadlineList
+from papierkram.documents.archive.folded_snippet import FoldedSnippet
+from papierkram.documents.archive.paper_deadline import PaperDeadline
+from papierkram.documents.archive.paper_filter import PaperFilter
+from papierkram.documents.archive.paper_query import PaperQuery
+from papierkram.documents.documents_error import DocumentsError
+from papierkram.documents.versions.sender_key import SenderKey
 
 
 class PaperIdsTest(PaperCase):

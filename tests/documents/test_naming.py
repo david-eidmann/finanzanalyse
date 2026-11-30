@@ -1,8 +1,8 @@
 import datetime as dt
 import unittest
 
-from finanzanalyse.documents.document_name import DocumentName
-from finanzanalyse.documents.title_slug import TitleSlug
+from papierkram.documents.document_name import DocumentName
+from papierkram.documents.title_slug import TitleSlug
 
 
 class TitleSlugTest(unittest.TestCase):

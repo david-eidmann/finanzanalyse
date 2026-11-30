@@ -5,7 +5,7 @@ import datetime as dt
 
 from documents.archive.archive_case import ArchiveCase
 from documents.archive.test_tag_service import CATALOG, content
-from finanzanalyse.documents.archive.provenance import Provenance
+from papierkram.documents.archive.provenance import Provenance
 
 D = dt.date
 TODAY = D(2026, 12, 10)

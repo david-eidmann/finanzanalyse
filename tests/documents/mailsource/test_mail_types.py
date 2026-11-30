@@ -8,7 +8,7 @@ import zipfile
 from unittest import mock
 
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.intake import Intake
+from papierkram.documents.intake.intake import Intake
 
 GEN = "Beispiel Versicherung <service@versicherung-beispiel.example>"
 SHOP = "Beispiel Shop <rechnung@shop.beispiel.example>"

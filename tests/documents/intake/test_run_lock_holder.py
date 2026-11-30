@@ -2,7 +2,7 @@
 stale lock gives None, and the look never removes or changes the lock file. Invented data only."""
 import os
 
-from finanzanalyse.documents.intake.archive_run_lock import ArchiveRunLock
+from papierkram.documents.intake.archive_run_lock import ArchiveRunLock
 from documents.intake.test_archive_run_lock import LockFileCase
 from support.foreign_process import ForeignProcess
 
@@ -15,15 +15,15 @@ class RunLockHolderTest(LockFileCase):
     def test_live_holder_is_described(self):
         living = ForeignProcess()
         self.addCleanup(living.stop)
-        text = self.write_lock(living.pid, command="finanz dokumente intake")
+        text = self.write_lock(living.pid, command="papierkram dokumente intake")
         holder = ArchiveRunLock.holder(self.data_dir)
-        self.assertIn("'finanz dokumente intake'", holder)
+        self.assertIn("'papierkram dokumente intake'", holder)
         self.assertIn(f"Prozess {living.pid}", holder)
         self.assertIn("seit 2026-11-29T10:00:00", holder)
         self.assertEqual(self.lock_path.read_text(encoding="utf-8"), text)
 
     def test_own_process_holding_it_is_live(self):
-        with ArchiveRunLock(self.data_dir, command="finanz dokumente mails"):
+        with ArchiveRunLock(self.data_dir, command="papierkram dokumente mails"):
             self.assertIn(f"Prozess {os.getpid()}", ArchiveRunLock.holder(self.data_dir))
         self.assertIsNone(ArchiveRunLock.holder(self.data_dir))
 

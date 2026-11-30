@@ -36,13 +36,13 @@ svg .t2{fill:var(--muted);font-size:11.5px}
 <h1>Mail-Index</h1>
 <div class="summary">
 <p>Der Index ist reines lokales Python: Aufbau und Auffrischen kosten <strong>0 Claude-Tokens</strong> (35 Postfächer, 54&nbsp;323 Mails, erster Lauf 341&nbsp;s, danach Sekunden).</p>
-<p>Tags kommen aus einer editierbaren Regeldatei, <code>src/finanzanalyse/mail/finance_rules.toml</code>, nicht aus einem Modell.</p>
+<p>Tags kommen aus einer editierbaren Regeldatei, <code>src/papierkram/mail/finance_rules.toml</code>, nicht aus einem Modell.</p>
 <p>Claude-Tokens fallen nur an, wenn ein Agent über <code>/mails</code> Mails liest: Schätzung rund 45&nbsp;000 je Lauf.</p>
 <p>Jev wird nicht benutzt, und es ist kein <code>ANTHROPIC_API_KEY</code> gesetzt, also gibt es auch keine API-Kosten.</p>
 </div>
 
 <h2>1. Was der Index ist und wie er entsteht</h2>
-<p>Eine eigene SQLite-Datei, <code>daten/mail_index.db</code> (320&nbsp;MiB). Sie ist ein <strong>wiederaufbaubarer Cache</strong>: per <code>.gitignore</code> ausgeschlossen, nicht im Backup, jederzeit mit <code>finanz mail index --rebuild</code> neu erzeugt. Quelle ist das Thunderbird-Profil, das nur gelesen wird (Thunderbird darf dabei laufen).</p>
+<p>Eine eigene SQLite-Datei, <code>daten/mail_index.db</code> (320&nbsp;MiB). Sie ist ein <strong>wiederaufbaubarer Cache</strong>: per <code>.gitignore</code> ausgeschlossen, nicht im Backup, jederzeit mit <code>papierkram mail index --rebuild</code> neu erzeugt. Quelle ist das Thunderbird-Profil, das nur gelesen wird (Thunderbird darf dabei laufen).</p>
 <div class="scroll"><svg viewBox="0 0 720 330" role="img" aria-labelledby="dt dd">
 <title id="dt">Weg einer Mail</title>
 <desc id="dd">Thunderbird-mbox, Zerlegen und Dekodieren, Index, Finanz-Vorfilter und Suche laufen lokal in Python ohne Tokens; nur der Agent in /mails verbraucht Claude-Tokens.</desc>
@@ -94,7 +94,7 @@ svg .t2{fill:var(--muted);font-size:11.5px}
 <li>Absender ist ein Händler oder eine Plattform (Klasse <code>vertrag</code>): die Domain bringt nur 2 Punkte, relevant wird die Mail erst mit einem Stichwort wie "Rechnung" im Betreff (2 + 3 = 5, <code>mittel</code>).</li>
 <li>Absender ist GitHub oder LinkedIn (Liste <code>[exclude]</code>): zählt nie. Ein "Newsletter" im Betreff zieht 3 Punkte ab.</li>
 </ul>
-<p>Die Datei ist frei editierbar. Nach einer Änderung bewertet der nächste <code>finanz mail index</code> alle Mails neu, ohne die Postfächer zu lesen (laut Doku ca. 20&nbsp;s für 54&nbsp;000 Mails). Eigene Datei: <code>[mail] finance_rules</code> in <code>settings.toml</code>. Die Regel sortiert vor, sie entscheidet nicht: Bank-Newsletter zählen mit, ein Brief ohne Stichwort von unbekanntem Absender fehlt.</p>
+<p>Die Datei ist frei editierbar. Nach einer Änderung bewertet der nächste <code>papierkram mail index</code> alle Mails neu, ohne die Postfächer zu lesen (laut Doku ca. 20&nbsp;s für 54&nbsp;000 Mails). Eigene Datei: <code>[mail] finance_rules</code> in <code>settings.toml</code>. Die Regel sortiert vor, sie entscheidet nicht: Bank-Newsletter zählen mit, ein Brief ohne Stichwort von unbekanntem Absender fehlt.</p>
 <div class="scroll"><table>
 <tr><th>Live-Stand</th><th class="n">hoch</th><th class="n">mittel</th><th class="n">gesamt</th></tr>
 <tr><td><code>vertrag</code></td><td class="n">608</td><td class="n">3&nbsp;129</td><td class="n">3&nbsp;737</td></tr>
@@ -114,7 +114,7 @@ svg .t2{fill:var(--muted);font-size:11.5px}
 <tr><td>Index aufbauen (einmalig)</td><td>0</td><td>341&nbsp;s (gemessen 2026-11-27: 35 Dateien, 10&nbsp;617&nbsp;MiB, 54&nbsp;323 Mails)</td><td>Index 320&nbsp;MiB; Profil nur lesend</td></tr>
 <tr><td>Index auffrischen (laufend)</td><td>0</td><td>unverändert 0,3&nbsp;s (gemessen, zweiter Lauf auf früherem Testindex); sonst nur neue Mails</td><td>wächst mit der Post</td></tr>
 <tr><td><code>/mails</code> (laufend, je Lauf)</td><td>Schätzung: rund 45&nbsp;000</td><td>Auffrischen und Suche Sekunden; der Rest ist Agentenzeit</td><td>läuft in deiner Claude-Code-Sitzung und zählt gegen deren Kontingent; kein API-Schlüssel nötig</td></tr>
-<tr><td>Optional: einmaliger Haiku-Lauf über den Altbestand</td><td>laut <code>docs/mail.md</code> ca. 5,7&nbsp;Mio. Eingabe, 0,7&nbsp;Mio. Ausgabe (4&nbsp;778 Kandidaten, ohne PDF-Inhalt)</td><td>Batch-Lauf, nicht umgesetzt</td><td>laut Doku ca. 0,50&nbsp;$ (Claude Haiku 5.5, Batch); braucht <code>ANTHROPIC_API_KEY</code> (nicht gesetzt) und <code>finanz mail classify</code> (nicht gebaut); Mailtexte gingen an die API</td></tr>
+<tr><td>Optional: einmaliger Haiku-Lauf über den Altbestand</td><td>laut <code>docs/mail.md</code> ca. 5,7&nbsp;Mio. Eingabe, 0,7&nbsp;Mio. Ausgabe (4&nbsp;778 Kandidaten, ohne PDF-Inhalt)</td><td>Batch-Lauf, nicht umgesetzt</td><td>laut Doku ca. 0,50&nbsp;$ (Claude Haiku 5.5, Batch); braucht <code>ANTHROPIC_API_KEY</code> (nicht gesetzt) und <code>papierkram mail classify</code> (nicht gebaut); Mailtexte gingen an die API</td></tr>
 </table></div>
 <p><strong>Schätzung für <code>/mails</code>:</strong> rund 40 neue Kandidaten im Monat &times; durchschnittlich 3&nbsp;394 Zeichen Text (Median 2&nbsp;446, gemessen an den 4&nbsp;778 markierten Mails; der Skill liest höchstens 4&nbsp;000) &divide; 3,5 Zeichen je Token (Faustregel für deutschen Text) &asymp; 970 Token je Mail, also &asymp; 39&nbsp;000; dazu Trefferliste, Skill-Anweisung und Bericht &asymp; 6&nbsp;000. Ergebnis rund 45&nbsp;000, Größenordnung 40&nbsp;000 bis 60&nbsp;000; der Skill verwirft Rauschen vor dem Lesen (weniger), ein starker Monat wie Okt 2026 mit 69 Mails (mehr). Ein Preis wird bewusst nicht genannt.</p>
 <p class="small">Einmalig bereits ausgegeben: der Bau des Moduls, ein Opus-Agentenlauf mit rund 257&nbsp;000 Token und 23 Minuten.</p>
@@ -129,12 +129,12 @@ svg .t2{fill:var(--muted);font-size:11.5px}
 <h2>5. Die Kommandos</h2>
 <div class="scroll"><table>
 <tr><th>Kommando</th><th>Zweck</th></tr>
-<tr><td><code>finanz mail index [--rebuild] [--reclassify] [--quiet]</code></td><td>Index aktualisieren; <code>--reclassify</code> wendet nur die Regeln neu an</td></tr>
-<tr><td><code>finanz mail search [Wörter] [Filter] [--json]</code></td><td>Suche, neueste zuerst; Filter u. a. <code>--finance</code>, <code>--class</code>, <code>--level</code>, <code>--new</code>, <code>--type pdf</code></td></tr>
-<tr><td><code>finanz mail show &lt;ID&gt; [--max-chars N]</code></td><td>Kopf, Anhänge und Text einer Mail</td></tr>
-<tr><td><code>finanz mail extract &lt;ID&gt;… [--eml] [--attachments]</code></td><td>Mail als <code>.eml</code> und/oder Anhänge nach <code>daten/inbox/mail/&lt;ID&gt;/</code></td></tr>
-<tr><td><code>finanz mail status</code></td><td>Umfang je Konto, letzter Lauf, letzte Prüfung</td></tr>
-<tr><td><code>finanz mail checked [--at …] [--show]</code></td><td>Prüfmarke setzen (für <code>--new</code> und <code>/mails</code>)</td></tr>
+<tr><td><code>papierkram mail index [--rebuild] [--reclassify] [--quiet]</code></td><td>Index aktualisieren; <code>--reclassify</code> wendet nur die Regeln neu an</td></tr>
+<tr><td><code>papierkram mail search [Wörter] [Filter] [--json]</code></td><td>Suche, neueste zuerst; Filter u. a. <code>--finance</code>, <code>--class</code>, <code>--level</code>, <code>--new</code>, <code>--type pdf</code></td></tr>
+<tr><td><code>papierkram mail show &lt;ID&gt; [--max-chars N]</code></td><td>Kopf, Anhänge und Text einer Mail</td></tr>
+<tr><td><code>papierkram mail extract &lt;ID&gt;… [--eml] [--attachments]</code></td><td>Mail als <code>.eml</code> und/oder Anhänge nach <code>daten/inbox/mail/&lt;ID&gt;/</code></td></tr>
+<tr><td><code>papierkram mail status</code></td><td>Umfang je Konto, letzter Lauf, letzte Prüfung</td></tr>
+<tr><td><code>papierkram mail checked [--at …] [--show]</code></td><td>Prüfmarke setzen (für <code>--new</code> und <code>/mails</code>)</td></tr>
 </table></div>
 <p><code>/mails</code> ruft nacheinander <code>index --quiet</code>, <code>search --finance --new --json</code>, <code>show</code> für das Nicht-Rauschen, <code>extract</code> für aufzuhebende PDFs und am Ende <code>checked</code> auf. Nur das Lesen und Bewerten durch den Agenten kostet Tokens. Details: <code>docs/mail.md</code>.</p>
 </main>

@@ -17,9 +17,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.transcription.api_key_source import ApiKeySource
-from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.transcription.api_key_source import ApiKeySource
+from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
 
 
 class KeyAccessError(AssertionError):

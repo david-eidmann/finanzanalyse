@@ -3,10 +3,10 @@ import datetime as dt
 
 from documents.archive.archive_case import ArchiveCase
 from documents.archive.test_tag_service import CATALOG, content
-from finanzanalyse.documents.akte_documents import AkteDocuments
-from finanzanalyse.documents.archive.archive_search import ArchiveSearch
-from finanzanalyse.documents.archive.deadline_list import DeadlineList
-from finanzanalyse.documents.documents_error import DocumentsError
+from papierkram.documents.akte_documents import AkteDocuments
+from papierkram.documents.archive.archive_search import ArchiveSearch
+from papierkram.documents.archive.deadline_list import DeadlineList
+from papierkram.documents.documents_error import DocumentsError
 
 
 class ArchiveSearchTest(ArchiveCase):

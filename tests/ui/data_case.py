@@ -5,8 +5,8 @@ import datetime as dt
 import json
 from urllib.parse import quote
 
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.archive.reference import Reference
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.archive.reference import Reference
 from ui.ui_case import TODAY, UiCase
 
 SCRIPT_TEXT = "Bitte das Formular <script>alert(1)</script> und <img src=x onerror=alert(2)> zurückschicken."

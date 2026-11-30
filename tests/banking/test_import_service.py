@@ -5,11 +5,11 @@ from banking.bank_files import (CAMT_HEADER, GIRO, GIRO_OLD, LOAN, SHORT_HEADER,
                                 write_sparkasse)
 from banking.fake_statement_importer import write_statement
 from banking.import_case import ImportCase
-from finanzanalyse.banking.bank_file_error import BankFileError
-from finanzanalyse.banking.booking_matcher import BookingMatcher
-from finanzanalyse.banking.dedup_key import DedupKey
-from finanzanalyse.banking.inbox_import import InboxImport
-from finanzanalyse.banking.parsed_booking import ParsedBooking
+from papierkram.banking.bank_file_error import BankFileError
+from papierkram.banking.booking_matcher import BookingMatcher
+from papierkram.banking.dedup_key import DedupKey
+from papierkram.banking.inbox_import import InboxImport
+from papierkram.banking.parsed_booking import ParsedBooking
 
 
 class IdempotenceTest(ImportCase):
@@ -132,7 +132,7 @@ class AccountsAndSafetyTest(ImportCase):
 
     def test_transfers_between_own_accounts(self):
         old_loan_iban = "DE" + "00" + GIRO_OLD[4:12] + "0000990011"   # loan under the old bank code
-        from finanzanalyse.banking.iban import Iban
+        from papierkram.banking.iban import Iban
         old_loan_iban = Iban.from_german(GIRO_OLD[4:12], "990011")
         self.service.import_file(write_sparkasse(self.files / "alt.CSV", SHORT_HEADER,
                                                  [short_row("02.01.23", "-1,00", account=GIRO_OLD)]))

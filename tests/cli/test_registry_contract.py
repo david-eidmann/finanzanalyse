@@ -6,11 +6,11 @@ import io
 import sys
 import unittest
 
-from finanzanalyse.cli.command_registry import CommandRegistry
-from finanzanalyse.cli.command_spec import CommandSpec
-from finanzanalyse.cli.main import Cli
-from finanzanalyse.cli.output import Output
-from finanzanalyse.core.errors import ModuleBroken
+from papierkram.cli.command_registry import CommandRegistry
+from papierkram.cli.command_spec import CommandSpec
+from papierkram.cli.main import Cli
+from papierkram.cli.output import Output
+from papierkram.core.errors import ModuleBroken
 from support.cli_case import CliCase
 from support.echo_command import EchoCommand
 from support.fake_keyring import FakeKeyring
@@ -138,23 +138,23 @@ class BrokenModuleCliTest(InventedPackageCase, CliCase):
         # (a real module half-written by a parallel worker may be listed as well)
         self.assertIn(f"{self.PACKAGE}.{self.FAKE}", registry.broken)
 
-        code, out, err = self.finanz("init", registry=registry)
+        code, out, err = self.cli("init", registry=registry)
         self.assertEqual(code, 0, out + err)
         self.assertEqual(err.count(f"Modul {self.FAKE} lässt sich nicht laden (SyntaxError"), 1, err)
         self.assertNotIn("Traceback", err)
 
-        code, out, err = self.finanz("backup", "run", registry=registry)
+        code, out, err = self.cli("backup", "run", registry=registry)
         self.assertEqual(code, 0, out + err)
         self.assertIn("Sicherung", out)
-        log = (self.tmp / "daten" / "finanzanalyse.log").read_text(encoding="utf-8")
+        log = (self.tmp / "daten" / "papierkram.log").read_text(encoding="utf-8")
         self.assertIn(f"module {self.PACKAGE}.{self.FAKE} not loaded", log)
         self.assertIn("SyntaxError", log)
 
-        code, _, err = self.finanz("kaputt", "alt", registry=registry)
+        code, _, err = self.cli("kaputt", "alt", registry=registry)
         self.assertEqual(code, 1)
         self.assertIn(f"das Modul {self.FAKE} lässt sich nicht laden", err)
 
-        code, _, err = self.finanz("kaputt", "zeigen", registry=registry)
+        code, _, err = self.cli("kaputt", "zeigen", registry=registry)
         self.assertEqual(code, 2)
         self.assertIn("Modul, das sich gerade nicht laden lässt", err)
 

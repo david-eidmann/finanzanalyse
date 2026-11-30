@@ -4,10 +4,10 @@ import tomllib
 import unittest
 
 from documents.mailtext.catalog_samples import RULES_FILE, CatalogSamples as S
-from finanzanalyse.documents.mailsource.address_exclusion import AddressExclusion
-from finanzanalyse.documents.mailtext.mail_text_error import MailTextError
-from finanzanalyse.documents.mailtext.mail_text_rules import MailTextRules
-from finanzanalyse.documents.mailtext.mail_text_selection import MailTextSelection
+from papierkram.documents.mailsource.address_exclusion import AddressExclusion
+from papierkram.documents.mailtext.mail_text_error import MailTextError
+from papierkram.documents.mailtext.mail_text_rules import MailTextRules
+from papierkram.documents.mailtext.mail_text_selection import MailTextSelection
 
 
 class SelectionTest(unittest.TestCase):

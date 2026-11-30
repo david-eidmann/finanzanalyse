@@ -6,8 +6,8 @@ import json
 import unittest
 from unittest import mock
 
-from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
-from finanzanalyse.documents.versions.sender_key import SenderKey
+from papierkram.documents.archive.archive_repository import ArchiveRepository
+from papierkram.documents.versions.sender_key import SenderKey
 from ui.data_case import SCRIPT_TEXT, DataCase
 from ui.ui_case import TODAY
 
@@ -255,7 +255,7 @@ class DataRoutesTest(DataCase):
         for args, params in ((["--stichtag", "2026-11-29"], {}), (["--alle", "--stichtag", "2026-11-29"], {"alle": "1"}),
                              (["--stichtag", "2026-11-26"], {"stichtag": "2026-11-26"})):
             with self.subTest(args):
-                code, out, err = self.finanz("dokumente", "fristen", "--json", *args)
+                code, out, err = self.cli("dokumente", "fristen", "--json", *args)
                 self.assertEqual(code, 0, err)
                 cli = [(e["id"], e["art"], e["datum"], e["text"], e["status"], e["ueberfaellig"])
                        for e in json.loads(out)]

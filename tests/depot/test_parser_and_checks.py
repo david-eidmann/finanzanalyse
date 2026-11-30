@@ -2,9 +2,9 @@ import unittest
 from dataclasses import replace
 from decimal import Decimal
 
-from finanzanalyse.depot.depot_consistency_check import DepotConsistencyCheck
-from finanzanalyse.depot.depot_errors import DepotConsistencyError, DepotFormatError
-from finanzanalyse.depot.depot_export_parser import DepotExportParser
+from papierkram.depot.depot_consistency_check import DepotConsistencyCheck
+from papierkram.depot.depot_errors import DepotConsistencyError, DepotFormatError
+from papierkram.depot.depot_export_parser import DepotExportParser
 from depot.depot_fixtures import ROWS, export_text
 
 

@@ -4,10 +4,10 @@ PDFs built here; what pdfplumber and pypdfium2 do with them was checked against 
 versions (pdfplumber 0.11.11, pypdfium2 5.15.2)."""
 import warnings
 
-from finanzanalyse.documents.transcription.document_reader import DocumentReader
-from finanzanalyse.documents.transcription.errors import BrokenDocumentError, PasswordProtectedDocumentError
-from finanzanalyse.documents.transcription.local_reading import LocalReading
-from finanzanalyse.documents.transcription.pdf_probe import PdfProbe
+from papierkram.documents.transcription.document_reader import DocumentReader
+from papierkram.documents.transcription.errors import BrokenDocumentError, PasswordProtectedDocumentError
+from papierkram.documents.transcription.local_reading import LocalReading
+from papierkram.documents.transcription.pdf_probe import PdfProbe
 from support.scratch_dirs import TempDirTestCase
 
 CATALOG = b"<< /Type /Catalog /Pages 2 0 R >>"

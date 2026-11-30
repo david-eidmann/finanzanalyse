@@ -3,8 +3,8 @@ ordinary paperwork tables (invoice, timesheet, list of invoices, utility bill) a
 its one payee IBAN pass. Invented data only."""
 import unittest
 
-from finanzanalyse.documents.intake.table_turnover_check import TableTurnoverCheck
-from finanzanalyse.documents.localtext.extracted_text import ExtractedText
+from papierkram.documents.intake.table_turnover_check import TableTurnoverCheck
+from papierkram.documents.localtext.extracted_text import ExtractedText
 
 FAKE_IBAN = "DE00 1234 0000 0000 0000 00"
 

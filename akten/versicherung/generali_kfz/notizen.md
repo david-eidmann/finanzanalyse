@@ -8,8 +8,8 @@ sind die laufenden Nummern jenes Mail-Scans, die Zuordnung zu den neuen Dateinam
 
 Umzug 27.11.2026: Ordner `versicherung/generali_kfz/` → `akten/versicherung/generali_kfz/`, `HANDOVER.md` → diese
 Datei, `quellen/` → `dokumente/` (umbenannt nach `JJJJ-MM-TT_<art>_<kurztitel>.pdf`). `tools/thunderbird_scan.py`
-ist entfernt: das Mail-Modul ersetzt es (`finanz mail index`, `finanz mail search --fts '"DA-X 1818"'`,
-`finanz mail extract`, siehe docs/mail.md); die alte Fassung steht in der Git-Historie (Commit f807fa3).
+ist entfernt: das Mail-Modul ersetzt es (`papierkram mail index`, `papierkram mail search --fts '"DA-X 1818"'`,
+`papierkram mail extract`, siehe docs/mail.md); die alte Fassung steht in der Git-Historie (Commit f807fa3).
 
 ## Vertrag
 

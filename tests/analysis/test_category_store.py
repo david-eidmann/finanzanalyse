@@ -1,7 +1,7 @@
 from analysis.category_fixture import CATEGORIES, RULES, CategoryFixture
-from finanzanalyse.analysis.analysis_error import AnalysisError
-from finanzanalyse.analysis.categorize_service import CategorizeService
-from finanzanalyse.analysis.category_store import CategoryStore
+from papierkram.analysis.analysis_error import AnalysisError
+from papierkram.analysis.categorize_service import CategorizeService
+from papierkram.analysis.category_store import CategoryStore
 from support.scratch_dirs import TempDirTestCase
 
 

@@ -3,8 +3,8 @@ reading text, and that text is the stored transcript; with --lokal no request at
 fake transcriber, no network."""
 from documents.intake.intake_case import IntakeCase
 from documents.mailtext.conversation_samples import CONVERSATIONS
-from finanzanalyse.documents.mailtext.conversation_file import ConversationFile
-from finanzanalyse.documents.mailtext.conversation_text import ConversationText
+from papierkram.documents.mailtext.conversation_file import ConversationFile
+from papierkram.documents.mailtext.conversation_text import ConversationText
 
 
 class MailtextIntakeTest(IntakeCase):

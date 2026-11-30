@@ -4,15 +4,15 @@ import re
 import unittest
 from importlib import resources
 
-from finanzanalyse.ui.page import Page
-from finanzanalyse.ui.ui_error import UiError
+from papierkram.ui.page import Page
+from papierkram.ui.ui_error import UiError
 from ui.ui_case import STAND_IN_PAGE
 
 NONCE = "AbCdEfGhIjKlMnOpQrStUv"
 
 
 def real_page() -> str | None:
-    path = resources.files("finanzanalyse.ui").joinpath(Page.FILE_NAME)
+    path = resources.files("papierkram.ui").joinpath(Page.FILE_NAME)
     return path.read_text(encoding="utf-8") if path.is_file() else None
 
 

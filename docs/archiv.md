@@ -8,7 +8,7 @@ daraufhin beurteilt: Ist sie wichtig, muss Gunnar etwas tun, bis wann? Die Absch
 neben dem Original und ist durchsuchbar. Gesucht und gelesen wird später in der Abschrift, das Original
 bleibt unverändert daneben. Das gilt für PDF, Bilder und `.txt`; Office-Dateien, Tabellen, Webseiten und
 einige andere Typen liest ein Programm lokal, die API füllt dann nur den Kopf (Abschnitt „Andere Dateitypen“).
-Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`, `transcription/`, `filetypes/`, `localtext/`,
+Code: `src/papierkram/documents/` (`archive/`, `intake/`, `transcription/`, `filetypes/`, `localtext/`,
 `mailsource/`, `versions/`, `notfiled/`, `removal/`, `commands/`); die Verbindung zu den Akten steht in `docs/akten.md`.
 
 ## Grundsätze
@@ -18,14 +18,14 @@ Code: `src/finanzanalyse/documents/` (`archive/`, `intake/`, `transcription/`, `
   die Akten (`akte.toml`, Notizen), keine Dokumente.
 - **Dateien sind die Wahrheit, die Datenbank ist ein neu aufbaubarer Index.** Original und Begleitdatei
   (Kopf plus Abschrift) enthalten alles über ein Dokument, auch Schlagwörter und Aktenzuordnung. Die
-  Tabellen `document*` in `finanz.db` sind ein Spiegel davon (`finanz dokumente reindex` baut sie neu auf).
+  Tabellen `document*` in `finanz.db` sind ein Spiegel davon (`papierkram dokumente reindex` baut sie neu auf).
   Ausnahmen, die nur in der DB stehen und jeden Neuaufbau überleben: `document_link` (Dokument <-> Buchung,
   Gunnars Entscheidungen) sowie `document_not_filed` und `document_paid_failure` (was nicht im Archiv liegt,
   siehe „Nicht aufgenommen“).
 - **Die Cloud bekommt nur verschlüsselte Dateien** (age, wie bei den Bankdateien). Lokal ist nichts
   verschlüsselt; das ist Sache der Festplattenverschlüsselung (BitLocker).
 - **Nichts wird still verändert oder verworfen.** Originale werden nie überschrieben und nie nebenbei gelöscht
-  (die einzige Ausnahme ist Gunnars ausdrückliches `finanz dokumente entfernen --ja` mit Grund, siehe „Entfernen“); was
+  (die einzige Ausnahme ist Gunnars ausdrückliches `papierkram dokumente entfernen --ja` mit Grund, siehe „Entfernen“); was
   nicht abgelegt werden kann, bleibt mit benanntem Grund liegen. Jede Quelle, die ein Lauf ansah und nicht
   ablegte, steht danach auf der Liste „nicht aufgenommen“ (siehe dort).
 
@@ -58,10 +58,10 @@ regeln/archivquellen.toml         Quellen-Regeln: Bankordner, Ausschlüsse, Mail
 - Pfad im Index und in Verknüpfungen: relativ zum Datenverzeichnis, mit `/` (`dokumente/2026/<datei>`).
 - Ignoriert im Archiv: `temp_*` (Zwischendateien des atomaren Schreibens), Punktdateien, `desktop.ini`,
   `Thumbs.db`.
-- Ein eigener Unterordner des Eingangs statt `daten/inbox/` selbst: `finanz import --inbox` nimmt nur
-  Dateien direkt in `daten/inbox/`, `finanz mail extract` schreibt nach `daten/inbox/mail/<ID>/`. Ein
+- Ein eigener Unterordner des Eingangs statt `daten/inbox/` selbst: `papierkram import --inbox` nimmt nur
+  Dateien direkt in `daten/inbox/`, `papierkram mail extract` schreibt nach `daten/inbox/mail/<ID>/`. Ein
   gemeinsamer Eingang ließe sich nicht so bauen, dass ein nicht erkannter Kontoauszug nie bei der API landet.
-  Den Eingang legt der erste `intake`-Lauf ohne Pfade an (`finanz init` nicht).
+  Den Eingang legt der erste `intake`-Lauf ohne Pfade an (`papierkram init` nicht).
 
 ## Begleitdatei (`<name>.md`)
 
@@ -174,7 +174,7 @@ Textebene des PDFs, ein Scan ohne Textebene hat eine leere Abschrift.
 | Akten (Stammdaten) | `akten/**/akte.toml` | `contract*` |
 
 Jeder lesende Befehl frischt den Index vorher selbst auf (`refresh`: nur neue oder geänderte
-Begleitdateien werden gelesen, verschwundene fallen heraus). `finanz dokumente reindex` baut ihn ganz neu
+Begleitdateien werden gelesen, verschwundene fallen heraus). `papierkram dokumente reindex` baut ihn ganz neu
 auf; beide Wege ergeben dieselben Tabellen. Nach dem Ablegen oder Umschreiben eines Dokuments wird nur
 dieses eine in den Index aufgenommen (`ArchiveIndex.index_document`).
 
@@ -216,8 +216,8 @@ Art, Zustand und Thema. Das Modell vergibt auch neue.
   kleingeschrieben, Leerzeichen und `_` als `-`, nur `a-z0-9-`). Gespeichert wird immer
   eine **Anzeigeform**: der Katalogname, sonst die im Archiv am häufigsten benutzte Schreibweise, sonst
   die Eingabe in Kleinbuchstaben.
-- **Neue Schlagwörter** werden sofort angenommen und in `finanz dokumente tags` als `neu` gezeigt. Wer sie
-  behalten will, trägt sie mit Beschreibung in `regeln/tags.toml` ein. `finanz dokumente tags umbenennen
+- **Neue Schlagwörter** werden sofort angenommen und in `papierkram dokumente tags` als `neu` gezeigt. Wer sie
+  behalten will, trägt sie mit Beschreibung in `regeln/tags.toml` ein. `papierkram dokumente tags umbenennen
   <alt> <neu>` ersetzt ein Schlagwort in allen Begleitdateien und führt damit Dubletten zusammen.
   `erledigt` und `bezahlt` werden nie umbenannt (das öffnete oder schlösse Fristen still). Steht `<alt>` im
   Katalog, erinnert der Befehl daran, ihn in `regeln/tags.toml` von Hand nachzuziehen.
@@ -227,7 +227,7 @@ Art, Zustand und Thema. Das Modell vergibt auch neue.
 - **`verwandt`** gilt in beiden Richtungen. Die Suche weitet nur darauf aus, wenn sonst nichts gefunden
   wird (Schritt 3, siehe „Suche“).
 - **Zustandsschlagwörter:** `erledigt` schließt `frist` und `handlungsbedarf`, `bezahlt` schließt `faellig`.
-  `finanz dokumente tag add <ref> erledigt` hakt etwas ab. Das Modell vergibt `erledigt` nie und `bezahlt`
+  `papierkram dokumente tag add <ref> erledigt` hakt etwas ab. Das Modell vergibt `erledigt` nie und `bezahlt`
   und `ausstehend` nur, wenn das Papier es selbst zeigt.
 - Seeds sind u. a. `rechnung` (jede Rechnung, ob vorausbezahlt, offen oder bezahlt), `bezahlt`,
   `ausstehend`, `mahnung`, `deadline`, `wichtig` (Übersehen hätte Folgen), `erledigt`, `vertrag`, `police`,
@@ -236,10 +236,10 @@ Art, Zustand und Thema. Das Modell vergibt auch neue.
   `verein`, `arbeit`, `gärtnerei`, `coramaps`. Die Fehlliste der Akten stützt sich auf `police`,
   `vertrag`, `rechnung`, `bedingungen` (`docs/akten.md`): diese Namen nicht umbenennen.
 
-## Eingang (`finanz dokumente intake`)
+## Eingang (`papierkram dokumente intake`)
 
 Gunnar legt Dateien in `daten/inbox/dokumente/` (für die API) oder in `daten/inbox/dokumente/lokal/`
-(nie an die API). Dann `finanz dokumente intake`, ohne Pfade der ganze Eingang, oder mit Pfaden einzelne
+(nie an die API). Dann `papierkram dokumente intake`, ohne Pfade der ganze Eingang, oder mit Pfaden einzelne
 Dateien oder Ordner. Alle Wege laufen durch **eine** Pipeline: Eingang, Dateien und Ordnerbäume,
 `--akte`-Voreinstellung, `akten add`, Anhänge aus dem Mail-Modul (auch `dokumente mails`), Übernahme der
 alten Akten-Dokumente.
@@ -267,7 +267,7 @@ lokal nicht lesbar“, „passwortgeschützt“ oder „nicht lesbar oder besch�
 der Index führt das in `transcription_model` (Liste: `transcription_model LIKE 'ohne Abschrift:%'`), keine neue
 Spalte. Die Vorschau zählt sie als Gruppe „nur lokal ohne Abschrift abgelegt“ (mit Grund je Datei; JSON:
 `ohne_abschrift`, je Datei `ohne_abschrift`); von der Liste „nicht aufgenommen“ verschwindet die Datei, sobald sie
-abgelegt ist. Gibt Gunnar so ein Papier später frei, füllt `finanz dokumente transkribieren <id> --api-erlauben`
+abgelegt ist. Gibt Gunnar so ein Papier später frei, füllt `papierkram dokumente transkribieren <id> --api-erlauben`
 die Abschrift nach (ein Scan, ein Bild, ein lokal unlesbares PDF; ein geschütztes oder beschädigtes nicht) - die
 Markierung ist danach weg. Ohne `--lokal` ändert sich nichts.
 
@@ -386,7 +386,7 @@ Eingabepreis gerechnet, also eine Schätzung, die etwas zu hoch liegt), dann die
 Seite. Danach läuft die Sicherung, wenn sie fällig
 ist. Bei mehr als 40 Dateien ist der Text kompakt (Zahlen, Fehler, Zu tun gekürzt); `--ausfuehrlich` nennt
 jede Datei. Die letzte Zeile nennt die Liste: „Nicht aufgenommen: N gescheitert, M ausgelassen - zeigen mit
-'finanz dokumente nicht-aufgenommen'.“ (in der Vorschau mit dem Zusatz „nur diese Liste aufgefrischt“). Konnte
+'papierkram dokumente nicht-aufgenommen'.“ (in der Vorschau mit dem Zusatz „nur diese Liste aufgefrischt“). Konnte
 ein echter Lauf die Liste nicht schreiben, ist das ein Fehler mit Exit-Code 1. Während ein echter Lauf arbeitet, erscheint je Datei eine Fortschrittszeile (nicht mit `--json`),
 z. B. `[12/1021] neu Rechnung.pdf 2 S. 0,04 USD (Summe 1,23 USD)`; die „Summe“ kann bei mehreren
 gleichzeitigen Aufrufen etwas vorauslaufen. `--json` liefert dasselbe maschinenlesbar; neu sind
@@ -418,7 +418,7 @@ mit der Ausgangsdatei geschieht.
 | Ordnerbäume | `intake <ordner>…` | bleibt **immer** unverändert | `art = "datei"` |
 | Mail-Anhänge | `dokumente mails` (oder `mail extract` und `intake <pfad>`) | die Kopie in der Zwischenablage wird entfernt, die Mail bleibt in Thunderbird | `art = "mail"` |
 
-**Ordnerbäume.** `finanz dokumente intake <ordner>…` läuft durch den Baum; Verknüpfungen und Junctions werden
+**Ordnerbäume.** `papierkram dokumente intake <ordner>…` läuft durch den Baum; Verknüpfungen und Junctions werden
 nicht verfolgt, `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` übergangen. Dateien eines
 Dokumenttyps (Typentabelle, Abschnitt „Andere Dateitypen“: auch die lokal gelesenen Typen, dazu `.zip`) werden
 Quellen. Alles andere wird je Endung gezählt und steht einzeln (mit Hash, wenn lesbar) auf der Liste „nicht
@@ -450,8 +450,8 @@ Message-ID und gleicher Anhang, bei `datei` derselbe Pfad (Groß-/Kleinschreibun
 
 ## Andere Dateitypen: lokal gelesen, nur der Kopf über die API
 
-**Die Typentabelle** ist `src/finanzanalyse/documents/filetypes/file_types.py` (`FileTypes.of(name)`); jede
-Entscheidung nach der Endung im Archiv, im Eingang, bei Mail-Anhängen und in `finanz ui` geht durch sie. Hier
+**Die Typentabelle** ist `src/papierkram/documents/filetypes/file_types.py` (`FileTypes.of(name)`); jede
+Entscheidung nach der Endung im Archiv, im Eingang, bei Mail-Anhängen und in `papierkram ui` geht durch sie. Hier
 stehen nur die Kategorien, die Endungen nennt allein die Tabelle (eine unbekannte Endung ist „nicht unterstützt“,
 nichts fällt still weg):
 
@@ -468,7 +468,7 @@ In „bewusst ausgelassen“ steht nur, was nie eine Unterlage für sich ist; im
 unterstützt“, damit Gunnar es sieht.
 
 **Lokal gelesen.** Das Original wird unverändert abgelegt. Die Abschrift in der Begleitdatei ist der Text, den ein
-Leser aus `src/finanzanalyse/documents/localtext/` mit der Standardbibliothek herausholt: vollständig,
+Leser aus `src/papierkram/documents/localtext/` mit der Standardbibliothek herausholt: vollständig,
 deterministisch, kostenlos; Tabellen als Markdown-Tabellen, Tabellenblätter und Folien mit den Marken
 `<!-- Blatt N: Name -->` und `<!-- Folie N -->` (keine Seitenmarken, `seiten` ist leer). Bis 1.000.000 Zeichen;
 ein längerer Text wird gekürzt und trägt am Anfang `> Hinweis: Abschrift gekürzt: die ersten X von Y Zeichen; das
@@ -574,10 +574,10 @@ Lauf nachgemessen.
 
 Was ein Lauf von `intake`, `mails`, `uebernehmen` oder `akten add` angesehen und nicht abgelegt hat, geht nie
 still verloren: es steht auf der **Liste „nicht aufgenommen“** (Tabelle `document_not_filed`, Code
-`documents/notfiled/`), je Quelle eine Zeile. `finanz dokumente nicht-aufgenommen [--art gescheitert|ausgelassen]
+`documents/notfiled/`), je Quelle eine Zeile. `papierkram dokumente nicht-aufgenommen [--art gescheitert|ausgelassen]
 [--grund CODE] [--quelle mail|datei|eingang] [--json]` zeigt sie (Zahlen je Art und Grund; die gescheiterten
 einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ansicht „Nicht aufgenommen“ der Seite
-`finanz ui` ebenso (`docs/ui.md`). Der Befehl frischt vorher den Index auf, damit Abgelegtes nicht mehr erscheint.
+`papierkram ui` ebenso (`docs/ui.md`). Der Befehl frischt vorher den Index auf, damit Abgelegtes nicht mehr erscheint.
 
 **Zwei Arten, ein Grundcode je Zeile:**
 
@@ -826,7 +826,7 @@ mit Pfad als eigene Gruppe „von Gunnar freigegebene Bankunterlage“ (JSON: `f
 Bankunterlage: trotz Bankregel an die API (…), <Datum>` (auch bei `dokumente transkribieren`). Ein Eintrag, der
 keine 64 Hex-Zeichen hat, oder ein fehlender Schlüssel hält jeden Lauf an. **Eintragen:** die SHA-256 der Datei
 bilden (PowerShell `Get-FileHash <datei>`), als Text in die Liste schreiben, dahinter als Kommentar Datum und
-Anlass, dann `finanz dokumente intake <datei> --dry-run --ausfuehrlich` (die Gruppe muss sie nennen) und erst
+Anlass, dann `papierkram dokumente intake <datei> --dry-run --ausfuehrlich` (die Gruppe muss sie nennen) und erst
 dann ohne `--dry-run`. **Agenten tragen nur auf Gunnars ausdrückliche Anweisung für benannte Dateien ein** - nie
 eine Datei, weil sie abgelehnt wurde, nie einen ganzen Ordner.
 
@@ -934,11 +934,11 @@ von „sicher“ fehlt - der Grund steht dabei („andere Zahlen (…)“, „nu
 Monatsrechnungen mit gleichem Layout (anderes Datum, andere Nummer) werden nie vorgeschlagen (getestet). Paare in derselben Gruppe oder mit `nicht_fassung_von` werden nie verglichen. Gemessen mit 2.050
 erfundenen Dokumenten: Auflistung 4,3 s (davon 1,5 s Indexauffrischung), `suchen` 6,4 s.
 
-**Befehle** (`finanz dokumente dubletten`):
+**Befehle** (`papierkram dokumente dubletten`):
 - `[liste] [--json]`: verknüpfte Gruppen, sichere noch nicht verknüpfte und mögliche Paare, je Paar mit den Befehlen.
 - `suchen [--dry-run] [--json]`: das ganze Archiv; ergänzt fehlende `textabdruck` aus den Originalen (nur
   Originale, ein Scan ohne Textebene wird bei jedem Lauf neu gelesen; das ist das Einzige, was es schreibt) und
-  listet sichere und mögliche Paare, je mit dem Befehl `finanz dokumente dubletten verknuepfen <haupt> <fassung>`
+  listet sichere und mögliche Paare, je mit dem Befehl `papierkram dokumente dubletten verknuepfen <haupt> <fassung>`
   und `trennen <a> <b>` (das Hauptdokument ist gewählt wie unter „Hauptdokument“); **verknüpft nichts**.
   `--dry-run` schreibt auch keinen Textabdruck. Exit-Code 0. Verknüpft wird nur mit `verknuepfen` (und im Eingang
   für textgleiche Dateien, Stufe 2).
@@ -958,19 +958,19 @@ haben `herkunft`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `hauptdokum
 `papier_tags`, `papier_akten`; `fristen --json` hat `hauptdokument` (die id des Hauptdokuments, wenn der Eintrag
 von einer Fassung stammt).
 
-`VersionListing` (aus `VersionLinker.listing`, auch die Seite `finanz ui` nutzt es) liest, was `dubletten liste` zeigt, aus
+`VersionListing` (aus `VersionLinker.listing`, auch die Seite `papierkram ui` nutzt es) liest, was `dubletten liste` zeigt, aus
 dem Index allein und schreibt nichts: `groups()` (Hauptdokument mit gültigen Fassungen), `invalid()` und `report()`
 mit den Paaren über das ganze Archiv. `report(progress)` ruft `progress(erledigt, gesamt)` auf: erst mit `gesamt = None` für
 die vorgeprüften Paare (alle 2000), dann für die verglichenen Texte (alle 25); löst der Aufruf eine Ausnahme aus, bricht
 die Berechnung ab (so hält die Seite eine laufende Berechnung beim Beenden an).
 
-## Mail-Anhänge ablegen (`finanz dokumente mails`)
+## Mail-Anhänge ablegen (`papierkram dokumente mails`)
 
 Ein Schritt statt `mail extract` plus `intake`: wählt Mails im Mail-Index, zieht ihre Dokument-Anhänge und legt
 sie durch dieselbe Pipeline ins Archiv.
 
 ```
-finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--since D] [--until D]
+papierkram dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--since D] [--until D]
   [--account A] [--folder F] [--class K] [--level hoch|mittel] [--alle-mails] [--ids ID…] [--bilder]
   [--bild-min-kb N] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… | [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N]
   [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json]
@@ -983,7 +983,7 @@ finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--
   ohne Spur), auch mit `--ids`; Mails, deren Anhänge alle bewusst ausgelassen sind (Logos, Signaturen, Kontaktkarten) oder
   Bilder, die nicht verlangt oder zu klein sind, werden nicht gelesen und hinterlassen keine Zeilen auf der Liste. `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
   `--since`, `--until`, `--account`, `--folder`, `--class`, `--level`) gelten wie bei `mail search`. `--ids`
-  nimmt genau diese Mails (IDs aus `finanz mail search`) und erlaubt keinen weiteren Suchfilter. Gelöschte
+  nimmt genau diese Mails (IDs aus `papierkram mail search`) und erlaubt keinen weiteren Suchfilter. Gelöschte
   Mails nimmt die Suche nie, `--ids` nimmt sie. `--bilder` nimmt auch JPEG und PNG ab `--bild-min-kb` (Standard
   30, 1 kB = 1000 Byte; kleinere sind meist Logos). Ein Anhang ohne bekannte Endung, aber mit bekanntem Inhaltstyp
   (PDF, JPEG, PNG, Office, OpenDocument, CSV, HTML, ICS, ZIP …; `FileTypes.CONTENT_TYPES`) bekommt die Endung in der
@@ -1038,7 +1038,7 @@ finanz dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL] [--
 - **Kosten:** wie `intake`: ein echter Lauf schickt die Dokumente an die API und kostet Geld, nur auf Gunnars
   Anweisung, davor `--dry-run`. Mit `--lokal` geht nichts an die API.
 
-## Mail-Texte als Dokumente (`finanz dokumente mailtexte`)
+## Mail-Texte als Dokumente (`papierkram dokumente mailtexte`)
 
 Wozu: Vieles steht nur im Mailtext, nicht im Anhang (Kündigungsbestätigung, Antwort eines Versicherers, Absprache
 per Mail). `dokumente mails` legt Anhänge ab, dieses Kommando den **Schriftwechsel**: ein Gespräch (siehe unten)
@@ -1046,7 +1046,7 @@ wird **ein Dokument** mit Abschrift, Kopf, Frist und Handlungsbedarf wie jedes a
 Kommando, kein Schalter von `dokumente mails`.
 
 ```
-finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]…
+papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]…
   [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--ohne-inhalt MUSTER]… [--nur-zurueckgehaltene] [--nur-einordnen]
   [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json] [--nochmal]
 ```
@@ -1126,7 +1126,7 @@ finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID�
   Dokumenten, ist es **gewachsen** (die archivierten sind seine Vorgänger). Ein Gespräch, das eine Mail mit einem von
   Gunnar entfernten Dokument teilt (dieselben Mails oder gewachsen), ist **entfernt**: nicht gelesen, nicht gesendet, nie
   abgelegt, auch nicht mit `--lokal` oder `--nur-zurueckgehaltene --lokal`; es steht einmal als `entfernt` auf der Liste
-  „nicht aufgenommen“ mit dem Hinweis `finanz dokumente entfernen --wiederzulassen <id>`, der Kopf der Vorschau zählt es
+  „nicht aufgenommen“ mit dem Hinweis `papierkram dokumente entfernen --wiederzulassen <id>`, der Kopf der Vorschau zählt es
   („N von Gunnar entfernt“, JSON `anzahl.entfernt`). Nach `--wiederzulassen` geht es normal hinein (ein gewachsenes als ein
   neues Dokument). Gewachsen kostet einen neuen Kopf-Aufruf auf dem neuen Stand (wenige Cent), damit Zusammenfassung, Frist und
   Handlungsbedarf zum Stand nach der letzten Mail passen; die Akten der Vorgänger werden vorbelegt. Nach dem Eingang
@@ -1162,7 +1162,7 @@ finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID�
   Arbeitsunfähigkeit, Befund und Diagnose (`*lohn*` trifft auch Lohnabrechnung und Lohnsteuer, `*gehalt*` auch
   „eingehalten“: absichtlich weit); Umlaute stehen als `ä` und als `ae`. Kein Konto ist ausgeschlossen (auch die
   Firmenkonten nicht), `--ohne-konto` und `konten` stehen bereit. Die Vorschau zählt je Muster, wie viele Gespräche es
-  zurückhält, mit den Betreffs. **Lokal ablegen geht trotzdem:** `finanz dokumente mailtexte --nur-zurueckgehaltene
+  zurückhält, mit den Betreffs. **Lokal ablegen geht trotzdem:** `papierkram dokumente mailtexte --nur-zurueckgehaltene
   --lokal` nimmt genau die zurückgehaltenen Gespräche und legt sie als `nur_lokal` ab (nichts wird gesendet);
   `--nur-zurueckgehaltene` ohne `--lokal` ist ein Fehler, bevor etwas gelesen wird. Ein so abgelegtes Gespräch steht
   danach nicht mehr auf der Liste (die Vorschau vermerkt „lokal im Archiv“). Reines `--lokal` legt die freien Gespräche
@@ -1181,7 +1181,7 @@ finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID�
 
   Eine Weiterleitung oder Antwort eines lokalen Gesprächs (gleicher Betreff, Regel wie beim Zurückhalten) ist ebenfalls
   lokal. Das Urteil merkt sich `daten/namen_einordnung.json` je Inhalt (kein Text, nur Urteil), ein zweiter Lauf fragt nicht
-  noch einmal; es kommt nur über `finanz` dorthin. `--ohne-inhalt MUSTER` (mehrfach) fügt für diesen Aufruf Muster hinzu
+  noch einmal; es kommt nur über `papierkram` dorthin. `--ohne-inhalt MUSTER` (mehrfach) fügt für diesen Aufruf Muster hinzu
   (Herkunft „Aufruf“, derselbe Dreischritt). `--dry-run` ruft nichts auf und zeigt Unklare als „offen“ (bis dahin lokal) mit
   geschätzten Kosten; `--nur-einordnen` macht **nur** die Einordnungsaufrufe, legt nichts ab, speichert kein Gespräch und
   liefert die Zahlen vor dem großen Lauf. Das Budget (`--budget`) gilt für Einordnung und Lauf zusammen; bei Abbruch
@@ -1201,7 +1201,7 @@ finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID�
 - **Probe:** `--limit N` stellt nur die N **neuesten** neuen oder gewachsenen Gespräche (nach letzter Mail) bereit; die
   übrigen werden nicht angesehen und stehen nicht auf der Liste, ein späterer Lauf nimmt sie. Bekannte kosten nie etwas,
   ein zweiter Lauf setzt also fort. `--since`/`--until` begrenzen nach der letzten Mail, `--ids` nimmt die Gespräche
-  dieser Mails (IDs aus `finanz mail search`).
+  dieser Mails (IDs aus `papierkram mail search`).
 - **Vorschau und JSON:** `--dry-run` sendet nichts und legt nichts ab (die Liste „nicht aufgenommen“ wird aufgefrischt).
   Kopf: gewählte Mails, Begleitmails, Zahl nach der Studienregel, Gründe, Konten, gemeinsame Postfächer, Gespräche je
   Stand (schon im Archiv, neu, gewachsen, von Gunnar entfernt), zurückgehaltene je Muster mit Betreffs, was `--limit` übrig lässt; dann **eine
@@ -1225,7 +1225,7 @@ finanz dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID�
   ein Kontoauszug liest, wird abgelehnt und geht nur mit `--lokal` hinein (die Bankregel trifft heute auch gewöhnlichen
   Schriftwechsel mit einer Bank über einen Kontoauszug; siehe „Was an die API geht“). Signaturen werden nicht entfernt, nur
   nachweislich wiederholter Text. Eine Mail, die der Index nicht mehr lesen kann, lässt ihr Gespräch als `nicht_lesbar`
-  scheitern (Exit-Code 1; `finanz mail index`, dann erneut).
+  scheitern (Exit-Code 1; `papierkram mail index`, dann erneut).
 
 ## Die Regeldatei `regeln/archivquellen.toml`
 
@@ -1284,7 +1284,7 @@ Zwei schreibende Archivläufe gleichzeitig zerstören sich gegenseitig (früher 
 `dokumente mails` die Zwischenablage des laufenden). Deshalb hält jeder echte Lauf von `intake`, `mails`,
 `uebernehmen` und `akten add` die Sperrdatei `daten/archivlauf.lock` (JSON: Prozess, Rechner, Befehl, seit),
 exklusiv angelegt. Ein zweiter Lauf bricht vor dem ersten Schritt ab: „es läuft schon ein Archivlauf:
-'finanz dokumente mails' (Prozess N, seit …) - nichts getan“ (Exit-Code 1). Eine Sperre, deren Prozess auf
+'papierkram dokumente mails' (Prozess N, seit …) - nichts getan“ (Exit-Code 1). Eine Sperre, deren Prozess auf
 diesem Rechner nicht mehr läuft (Absturz), wird erkannt und übernommen. Eine Sperre eines anderen Rechners
 oder mit unlesbarem Inhalt wird nie übernommen; läuft sicher kein Lauf mehr, löscht Gunnar die Datei. Eine
 Vorschau (`--dry-run`) läuft auch neben einem echten Lauf und nimmt die Sperre nur für den Moment, in dem sie die
@@ -1297,11 +1297,11 @@ schon ein Archivlauf … - nichts getan“ ab. `dubletten` (`liste`) und `dublet
 und nehmen keine Sperre. `tag` und `akte` nehmen sie (noch) nicht. `ArchiveRunLock.holder(daten)` fragt nur: es
 liefert die Beschreibung des Laufs, der die Sperre hält (auch eine Sperre eines anderen Rechners oder mit unlesbarem
 Inhalt, deren Besitzer man nicht beurteilen kann), sonst `None` (keine oder verwaiste Sperre), und entfernt, verschiebt
-und schreibt nie etwas; `finanz ui` entscheidet damit, ob es beim Start den Index auffrischt.
+und schreibt nie etwas; `papierkram ui` entscheidet damit, ob es beim Start den Index auffrischt.
 
 ## Neu transkribieren und Handänderungen
 
-`finanz dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben]` transkribiert ein
+`papierkram dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben]` transkribiert ein
 archiviertes Dokument noch einmal, etwa mit `--modell claude-opus-5-5` bei Handschrift oder schlechtem
 Scan. Bei einem lokal gelesenen Typ (Abschnitt „Andere Dateitypen“) liest es das abgelegte Original neu und fragt
 noch einmal nur den Kopf (ein Aufruf). Es nutzt dasselbe Gespann wie der Eingang (lange PDFs in Seitenbereichen, Wiederholung bei Überlastung); die
@@ -1323,20 +1323,20 @@ fehlgeschlagenen Aufrufe: X“, JSON `aufrufe`. Handänderungen gehen dabei nich
 ## Übernahme der alten `akten/**/dokumente/`
 
 Bis Gunnar sie aus git entfernt hat, liegen die früheren Dokumente noch unter
-`akten/<bereich>/<akte>/dokumente/` und `akten/_unsortiert/`. `finanz dokumente uebernehmen` nimmt sie
+`akten/<bereich>/<akte>/dokumente/` und `akten/_unsortiert/`. `papierkram dokumente uebernehmen` nimmt sie
 einmalig ins Archiv: Datum und Titel aus dem Schemanamen (`JJJJ-MM-TT_<art>_<kurztitel>.<endung>`) sind
 Hinweise, die Akte ist voreingestellt, die `<art>` wird Schlagwort (außer `sonstiges`), `original` ist der
 alte Dateiname (`quelle`-Angaben in `akte.toml` verweisen darauf). **Die Quellen werden nie gelöscht**; das
 Entfernen aus git ist ein eigener Schritt. Der Befehl ist idempotent: ein zweiter Lauf meldet alles als
 „schon da“. Optionen wie bei `intake` (`--lokal`, `--modell`, `--limit`, `--budget`, `--parallel`, `--dry-run`,
 `--ausfuehrlich`, `--json`).
-`finanz akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
-fehlen; `finanz akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
+`papierkram akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
+fehlen; `papierkram akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
 als Zahl `nicht_uebernommen`.
 
 ## Suche
 
-`finanz dokumente suche <wörter…> [--tag T]… [--json]`: Schlagwörter plus Volltext (FTS5 über Titel,
+`papierkram dokumente suche <wörter…> [--tag T]… [--json]`: Schlagwörter plus Volltext (FTS5 über Titel,
 Absender, Zusammenfassung, Schlagwörter, Referenzen und Abschrift; Akzente zählen nicht, deutsche
 Schreibweisen sind gleich: `müller`/`mueller`, `straße`/`strasse`, `gärtnerei`/`gaertnerei` finden sich
 gegenseitig (dieselbe Faltung wie bei den Schlagwörtern; der Index hält dafür eine gefaltete Kopie jedes
@@ -1350,7 +1350,7 @@ Treffern gewinnt und wird genannt:
 4. ohne Schlagwortfilter: die Schlagwörter als Text **zusammen mit allen** Suchwörtern.
 
 Nicht anwendbare Schritte (kein Text, keine Schlagwörter) entfallen. Ohne Suchwörter und ohne `--tag` ist
-es ein Fehler. `finanz dokumente liste [--tag T]… [--akte K] [--offen]` listet statt zu suchen (`--offen`:
+es ein Fehler. `papierkram dokumente liste [--tag T]… [--akte K] [--offen]` listet statt zu suchen (`--offen`:
 nur mit offener Frist, Zahlung oder offenem Handlungsbedarf); `zeige <ref> [--text]` zeigt ein Dokument
 mit allen Angaben, Verknüpfungen und auf Wunsch der Abschrift. `<ref>` ist ein eindeutiger Anfang der
 `id` (mindestens 4 Hex-Zeichen) oder der gespeicherte Dateiname.
@@ -1358,7 +1358,7 @@ mit allen Angaben, Verknüpfungen und auf Wunsch der Abschrift. `<ref>` ist ein 
 Eine Suche hat höchstens **12 verschiedene Wörter** (`FtsExpression.MAX_WORDS`): Gezählt wird nach dem Zerlegen an
 Leerraum, ohne `"`; ein Wort wiederholt sich ohne Rücksicht auf Groß-/Kleinschreibung und zählt einmal, ein bloßes `*`
 zählt nicht. Mehr ist ein Fehler („eine Suche kann höchstens 12 verschiedene Wörter haben (gegeben: N)“); das gilt für
-`dokumente suche` und für die Seite `finanz ui` (dort 400).
+`dokumente suche` und für die Seite `papierkram ui` (dort 400).
 
 **Bekannte Grenze der Ausschnitte:** SQLites `snippet()` lässt sich nicht unterbrechen und braucht Zeit im Quadrat der
 Treffer je Spalte (ein Suchwort 20.000-mal in einer Abschrift: etwa 2 s für einen Ausschnitt). Deshalb wird die Zahl
@@ -1368,7 +1368,7 @@ Treffer **ohne Ausschnitt**. Die Seite gibt zusätzlich ein Zeitbudget für die 
 die Kostengrenze je Ausschnitt. Die Seitenmarken (`<!-- Seite N -->`) fehlen in den Ausschnitt-Stücken der Seite; die
 Ausgabe des CLI bleibt unverändert.
 
-**Papierlisten mit Filtern** (`PaperQuery`, die Abfrage der Seite `finanz ui`, `docs/ui.md`): jedes Papier einmal, Treffer in
+**Papierlisten mit Filtern** (`PaperQuery`, die Abfrage der Seite `papierkram ui`, `docs/ui.md`): jedes Papier einmal, Treffer in
 Fassungen zählen für das Hauptdokument. Die übrigen Filter (`PaperFilter`: Akte, Absender, Zeitraum, Herkunft,
 Frist, Handlungsbedarf, dazu der Status) gelten **in jedem Suchschritt** und schränken ihn vorab ein; ein Schritt ohne
 Treffer geht wie oben zum nächsten. **Schlagwörter ohne Suchtext** sind ein einfacher Filter (UND, jedes mit den
@@ -1381,7 +1381,7 @@ zählen, wenn eine Datei des Papiers sie hat, Jahr und Absender sind die des Hau
 
 ## Fristen
 
-`finanz dokumente fristen [--alle] [--stichtag JJJJ-MM-TT] [--json]` listet, was offen ist, nach Datum
+`papierkram dokumente fristen [--alle] [--stichtag JJJJ-MM-TT] [--json]` listet, was offen ist, nach Datum
 sortiert, Überfälliges markiert, Ungedatiertes zuletzt:
 
 - **Frist:** `frist` gesetzt und kein Schlagwort `erledigt`; der Text ist `frist_text` und
@@ -1403,15 +1403,15 @@ verworfen.
 Handlungsbedarf haben (`ArchiveRepository.dated_papers`); das Ergebnis ist dasselbe. Die Fristen der Verträge (Kündigung, Ablauf) berechnet
 weiter `akten list`; dort stehen die offenen Dokumentfristen einer Akte daneben (`docs/akten.md`).
 
-## Entfernen (`finanz dokumente entfernen`)
+## Entfernen (`papierkram dokumente entfernen`)
 
 Ein Dokument wieder aus dem Archiv nehmen, z. B. Mails eines gemeinsamen Firmenpostfachs, die nicht Gunnars Papiere
-sind. Code: `src/finanzanalyse/documents/removal/`.
+sind. Code: `src/papierkram/documents/removal/`.
 
 ```
-finanz dokumente entfernen <ref>… [--mail-adresse ADRESSE]… [--ja --grund TEXT]
-finanz dokumente entfernen --liste
-finanz dokumente entfernen --wiederzulassen <id>
+papierkram dokumente entfernen <ref>… [--mail-adresse ADRESSE]… [--ja --grund TEXT]
+papierkram dokumente entfernen --liste
+papierkram dokumente entfernen --wiederzulassen <id>
 ```
 
 - **Auswahl:** `<ref>` wie bei `zeige` (id ab 4 Zeichen oder Dateiname). `--mail-adresse` (mehrfach, ganze Adresse,
@@ -1445,7 +1445,7 @@ finanz dokumente entfernen --wiederzulassen <id>
   Quelle im Eingang bleibt dort liegen. Ein entferntes Mail-Gespräch kommt auch über `dokumente mailtexte` nicht zurück:
   jedes Gespräch, das eine Mail mit dem entfernten Dokument teilt (dieselben Mails oder um eine neue Mail gewachsen), ist
   „entfernt“, nicht gelesen, nicht gesendet, auch nicht mit `--lokal` oder `--nur-zurueckgehaltene --lokal` (eine Zeile
-  `entfernt` mit dem Hinweis `finanz dokumente entfernen --wiederzulassen <id>`; Abschnitt „Mail-Texte als Dokumente“).
+  `entfernt` mit dem Hinweis `papierkram dokumente entfernen --wiederzulassen <id>`; Abschnitt „Mail-Texte als Dokumente“).
   Nach `--wiederzulassen` kommt es normal hinein (ein gewachsenes als ein neues Dokument). Ist der Vermerk unlesbar, scheitert jede Datei des Laufs (nichts wird abgelegt).
 - **`--liste`** zeigt den Vermerk: was wann von wem warum entfernt wurde und ob es wieder zugelassen ist.
 - **Weg zurück:** `--wiederzulassen <id>` (mindestens 8 Zeichen) markiert den Eintrag mit `wieder_zugelassen_am` und
@@ -1606,7 +1606,7 @@ nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiede
   gelöschter oder umbenannter Quellen bleiben, bis die Quelle abgelegt wird; ein Mail-Anhang, der nie gezogen wurde,
   hat keinen SHA-256, und ein zweiter Anhang gleichen Namens in derselben Mail wird mit dem ersten ausgeblendet,
   sobald einer von ihnen abgelegt ist.
-- Die Seite `finanz ui` (`docs/ui.md`) zeigt nur; Berechnung der Dubletten und Ergebnis liegen im Speicher.
+- Die Seite `papierkram ui` (`docs/ui.md`) zeigt nur; Berechnung der Dubletten und Ergebnis liegen im Speicher.
 - `dokumente mails` zieht vor dem Lauf alle gewählten Anhänge auf die Platte (beim ganzen Rückstau etwa 310 MB mit der alten Auswahl nur der
   PDF-Mails; mit der erweiterten Auswahl ist es mehr, nicht gemessen).
 - Lokal gelesene Typen: Grenzen und Lücken der Leser (gegen echte Office-Dateien geprüft; Kommentare und Diagramme ungelesen, Kopf aus den

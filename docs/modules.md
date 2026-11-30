@@ -6,7 +6,7 @@ Wie ein Fachmodul (banking, documents, mail, contracts, analysis, depot, automat
 ## Aufbau
 
 ```
-src/finanzanalyse/<modul>/
+src/papierkram/<modul>/
   __init__.py              leicht halten: keine schweren Importe (wird bei jedem Aufruf gelesen)
   <klasse>.py              eine Klasse pro Datei, englische Bezeichner
   repository.py            der DB-Zugriff des Moduls (nur eigene Tabellen)
@@ -26,7 +26,7 @@ Kern-Bausteine (nicht kopieren, benutzen):
 | Datei gestreamt kopieren | `AtomicWriter(path).copy_from(source)` |
 | Beträge | `core.money.Money.parse_cents("1.234,56")`, `Money.format(cents)` |
 | SHA-256 | `core.file_hash.FileHash.sha256(path)` |
-| Fehler für Gunnar | Unterklasse von `core.errors.FinanzError` (deutsche Meldung mit Fallinfo) |
+| Fehler für Gunnar | Unterklasse von `core.errors.UserError` (deutsche Meldung mit Fallinfo) |
 | Sicherung nach Import | `ctx.backup_if_due()`: erst aufrufen, wenn die Import-Transaktion committed ist; zeigt fehlgeschlagene Ziele (Cloud-Laufwerk offline, Schlüssel fehlt) selbst an Gunnar |
 
 Lesende Bausteine des Archivs (`documents`), die andere Module benutzen dürfen (Ansicht und Abfrage, nichts wird
@@ -45,19 +45,19 @@ geschrieben; sie arbeiten auf einem `ArchiveRepository` über jede Verbindung mi
 
 ## Kommando
 
-Ein Kommando ist eine Unterklasse von `finanzanalyse.cli.command.Command`:
+Ein Kommando ist eine Unterklasse von `papierkram.cli.command.Command`:
 
 ```python
-from finanzanalyse.cli.command import Command
+from papierkram.cli.command import Command
 
 class ImportCommand(Command):
-    requires_init = True                 # False nur, wenn es vor 'finanz init' laufen muss
+    requires_init = True                 # False nur, wenn es vor 'papierkram init' laufen muss
 
     def configure(self, parser):         # argparse-Parser nur für dieses Kommando
         parser.add_argument("files", nargs="*")
         parser.add_argument("--inbox", action="store_true")
 
-    def run(self, args, ctx) -> int:     # ctx: finanzanalyse.app_context.AppContext
+    def run(self, args, ctx) -> int:     # ctx: papierkram.app_context.AppContext
         db = ctx.database                # migriert, Fremdschlüssel an, Row-Factory
         ...
         ctx.output.info("Gunnar, 12 neue Buchungen importiert.")
@@ -68,26 +68,26 @@ Vertrag:
 
 1. Konstruktor ohne Argumente; Import des Moduls ohne Seiteneffekte.
 2. Ausgaben für Gunnar nur über `ctx.output` (deutsch, Anrede Gunnar); alles andere über
-   `logging.getLogger("finanzanalyse.<modul>…")`. Kein `print`.
-3. Erwartbare Fehler als `FinanzError`-Unterklasse auslösen → das Gerüst zeigt `Fehler: <Meldung>`,
+   `logging.getLogger("papierkram.<modul>…")`. Kein `print`.
+3. Erwartbare Fehler als `UserError`-Unterklasse auslösen → das Gerüst zeigt `Fehler: <Meldung>`,
    Exit-Code 1, kein Traceback. Andere Exceptions sind Bugs und zeigen einen Traceback.
 4. Exit-Codes: 0 ok, 1 Fehler (auch: Modul lässt sich nicht laden), 2 Bedienfehler (argparse), 3 noch nicht implementiert.
 5. Die globalen Optionen `--data-dir`, `-v/--verbose`, `-h/--help` sind reserviert (sie dürfen an beliebiger Stelle der Zeile stehen); ein Kommando kann keine Optionen mit genau diesen Namen definieren.
-6. Argumentwerte werden ins Log (`finanzanalyse.log`) geschrieben: Geheimnisse nie als Kommandozeilenargument übergeben (mit getpass/stdin einlesen).
+6. Argumentwerte werden ins Log (`papierkram.log`) geschrieben: Geheimnisse nie als Kommandozeilenargument übergeben (mit getpass/stdin einlesen).
 
 **Vorab registrierte Kommandos** (`cli/command_table.py`) – die Klasse muss genau dort liegen:
 
 | Aufruf | Klasse |
 |---|---|
-| `import` | `finanzanalyse.banking.commands.import_command:ImportCommand` |
-| `status` | `finanzanalyse.banking.commands.status_command:StatusCommand` |
-| `mail index` / `search` / `extract` | `finanzanalyse.mail.commands.mail_<index/search/extract>_command:Mail<Index/Search/Extract>Command` |
-| `categorize` | `finanzanalyse.analysis.commands.categorize_command:CategorizeCommand` |
-| `report` | `finanzanalyse.analysis.commands.report_command:ReportCommand` |
-| `akten sync` / `list` / `add` | `finanzanalyse.documents.commands.akten_<sync/list/add>_command:Akten<Sync/List/Add>Command` (`akten add` legt über die Pipeline des Archivs ab, `docs/archiv.md`) |
-| `akten missing` | `finanzanalyse.contracts.commands.akten_missing_command:AktenMissingCommand` |
+| `import` | `papierkram.banking.commands.import_command:ImportCommand` |
+| `status` | `papierkram.banking.commands.status_command:StatusCommand` |
+| `mail index` / `search` / `extract` | `papierkram.mail.commands.mail_<index/search/extract>_command:Mail<Index/Search/Extract>Command` |
+| `categorize` | `papierkram.analysis.commands.categorize_command:CategorizeCommand` |
+| `report` | `papierkram.analysis.commands.report_command:ReportCommand` |
+| `akten sync` / `list` / `add` | `papierkram.documents.commands.akten_<sync/list/add>_command:Akten<Sync/List/Add>Command` (`akten add` legt über die Pipeline des Archivs ab, `docs/archiv.md`) |
+| `akten missing` | `papierkram.contracts.commands.akten_missing_command:AktenMissingCommand` |
 
-Solange Modul oder Klasse fehlen, meldet `finanz <kommando>` „noch nicht implementiert“ (Exit 3).
+Solange Modul oder Klasse fehlen, meldet `papierkram <kommando>` „noch nicht implementiert“ (Exit 3).
 
 Das Modul `ui` liefert über `ui/cli_commands.py` das Kommando `ui` (Unterlagen im Browser, nur lesen; `--port`,
 `--kein-browser`, `--verknuepfung`, `--verknuepfung-ordner`, `docs/ui.md`) und braucht nichts vorab Registriertes.
@@ -111,24 +111,24 @@ dazu `FileType`, `FileCategory`). Nirgends im Code oder in der UI steht eine zwe
 braucht, leitet sie aus der Tabelle ab (`FileTypes.extensions(...)`, `FileTypes.of(name)`). Ein neuer Typ ist **eine
 Zeile** in `FileTypes.ROWS` (mit Hinweis, wie die Datei hineinkommt, wenn sie nicht unterstützt wird). Soll er lokal
 gelesen werden: zusätzlich eine Unterklasse von `LocalTextReader` in `documents/localtext/` (eine Klasse je Datei,
-`read(path)` liefert `ExtractedText` oder wirft einen `FinanzError` aus `transcription/errors.py`), eingetragen in
+`read(path)` liefert `ExtractedText` oder wirft einen `UserError` aus `transcription/errors.py`), eingetragen in
 `LocalTextReaders.READERS` (Schlüssel = `FileType.reader`); Grenzen nur in `LocalTextLimits`. Tests dazu unter
 `tests/documents/localtext/`. Das Archiv, der Eingang, die Mail-Anhänge und die Bankregel brauchen dafür keine
 Änderung; die Doku (`docs/archiv.md`, Abschnitt „Andere Dateitypen“) nennt Kategorien, nicht Endungen. Das
 Entpacken von ZIP-Archiven (`ZipLimits`, `ZipExpansion` …) liegt in `documents/intake/`, die Bankregel für
 Tabellen (`BankRule`, `TableTurnoverCheck`) ebenso.
 
-**Weitere Kommandos** liefert das Modul selbst in `src/finanzanalyse/<modul>/cli_commands.py`:
+**Weitere Kommandos** liefert das Modul selbst in `src/papierkram/<modul>/cli_commands.py`:
 
 ```python
 COMMANDS = [
-    ("akten show", "finanzanalyse.contracts.commands.akten_show_command:AktenShowCommand",
+    ("akten show", "papierkram.contracts.commands.akten_show_command:AktenShowCommand",
      "eine Akte mit Beitragsverlauf anzeigen"),
 ]
 ```
 
 Die Registry liest diese Dateien beim Start (deshalb klein halten). Ein Manifest-Eintrag ersetzt nur den
-für dasselbe Modul vorab registrierten Eintrag (Ziel unter `finanzanalyse.<modul>.`); einen Pfad des Kerns
+für dasselbe Modul vorab registrierten Eintrag (Ziel unter `papierkram.<modul>.`); einen Pfad des Kerns
 oder eines anderen Moduls zu beanspruchen ist ein Fehler dieses Moduls (siehe unten). Ein Pfad darf nicht
 zugleich Kommando und Gruppe sein (`akten` und `akten sync` geht nicht). Die obersten Wörter `import` und
 `status` sind Kommandos, daher kann kein Modul Unterkommandos `import <x>` / `status <x>` ergänzen (depot nutzt `depot ...`).
@@ -145,7 +145,7 @@ denselben Pfad, behält ihn das alphabetisch erste, das zweite gilt als kaputt. 
 
 ## Migration
 
-- Datei `src/finanzanalyse/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
+- Datei `src/papierkram/db/migrations/NNNN_<name>.sql`, Nummer aus dem Bereich des Moduls:
   0001–0099 Fundament, 0100–0199 banking, 0200–0299 documents, 0300–0399 analysis,
   0400–0499 contracts, 0500–0599 depot, 0600–0699 mail, 0700–0799 automation.
 - `ui` hat keinen Bereich: es hat keine Tabellen und liest nur über Klassen von `documents`.
@@ -197,6 +197,6 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
   (`DemoArchive(data_dir).build()`: erfundenes Archiv mit etwa 40 Papieren über die echte Pipeline des Eingangs, mit
   Fake-Transkribierer, ohne Netz; nur in temporäre Ordner).
 - `tests/support/backup_fixture.py` (`BackupFixture`) liefert ein initialisiertes Datenverzeichnis mit Fake-Keyring und Cloud-Ordner.
-- CLI-Test: `support.cli_case.CliCase` – `code, out, err = self.finanz("init")` (Datenverzeichnis
+- CLI-Test: `support.cli_case.CliCase` – `code, out, err = self.cli("init")` (Datenverzeichnis
   `self.data`, Cloud-Ordner `self.cloud`, Fake-Keyring); von Hand:
   `Cli(Output(io.StringIO(), io.StringIO()), key_backend=FakeKeyring()).run(["--data-dir", tmp, …])`.

@@ -3,8 +3,8 @@ import datetime as dt
 import hashlib
 
 from documents.archive.archive_case import ArchiveCase, full_header
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.repository import DocumentRepository
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.repository import DocumentRepository
 
 A = b"%PDF-1.4 erfundene Rechnung A"
 B = b"%PDF-1.4 erfundener Bescheid B"

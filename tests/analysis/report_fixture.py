@@ -1,4 +1,4 @@
-"""Invented report data in the contract of `finanz report --json` (shared by the renderer tests)."""
+"""Invented report data in the contract of `papierkram report --json` (shared by the renderer tests)."""
 from __future__ import annotations
 
 import copy

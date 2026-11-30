@@ -2,11 +2,11 @@ import os
 import unittest
 from unittest import mock
 
-from finanzanalyse.mail.finance_rule_set import FinanceRuleSet
-from finanzanalyse.mail.mail_search import MailSearch
-from finanzanalyse.mail.message_parser import MessageParser
-from finanzanalyse.mail.message_reader import MessageReader
-from finanzanalyse.mail.search_query import SearchQuery
+from papierkram.mail.finance_rule_set import FinanceRuleSet
+from papierkram.mail.mail_search import MailSearch
+from papierkram.mail.message_parser import MessageParser
+from papierkram.mail.message_reader import MessageReader
+from papierkram.mail.search_query import SearchQuery
 from mail.indexed_mail_case import IndexedMailCase
 from mail.mail_fixtures import make_message
 

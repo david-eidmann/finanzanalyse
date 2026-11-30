@@ -9,11 +9,11 @@ fragments of longer earlier lines, short runs), and body lines never become stru
 import re
 import unittest
 
-from finanzanalyse.documents.localtext.local_text_limits import LocalTextLimits
-from finanzanalyse.documents.localtext.part_markers import PartMarkers
-from finanzanalyse.documents.mailtext.conversation_text import ConversationText
-from finanzanalyse.documents.mailtext.repeated_text_stripper import RepeatedTextStripper
-from finanzanalyse.documents.transcription.page_markers import PageMarkers
+from papierkram.documents.localtext.local_text_limits import LocalTextLimits
+from papierkram.documents.localtext.part_markers import PartMarkers
+from papierkram.documents.mailtext.conversation_text import ConversationText
+from papierkram.documents.mailtext.repeated_text_stripper import RepeatedTextStripper
+from papierkram.documents.transcription.page_markers import PageMarkers
 
 from .conversation_samples import ANSWER, CONVERSATIONS, FORWARDED, OFFER, QUESTION, mail, quoted
 

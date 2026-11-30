@@ -5,7 +5,7 @@ import hashlib
 
 from banking.bank_files import CAMT_HEADER, camt_row, write_sparkasse
 from banking.import_case import ImportCase
-from finanzanalyse.banking.repository import BankingRepository
+from papierkram.banking.repository import BankingRepository
 
 
 class ImportFileByShaTest(ImportCase):

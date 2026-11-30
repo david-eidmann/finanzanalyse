@@ -6,13 +6,13 @@ import json
 import sqlite3
 import unittest
 
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.notfiled.not_filed_entry import NotFiledEntry
-from finanzanalyse.documents.notfiled.not_filed_list import NotFiledList
-from finanzanalyse.documents.notfiled.not_filed_reason import NotFiledReason
-from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
-from finanzanalyse.ui.not_filed_sources import NotFiledSources
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.notfiled.not_filed_entry import NotFiledEntry
+from papierkram.documents.notfiled.not_filed_list import NotFiledList
+from papierkram.documents.notfiled.not_filed_reason import NotFiledReason
+from papierkram.documents.notfiled.paid_failures import PaidFailures
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.ui.not_filed_sources import NotFiledSources
 from ui.ui_case import TODAY, UiCase
 
 SHEET_SHA = "a" * 64

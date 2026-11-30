@@ -1,4 +1,4 @@
-"""'finanz dokumente mailtexte' end to end: a conversation becomes ONE document through one header call;
+"""'papierkram dokumente mailtexte' end to end: a conversation becomes ONE document through one header call;
 a known conversation costs nothing again (also when its bytes would differ); a grown one is one call and
 the old document becomes its version; held-back conversations never reach a request (also through a
 companion) and are stored only with --nur-zurueckgehaltene --lokal; shared mailboxes are in no document,
@@ -11,13 +11,13 @@ import json
 from unittest import mock
 
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.mailtext.conversation_file import ConversationFile
-from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError
-from finanzanalyse.documents.transcription.no_transcript import NoTranscript
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
-from finanzanalyse.mail.mail_context import MailContext
-from finanzanalyse.mail.message_reader import MessageReader
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.mailtext.conversation_file import ConversationFile
+from papierkram.documents.transcription.errors import TranscriptionRefusedError
+from papierkram.documents.transcription.no_transcript import NoTranscript
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.mail.mail_context import MailContext
+from papierkram.mail.message_reader import MessageReader
 
 GUNNAR = "Gunnar <gunnar@example.de>"
 INSURER = "Beispiel Versicherung <service@versicherung-beispiel.example>"
@@ -57,7 +57,7 @@ class MailtexteCase(MailsCase):
         self.index(*self.inbox)
 
     def texts(self, *argv, code: int = 0) -> dict:
-        rc, out, err = self.finanz("dokumente", "mailtexte", *argv, "--json")
+        rc, out, err = self.cli("dokumente", "mailtexte", *argv, "--json")
         self.assertEqual(rc, code, out + err)
         return json.loads(out)
 
@@ -148,7 +148,7 @@ class ConversationTest(MailtexteCase):
 
     def test_dry_run_sends_and_stores_nothing(self):
         before = self.tree()
-        rc, out, err = self.finanz("dokumente", "mailtexte", "--dry-run")
+        rc, out, err = self.cli("dokumente", "mailtexte", "--dry-run")
         self.assertEqual(rc, 0, out + err)
         self.assertIn("„Ihr Vertrag 4711“  3 Mail(s)", out)
         self.assertIn("-> neu", out)
@@ -215,7 +215,7 @@ class HoldBackTest(MailtexteCase):
     def test_held_back_ones_only_locally_and_only_with_lokal(self):
         with mock.patch.object(MailContext, "open_index", side_effect=AssertionError("index opened")) as opened, \
                 mock.patch.object(MessageReader, "read", side_effect=AssertionError("mail read")) as read:
-            rc, out, err = self.finanz("dokumente", "mailtexte", "--nur-zurueckgehaltene")
+            rc, out, err = self.cli("dokumente", "mailtexte", "--nur-zurueckgehaltene")
         self.assertEqual(rc, 1, out + err)
         self.assertIn("nur mit --lokal", out + err)
         self.assertFalse(opened.called or read.called)
@@ -309,7 +309,7 @@ class RemovedConversationTest(MailtexteCase):
         self.contract()
         self.reindex()
         [sha] = self.stored_ids(self.texts())
-        rc, out, err = self.finanz("dokumente", "entfernen", sha[:8], "--ja", "--grund", "kein Papierkram")
+        rc, out, err = self.cli("dokumente", "entfernen", sha[:8], "--ja", "--grund", "kein Papierkram")
         self.assertEqual(rc, 0, out + err)
         data = self.texts()                      # unchanged: same mails
         self.assertEqual(data["mailtexte"]["anzahl"]["entfernt"], 1)
@@ -324,7 +324,7 @@ class RemovedConversationTest(MailtexteCase):
         self.assertIn(f"--wiederzulassen {sha[:8]}", entry[2])
         self.texts("--lokal")                    # not locally either
         self.assertEqual(self.indexed(), [])
-        rc, out, err = self.finanz("dokumente", "entfernen", "--wiederzulassen", sha[:8])
+        rc, out, err = self.cli("dokumente", "entfernen", "--wiederzulassen", sha[:8])
         self.assertEqual(rc, 0, out + err)
         data = self.texts()                      # re-admitted: the grown conversation goes in
         self.assertEqual(len(self.api.requests), 2)

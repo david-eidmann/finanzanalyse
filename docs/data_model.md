@@ -1,7 +1,7 @@
 # Datenmodell
 
 Beschreibt jede Tabelle und Spalte der SQLite-Datenbank `daten/finanz.db`. Quelle der Wahrheit ist
-das SQL in `src/finanzanalyse/db/migrations/`; Layout und Hintergründe stehen in `docs/architecture.md`.
+das SQL in `src/papierkram/db/migrations/`; Layout und Hintergründe stehen in `docs/architecture.md`.
 
 ## Konventionen
 
@@ -13,7 +13,7 @@ das SQL in `src/finanzanalyse/db/migrations/`; Layout und Hintergründe stehen i
 
 ### Migrationen
 
-Schemaänderungen nur über `src/finanzanalyse/db/migrations/NNNN_name.sql`. Nummernbereiche:
+Schemaänderungen nur über `src/papierkram/db/migrations/NNNN_name.sql`. Nummernbereiche:
 
 | Bereich | Modul |
 |---|---|
@@ -36,10 +36,10 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 | Art | Tabellen | Eigenschaft |
 |---|---|---|
 | Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. |
-| Index-Tabellen (Akten) | `contract`, `contract_payee`, `contract_premium`, `contract_note` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
-| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `finanz dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
+| Index-Tabellen (Akten) | `contract`, `contract_payee`, `contract_premium`, `contract_note` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `papierkram akten sync` baut sie neu auf. |
+| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `papierkram dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
 | Gedächtnis-Tabellen (Archiv) | `document_paid_failure`, `document_not_filed` | Kein Spiegel: sie betreffen Dateien, die **nicht** im Archiv liegen, und haben keine Begleitdatei. Nur in der DB, von `reindex` unberührt, ohne Fremdschlüssel auf `document`. `document_not_filed` stellt ein Lauf oder eine Vorschau über dieselben Quellen wieder her; `document_paid_failure` ist bezahltes Geld und wird nie automatisch gelöscht. |
-| Index-Tabelle (banking) | `booking_acknowledgement` | Angewandte Form der Entscheidungen aus `state.toml` (`[[banking.decisions]]`); wird bei jedem Import und von `finanz booking derive` komplett neu aufgebaut. |
+| Index-Tabelle (banking) | `booking_acknowledgement` | Angewandte Form der Entscheidungen aus `state.toml` (`[[banking.decisions]]`); wird bei jedem Import und von `papierkram booking derive` komplett neu aufgebaut. |
 
 Damit eine Neuaufbau der Index-Tabellen nichts zerstört, verweist **keine Wahrheitstabelle per Fremdschlüssel
 oder Zeilen-`id` auf eine Index-Zeile**. Die Verknüpfungen `document_link` und `contract_transaction`
@@ -216,10 +216,10 @@ Bekannter Kontostand am Ende eines Tages, Grundlage des Saldenabgleichs.
 ### loan_payment (Migrationen 0100 und 0101, banking)
 
 Zins- und Tilgungsanteil der Ratenbuchungen eines Darlehenskontos. Abgeleitet (`LoanPaymentDeriver`), jederzeit neu
-aufbaubar (`finanz booking derive`); Regeln und Reihenfolge der Quellen in `docs/banking.md`, "Darlehen". Der im
+aufbaubar (`papierkram booking derive`); Regeln und Reihenfolge der Quellen in `docs/banking.md`, "Darlehen". Der im
 Verwendungszweck genannte Restsaldo (`Saldo: 127.155,39-`) steht nicht hier, sondern als `balance_checkpoint`
 der Datei. Migration 0101 baut die Tabelle neu auf (Name und alte Spalten bleiben); vorhandene Zeilen gelten
-als `text`, bis `finanz booking derive` läuft.
+als `text`, bis `papierkram booking derive` läuft.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
@@ -242,9 +242,9 @@ als `text`, bis `finanz booking derive` läuft.
 
 ### booking_acknowledgement (Migration 0101, banking)
 
-Angewandte Entscheidungen von `finanz booking confirm`. **Index-Tabelle**: die Entscheidungen selbst stehen in
+Angewandte Entscheidungen von `papierkram booking confirm`. **Index-Tabelle**: die Entscheidungen selbst stehen in
 `state.toml` (`[[banking.decisions]]`), geschlüsselt auf Dateizeilen `<sha256>:<Zeile>`, und werden nach jedem Import
-und von `finanz booking derive` angewandt; die Tabelle wird dabei komplett neu aufgebaut. Sie enthält nur die Arten
+und von `papierkram booking derive` angewandt; die Tabelle wird dabei komplett neu aufgebaut. Sie enthält nur die Arten
 `real` und `distinct` (eine Zusammenführung wirkt direkt auf `bank_transaction`).
 
 | Spalte | Typ | Pflicht | Bedeutung |
@@ -327,7 +327,7 @@ Beide dürfen nebeneinander bestehen; **die manuelle gewinnt** (die Regelzeile z
 ## Analyse (Migration 0300, analysis)
 
 `category` und `category_rule` (oben) sind seit 0300 der Index der Dateien `regeln/kategorien.toml` und
-`regeln/regeln.toml`; jeder Lauf von `finanz categorize` baut sie daraus neu auf (Wahrheit sind die Dateien,
+`regeln/regeln.toml`; jeder Lauf von `papierkram categorize` baut sie daraus neu auf (Wahrheit sind die Dateien,
 siehe `docs/analysis.md`). Neu ist außerdem `finding_decision`.
 
 ### category (zusätzliche Spalten)
@@ -369,7 +369,7 @@ Gunnars Entscheidung zu einer Auffälligkeit der Analyse (Wahrheit, nicht abgele
 | note | TEXT | nein | Notiz zur Entscheidung. |
 | decided_at | TEXT | ja | Zeitpunkt (UTC). |
 
-- Kein Fremdschlüssel: der Schlüssel ist stabil über Neuberechnungen. `finanz findings <Schlüssel> --decide offen`
+- Kein Fremdschlüssel: der Schlüssel ist stabil über Neuberechnungen. `papierkram findings <Schlüssel> --decide offen`
   entfernt die Zeile.
 
 ## Akten-Index (aus `akten/` aufgebaut, leerbar)
@@ -461,7 +461,7 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 
 Die Wahrheit liegt in den Dateien unter `daten/dokumente/` (`docs/archiv.md`): je Dokument das Original und
 die Begleitdatei `<name>.md` mit TOML-Kopf und Abschrift. Diese Tabellen sind nur ein Index davon;
-`finanz dokumente reindex` leert und füllt sie, jeder lesende Befehl frischt sie auf (neue oder geänderte
+`papierkram dokumente reindex` leert und füllt sie, jeder lesende Befehl frischt sie auf (neue oder geänderte
 Begleitdateien lesen, verschwundene entfernen). Die Migration `0200` hat die alte Tabelle `document` (Index
 der Dateien in `akten/`) gelöscht und neu angelegt: ein Index, es ging nichts verloren. Die Migration `0201`
 (nach `0200`) ergänzt zwei Spalten von `document` und die Tabellen `document_origin` und `document_distinct`;
@@ -526,7 +526,7 @@ Schlagwörter eines Dokuments (`tags` im Kopf).
 ### document_akte
 
 Akten eines Dokuments (`akten` im Kopf). **Kein Fremdschlüssel auf `contract`:** `contract` ist selbst ein
-Index (`finanz akten sync`), ein Verweis auf eine Akte, die es nicht gibt, wird gemeldet, nicht gelöscht.
+Index (`papierkram akten sync`), ein Verweis auf eine Akte, die es nicht gibt, wird gemeldet, nicht gelöscht.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
@@ -668,7 +668,7 @@ wissen nichts davon; `reindex` lässt sie unberührt, gesichert wird sie mit der
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 
 - `UNIQUE (document_path, transaction_id)`; `CHECK (rejected = 0 OR linked_by = 'auto')`; auf die Buchung ohne `ON DELETE`. Indizes `(transaction_id)`, `(document_sha256)`.
-- Gelöscht werden Zeilen nur mit ihrem Dokument (`finanz dokumente entfernen --ja`): vorher stehen sie im Vermerk
+- Gelöscht werden Zeilen nur mit ihrem Dokument (`papierkram dokumente entfernen --ja`): vorher stehen sie im Vermerk
   `daten/dokumente/entfernt.toml` (`buchungen`, `docs/archiv.md`, „Entfernen“).
 
 ### contract_transaction

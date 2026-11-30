@@ -13,7 +13,7 @@ class PrivateFileNameCase(MailsCase):
         settings.write_bytes(settings.read_bytes() + b'\n[privat]\nnur_lokal = ["Tilda"]\nfamilienname = "Beispielmann"\n')
 
     def intake_json(self, *argv) -> dict:
-        code, out, err = self.finanz("dokumente", "intake", *argv, "--json")
+        code, out, err = self.cli("dokumente", "intake", *argv, "--json")
         self.assertEqual(code, 0, out + err)
         return json.loads(out)
 

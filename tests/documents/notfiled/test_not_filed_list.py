@@ -5,15 +5,15 @@ import datetime as dt
 import json
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.db.database import Database
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.notfiled.not_filed_entry import NotFiledEntry
-from finanzanalyse.documents.notfiled.not_filed_list import NotFiledList
-from finanzanalyse.documents.notfiled.not_filed_listing import NotFiledListing
-from finanzanalyse.documents.notfiled.not_filed_reason import NotFiledReason
-from finanzanalyse.documents.notfiled.not_filed_table_error import NotFiledTableError
-from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.db.database import Database
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.notfiled.not_filed_entry import NotFiledEntry
+from papierkram.documents.notfiled.not_filed_list import NotFiledList
+from papierkram.documents.notfiled.not_filed_listing import NotFiledListing
+from papierkram.documents.notfiled.not_filed_reason import NotFiledReason
+from papierkram.documents.notfiled.not_filed_table_error import NotFiledTableError
+from papierkram.documents.notfiled.paid_failures import PaidFailures
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 
 D1, D2, D3 = dt.date(2026, 11, 1), dt.date(2026, 11, 2), dt.date(2026, 11, 3)
 

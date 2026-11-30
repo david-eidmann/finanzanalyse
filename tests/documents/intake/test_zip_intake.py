@@ -10,8 +10,8 @@ from unittest import mock
 
 from documents.intake.test_local_types import INVOICE_ROWS, LocalTypesCase, xlsx
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.zip_limits import ZipLimits
-from finanzanalyse.documents.intake.zip_staging import ZipStaging
+from papierkram.documents.intake.zip_limits import ZipLimits
+from papierkram.documents.intake.zip_staging import ZipStaging
 
 
 def zip_of(members: dict[str, bytes]) -> bytes:
@@ -141,7 +141,7 @@ class MixedBankFolderTypesTest(ZipIntakeCase):
         mixed = self.outside / "Kontoauszuege erfunden"
         self.files(mixed)
         self.pdf(mixed / "brief.pdf", "Erfundene Bank AG", "Sehr geehrter Gunnar, Ihr Termin am 01.12.2026.")
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json", str(mixed))
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json", str(mixed))
         data = json.loads(out)
         refused = {Path(f["quelle"]).name: f["kontoauszug_abgelehnt"] for f in data["dateien"]}
         self.assertEqual(refused, {"rechnung.xlsx": True, "liste.csv": True, "Paket.zip": True, "brief.pdf": False},
@@ -201,7 +201,7 @@ class LocalAndPreviewTest(ZipIntakeCase):
         data, _ = self.package()
         self.drop("Paket.zip", data)
         before = self.tree()
-        code, out, err = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, err = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertEqual(code, 0, out + err)
         report = json.loads(out)
         files = {f["quelle"]: f for f in report["dateien"]}

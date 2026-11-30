@@ -1,12 +1,12 @@
 """csv, html, xml, ics, pkpass: the text is complete and in order (invented content)."""
 import json
 
-from finanzanalyse.documents.localtext.csv_reader import CsvReader
-from finanzanalyse.documents.localtext.html_reader import HtmlReader
-from finanzanalyse.documents.localtext.ics_reader import IcsReader
-from finanzanalyse.documents.localtext.pkpass_reader import PkpassReader
-from finanzanalyse.documents.localtext.xml_reader import XmlReader
-from finanzanalyse.documents.transcription.errors import NotPaperworkError, UnreadableDocumentError
+from papierkram.documents.localtext.csv_reader import CsvReader
+from papierkram.documents.localtext.html_reader import HtmlReader
+from papierkram.documents.localtext.ics_reader import IcsReader
+from papierkram.documents.localtext.pkpass_reader import PkpassReader
+from papierkram.documents.localtext.xml_reader import XmlReader
+from papierkram.documents.transcription.errors import NotPaperworkError, UnreadableDocumentError
 from support.scratch_dirs import TempDirTestCase
 
 from .office_package_builder import OfficePackageBuilder as B

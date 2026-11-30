@@ -1,5 +1,5 @@
 """An invented 'Depotübersicht Kompakt' export (invented securities and numbers)."""
-from finanzanalyse.depot.depot_export_parser import DepotExportParser
+from papierkram.depot.depot_export_parser import DepotExportParser
 
 POSITION_HEADER = ";".join(DepotExportParser.POSITION_HEADER)
 

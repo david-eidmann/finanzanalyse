@@ -16,15 +16,15 @@ import datetime as dt
 import itertools
 from typing import Sequence
 
-from finanzanalyse.analysis.account_coverage import AccountCoverage
-from finanzanalyse.analysis.analysis_run import AnalysisRun
-from finanzanalyse.analysis.analysis_service import AnalysisService
-from finanzanalyse.analysis.assignment import Assignment
-from finanzanalyse.analysis.booking import Booking
-from finanzanalyse.analysis.category import Category
-from finanzanalyse.analysis.counterparty import Counterparty
-from finanzanalyse.analysis.loan_instalment import LoanInstalment
-from finanzanalyse.analysis.recurring_series import RecurringSeries
+from papierkram.analysis.account_coverage import AccountCoverage
+from papierkram.analysis.analysis_run import AnalysisRun
+from papierkram.analysis.analysis_service import AnalysisService
+from papierkram.analysis.assignment import Assignment
+from papierkram.analysis.booking import Booking
+from papierkram.analysis.category import Category
+from papierkram.analysis.counterparty import Counterparty
+from papierkram.analysis.loan_instalment import LoanInstalment
+from papierkram.analysis.recurring_series import RecurringSeries
 
 C = Category
 TAXONOMY = {c.path: c for c in (

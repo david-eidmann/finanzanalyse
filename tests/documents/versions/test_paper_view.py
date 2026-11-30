@@ -4,7 +4,7 @@ one file never closes another file's entry; 'trennen' restores the previous stat
 import datetime as dt
 import json
 
-from finanzanalyse.documents.akte_documents import AkteDocuments
+from papierkram.documents.akte_documents import AkteDocuments
 from documents.versions.versions_case import VersionsCase
 
 TODAY = "2026-11-29"
@@ -23,7 +23,7 @@ class PaperViewTest(VersionsCase):
         digital, scan = self.digital_and_scan(dict(frist=dt.date(2026, 12, 20)), frist=dt.date(2026, 12, 5))
         self.link(digital, scan)
         self.assertEqual(self.fristen(), [(scan.sha256, "frist", "2026-12-05", "offen")])
-        self.finanz("dokumente", "tag", "add", scan.sha256[:8], "erledigt")
+        self.cli("dokumente", "tag", "add", scan.sha256[:8], "erledigt")
         self.assertEqual(self.fristen(), [(digital.sha256, "frist", "2026-12-20", "offen")],
                          "ticking off the version's frist leaves the main's own frist open")
 

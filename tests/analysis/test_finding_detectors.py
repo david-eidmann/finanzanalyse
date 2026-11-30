@@ -4,28 +4,28 @@ import datetime as dt
 import unittest
 
 from analysis.run_factory import RunFactory
-from finanzanalyse.analysis.abo_detector import AboDetector
-from finanzanalyse.analysis.ausgeblieben_detector import AusgebliebenDetector
-from finanzanalyse.analysis.bankgebuehr_detector import BankgebuehrDetector
-from finanzanalyse.analysis.bargeld_detector import BargeldDetector
-from finanzanalyse.analysis.beendet_detector import BeendetDetector
-from finanzanalyse.analysis.darlehen_detector import DarlehenDetector
-from finanzanalyse.analysis.doppelzahlung_detector import DoppelzahlungDetector
-from finanzanalyse.analysis.einmalzahlung_detector import EinmalzahlungDetector
-from finanzanalyse.analysis.geschaeftlich_detector import GeschaeftlichDetector
-from finanzanalyse.analysis.inkasso_detector import InkassoDetector
-from finanzanalyse.analysis.kuendigungsfrist_detector import KuendigungsfristDetector
-from finanzanalyse.analysis.neu_detector import NeuDetector
-from finanzanalyse.analysis.preiserhoehung_detector import PreiserhoehungDetector
-from finanzanalyse.analysis.sollzins_detector import SollzinsDetector
-from finanzanalyse.analysis.trend_detector import TrendDetector
-from finanzanalyse.analysis.unklar_detector import UnklarDetector
-from finanzanalyse.analysis.versicherung_doppelt_detector import VersicherungDoppeltDetector
-from finanzanalyse.contracts.akte_record import AkteRecord
-from finanzanalyse.contracts.contract_term import ContractTerm
-from finanzanalyse.contracts.dated_note import DatedNote
-from finanzanalyse.contracts.period import Period
-from finanzanalyse.contracts.premium import Premium
+from papierkram.analysis.abo_detector import AboDetector
+from papierkram.analysis.ausgeblieben_detector import AusgebliebenDetector
+from papierkram.analysis.bankgebuehr_detector import BankgebuehrDetector
+from papierkram.analysis.bargeld_detector import BargeldDetector
+from papierkram.analysis.beendet_detector import BeendetDetector
+from papierkram.analysis.darlehen_detector import DarlehenDetector
+from papierkram.analysis.doppelzahlung_detector import DoppelzahlungDetector
+from papierkram.analysis.einmalzahlung_detector import EinmalzahlungDetector
+from papierkram.analysis.geschaeftlich_detector import GeschaeftlichDetector
+from papierkram.analysis.inkasso_detector import InkassoDetector
+from papierkram.analysis.kuendigungsfrist_detector import KuendigungsfristDetector
+from papierkram.analysis.neu_detector import NeuDetector
+from papierkram.analysis.preiserhoehung_detector import PreiserhoehungDetector
+from papierkram.analysis.sollzins_detector import SollzinsDetector
+from papierkram.analysis.trend_detector import TrendDetector
+from papierkram.analysis.unklar_detector import UnklarDetector
+from papierkram.analysis.versicherung_doppelt_detector import VersicherungDoppeltDetector
+from papierkram.contracts.akte_record import AkteRecord
+from papierkram.contracts.contract_term import ContractTerm
+from papierkram.contracts.dated_note import DatedNote
+from papierkram.contracts.period import Period
+from papierkram.contracts.premium import Premium
 
 D = dt.date
 
@@ -309,7 +309,7 @@ class UnklarTest(DetectorCase):
         self.f.booking(D(2026, 4, 9), 1500, "Jemand")
         f = self.one(UnklarDetector)
         self.assertEqual((f.annual_effect_cents, len(f.booking_ids)), (0, 2))
-        self.assertIn("finanz categorize --unclear", f.action)
+        self.assertIn("papierkram categorize --unclear", f.action)
 
     def test_everything_categorised(self):
         self.f.booking(D(2026, 4, 3), -2500, "Bäcker", "Lebensmittel")
@@ -321,7 +321,7 @@ class OwnTransfersTest(DetectorCase):
         savings = self.f.account("savings")
         self.f.periodic("", D(2024, 1, 1), 34, [-20000] * 30 + [-40000] * 4, "Umbuchung", transfer_to=savings)
         self.f.booking(D(2026, 5, 1), -900000, "", "Umbuchung", transfer_to=savings)
-        from finanzanalyse.analysis.finding_engine import FindingEngine
+        from papierkram.analysis.finding_engine import FindingEngine
         self.assertEqual(FindingEngine(self.f.build()).findings(), [])
 
 

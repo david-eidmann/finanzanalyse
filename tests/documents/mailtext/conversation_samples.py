@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from finanzanalyse.documents.mailtext.conversation_attachment import ConversationAttachment
-from finanzanalyse.documents.mailtext.conversation_mail import ConversationMail
+from papierkram.documents.mailtext.conversation_attachment import ConversationAttachment
+from papierkram.documents.mailtext.conversation_mail import ConversationMail
 
 SHOP = "Erika Beispiel <service@beispielwerke.example>"
 GUNNAR = "Gunnar <gunnar@example.org>"

@@ -1,4 +1,4 @@
-# Welche Mail-TEXTE als Dokumente ins Archiv kommen ('finanz dokumente mailtexte'), Gunnar.
+# Welche Mail-TEXTE als Dokumente ins Archiv kommen ('papierkram dokumente mailtexte'), Gunnar.
 #
 # Die Datei ist Pflicht und wird streng gelesen: eine fehlende Tabelle oder ein fehlender Schlüssel, ein unbekannter
 # Schlüssel oder ein regulärer Ausdruck, der sich nicht übersetzen lässt, stoppt den Lauf mit einer Meldung, die Datei
@@ -192,7 +192,7 @@ postfach_domains = ["web.de", "gmx.de", "gmx.net", "gmx.at", "gmx.ch", "gmail.co
 [zurueckhalten]
 # Gespräche, die NIE an die API gehen (auch nicht teilweise): trifft eine Zeile EINE Mail eines Gesprächs, bleibt das
 # ganze Gespräch zurück. Die Vorschau zählt je Muster, was es zurückhält. Lokal ablegen geht trotzdem:
-# 'finanz dokumente mailtexte --nur-zurueckgehaltene --lokal'.
+# 'papierkram dokumente mailtexte --nur-zurueckgehaltene --lokal'.
 # message_ids: Message-IDs (ohne <>), überstehen einen Neuaufbau des Mail-Index
 message_ids = []
 # betreff: Muster mit * und ? auf den Betreff ohne Re:/AW:/WG:, ohne Groß-/Kleinschreibung. Umlaute stehen

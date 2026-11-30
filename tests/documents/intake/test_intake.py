@@ -1,13 +1,13 @@
-"""'finanz dokumente intake' end to end (CliCase, TranscriberFactory.create patched): the drop zone,
+"""'papierkram dokumente intake' end to end (CliCase, TranscriberFactory.create patched): the drop zone,
 lokal/, explicit files, mail extracts, duplicates, Akte match, output, --limit, --dry-run."""
 import datetime as dt
 import json
 from unittest import mock
 
 from documents.intake.intake_case import TODAY, IntakeCase
-from finanzanalyse.documents.transcription.api_key_source import ApiKeySource
-from finanzanalyse.documents.transcription.errors import ApiKeyMissingError
-from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
+from papierkram.documents.transcription.api_key_source import ApiKeySource
+from papierkram.documents.transcription.errors import ApiKeyMissingError
+from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
 from support.fake_transcriber import FakeTranscriber
 
 
@@ -138,7 +138,7 @@ class ReportTest(IntakeCase):
         self.drop("r.txt", "Erfundene Rechnung.\n")
         out = self.run_ok("dokumente", "intake")
         lines = out.splitlines()
-        todo = lines.index("Zu tun (abhaken mit 'finanz dokumente tag add <id> erledigt', Zahlung: bezahlt):")
+        todo = lines.index("Zu tun (abhaken mit 'papierkram dokumente tag add <id> erledigt', Zahlung: bezahlt):")
         # measured on the intake day, nothing can be overdue: a date before eingang is not open
         self.assertIn(f"{TODAY + dt.timedelta(days=1):%d.%m.%Y}  fällig", lines[todo + 1])
         self.assertIn("zahlen: 123,45", lines[todo + 1])
@@ -148,7 +148,7 @@ class ReportTest(IntakeCase):
 
         self.drop("s.txt", "Zweite Rechnung.\n")
         self.drop("kaputt.rtf", "x")
-        code, out, _ = self.finanz("dokumente", "intake", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--json")
         self.assertEqual(code, 1)
         data = json.loads(out)
         self.assertEqual(set(data), {"probelauf", "anzahl", "dateien", "zu_tun", "kosten", "hinweise", "fehlgeschlagen",
@@ -193,7 +193,7 @@ class LimitAndDryRunTest(IntakeCase):
         self.assertIn("Probelauf ohne API und ohne Ablage: 4 Datei(en)", out)
         # the list: only the certain failure (type), not 'key missing'; the preview says it refreshed it
         self.assertEqual(self.rows("SELECT name, reason, tries FROM document_not_filed"), [("tabelle.rtf", "dateityp", 0)])
-        self.assertTrue(out.rstrip().endswith("zeigen mit 'finanz dokumente nicht-aufgenommen'."), out)
+        self.assertTrue(out.rstrip().endswith("zeigen mit 'papierkram dokumente nicht-aufgenommen'."), out)
         self.assertIn("Nicht aufgenommen (nur diese Liste aufgefrischt): 1 gescheitert, 0 ausgelassen", out)
         self.assertIn("inbox/dokumente/brief.pdf (pdf, 1 kB, 1 S., api) - würde scheitern: Gunnar, der Schlüssel", out)
         self.assertIn("tabelle.rtf", out)
@@ -206,11 +206,11 @@ class LimitAndDryRunTest(IntakeCase):
         sentinel = "sk-erfunden-0123456789abcdef"
         source = ApiKeySource(self.tmp / "keine.env", environ={ApiKeySource.VARIABLE: sentinel})
         with mock.patch.object(TranscriberFactory, "key_source", return_value=source) as key_source:
-            code, out, err = self.finanz("dokumente", "intake", "--dry-run", "--json")
+            code, out, err = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertTrue(key_source.called, "the preview asked for the key (the sentinel was there to leak)")
         self.assertEqual(code, 0, err)
         self.assertNotIn(sentinel, out + err)
-        self.assertNotIn(sentinel, (self.data / "finanzanalyse.log").read_text(encoding="utf-8"))
+        self.assertNotIn(sentinel, (self.data / "papierkram.log").read_text(encoding="utf-8"))
         self.assertIsNone(json.loads(out)["dateien"][0]["grund"])
 
     def test_missing_key_aborts_before_the_first_file(self):
@@ -224,7 +224,7 @@ class LimitAndDryRunTest(IntakeCase):
             raise ApiKeyMissingError("Gunnar, der Schlüssel für die Claude-API fehlt")
 
         with mock.patch.object(TranscriberFactory, "create", side_effect=create):
-            code, out, err = self.finanz("dokumente", "intake")
+            code, out, err = self.cli("dokumente", "intake")
         self.assertEqual(code, 1)
         self.assertIn("Schlüssel für die Claude-API fehlt", err)
         self.assertTrue(a.exists() and b.exists())

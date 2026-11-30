@@ -1,7 +1,7 @@
 """AccessGuard without a server: Host, token, method - in that order."""
 import unittest
 
-from finanzanalyse.ui.access_guard import AccessGuard
+from papierkram.ui.access_guard import AccessGuard
 
 TOKEN = "erfundenes-token-0123456789"
 

@@ -3,7 +3,7 @@ import unittest
 from html.parser import HTMLParser
 
 from analysis.report_fixture import ReportFixture
-from finanzanalyse.analysis.html_report import HtmlReport
+from papierkram.analysis.html_report import HtmlReport
 
 _VOID = {"meta", "br", "hr", "img", "input", "link"}
 
@@ -59,8 +59,8 @@ class HtmlReportTest(unittest.TestCase):
         self.assertIn('class="card decided"', self.html)
 
     def test_findings_hint_names_the_real_command(self):
-        self.assertIn("finanz findings preis:7", self.html)
-        self.assertNotIn("finanz findings show", self.html)
+        self.assertIn("papierkram findings preis:7", self.html)
+        self.assertNotIn("papierkram findings show", self.html)
 
     def test_total_row_skips_ended(self):
         # 35880 + 11988 + 118800 (ended 5000 excluded) = 166668

@@ -1,6 +1,6 @@
 import unittest
 
-from finanzanalyse.analysis.depot_summary import DepotSummary
+from papierkram.analysis.depot_summary import DepotSummary
 
 
 class _FakeDepotRepository:

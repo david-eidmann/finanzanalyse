@@ -1,10 +1,10 @@
 """TestCase with an initialised data dir, a migrated database and an ImportService."""
 from banking.fake_statement_importer import CatalogWithStatements
-from finanzanalyse.banking.import_service import ImportService
-from finanzanalyse.core.config import Config
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import MigrationRunner
+from papierkram.banking.import_service import ImportService
+from papierkram.core.config import Config
+from papierkram.core.data_dir import DataDir
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 CONTENT = ("booking_date", "amount_cents", "value_date", "value_date_raw", "booking_text", "purpose",

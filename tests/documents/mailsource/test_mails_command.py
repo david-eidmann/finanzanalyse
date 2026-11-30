@@ -1,4 +1,4 @@
-"""'finanz dokumente mails' end to end (design 'Quellen' 3): selection and filters, --ids, images
+"""'papierkram dokumente mails' end to end (design 'Quellen' 3): selection and filters, --ids, images
 with a size threshold, excluded senders (flag and rules file), provenance of every mail, the preview,
 the staging folder, budget stop and continuation, unreadable mails, --json. Invented mails and data
 only; no network (TranscriberFactory patched)."""
@@ -9,11 +9,11 @@ from unittest import mock
 
 from documents.intake.scripted_transcriber import ScriptedTranscriber
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.archive_run_lock import ArchiveRunLock
-from finanzanalyse.documents.intake.intake import Intake
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.mailsource.mail_staging import MailStaging
-from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError
+from papierkram.documents.intake.archive_run_lock import ArchiveRunLock
+from papierkram.documents.intake.intake import Intake
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.mailsource.mail_staging import MailStaging
+from papierkram.documents.transcription.errors import TranscriptionRefusedError
 from support.foreign_process import ForeignProcess
 
 GEN = "Beispiel Versicherung <service@versicherung-beispiel.example>"
@@ -148,11 +148,11 @@ class DryRunTest(SelectionCase):
         self.addCleanup(living.stop)
         lock = self.data / ArchiveRunLock.NAME
         lock.write_text(json.dumps({"pid": living.pid, "host": socket.gethostname(),
-                                    "command": "finanz dokumente intake", "since": "2026-11-29T10:00:00"}),
+                                    "command": "papierkram dokumente intake", "since": "2026-11-29T10:00:00"}),
                         encoding="utf-8")
         code, out, err = self.mails()
         self.assertEqual(code, 1, out + err)
-        self.assertIn("es läuft schon ein Archivlauf: 'finanz dokumente intake'", out + err)
+        self.assertIn("es läuft schon ein Archivlauf: 'papierkram dokumente intake'", out + err)
         self.assertFalse((self.data / "inbox" / "mail").exists(), "nothing staged under a foreign lock")
         self.assertEqual(self.api.requests, [])
         self.assertEqual(self.selected(), ["Rechnung_A.pdf", "Rechnung_B.pdf"], "the preview still works")
@@ -269,7 +269,7 @@ class UnreadableMailTest(MailsCase):
         self.assertEqual(code, 1, out + err)
         self.assertIn("Nicht lesbare Mails", out)
         self.assertIn(f"Mail {self.mail_id('u1@example.de')} vom 2026-11-26", out)
-        self.assertIn("finanz mail index", err)
+        self.assertIn("papierkram mail index", err)
         self.assertEqual(len(self.indexed()), 1, "the readable mail was archived")
         self.assert_no_staging()
 

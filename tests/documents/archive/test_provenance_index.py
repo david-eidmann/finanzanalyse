@@ -5,8 +5,8 @@ import hashlib
 import json
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.archive.sidecar import Sidecar
 
 A = b"%PDF-1.4 erfundene Rechnung, Fassung aus der Mail"
 B = b"%PDF-1.4 erfundene Rechnung, Scan derselben Rechnung"
@@ -89,28 +89,28 @@ class ProvenanceIndexTest(ArchiveCase):
 
     def test_zeige_shows_origin_and_versions(self):
         self.fill()
-        code, out, err = self.finanz("dokumente", "zeige", sha(A)[:8])
+        code, out, err = self.cli("dokumente", "zeige", sha(A)[:8])
         self.assertEqual(code, 0, out + err)
         self.assertIn("Herkunft         Mail vom 26.11.2026 von Beispiel Service", out)
         self.assertIn("Datei D:\\ablage\\haus\\rechnung.pdf (geändert 01.05.2023 12:00)", out)
         self.assertIn(f"Fassungen        {sha(B)[:8]} ", out)
         self.assertNotIn("Fassung von", out)
-        code, out, _ = self.finanz("dokumente", "zeige", sha(B)[:8])
+        code, out, _ = self.cli("dokumente", "zeige", sha(B)[:8])
         self.assertIn(f"Fassung von      {sha(A)[:8]} 2026-11-29_beispiel-rechnung_", out)
         self.assertIn("Eingang Scan_0012.pdf (geändert 29.11.2026 08:15)", out)
-        code, out, _ = self.finanz("dokumente", "zeige", sha(A)[:8], "--json")
+        code, out, _ = self.cli("dokumente", "zeige", sha(A)[:8], "--json")
         data = json.loads(out)
         self.assertEqual((data["fassungen"], data["textabdruck"], data["herkunft"][0]["message_id"]),
                          ([sha(B)], FP, "abc@beispiel.example"))
 
     def test_zeige_of_a_version_whose_main_is_gone(self):
         self.put(B, slug="beispiel-rechnung-scan", fassung_von="9" * 64)
-        code, out, _ = self.finanz("dokumente", "zeige", sha(B)[:8])
+        code, out, _ = self.cli("dokumente", "zeige", sha(B)[:8])
         self.assertEqual(code, 0)
         self.assertIn(f"Fassung von      {'9' * 8} (nicht im Archiv)", out)
 
     def test_zeige_without_new_keys_shows_no_new_lines(self):
         self.put(C, slug="beispiel-andere")
-        code, out, _ = self.finanz("dokumente", "zeige", sha(C)[:8])
+        code, out, _ = self.cli("dokumente", "zeige", sha(C)[:8])
         for label in ("Herkunft", "Fassung"):
             self.assertNotIn(label, out)

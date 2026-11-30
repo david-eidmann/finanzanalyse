@@ -2,14 +2,14 @@
 differently from the CSV ('KARTENZAHLUNG' -> 'Kartenzahlung', purpose wrapped with stray spaces)."""
 from pathlib import Path
 
-from finanzanalyse.banking.account_identity import AccountIdentity
-from finanzanalyse.banking.bank_file_importer import BankFileImporter
-from finanzanalyse.banking.german_date import GermanDate
-from finanzanalyse.banking.importer_catalog import ImporterCatalog
-from finanzanalyse.banking.parsed_balance import ParsedBalance
-from finanzanalyse.banking.parsed_booking import ParsedBooking
-from finanzanalyse.banking.parsed_file import ParsedFile
-from finanzanalyse.core.money import Money
+from papierkram.banking.account_identity import AccountIdentity
+from papierkram.banking.bank_file_importer import BankFileImporter
+from papierkram.banking.german_date import GermanDate
+from papierkram.banking.importer_catalog import ImporterCatalog
+from papierkram.banking.parsed_balance import ParsedBalance
+from papierkram.banking.parsed_booking import ParsedBooking
+from papierkram.banking.parsed_file import ParsedFile
+from papierkram.core.money import Money
 
 
 class FakeStatementImporter(BankFileImporter):

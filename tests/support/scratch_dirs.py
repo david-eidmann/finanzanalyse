@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from finanzanalyse.core.log_setup import LogSetup
+from papierkram.core.log_setup import LogSetup
 from support.key_isolation import KeyIsolation
 
 

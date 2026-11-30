@@ -1,5 +1,5 @@
 """The real LocalTranscriber (offline), recording its requests like FakeTranscriber does."""
-from finanzanalyse.documents.transcription.local_transcriber import LocalTranscriber
+from papierkram.documents.transcription.local_transcriber import LocalTranscriber
 
 
 class RecordingLocalTranscriber(LocalTranscriber):

@@ -1,7 +1,9 @@
 # Regeln für Agenten in diesem Repo
 
 Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/modules.md`.
-Überblick und Kommandos: `README.md`. Browser-Ansicht `finanz ui`: `docs/ui.md`.
+Überblick und Kommandos: `README.md`. Browser-Ansicht `papierkram ui`: `docs/ui.md`.
+Das Programm heißt Papierkram, das Kommando `papierkram`; `finanz` ist ein gleichwertiger Alias (der
+Repo-Ordner behält seinen alten Namen).
 
 ## Harte Regeln
 
@@ -9,10 +11,10 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
   Zugangsdaten, **Dokumente** (Originale und Abschriften). Bankdaten und Dokumente liegen nur in
   `daten/` (gitignored), nirgends sonst im Repo.
 - **Nie `git clean -x`** (auch nicht `-X`/`-fdx`) – es löscht `daten/` mit DB und Rohdateien.
-- **Nie von Hand in `daten/` schreiben** (Datenbank, Rohdateien, `state.toml`): nur über `finanz`.
+- **Nie von Hand in `daten/` schreiben** (Datenbank, Rohdateien, `state.toml`): nur über `papierkram`.
   Dateien in den Eingang `daten/inbox/` (auch `inbox/dokumente/`) legen ist erlaubt. Unter
   `daten/dokumente/` ändern Agenten nichts von Hand: Originale nie, Begleitdateien (`.md`) nur über
-  `finanz` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
+  `papierkram` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
 - **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
 - **Echte API-Aufrufe** (`dokumente intake`, `dokumente mails`, `dokumente transkribieren`, `dokumente uebernehmen`,
   `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
@@ -27,7 +29,7 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
   Nummernbereich des Moduls (`docs/data_model.md`), nie eine alte ändern.
 - Tests und Versuche nur mit temporären Verzeichnissen (`--data-dir`), nie mit dem echten `daten/`,
   nie mit `G:\`, nie mit dem echten Schlüssel in der Anmeldeinformationsverwaltung.
-- `finanz ui` startet Gunnar; Agenten starten es nie gegen das echte `daten/` und legen nie die Desktop-Verknüpfung
+- `papierkram ui` startet Gunnar; Agenten starten es nie gegen das echte `daten/` und legen nie die Desktop-Verknüpfung
   (`--verknuepfung`) an. Versuche nur mit `--data-dir` auf ein temporäres Archiv (`tests/ui/demo_archive.py`).
 - Keine gefilterten Bankexporte importieren; Buchungen nur nach Gunnars Entscheidung zusammenführen.
 - Keine Anlage- oder Rechtsberatung: Fakten, Beträge, Fristen nennen, die Entscheidung benennen.
@@ -40,7 +42,7 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
 - `regeln/tags.toml` (Schlagwort-Katalog), `regeln/kategorien.toml`, `regeln/regeln.toml`: committet.
   Wahrheit für Kategorien (manuelle
   Zuordnungen `categorize --set` liegen dagegen in der DB und werden nie überschrieben).
-- `src/finanzanalyse/<modul>/`, Tests `tests/<modul>/`, Doku `docs/`, Skills `.claude/skills/`.
+- `src/papierkram/<modul>/`, Tests `tests/<modul>/`, Doku `docs/`, Skills `.claude/skills/`.
 - PDFs/CSVs im Repo-Wurzelverzeichnis ignoriert Git.
 
 ## Skills
@@ -53,7 +55,7 @@ Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/
 
 - Tests: `.venv\Scripts\python -m unittest discover -s tests`; nur erfundene Daten (keine echten Namen,
   IBANs, Beträge).
-- Python: eine Klasse pro Datei, `FinanzError`-Unterklassen statt Loggen-und-Weitermachen,
+- Python: eine Klasse pro Datei, `UserError`-Unterklassen statt Loggen-und-Weitermachen,
   `logging` statt `print`, Benutzertexte über `ctx.output` (deutsch, Anrede Gunnar), Dateien über
   `AtomicWriter`; Bezeichner englisch, Doku und CLI-Text deutsch. Wiederverwendbares zentral
   (`Money`, `FileHash`, `Config`, `Database`), nichts kopieren.

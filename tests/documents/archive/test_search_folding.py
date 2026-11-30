@@ -2,8 +2,8 @@
 müller/mueller, straße/strasse, gärtnerei/gaertnerei find each other - also after a reindex."""
 from documents.archive.archive_case import ArchiveCase
 from documents.archive.test_tag_service import CATALOG, content
-from finanzanalyse.documents.archive.archive_search import ArchiveSearch
-from finanzanalyse.documents.archive.folded_snippet import FoldedSnippet
+from papierkram.documents.archive.archive_search import ArchiveSearch
+from papierkram.documents.archive.folded_snippet import FoldedSnippet
 
 
 class SearchFoldingTest(ArchiveCase):

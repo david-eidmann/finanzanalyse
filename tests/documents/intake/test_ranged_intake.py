@@ -15,15 +15,15 @@ from documents.intake.scripted_transcriber import ScriptedTranscriber
 from documents.transcription.fake_sdk_client import FakeSdkClient, message
 from documents.transcription.test_pdf_probe import BAD_MEDIABOX, ENCRYPTED
 from documents.transcription.test_ranged_transcription import pages_answer, part_message
-from finanzanalyse.db.database import Database
-from finanzanalyse.documents.intake.archive_cost import ArchiveCost
-from finanzanalyse.documents.intake.cost_estimate import CostEstimate
-from finanzanalyse.documents.intake.intake_scheduler import IntakeScheduler
-from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.errors import ApiCallError
-from finanzanalyse.documents.transcription.page_markers import PageMarkers
-from finanzanalyse.documents.transcription.secret_scrubber import SecretScrubber
+from papierkram.db.database import Database
+from papierkram.documents.intake.archive_cost import ArchiveCost
+from papierkram.documents.intake.cost_estimate import CostEstimate
+from papierkram.documents.intake.intake_scheduler import IntakeScheduler
+from papierkram.documents.notfiled.paid_failures import PaidFailures
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.errors import ApiCallError
+from papierkram.documents.transcription.page_markers import PageMarkers
+from papierkram.documents.transcription.secret_scrubber import SecretScrubber
 
 SONNET = "claude-sonnet-5-5"
 
@@ -42,7 +42,7 @@ class RangedIntakeTest(IntakeCase):
                                      scrubber=SecretScrubber("sk-ant-api03-ERFUNDEN-intake-range"))
 
     def intake_json(self, *args, ok=True) -> dict:
-        code, out, err = self.finanz("dokumente", "intake", "--json", *args)
+        code, out, err = self.cli("dokumente", "intake", "--json", *args)
         self.assertEqual(code, 0 if ok else 1, out + err)
         return json.loads(out)
 
@@ -156,7 +156,7 @@ class AbortDuringLongDocumentTest(IntakeCase):
     def test_ctrl_c_stops_the_remaining_range_calls_and_remembers_the_paid_one(self):
         self.long_document()
         with self.ctrl_c(1):
-            code, out, _ = self.finanz("dokumente", "intake", "--json")
+            code, out, _ = self.cli("dokumente", "intake", "--json")
         data = json.loads(out)
         self.assertEqual(code, 1)
         self.assertIn("Strg+C", data["abgebrochen"])
@@ -173,7 +173,7 @@ class AbortDuringLongDocumentTest(IntakeCase):
     def test_a_second_ctrl_c_still_remembers_the_paid_range_call(self):
         self.long_document()
         with self.ctrl_c(2), self.assertRaises(KeyboardInterrupt):
-            self.finanz("dokumente", "intake", "--json")
+            self.cli("dokumente", "intake", "--json")
         self.assertEqual((len(self.client.calls), self.store_files()), (1, []))
         failure = self.paid(self.sha(self.long))
         self.assertEqual((failure.reason, failure.calls), ("abbruch", 1), "paid: never sent again by itself")
@@ -184,7 +184,7 @@ class AbortDuringLongDocumentTest(IntakeCase):
         self.api = ScriptedTranscriber()
         self.api.hooks["brief.txt"] = lambda: self.release.wait(ScriptedTranscriber.WAIT)
         with self.ctrl_c(2), self.assertRaises(KeyboardInterrupt):
-            self.finanz("dokumente", "intake", "--json")
+            self.cli("dokumente", "intake", "--json")
         self.assertEqual(self.api.calls, ["brief.txt"])
         self.assertEqual(self.indexed(), [self.sha(b"Erfundener Brief.\n")], "the paid answer is in the archive")
         self.assertFalse(letter.exists(), "stored and released by the normal path")
@@ -203,7 +203,7 @@ class UnreadablePdfIntakeTest(IntakeCase):
 
     def test_a_locally_unreadable_pdf_is_sent_unchecked_by_content_but_not_from_a_bank_folder(self):
         self.drop("scan.pdf", BAD_MEDIABOX)
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json")
         data = json.loads(out)
         self.assertEqual(data["dateien"][0]["vorschau"], "neu")
         self.assertEqual(data["ohne_textschicht"], ["inbox/dokumente/scan.pdf"])
@@ -221,7 +221,7 @@ class UnreadablePdfIntakeTest(IntakeCase):
             self.drop(name, BAD_MEDIABOX + f"% {n}\n".encode())
             self.api.results[name] = ApiCallError(f"{name}: API-Fehler 400 (ungültige Anfrage)", status=400)
         self.drop("brief.txt", "Erfundener Brief.\n")
-        code, out, _ = self.finanz("dokumente", "intake", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--json")
         data = json.loads(out)
         self.assertEqual((code, data["abgebrochen"]), (1, None))
         reasons_text = [f["grund"] for f in data["dateien"] if f["quelle"].endswith(".pdf")]

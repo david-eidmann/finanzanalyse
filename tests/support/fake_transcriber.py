@@ -19,15 +19,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from finanzanalyse.core.file_hash import FileHash
-from finanzanalyse.documents.localtext.local_text_notes import LocalTextNotes
-from finanzanalyse.documents.transcription.header_prompt import HeaderPrompt
-from finanzanalyse.documents.transcription.name_question import NameQuestion
-from finanzanalyse.documents.transcription.name_verdict import NameVerdict
-from finanzanalyse.documents.transcription.transcriber import Transcriber
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
-from finanzanalyse.documents.transcription.transcription_result import TranscriptionResult
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.core.file_hash import FileHash
+from papierkram.documents.localtext.local_text_notes import LocalTextNotes
+from papierkram.documents.transcription.header_prompt import HeaderPrompt
+from papierkram.documents.transcription.name_question import NameQuestion
+from papierkram.documents.transcription.name_verdict import NameVerdict
+from papierkram.documents.transcription.transcriber import Transcriber
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.transcription_result import TranscriptionResult
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 
 _UNSET = object()
 

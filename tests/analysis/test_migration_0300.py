@@ -1,8 +1,8 @@
 import shutil
 import sqlite3
 
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import DEFAULT_DIR, MigrationRunner
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import DEFAULT_DIR, MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 MIGRATION = "0300_analysis_categories.sql"

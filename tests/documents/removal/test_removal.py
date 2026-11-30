@@ -1,19 +1,19 @@
-"""'finanz dokumente entfernen' end to end with invented documents in a temp data dir: the preview changes
+"""'papierkram dokumente entfernen' end to end with invented documents in a temp data dir: the preview changes
 nothing, --ja needs a reason, an address selection spares a document with another provenance, version
 links are repaired, booking links go into the record, a backup run after a removal deletes it from the
 cloud copy, a restore skips it, a re-admitted document is backed up again."""
 import datetime as dt
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.backup.backup_report import BackupReport
-from finanzanalyse.backup.backup_restorer import BackupRestorer
-from finanzanalyse.backup.backup_service import BackupService
-from finanzanalyse.backup.backup_verifier import BackupVerifier
-from finanzanalyse.backup.key_store import KeyStore
-from finanzanalyse.core.config import Config
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.removal.removal_record import RemovalRecord
-from finanzanalyse.mail.mail_index import MailIndex
+from papierkram.backup.backup_report import BackupReport
+from papierkram.backup.backup_restorer import BackupRestorer
+from papierkram.backup.backup_service import BackupService
+from papierkram.backup.backup_verifier import BackupVerifier
+from papierkram.backup.key_store import KeyStore
+from papierkram.core.config import Config
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.removal.removal_record import RemovalRecord
+from papierkram.mail.mail_index import MailIndex
 
 SHARED = "info@firma.example"
 
@@ -44,7 +44,7 @@ class RemovalTest(ArchiveCase):
         index.close()
 
     def entfernen(self, *argv):
-        return self.finanz("dokumente", "entfernen", *argv)
+        return self.cli("dokumente", "entfernen", *argv)
 
     def files(self) -> dict:
         return {p.relative_to(self.data).as_posix(): p.read_bytes()
@@ -86,7 +86,7 @@ class RemovalTest(ArchiveCase):
                          ("Sammelpostfach", "Rechnung A", self.only_shared.sidecar_sha256))
         self.assertEqual(first.buchungen[0]["buchung"], transaction)
         self.assertEqual(first.herkunft[0].message_id, "m1@x")
-        code, out, _ = self.finanz("dokumente", "reindex", "--pruefen")
+        code, out, _ = self.cli("dokumente", "reindex", "--pruefen")
         self.assertNotIn("entfernt.toml", out, "the record is no archive problem")
         code, out, _ = self.entfernen("--liste")
         self.assertIn("Grund: Sammelpostfach - bleibt draußen", out)
@@ -103,7 +103,7 @@ class RemovalTest(ArchiveCase):
         code, out, err = self.entfernen(scan.sha256[:8], "--ja", "--grund", "Test")
         self.assertEqual(code, 0, out + err)
         self.assertEqual(self.store.find(copy.sha256).sidecar_sha256, before, "a removed version leaves its main alone")
-        code, out, err = self.finanz("dokumente", "reindex", "--pruefen")
+        code, out, err = self.cli("dokumente", "reindex", "--pruefen")
         self.assertNotIn("fassung_von", out + err, "no link points into the void")
 
     def test_backup_after_removal_is_consistent(self):

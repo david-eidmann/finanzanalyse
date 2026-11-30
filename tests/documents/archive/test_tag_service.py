@@ -3,12 +3,12 @@ import hashlib
 from collections import Counter
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.archive.sidecar_error import SidecarError
-from finanzanalyse.documents.archive.tag_catalog import TagCatalog
-from finanzanalyse.documents.archive.tag_filter import TagFilter
-from finanzanalyse.documents.archive.tag_error import TagError
-from finanzanalyse.documents.archive.tag_service import TagService
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.sidecar_error import SidecarError
+from papierkram.documents.archive.tag_catalog import TagCatalog
+from papierkram.documents.archive.tag_filter import TagFilter
+from papierkram.documents.archive.tag_error import TagError
+from papierkram.documents.archive.tag_service import TagService
 
 CATALOG = TagCatalog.from_data({"tag": [
     {"name": "arbeit", "beschreibung": "Berufliches", "umfasst": ["gärtnerei", "firma"]},

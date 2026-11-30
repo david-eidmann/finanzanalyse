@@ -1,0 +1,43 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+titel = "__TITEL__"
+anbieter = ""                 # Vertragspartner, z. B. "Musterversicherung AG"
+art = ""                      # kurz, klein, mit _: kfz_haftpflicht, hausrat, strom, girokonto, ...
+vertragsnummer = ""           # Versicherungsschein-/Vertrags-/Kundennummer
+status = "aktiv"              # aktiv | gekündigt | beendet | thema (keine Vertragsakte)
+notizen = "notizen.md"        # freie Notizen, relativ zu diesem Ordner
+
+[laufzeit]
+beginn = ""                   # erster Vertragstag, JJJJ-MM-TT (ohne Anführungszeichen) oder ""
+erstes_ende = ""              # letzter Tag der ersten Laufzeit ("Ablauf 01.01. 0 Uhr" = 31.12.)
+dauer = ""                    # statt erstes_ende: "24 Monate" ab beginn
+verlaengerung = ""            # "12 Monate" | "unbefristet" (danach jederzeit kündbar) | "keine"
+kuendigungsfrist = ""         # vor Ablauf: "1 Monat", "3 Monate", "6 Wochen", "14 Tage"
+kuendigungsfrist_text = ""    # Klausel im Wortlaut, wenn sie nicht in dieses Schema passt
+ende = ""                     # nur bei gekündigt/beendet: letzter Vertragstag
+
+[zahlung]
+intervall = ""                # monatlich | zweimonatlich | vierteljährlich | halbjährlich | jährlich
+
+# Woran die Buchungen dieser Akte zu erkennen sind (mehrere Blöcke erlaubt, je mind. ein Feld):
+# [[zahlungsempfaenger]]
+# name_muster = "musterversicherung"   # regulärer Ausdruck auf den Namen, Groß/Klein egal
+# iban = ""                            # Konto des Anbieters (Leerzeichen egal, Prüfziffer wird geprüft)
+# glaeubiger_id = ""                   # Gläubiger-ID der Lastschrift, z. B. DE98ZZZ09999999999
+# mandatsreferenz = ""
+
+# Beiträge laut Unterlagen, ein Block je Änderung (Betrag je Zahlungsintervall, als Text):
+# [[beitrag]]
+# ab = 2026-01-01
+# betrag = "123,45"
+# intervall = ""                       # nur wenn abweichend von [zahlung]
+# festgesetzt = 2025-11-20             # Datum des Schreibens; ein späteres ersetzt einen Beitrag mit gleichem ab
+# quelle = "Beitragsrechnung_2026.pdf"   # Dokument dieser Akte im Archiv: Dateiname oder Originalname
+# notiz = ""
+
+# Datierte Fristen und Hinweise (Sonderkündigungsrecht, Rückmeldefristen, ...); werden nicht berechnet:
+# [[termin]]
+# datum = 2026-12-31
+# art = "sonderkuendigung"             # sonderkuendigung | frist | hinweis
+# text = "Sonderkündigungsrecht wegen Beitragserhöhung, Eingang beim Anbieter"
+# quelle = ""

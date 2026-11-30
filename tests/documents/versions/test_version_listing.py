@@ -5,9 +5,9 @@ import datetime as dt
 from unittest import mock
 
 from documents.versions.versions_case import VersionsCase, invoice
-from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
-from finanzanalyse.documents.versions.version_listing import VersionListing
-from finanzanalyse.documents.versions.version_matcher import VersionMatcher
+from papierkram.documents.archive.archive_repository import ArchiveRepository
+from papierkram.documents.versions.version_listing import VersionListing
+from papierkram.documents.versions.version_matcher import VersionMatcher
 
 
 class Cancelled(Exception):

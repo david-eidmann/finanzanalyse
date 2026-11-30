@@ -6,8 +6,8 @@ import datetime as dt
 import itertools
 from typing import Sequence
 
-from finanzanalyse.analysis.booking import Booking
-from finanzanalyse.analysis.counterparty import Counterparty
+from papierkram.analysis.booking import Booking
+from papierkram.analysis.counterparty import Counterparty
 
 
 class SeriesFactory:

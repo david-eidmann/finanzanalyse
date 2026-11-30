@@ -1,12 +1,12 @@
 """Invented mail catalog entries and the shipped rules for the selection tests of 'dokumente mailtexte'."""
 import itertools
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.mailsource.address_exclusion import AddressExclusion
-from finanzanalyse.documents.mailtext.hold_back import HoldBack
-from finanzanalyse.documents.mailtext.mail_text_planner import MailTextPlanner
-from finanzanalyse.documents.mailtext.mail_text_rules import MailTextRules
-from finanzanalyse.mail.mail_catalog_entry import MailCatalogEntry
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.mailsource.address_exclusion import AddressExclusion
+from papierkram.documents.mailtext.hold_back import HoldBack
+from papierkram.documents.mailtext.mail_text_planner import MailTextPlanner
+from papierkram.documents.mailtext.mail_text_rules import MailTextRules
+from papierkram.mail.mail_catalog_entry import MailCatalogEntry
 
 GUNNAR = "gunnar@example.de"
 RULES_FILE = DataDir.repo_root() / "regeln" / MailTextRules.FILE_NAME

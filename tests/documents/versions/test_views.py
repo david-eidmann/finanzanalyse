@@ -3,7 +3,7 @@ the note and stands for the whole paper (computed when reading: tags, Akten, dea
 --mit-fassungen shows all; tag/akte act on the named file only; the dubletten command."""
 import datetime as dt
 
-from finanzanalyse.documents.akte_documents import AkteDocuments
+from papierkram.documents.akte_documents import AkteDocuments
 from documents.versions.versions_case import VersionsCase
 
 
@@ -13,7 +13,7 @@ class ViewsTest(VersionsCase):
         self.digital, self.scan = self.digital_and_scan(
             tags=("rechnung",), akten=("haus/beispiel_strom",), faellig=dt.date(2026, 12, 20),
             handlungsbedarf="Abschlag prüfen")
-        code, _, err = self.finanz("dokumente", "dubletten", "verknuepfen", self.digital.sha256[:8],
+        code, _, err = self.cli("dokumente", "dubletten", "verknuepfen", self.digital.sha256[:8],
                                    self.scan.sha256[:8])
         self.assertEqual(code, 0, err)
 
@@ -21,7 +21,7 @@ class ViewsTest(VersionsCase):
         rows = self.run_json("liste")
         self.assertEqual([r["id"] for r in rows], [self.digital.sha256])
         self.assertEqual(rows[0]["anzahl_fassungen"], 1)
-        code, out, _ = self.finanz("dokumente", "liste")
+        code, out, _ = self.cli("dokumente", "liste")
         self.assertIn("(+1 Fassung)", out)
         everything = self.run_json("liste", "--mit-fassungen")
         self.assertEqual({r["id"] for r in everything}, {self.digital.sha256, self.scan.sha256})
@@ -51,9 +51,9 @@ class ViewsTest(VersionsCase):
         self.assertEqual(docs.resolve("Scan_0007.pdf").sha256, self.scan.sha256)
 
     def test_tag_and_akte_act_on_the_named_file_only(self):
-        code, out, err = self.finanz("dokumente", "tag", "add", self.scan.sha256[:8], "erledigt")
+        code, out, err = self.cli("dokumente", "tag", "add", self.scan.sha256[:8], "erledigt")
         self.assertEqual(code, 0, err)
-        code, out, err = self.finanz("dokumente", "akte", self.scan.sha256[:8], "haus/anderes")
+        code, out, err = self.cli("dokumente", "akte", self.scan.sha256[:8], "haus/anderes")
         self.assertEqual(code, 0, err)
         main, version = self.doc(self.digital), self.doc(self.scan)
         self.assertNotIn("erledigt", main.tag_keys)
@@ -61,7 +61,7 @@ class ViewsTest(VersionsCase):
         self.assertIn("haus/anderes", version.akten)
         self.assertEqual([d["id"] for d in self.run_json("liste", "--akte", "haus/anderes")], [self.digital.sha256])
         self.assertEqual(self.run_json("fristen", "--stichtag", "2026-11-29"), [], "the scan's items are ticked off")
-        code, out, _ = self.finanz("dokumente", "tag", "remove", self.digital.sha256[:8], "erledigt")
+        code, out, _ = self.cli("dokumente", "tag", "remove", self.digital.sha256[:8], "erledigt")
         self.assertIn(f"tag remove {self.scan.sha256[:8]} erledigt", out, "names the file that carries the tag")
 
     def test_zeige_shows_the_link_both_ways(self):
@@ -76,9 +76,9 @@ class DublettenCommandTest(VersionsCase):
         digital, scan = self.digital_and_scan()
         listing = self.run_json("dubletten")
         self.assertEqual(len(listing["sicher_noch_nicht_verknuepft"]), 1)
-        command = f"finanz dokumente dubletten verknuepfen {digital.sha256[:8]} {scan.sha256[:8]}"
+        command = f"papierkram dokumente dubletten verknuepfen {digital.sha256[:8]} {scan.sha256[:8]}"
         for argv in (("suchen", "--dry-run"), ("suchen",)):
-            code, out, err = self.finanz("dokumente", "dubletten", *argv)
+            code, out, err = self.cli("dokumente", "dubletten", *argv)
             self.assertEqual(code, 0, err)
             self.assertIn("nichts verknüpft", out)
             self.assertIn("Sicher dasselbe Papier, noch nicht verknüpft (1)", out)
@@ -87,26 +87,26 @@ class DublettenCommandTest(VersionsCase):
         searched = self.run_json("dubletten", "suchen")
         self.assertIn("nichts verknüpft", searched["hinweis"])
         self.assertEqual([p["befehle"]["verknuepfen"] for p in searched["sicher_noch_nicht_verknuepft"]], [command])
-        code, out, err = self.finanz(*command.split()[1:])
+        code, out, err = self.cli(*command.split()[1:])
         self.assertEqual(code, 0, err)
-        code, out, _ = self.finanz("dokumente", "dubletten")
+        code, out, _ = self.cli("dokumente", "dubletten")
         self.assertIn("Papiere mit Fassungen (1)", out)
-        code, out, err = self.finanz("dokumente", "dubletten", "trennen", scan.sha256[:8], digital.sha256[:8])
+        code, out, err = self.cli("dokumente", "dubletten", "trennen", scan.sha256[:8], digital.sha256[:8])
         self.assertEqual(code, 0, err)
         self.assertIn("keine Fassung von", out)
-        code, _, err = self.finanz("dokumente", "dubletten", "verknuepfen", digital.sha256[:8], scan.sha256[:8])
+        code, _, err = self.cli("dokumente", "dubletten", "verknuepfen", digital.sha256[:8], scan.sha256[:8])
         self.assertEqual(code, 1)
         self.assertIn("--trotzdem", err)
-        code, out, err = self.finanz("dokumente", "dubletten", "verknuepfen", digital.sha256[:8], scan.sha256[:8],
+        code, out, err = self.cli("dokumente", "dubletten", "verknuepfen", digital.sha256[:8], scan.sha256[:8],
                                      "--trotzdem")
         self.assertEqual(code, 0, err)
         self.assertIn("verknüpft", out)
 
     def test_wrong_arguments(self):
-        code, _, err = self.finanz("dokumente", "dubletten", "trennen", "abcd")
+        code, _, err = self.cli("dokumente", "dubletten", "trennen", "abcd")
         self.assertEqual(code, 1)
         self.assertIn("braucht 2", err)
-        code, _, err = self.finanz("dokumente", "dubletten", "liste", "--dry-run")
+        code, _, err = self.cli("dokumente", "dubletten", "liste", "--dry-run")
         self.assertEqual(code, 1)
 
     def test_suchen_back_fills_the_fingerprint_from_the_text_layer(self):

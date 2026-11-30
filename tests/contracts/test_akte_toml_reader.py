@@ -5,11 +5,11 @@ import unittest
 from pathlib import Path
 
 from contracts.sample_akte import SAMPLE_TOML
-from finanzanalyse.contracts.akte_template import AkteTemplate
-from finanzanalyse.contracts.akte_toml_error import AkteTomlError
-from finanzanalyse.contracts.akte_toml_reader import AkteTomlReader
-from finanzanalyse.contracts.contract_term import ContractTerm
-from finanzanalyse.contracts.period import Period
+from papierkram.contracts.akte_template import AkteTemplate
+from papierkram.contracts.akte_toml_error import AkteTomlError
+from papierkram.contracts.akte_toml_reader import AkteTomlReader
+from papierkram.contracts.contract_term import ContractTerm
+from papierkram.contracts.period import Period
 from support.scratch_dirs import TempDirTestCase
 
 KEY = "versicherung/hausrat_beispiel"

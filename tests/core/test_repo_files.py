@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import unittest
 
-from finanzanalyse.core.data_dir import DataDir
+from papierkram.core.data_dir import DataDir
 
 
 class RepoFilesTest(unittest.TestCase):
@@ -52,7 +52,7 @@ class RepoFilesTest(unittest.TestCase):
         if shutil.which("git") is None or not (root / ".git").exists():
             self.skipTest("kein Git-Checkout")
         result = subprocess.run(["git", "-C", str(root), "check-attr", "eol", "--",
-                                 "src/finanzanalyse/db/migrations/0001_core_tables.sql"],
+                                 "src/papierkram/db/migrations/0001_core_tables.sql"],
                                 capture_output=True, text=True, encoding="utf-8")
         self.assertIn("eol: lf", result.stdout)
 
@@ -65,7 +65,7 @@ class RepoFilesTest(unittest.TestCase):
             declared = tomllib.load(f)["tool"]["setuptools"]["package-data"]
         src = root / "src"
         missing = []
-        for path in (src / "finanzanalyse").rglob("*"):
+        for path in (src / "papierkram").rglob("*"):
             if not path.is_file() or path.suffix in (".py", ".pyc") or path.name.startswith("temp_"):
                 continue
             package = ".".join(path.parent.relative_to(src).parts)
@@ -79,7 +79,7 @@ class RepoFilesTest(unittest.TestCase):
 
     def test_packaged_data_is_found_through_importlib(self):
         from importlib import resources
-        migrations = resources.files("finanzanalyse.db") / "migrations"
+        migrations = resources.files("papierkram.db") / "migrations"
         self.assertTrue((migrations / "0001_core_tables.sql").is_file())
 
 

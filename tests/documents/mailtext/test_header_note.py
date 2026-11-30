@@ -6,14 +6,14 @@ from datetime import date, datetime, timedelta
 
 from documents.mailtext.conversation_samples import CONVERSATIONS, mail
 from documents.transcription.fake_sdk_client import FakeSdkClient, answer, message
-from finanzanalyse.documents.mailtext.conversation_file import ConversationFile
-from finanzanalyse.documents.mailtext.conversation_text import ConversationText
-from finanzanalyse.documents.transcription import header_prompt
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.document_media_type import DocumentMediaType
-from finanzanalyse.documents.transcription.header_prompt import HeaderPrompt
-from finanzanalyse.documents.transcription.ranged_transcriber import RangedTranscriber
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.mailtext.conversation_file import ConversationFile
+from papierkram.documents.mailtext.conversation_text import ConversationText
+from papierkram.documents.transcription import header_prompt
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.document_media_type import DocumentMediaType
+from papierkram.documents.transcription.header_prompt import HeaderPrompt
+from papierkram.documents.transcription.ranged_transcriber import RangedTranscriber
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
 from support.scratch_dirs import TempDirTestCase
 
 TAGS = (("rechnung", "jede Rechnung"),)

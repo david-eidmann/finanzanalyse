@@ -2,8 +2,8 @@
 of reason 'abgeschnitten' - no paid call is forgotten - and the old table is gone. Invented data."""
 import shutil
 
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import DEFAULT_DIR, MigrationRunner
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import DEFAULT_DIR, MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 

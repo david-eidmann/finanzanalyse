@@ -8,13 +8,13 @@ from decimal import Decimal
 from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.documents.archive.archive_store_error import ArchiveStoreError
-from finanzanalyse.documents.archive.document_store import DocumentStore
-from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
-from finanzanalyse.documents.transcription.errors import (InvalidTranscriptionResponseError,
+from papierkram.documents.archive.archive_store_error import ArchiveStoreError
+from papierkram.documents.archive.document_store import DocumentStore
+from papierkram.documents.notfiled.paid_failures import PaidFailures
+from papierkram.documents.transcription.errors import (InvalidTranscriptionResponseError,
                                                           TranscriptionIncompleteError, TranscriptionRefusedError,
                                                           TranscriptionTruncatedError)
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 
 USAGE = TranscriptionUsage("claude-sonnet-5-5", 30000, 2000)
 
@@ -42,7 +42,7 @@ class PaidFailureTest(IntakeCase):
         out, _ = self.run_fails("dokumente", "intake")
         self.assertEqual(len(self.api.requests), len(errors), "the second run sends nothing")
         self.assertEqual(out.count("schon einmal an die API geschickt und bezahlt"), len(errors))
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json")
         data = json.loads(out)
         self.assertEqual(code, 1)
         self.assertEqual(data["vorschau"]["schon bezahlt und gescheitert"], len(errors))

@@ -9,15 +9,15 @@ from unittest import mock
 import pyrage
 from pyrage import x25519
 
-from finanzanalyse.backup.age_cipher import AgeCipher
-from finanzanalyse.backup.backup_restorer import BackupRestorer
-from finanzanalyse.backup.backup_service import BackupService
-from finanzanalyse.backup.backup_verifier import BackupVerifier
-from finanzanalyse.backup.mirrored_tree import MirroredTree
-from finanzanalyse.core.config import Config
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.core.errors import BackupError
-from finanzanalyse.core.file_hash import FileHash
+from papierkram.backup.age_cipher import AgeCipher
+from papierkram.backup.backup_restorer import BackupRestorer
+from papierkram.backup.backup_service import BackupService
+from papierkram.backup.backup_verifier import BackupVerifier
+from papierkram.backup.mirrored_tree import MirroredTree
+from papierkram.core.config import Config
+from papierkram.core.data_dir import DataDir
+from papierkram.core.errors import BackupError
+from papierkram.core.file_hash import FileHash
 from support.backup_fixture import BackupFixture
 from support.cli_case import CliCase
 from support.fake_keyring import FakeKeyring
@@ -183,7 +183,7 @@ class DocumentTreeTest(BackupFixture):
         self.assertFalse(any(fresh.bank.rglob("*.csv")), "only the tree asked for")
         text = " ".join(report.lines)
         self.assertIn("Archivdateien (dokumente): 2 wiederhergestellt, 0 waren schon da", text)
-        self.assertIn("finanz dokumente reindex", text)
+        self.assertIn("papierkram dokumente reindex", text)
 
     def test_restore_never_overwrites_a_later_edit(self):
         self.service.run(DAY)
@@ -281,20 +281,20 @@ class MirroredTreeTest(BackupFixture):
 
 class RestoreDocumentsCommandTest(CliCase):
     def test_restore_dokumente_on_a_new_machine(self):
-        self.assertEqual(self.finanz("init", "--cloud-dir", str(self.cloud))[0], 0)
-        code, out, _ = self.finanz("backup", "key", "create")
+        self.assertEqual(self.cli("init", "--cloud-dir", str(self.cloud))[0], 0)
+        code, out, _ = self.cli("backup", "key", "create")
         identity = next(line for line in out.splitlines() if line.startswith("AGE-SECRET-KEY-1"))
         doc = self.data / "dokumente" / "2026" / "2026-03-01_erfunden_0a1b2c3d.pdf"
         doc.parent.mkdir(parents=True)
         doc.write_bytes(ORIGINAL)
-        code, out, err = self.finanz("backup", "run")
+        code, out, err = self.cli("backup", "run")
         self.assertEqual(code, 0, out + err)
         self.assertIn("1 neue Datei(en) in dokumente", out)
 
         self.data = self.tmp / "neu"
         self.keyring = FakeKeyring()
-        self.assertEqual(self.finanz("backup", "key", "import", stdin=io.StringIO(identity + "\n"))[0], 0)
-        code, out, err = self.finanz("backup", "restore", "--source", "cloud", "--cloud-dir", str(self.cloud),
+        self.assertEqual(self.cli("backup", "key", "import", stdin=io.StringIO(identity + "\n"))[0], 0)
+        code, out, err = self.cli("backup", "restore", "--source", "cloud", "--cloud-dir", str(self.cloud),
                                      "--settings", "--dokumente")
         self.assertEqual(code, 0, out + err)
         self.assertEqual((self.data / "dokumente" / "2026" / doc.name).read_bytes(), ORIGINAL)

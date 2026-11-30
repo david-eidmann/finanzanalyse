@@ -3,8 +3,8 @@ when the run ends - also when the run fails, also with a read-only file in it.""
 import os
 import stat
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.intake.zip_staging import ZipStaging
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.intake.zip_staging import ZipStaging
 from support.scratch_dirs import TempDirTestCase
 
 

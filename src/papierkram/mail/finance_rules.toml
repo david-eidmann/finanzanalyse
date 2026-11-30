@@ -1,0 +1,153 @@
+# Finanz-Vorfilter für Mails (docs/mail.md, Abschnitt "Regeldatei").
+# Gunnar, diese Datei darfst du frei bearbeiten. Nach einer Änderung bewertet
+# 'papierkram mail index' alle Mails im Index neu (ohne die Postfächer neu zu lesen).
+# Eigene Datei statt dieser: settings.toml, [mail] finance_rules = "<Pfad>".
+#
+# Bewertung je Mail und Klasse: Treffer werden gewichtet addiert, die Klasse mit den meisten
+# Punkten gewinnt; ab min_score gilt die Mail als finanzrelevant, ab high_score als "hoch".
+#   domains        Absender-Domain, auch Subdomains ("generali.de" trifft "mail.generali.de");
+#                  ein Eintrag ohne Punkt trifft jede Domain, die ihn enthält ("stadtwerke")
+#   domain_weight  optional je Klasse: Punkte für die Domain statt [weights] domain
+#                  (Händler und Plattformen: nur zusammen mit einem Stichwort relevant)
+#   keywords       ganzes Wort, ohne Groß/Klein; mit * am Ende Wortanfang: "Beitrag*" trifft
+#                  "Beitragsrechnung", nicht "Mitgliedsbeitrag". Mehrere Wörter = feste Wortfolge.
+#                  Gesucht in Betreff, Anhangnamen und Text (unterschiedlich gewichtet).
+# [exclude]: Absender, die nie finanzrelevant sind, und Betreffwörter, die Punkte abziehen.
+# [signals]: Hinweise für den Bericht (Preiserhöhung, Frist), unabhängig von der Klasse.
+
+version = 1
+min_score = 3
+high_score = 6
+
+[weights]
+domain = 4
+subject = 3
+attachment = 2
+body = 1          # je Klasse höchstens einmal
+penalty = -3      # je Treffer in exclude.subject_keywords
+
+[[class]]
+name = "versicherung"
+domains = [
+  "generali.de", "generali.com", "dvag.de", "dvag.com", "allfinanz.ag", "allianz.de", "huk.de",
+  "huk24.de", "huk-coburg.de", "ergo.de", "axa.de", "devk.de", "ruv.de", "signal-iduna.de",
+  "debeka.de", "hansemerkur.de", "lvm.de", "provinzial.de", "zurich.de", "wuerttembergische.de",
+  "gothaer.de", "barmenia.de", "vhv.de", "cosmosdirekt.de", "arag.de", "roland-rechtsschutz.de",
+  "adac.de", "techniker-krankenkasse.de", "tk.de", "aok.de", "barmer.de", "dak.de", "ikk-classic.de",
+  "nuernberger.de", "continentale.de", "alte-leipziger.de", "swisslife.de", "ammerlaender-versicherung.de",
+  "check24.de", "verivox.de", "friday.de", "getsafe.de", "wgv.de", "itzehoer.de", "concordia.de",
+]
+keywords = [
+  "Beitragsanpassung*", "Beitragsrechnung*", "Beitragserhöhung*", "Versicherungsschein*", "Police*",
+  "Nachtrag*", "Versicherungsnummer", "VSNR", "Vertragsnummer", "Kfz-Versicherung", "Haftpflicht*",
+  "Hausrat*", "Rechtsschutz*", "Wohngebäude*", "Berufsunfähigkeit*", "Krankenversicherung*",
+  "Zusatzversicherung*", "Schadenfall*", "Schadensmeldung*", "Schadennummer", "Schadenfreiheitsklasse",
+  "Beitragsrückerstattung*", "Versicherungsbeginn*", "Versicherungsbestätigung*", "Versicherung*",
+]
+
+[[class]]
+name = "bank"
+domains = [
+  "sparkasse.de", "s-communication.de", "sparkasse-darmstadt.de", "dkb.de", "ing.de", "ing-diba.de",
+  "commerzbank.de", "comdirect.de", "deutsche-bank.de", "db.com", "postbank.de", "volksbank.de",
+  "vr.de", "consorsbank.de", "consorsfinanz.de", "targobank.de", "santander.de", "n26.com",
+  "amex.de", "americanexpress.com", "barclays.de",
+  "advanzia.com", "hanseaticbank.de", "schufa.de", "kfw.de", "wuestenrot.de", "schwaebisch-hall.de",
+  "bausparkasse.de", "lbs.de", "interhyp.de", "drklein.de",
+]
+keywords = [
+  "Kontoauszug*", "Lastschrift*", "Lastschriftmandat", "SEPA", "Überweisung*", "Kontostand",
+  "Darlehen*", "Kredit*", "Tilgung*", "Zinsanpassung*", "Zinssatz", "Bausparvertrag*", "Kreditkarte*",
+  "Kreditkartenabrechnung*", "Entgeltinformation*", "Preis- und Leistungsverzeichnis", "Kontoführung*",
+  "Rücklastschrift*", "Gläubiger-ID", "Mandatsreferenz", "Finanzierung*",
+]
+
+[[class]]
+name = "depot"
+domains = [
+  "consorsbank.de", "comdirect.de", "traderepublic.com", "scalable.capital", "flatex.de",
+  "onvista-bank.de", "smartbroker.de", "justtrade.com", "finanzen.net", "union-investment.de",
+  "deka.de", "dws.com", "fondsdepotbank.de", "ebase.com", "trading212.com", "bitpanda.com",
+]
+keywords = [
+  "Depot*", "Wertpapier*", "Sparplan*", "Wertpapierabrechnung*", "Ertragsgutschrift*", "Dividende*",
+  "Ausschüttung*", "Vorabpauschale*", "Jahressteuerbescheinigung*", "Freistellungsauftrag*",
+  "Depotauszug*", "Orderbestätigung*", "ETF", "Fonds",
+]
+
+[[class]]
+name = "energie"
+domains = [
+  "entega.de", "e-on.de", "eon.de", "eon.com", "vattenfall.de", "enbw.com", "rwe.com", "innogy.com",
+  "yello.de", "lichtblick.de", "naturstrom.de", "ewe.de", "stadtwerke", "mainova.de", "hse.ag",
+  "tibber.com", "octopusenergy.de", "1komma5grad.com", "ostrom.de", "eprimo.de", "maingau-energie.de",
+]
+keywords = [
+  "Jahresabrechnung*", "Verbrauchsabrechnung*", "Abschlag*", "Abschlagszahlung*", "Strom", "Gas",
+  "Zählerstand*", "Nebenkosten*", "Nebenkostenabrechnung*", "Heizkosten*", "Wasserabrechnung*",
+  "Grundsteuer*", "Abfallgebühr", "Müllgebühr", "Rundfunkbeitrag",
+]
+
+[[class]]
+name = "telekom"
+domains = [
+  "telekom.de", "vodafone.de", "vodafone.com", "o2online.de", "telefonica.de",
+  "1und1.de", "1und1.net", "congstar.de", "freenet.de", "freenet-mobile.de", "drillisch-online.de",
+  "fraenk.de", "klarmobil.de", "unitymedia.de", "pyur.com", "netcologne.de", "rundfunkbeitrag.de",
+]
+keywords = [
+  "Mobilfunk*", "Mobilfunkrechnung", "Festnetz", "Internetanschluss", "DSL", "Glasfaser*",
+  "Tarifwechsel*", "Vertragsverlängerung*", "Mindestlaufzeit", "Mehrwertdienste",
+]
+
+[[class]]
+name = "steuer"
+domains = [
+  "elster.de", "finanzamt.de", "bzst.de", "wiso.de", "buhl.de", "smartsteuer.de", "taxfix.de",
+  "lohnsteuerhilfe.de", "vlh.de", "steuerberater", "bundesfinanzministerium.de",
+]
+keywords = [
+  "Steuerbescheid*", "Einkommensteuer*", "Steuererklärung*", "Lohnsteuer*", "Finanzamt*", "ELSTER",
+  "Steuernummer", "Steuer-ID", "Identifikationsnummer", "Vorauszahlung", "Steuerbescheinigung*",
+  "Lohnsteuerbescheinigung*", "Zuwendungsbestätigung*", "Spendenquittung*",
+]
+
+[[class]]
+name = "vertrag"
+domain_weight = 2
+domains = [
+  "strato.de", "hetzner.com", "hetzner.de", "ionos.de", "paypal.de", "paypal.com", "klarna.com", "klarna.de",
+  "amazon.de", "paypal-communication.com", "netflix.com", "spotify.com", "apple.com", "google.com",
+  "microsoft.com", "adobe.com", "dropbox.com", "audible.de", "dazn.com", "sky.de", "disneyplus.com",
+  "fitx.de", "mcfit.com", "urbansportsclub.com", "bahn.de", "deutschebahn.com", "shell.de", "aral.de",
+  "ebay.de", "ebay.com", "zalando.de", "otto.de", "mediamarkt.de", "saturn.de", "idealo.de",
+]
+keywords = [
+  "Rechnung*", "Rechnungsnummer*", "Beitrag*", "Vertrag*", "Vertragsbestätigung*", "Vertragsänderung*",
+  "Kündigung*", "Kündigungsbestätigung*", "Kündigungsfrist*", "Sonderkündigungsrecht*", "Mahnung*",
+  "Zahlungserinnerung*", "Preisanpassung*", "Preiserhöhung*", "Abrechnung*", "Gutschrift*", "Erstattung*",
+  "Abonnement*", "Abo", "Mitgliedschaft*", "Laufzeit", "Verlängerung*", "Zahlungsbestätigung*",
+  "Kaufbeleg*", "Quittung*", "Invoice*", "Receipt*", "Payment", "Subscription*",
+]
+
+[exclude]
+# Absender, die nie finanzrelevant sind (Plattform-Benachrichtigungen, Newsletter-Versender)
+domains = [
+  "github.com", "gitlab.com", "linkedin.com", "xing.com", "facebookmail.com", "twitter.com", "x.com",
+  "slack.com", "atlassian.net", "basecamp.com", "googlegroups.com", "meetup.com", "researchgate.net",
+  "mailchimp.com", "mcsv.net", "uptime-kuma", "sendinblue.com", "substack.com",
+]
+subject_keywords = [
+  "Newsletter*", "Gewinnspiel*", "Rabatt*", "Gutschein*", "Angebot der Woche", "Sale", "Webinar*",
+  "Umfrage*", "Bewertung", "Ihre Meinung", "Black Friday",
+]
+
+[signals]
+preis = [
+  "Beitragsanpassung*", "Beitragserhöhung*", "Preisanpassung*", "Preiserhöhung*", "Preisänderung*",
+  "Tarifanpassung*", "erhöht sich", "Erhöhung*", "neuer Beitrag", "Strafaufschlag*", "Zuschlag*",
+]
+frist = [
+  "Kündigungsfrist*", "Sonderkündigungsrecht*", "Frist", "fällig", "Fälligkeit*", "spätestens",
+  "bis zum", "Ablauf", "läuft aus", "Mahnung*", "Zahlungserinnerung*", "letzte Erinnerung",
+]

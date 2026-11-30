@@ -1,7 +1,7 @@
 import unittest
 
-from finanzanalyse.core.atomic_writer import AtomicWriter
-from finanzanalyse.core.file_hash import FileHash
+from papierkram.core.atomic_writer import AtomicWriter
+from papierkram.core.file_hash import FileHash
 from support.scratch_dirs import TempDirTestCase
 
 

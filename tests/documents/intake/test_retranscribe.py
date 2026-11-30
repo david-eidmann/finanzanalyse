@@ -1,12 +1,12 @@
-"""'finanz dokumente transkribieren': replaces exactly the model-owned fields, keeps what was changed by
+"""'papierkram dokumente transkribieren': replaces exactly the model-owned fields, keeps what was changed by
 hand (tag add, an editor), --alles replaces all, nur_lokal needs --api-erlauben, a failure changes
 nothing."""
 import datetime as dt
 import json
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError, TranscriptionTruncatedError
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.documents.transcription.errors import TranscriptionRefusedError, TranscriptionTruncatedError
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 from support.fake_transcriber import FakeTranscriber
 
 NEW = FakeTranscriber.result(titel="Neuer Titel", tags=("vertrag",), zusammenfassung="Neue Zusammenfassung.",

@@ -1,10 +1,10 @@
 """Which module owns a migration number, and that a failing migration names it."""
 import unittest
 
-from finanzanalyse.core.errors import MigrationError
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_modules import MigrationModules
-from finanzanalyse.db.migration_runner import MigrationRunner
+from papierkram.core.errors import MigrationError
+from papierkram.db.database import Database
+from papierkram.db.migration_modules import MigrationModules
+from papierkram.db.migration_runner import MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 
@@ -43,7 +43,7 @@ class FailingMigrationNamesItsOwnerTest(TempDirTestCase):
         self.assertIn("0300_analysis.sql (Modul analysis, Nummernbereich 0300-0399)", text)
         self.assertIn("table gemeinsam already exists", text)
         self.assertIn("Nummernbereich und Tabellennamen prüfen", text)
-        self.assertIn("finanz backup run", text)
+        self.assertIn("papierkram backup run", text)
         self.assertNotIn("\b", text)
 
     def test_no_partial_schema_after_the_second_statement_fails(self):

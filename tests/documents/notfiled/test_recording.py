@@ -10,8 +10,8 @@ from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.intake_scheduler import IntakeScheduler
-from finanzanalyse.documents.transcription.errors import ApiAuthenticationError, ApiCallError
+from papierkram.documents.intake.intake_scheduler import IntakeScheduler
+from papierkram.documents.transcription.errors import ApiAuthenticationError, ApiCallError
 
 SHOP = "Beispiel Shop <rechnung@shop.beispiel.example>"
 OTHER = "Werbung <news@werbung.example>"
@@ -59,13 +59,13 @@ class FolderRunTest(ListCase):
         self.assertEqual(self.row("AGB.pdf")["sha256"], "", "a left-out file is not read")
         self.assertEqual(len(self.indexed()), 1, "brief.pdf is archived and not on the list")
         self.assertIn("Nicht aufgenommen: 3 gescheitert, 2 ausgelassen - zeigen mit "
-                      "'finanz dokumente nicht-aufgenommen'.", out)
+                      "'papierkram dokumente nicht-aufgenommen'.", out)
         listed = json.loads(self.run_ok("dokumente", "nicht-aufgenommen", "--json"))
         self.assertIn("tabelle.rtf", json.dumps(listed, ensure_ascii=False))
 
     def test_a_preview_records_only_certain_states_and_changes_nothing_else(self):
         before, rows = self.tree(), self.indexed()
-        code, out, err = self.finanz("dokumente", "intake", str(self.folder), "--dry-run", "--json")
+        code, out, err = self.cli("dokumente", "intake", str(self.folder), "--dry-run", "--json")
         self.assertEqual(code, 1, err)          # the bank file would fail
         self.assertEqual((self.tree(), self.indexed()), (before, rows), "nothing stored, nothing moved")
         self.assertEqual(self.api.requests, [])
@@ -102,7 +102,7 @@ class FailureTest(ListCase):
         self.drop("a.txt", "Brief A.\n")
         with mock.patch.object(IntakeScheduler, "run", side_effect=RuntimeError("erfundener Absturz")), \
                 self.assertRaises(RuntimeError):
-            self.finanz("dokumente", "intake")
+            self.cli("dokumente", "intake")
         self.assertEqual(self.entries(), {"a.txt": ("gescheitert", "nicht_versucht", ".txt", 1)})
         self.assertTrue((self.zone / "a.txt").exists())
 

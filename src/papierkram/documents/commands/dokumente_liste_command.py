@@ -1,0 +1,51 @@
+"""papierkram dokumente liste [--tag T]... [--akte K] [--offen] [--mit-fassungen] [--json]: the archived
+papers, oldest first; a tag filter includes the tags it umfasst. Each paper once: a version (Fassung)
+is left out, its main document carries '(+N Fassung/en)' and stands for the whole paper - tags, Akten
+and open entries of any of its files count (DeadlineList); --mit-fassungen lists and filters every
+file on its own."""
+from __future__ import annotations
+
+import datetime as dt
+import json
+
+from ...cli.command import Command
+from ..archive.archive_session import ArchiveSession
+from ..archive.deadline_list import DeadlineList
+from ..archive.tag_filter import TagFilter
+
+
+class DokumenteListeCommand(Command):
+    def configure(self, parser):
+        parser.add_argument("--tag", action="append", default=[],
+                            help="nur Dokumente mit diesem Schlagwort (mehrfach: alle müssen passen)")
+        parser.add_argument("--akte", help="nur Dokumente dieser Akte (<bereich>/<akte>)")
+        parser.add_argument("--offen", action="store_true",
+                            help="nur Dokumente mit offener Frist, Zahlung oder offenem Handlungsbedarf")
+        parser.add_argument("--mit-fassungen", action="store_true",
+                            help="auch weitere Fassungen desselben Papiers zeigen (Scan neben Original)")
+        parser.add_argument("--json", action="store_true", help="Ausgabe als JSON")
+
+    def run(self, args, ctx) -> int:
+        session = ArchiveSession(ctx, quiet=args.json)
+        tags = TagFilter(session.catalog, args.tag)
+        docs = session.repo.with_tags(tags.groups(), with_versions=args.mit_fassungen)
+        if args.akte:
+            akte = ArchiveSession.akte_key(args.akte)
+            docs = [d for d in docs if akte in (d.akten if args.mit_fassungen else d.paper_akten)]
+        if args.offen:
+            today = dt.date.today()
+            entries = DeadlineList.own_entries if args.mit_fassungen else DeadlineList.entries
+            docs = [d for d in docs if any(not e.closed for e in entries(d, today))]
+        out = ctx.output
+        if args.json:
+            out.line(json.dumps([d.to_dict() for d in docs], ensure_ascii=False, indent=1))
+            return 0
+        scope = [f"Schlagwort {n}" for n in tags.notes()] + ([f"Akte {args.akte}"] if args.akte else []) \
+            + (["offen"] if args.offen else [])
+        suffix = f" ({'; '.join(scope)})" if scope else ""
+        if not docs:
+            out.info(f"Gunnar, kein Dokument im Archiv{suffix}.")
+            return 0
+        out.info(f"Gunnar, {len(docs)} Dokument(e){suffix}:")
+        out.lines(d.line() for d in docs)
+        return 0

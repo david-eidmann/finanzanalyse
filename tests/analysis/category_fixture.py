@@ -5,9 +5,9 @@ from __future__ import annotations
 import textwrap
 from pathlib import Path
 
-from finanzanalyse.analysis.rules_root import RulesRoot
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import MigrationRunner
+from papierkram.analysis.rules_root import RulesRoot
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import MigrationRunner
 
 CATEGORIES = """
 [[kategorie]]

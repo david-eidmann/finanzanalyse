@@ -6,13 +6,13 @@ import http.client
 import threading
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.archive.tag_catalog import TagCatalog
-from finanzanalyse.ui.index_state import IndexState
-from finanzanalyse.ui.local_server import LocalServer
-from finanzanalyse.ui.page import Page
-from finanzanalyse.ui.server_settings import ServerSettings
-from finanzanalyse.ui.ui_services import UiServices
-from finanzanalyse.ui.ui_site import UiSite
+from papierkram.documents.archive.tag_catalog import TagCatalog
+from papierkram.ui.index_state import IndexState
+from papierkram.ui.local_server import LocalServer
+from papierkram.ui.page import Page
+from papierkram.ui.server_settings import ServerSettings
+from papierkram.ui.ui_services import UiServices
+from papierkram.ui.ui_site import UiSite
 
 STAND_IN_PAGE = ("<!doctype html><html lang=\"de\"><head><meta charset=\"utf-8\"><title>Unterlagen</title>"
                  "<style nonce>body { margin: 0 }</style></head><body><main id=\"app\"></main>"

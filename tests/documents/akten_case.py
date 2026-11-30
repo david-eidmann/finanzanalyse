@@ -7,8 +7,8 @@ from pathlib import Path
 
 from contracts.sample_akte import SAMPLE_TOML
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.akten_root import AktenRoot
-from finanzanalyse.documents.akten_sync import AktenSync
+from papierkram.documents.akten_root import AktenRoot
+from papierkram.documents.akten_sync import AktenSync
 
 HAUSRAT = "versicherung/hausrat_beispiel"
 STROM = "haus/strom_beispiel"

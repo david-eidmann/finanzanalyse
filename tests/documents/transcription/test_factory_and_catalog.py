@@ -6,17 +6,17 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest import mock
 
-from finanzanalyse.core.config import Config
-from finanzanalyse.documents.transcription.api_key_source import ApiKeySource
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.errors import (ApiKeyMissingError, TranscriptionRefusedError,
+from papierkram.core.config import Config
+from papierkram.documents.transcription.api_key_source import ApiKeySource
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.errors import (ApiKeyMissingError, TranscriptionRefusedError,
                                                           TranscriptionSettingsError)
-from finanzanalyse.documents.transcription.local_transcriber import LocalTranscriber
-from finanzanalyse.documents.transcription.model_catalog import ModelCatalog
-from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
-from finanzanalyse.documents.transcription.transcription_hints import TranscriptionHints
-from finanzanalyse.documents.transcription.transcription_prompt import TranscriptionPrompt
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.local_transcriber import LocalTranscriber
+from papierkram.documents.transcription.model_catalog import ModelCatalog
+from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
+from papierkram.documents.transcription.transcription_hints import TranscriptionHints
+from papierkram.documents.transcription.transcription_prompt import TranscriptionPrompt
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
 from support.fake_transcriber import FakeTranscriber
 from support.scratch_dirs import TempDirTestCase
 
@@ -42,7 +42,7 @@ class FactoryTest(TempDirTestCase):
         self.assertIsInstance(TranscriberFactory.create(self.ctx(), None, local=True), LocalTranscriber)
 
     def test_defaults(self):
-        with self.assertLogs("finanzanalyse", level=logging.DEBUG) as logs:
+        with self.assertLogs("papierkram", level=logging.DEBUG) as logs:
             t = TranscriberFactory.create(self.ctx(), None, local=False)
         self.assertIsInstance(t, ClaudeTranscriber)
         self.assertEqual((t.model, t.max_tokens, t.source), ("claude-sonnet-5-5", 64000, "api"))

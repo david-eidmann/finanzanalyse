@@ -4,13 +4,13 @@ import datetime
 
 from banking.pdf.invented_statement import GIRO, LOAN, InventedStatement
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
-from finanzanalyse.banking.bank_file_error import BankFileError
-from finanzanalyse.banking.pdf.layout_detector import LayoutDetector
-from finanzanalyse.banking.pdf.not_a_statement_error import NotAStatementError
-from finanzanalyse.banking.pdf.pdf_text_extractor import PdfTextExtractor
-from finanzanalyse.banking.pdf.sparkasse_pdf_importer import SparkassePdfImporter
-from finanzanalyse.banking.pdf.statement_check import StatementCheck
-from finanzanalyse.banking.pdf.statement_error import StatementError
+from papierkram.banking.bank_file_error import BankFileError
+from papierkram.banking.pdf.layout_detector import LayoutDetector
+from papierkram.banking.pdf.not_a_statement_error import NotAStatementError
+from papierkram.banking.pdf.pdf_text_extractor import PdfTextExtractor
+from papierkram.banking.pdf.sparkasse_pdf_importer import SparkassePdfImporter
+from papierkram.banking.pdf.statement_check import StatementCheck
+from papierkram.banking.pdf.statement_error import StatementError
 from support.scratch_dirs import TempDirTestCase
 
 D = datetime.date

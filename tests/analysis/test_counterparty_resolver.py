@@ -3,8 +3,8 @@ import itertools
 import random
 import unittest
 
-from finanzanalyse.analysis.booking import Booking
-from finanzanalyse.analysis.counterparty_resolver import CounterpartyResolver
+from papierkram.analysis.booking import Booking
+from papierkram.analysis.counterparty_resolver import CounterpartyResolver
 
 IBAN_A = "DE02120300000000202051"
 IBAN_B = "DE02100100100006820101"

@@ -4,10 +4,10 @@ exactly the format is refused with the reason. Invented mails."""
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from finanzanalyse.documents.mailtext.conversation_attachment import ConversationAttachment
-from finanzanalyse.documents.mailtext.conversation_file import ConversationFile
-from finanzanalyse.documents.mailtext.conversation_mail import ConversationMail
-from finanzanalyse.documents.transcription.errors import UnreadableDocumentError
+from papierkram.documents.mailtext.conversation_attachment import ConversationAttachment
+from papierkram.documents.mailtext.conversation_file import ConversationFile
+from papierkram.documents.mailtext.conversation_mail import ConversationMail
+from papierkram.documents.transcription.errors import UnreadableDocumentError
 
 from .conversation_samples import CONVERSATIONS, OFFER, attachment, mail
 

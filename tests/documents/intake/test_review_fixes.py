@@ -7,17 +7,17 @@ import json
 from unittest import mock
 
 from documents.intake.intake_case import TODAY, IntakeCase
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.db.database import Database
-from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
-from finanzanalyse.documents.archive.deadline_list import DeadlineList
-from finanzanalyse.documents.intake.file_inspection import FileInspection
-from finanzanalyse.documents.intake.intake_source import IntakeSource
-from finanzanalyse.documents.intake.source_collector import SourceCollector
-from finanzanalyse.documents.intake.source_location import SourceLocation
-from finanzanalyse.documents.intake.source_release import SourceRelease
-from finanzanalyse.documents.transcription.errors import ApiAuthenticationError, TranscriptionTruncatedError
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.core.data_dir import DataDir
+from papierkram.db.database import Database
+from papierkram.documents.archive.archive_repository import ArchiveRepository
+from papierkram.documents.archive.deadline_list import DeadlineList
+from papierkram.documents.intake.file_inspection import FileInspection
+from papierkram.documents.intake.intake_source import IntakeSource
+from papierkram.documents.intake.source_collector import SourceCollector
+from papierkram.documents.intake.source_location import SourceLocation
+from papierkram.documents.intake.source_release import SourceRelease
+from papierkram.documents.transcription.errors import ApiAuthenticationError, TranscriptionTruncatedError
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 from support.fake_transcriber import FakeTranscriber
 
 AKTE = "versicherung/beispiel_kfz"
@@ -63,7 +63,7 @@ class ArchiveSourceTest(IntakeCase):
             with self.subTest(argv=argv[:2]):
                 out, err = self.run_fails(*argv)
                 self.assertIn("liegt schon im Archiv", out + err)
-                self.assertIn("finanz dokumente akte", out + err)
+                self.assertIn("papierkram dokumente akte", out + err)
                 self.assertTrue(self.doc.original_path.is_file())
 
     def test_release_never_deletes_the_stored_original_itself(self):
@@ -90,7 +90,7 @@ class UnexpectedErrorTest(IntakeCase):
         self.assertIn("Kosten: 2000 Eingabe-", out)
         self.assertTrue((self.zone / "b.txt").exists())
         self.assertFalse((self.zone / "a.txt").exists() or (self.zone / "c.txt").exists())
-        log = (self.data / "finanzanalyse.log").read_text(encoding="utf-8")
+        log = (self.data / "papierkram.log").read_text(encoding="utf-8")
         self.assertIn("Traceback", log)
         self.assertIn("ValueError: kaputt", log)
 
@@ -134,7 +134,7 @@ class PaidFailureTest(IntakeCase):
         self.drop("kurz.txt", "Erfundener kurzer Brief.\n")
         error = TranscriptionTruncatedError("lang.txt: Grenze erreicht")
         self.api.results["lang.txt"] = error.with_usage(TranscriptionUsage("claude-sonnet-5-5", 9000, 64000))
-        code, out, _ = self.finanz("dokumente", "intake", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--json")
         self.assertEqual(code, 1)
         report = json.loads(out[:out.rindex("}") + 1])
         lang = next(f for f in report["dateien"] if f["quelle"].endswith("lang.txt"))

@@ -1,6 +1,6 @@
-# Schlagwörter des Dokumentenarchivs (finanz dokumente ...). Jede Beschreibung geht in den Prompt der
+# Schlagwörter des Dokumentenarchivs (papierkram dokumente ...). Jede Beschreibung geht in den Prompt der
 # Transkription, damit das Modell einheitlich verschlagwortet: eine Zeile, eindeutig.
-# Neue Schlagwörter dürfen jederzeit an Dokumenten stehen ('finanz dokumente tags' zeigt sie als neu);
+# Neue Schlagwörter dürfen jederzeit an Dokumenten stehen ('papierkram dokumente tags' zeigt sie als neu);
 # hier eingetragen werden sie bekannt und bekommen eine Beschreibung.
 #   umfasst  = engere Schlagwörter: ein Filter auf das Schlagwort findet sie immer mit (transitiv)
 #   verwandt = ähnliche Schlagwörter: die Suche weitet auf sie aus, wenn sonst nichts gefunden wird

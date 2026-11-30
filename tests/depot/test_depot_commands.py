@@ -5,10 +5,10 @@ import sys
 import unittest
 from unittest import mock
 
-from finanzanalyse.cli.main import Cli
-from finanzanalyse.cli.output import Output
-from finanzanalyse.core.file_hash import FileHash
-from finanzanalyse.db.database import Database
+from papierkram.cli.main import Cli
+from papierkram.cli.output import Output
+from papierkram.core.file_hash import FileHash
+from papierkram.db.database import Database
 from depot.depot_fixtures import ROWS, write_export
 from support.fake_keyring import FakeKeyring
 from support.scratch_dirs import TempDirTestCase
@@ -19,9 +19,9 @@ class DepotCommandsTest(TempDirTestCase):
         super().setUp()
         self.data = self.tmp / "daten"
         self.keyring = FakeKeyring()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
 
-    def finanz(self, *argv):
+    def cli(self, *argv):
         out, err = io.StringIO(), io.StringIO()
         cli = Cli(Output(out, err), key_backend=self.keyring)
         with mock.patch.object(sys, "stdin", io.StringIO("")):
@@ -45,13 +45,13 @@ class DepotCommandsTest(TempDirTestCase):
 
     def test_import_is_idempotent_and_stores_raw_file(self):
         f = self.first_export()
-        code, out, err = self.finanz("depot", "import", str(f))
+        code, out, err = self.cli("depot", "import", str(f))
         self.assertEqual(code, 0, err)
         self.assertIn("3 Positionen importiert", out)
         stored = self.data / "bank" / "consorsbank" / "123456789" / f.name
         self.assertEqual(FileHash.sha256(stored), FileHash.sha256(f))
 
-        code, out, _ = self.finanz("depot", "import", str(f))
+        code, out, _ = self.cli("depot", "import", str(f))
         self.assertEqual(code, 0)
         self.assertIn("schon importiert", out)
         self.assertEqual(self.query("SELECT count(*) FROM depot_snapshot"), [(1,)])
@@ -64,16 +64,16 @@ class DepotCommandsTest(TempDirTestCase):
                          [("2.5", 100123456, 110125000)])
 
     def test_same_snapshot_time_from_other_file_is_refused(self):
-        self.finanz("depot", "import", str(self.first_export()))
+        self.cli("depot", "import", str(self.first_export()))
         other = write_export(self.tmp / "other.csv", rows=ROWS[:1], total="600,00")
         # same export time, different content
-        code, _, err = self.finanz("depot", "import", str(other))
+        code, _, err = self.cli("depot", "import", str(other))
         self.assertEqual(code, 1)
         self.assertIn("schon einen Stand", err)
 
     def test_consistency_failure_imports_nothing(self):
         bad = write_export(self.tmp / "bad.csv", total="9,99")
-        code, _, err = self.finanz("depot", "import", str(bad))
+        code, _, err = self.cli("depot", "import", str(bad))
         self.assertEqual(code, 1)
         self.assertIn("Summe der Positionswerte", err)
         self.assertEqual(self.query("SELECT count(*) FROM depot_snapshot"), [(0,)])
@@ -81,13 +81,13 @@ class DepotCommandsTest(TempDirTestCase):
 
     def test_unknown_view_is_refused(self):
         bad = write_export(self.tmp / "detail.csv", view="Detail")
-        code, _, err = self.finanz("depot", "import", str(bad))
+        code, _, err = self.cli("depot", "import", str(bad))
         self.assertEqual(code, 1)
         self.assertIn("nicht unterstützt", err)
 
     def test_status_single_snapshot(self):
-        self.finanz("depot", "import", str(self.first_export()))
-        code, out, err = self.finanz("depot", "status", "--json")
+        self.cli("depot", "import", str(self.first_export()))
+        code, out, err = self.cli("depot", "status", "--json")
         self.assertEqual(code, 0, err)
         report = json.loads(out)[0]
         self.assertEqual(report["total_value_cents"], 113931)
@@ -96,17 +96,17 @@ class DepotCommandsTest(TempDirTestCase):
         top = report["positions"][0]
         self.assertEqual((top["wkn"], top["share_percent"], top["gain_percent"]), ("100001", 52.66, 20.0))
         self.assertEqual(top["cost_price"], "50")
-        code, out, _ = self.finanz("depot", "status")
+        code, out, _ = self.cli("depot", "status")
         self.assertIn("MUSTER AG ST", out)
         self.assertIn("1.139,31 €", out)
         self.assertIn("Kein früherer Stand", out)
 
     def test_status_compares_with_previous_snapshot(self):
-        self.finanz("depot", "import", str(self.first_export()))
-        code, out, err = self.finanz("depot", "import", str(self.second_export()))
+        self.cli("depot", "import", str(self.first_export()))
+        code, out, err = self.cli("depot", "import", str(self.second_export()))
         self.assertEqual(code, 0, out + err)
         self.assertEqual(self.query("SELECT count(*) FROM depot_snapshot"), [(2,)])
-        code, out, err = self.finanz("depot", "status", "--json")
+        code, out, err = self.cli("depot", "status", "--json")
         self.assertEqual(code, 0, err)
         report = json.loads(out)[0]
         self.assertEqual(report["exported_at"], "2030-01-21T22:30:00")
@@ -119,7 +119,7 @@ class DepotCommandsTest(TempDirTestCase):
         self.assertEqual(self.query("SELECT count(*) FROM security"), [(3,)])
 
     def test_status_without_data(self):
-        code, _, err = self.finanz("depot", "status")
+        code, _, err = self.cli("depot", "status")
         self.assertEqual(code, 1)
         self.assertIn("Kein Depotstand", err)
 

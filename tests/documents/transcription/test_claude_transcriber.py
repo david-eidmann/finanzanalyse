@@ -12,19 +12,19 @@ from PIL import Image
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.transcription.fake_sdk_client import (FakeSdkClient, answer, connection_error, message,
                                                      status_error)
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.document_limits import DocumentLimits
-from finanzanalyse.documents.transcription.document_media_type import DocumentMediaType
-from finanzanalyse.documents.transcription.errors import (ApiAuthenticationError, ApiCallError,
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.document_limits import DocumentLimits
+from papierkram.documents.transcription.document_media_type import DocumentMediaType
+from papierkram.documents.transcription.errors import (ApiAuthenticationError, ApiCallError,
                                                           DocumentTooLargeError,
                                                           InvalidTranscriptionResponseError,
                                                           TranscriptionRefusedError,
                                                           TranscriptionTruncatedError,
                                                           UnreadableDocumentError)
-from finanzanalyse.documents.transcription.secret_scrubber import SecretScrubber
-from finanzanalyse.documents.transcription.transcription_hints import TranscriptionHints
-from finanzanalyse.documents.transcription.transcription_prompt import TranscriptionPrompt
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.secret_scrubber import SecretScrubber
+from papierkram.documents.transcription.transcription_hints import TranscriptionHints
+from papierkram.documents.transcription.transcription_prompt import TranscriptionPrompt
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
 from support.scratch_dirs import TempDirTestCase
 
 INVENTED_KEY = "sk-ant-api03-ERFUNDEN0000testschluessel0000xyz"
@@ -203,8 +203,8 @@ class NamedErrorTest(TranscriberCase):
             (status_error(anthropic.NotFoundError, 404, "model not found"), 404, False),
             (connection_error(f"connect failed for sk-ant-other0000000000key"), None, True),
         ]
-        with self.assertLogs("finanzanalyse", level=logging.DEBUG) as logs:
-            logging.getLogger("finanzanalyse.test").debug("start")
+        with self.assertLogs("papierkram", level=logging.DEBUG) as logs:
+            logging.getLogger("papierkram.test").debug("start")
             for error, status, retryable in cases:
                 with self.subTest(status=status):
                     with self.assertRaises(ApiCallError) as cm:

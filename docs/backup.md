@@ -1,6 +1,6 @@
 # Sicherung und Wiederherstellung
 
-Code: `src/finanzanalyse/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt „Backup und Verschlüsselung“.
+Code: `src/papierkram/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt „Backup und Verschlüsselung“.
 
 ## Was gesichert wird
 
@@ -22,7 +22,7 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der 
   `temp_<name>` und atomar umbenannt – ein Sync-Client sieht nie eine halbe Datei. Die Kopie wird mit
   `PRAGMA integrity_check` geprüft, bevor sie die Tagesdatei ersetzt; eine beschädigte Datenbank ergibt einen
   Fehler, die älteren Sicherungen bleiben, die Rotation entfällt.
-- **Ohne Migration:** `finanz backup run` (und `restore`) nimmt die Datenbank in dem Schema-Stand, in dem
+- **Ohne Migration:** `papierkram backup run` (und `restore`) nimmt die Datenbank in dem Schema-Stand, in dem
   sie ist – es migriert nicht vorher. Eine fehlschlagende Migration blockiert also nie die Sicherung, die
   vor ihr schützen soll; die Migration legt ihre eigene Sicherheitskopie an (siehe unten).
 - **Tagesdateien:** ein zweiter Lauf am selben Tag ersetzt den Stand des Tages.
@@ -42,7 +42,7 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der 
   jeder Aktenzuordnung. Eine geänderte Begleitdatei wird **ohne Warnung** erneut hochgeladen, ihr früherer
   SHA-256 bleibt in `replaced` des Manifests und die frühere Kopie in der Cloud. Bei einer Bankdatei
   warnt der Lauf weiterhin.
-- **Entfernte Dokumente** (`finanz dokumente entfernen --ja`, `docs/archiv.md`, „Entfernen“): die einzige Ausnahme vom
+- **Entfernte Dokumente** (`papierkram dokumente entfernen --ja`, `docs/archiv.md`, „Entfernen“): die einzige Ausnahme vom
   „Manifest wächst nur“. Jeder `backup run` liest den Vermerk `daten\dokumente\entfernt.toml` (Klasse
   `RemovedDocuments`) und löscht aus der Cloud-Kopie die Manifest-Einträge jedes dort genannten, nicht wieder
   zugelassenen Dokuments (über den Pfad von Original und Begleitdatei oder den SHA-256 von Original und Begleitdatei,
@@ -60,7 +60,7 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der 
   `auto_after_hours` (Standard 6) ist; die Importer rufen `ctx.backup_if_due()` nach jedem Import auf (umhüllt
   `BackupService.run_if_due()` und zeigt fehlgeschlagene Ziele als `Achtung: Sicherung …`).
 - Jedes Ziel wird für sich behandelt: fehlt das Cloud-Laufwerk oder der Schlüssel, entsteht trotzdem
-  die lokale Sicherung, und `finanz backup run` endet mit Fehlercode 1 und nennt den Grund.
+  die lokale Sicherung, und `papierkram backup run` endet mit Fehlercode 1 und nennt den Grund.
 
 ## Kennung des Cloud-Ordners (falsches Laufwerk)
 
@@ -69,7 +69,7 @@ Google Drive nicht gestartet, ein anderes Laufwerk unter demselben Buchstaben �
 still einen neuen, leeren Sicherungsordner beginnen. Deshalb schreibt die erste Cloud-Sicherung eine
 Zufallskennung nach `<cloud_dir>\cloud_id.txt` und als `[backup] cloud_id` in `state.toml` (zusammen mit dem
 `cloud_dir`, zu dem sie gehört). `settings.toml` gehört Gunnar: das Programm legt sie nur beim ersten
-`finanz init` aus der Vorlage an und schreibt sie danach nie wieder (eigene Kommentare bleiben); alles, was
+`papierkram init` aus der Vorlage an und schreibt sie danach nie wieder (eigene Kommentare bleiben); alles, was
 das Programm sich merkt, steht in `state.toml`. Jeder
 weitere Lauf vergleicht beide und **verweigert** das Cloud-Ziel (die lokale Sicherung entsteht trotzdem,
 Exit-Code 1), wenn
@@ -80,13 +80,13 @@ Exit-Code 1), wenn
 - beim ersten Mal der Ordner schon Dateien, aber keine Kennung enthält.
 
 Ist es doch der richtige Ordner (bewusst neu angelegt, umgezogen, Kennung verloren):
-`finanz backup run --adopt-cloud` übernimmt ihn – eine vorhandene Kennung des Ordners wird nach
+`papierkram backup run --adopt-cloud` übernimmt ihn – eine vorhandene Kennung des Ordners wird nach
 `state.toml` übernommen, sonst wird die eigene in den Ordner geschrieben. Kennt `state.toml` noch
 keine Kennung (neuer Rechner, Einstellungen von vor der ersten Cloud-Sicherung) und hat der Ordner eine,
 wird sie ohne Rückfrage übernommen (mit Hinweis): der Ordner ist dann sicher ein Sicherungsordner, und
 `recipient.txt` stellt danach sicher, dass er zum selben Schlüssel gehört. Trägt Gunnar in `settings.toml`
 einen anderen `cloud_dir` ein als den, zu dem die gespeicherte Kennung gehört, ist das ein neues Ziel: die
-Kennung wird neu gelernt (der alte Ordner bleibt unberührt). `finanz init --cloud-dir X` ändert eine
+Kennung wird neu gelernt (der alte Ordner bleibt unberührt). `papierkram init --cloud-dir X` ändert eine
 vorhandene `settings.toml` nicht, sondern nennt die Zeile `cloud_dir = "X"`, die Gunnar im Abschnitt `[backup]`
 einträgt (Exit-Code 1, nichts geändert); bei der ersten Einrichtung steht X gleich in der Vorlage.
 `verify` meldet eine fehlende oder fremde Kennung als
@@ -111,25 +111,26 @@ Format **age** (<https://age-encryption.org/v1>), X25519-Schlüssel, erzeugt mit
 `.age`-Datei lässt sich ohne diesen Code mit dem Standardwerkzeug `age` entschlüsseln.
 
 - Der geheime Schlüssel (`AGE-SECRET-KEY-1…`) liegt in der Windows-Anmeldeinformationsverwaltung,
-  Eintrag `[backup] keyring_service` (Standard `finanzanalyse`), Benutzer `backup-age-identity`.
-- `finanz backup key create` erzeugt ihn und zeigt ihn **einmal** an → sofort in den Passwortmanager.
-  `finanz backup key show` zeigt ihn erneut, `--public` nur den öffentlichen Teil (`age1…`).
+  Eintrag `[backup] keyring_service` (Standard `finanzanalyse`, der frühere Produktname - bleibt, sonst fände ein neuer Rechner den Schlüssel
+  vor `backup restore --settings` nicht), Benutzer `backup-age-identity`.
+- `papierkram backup key create` erzeugt ihn und zeigt ihn **einmal** an → sofort in den Passwortmanager.
+  `papierkram backup key show` zeigt ihn erneut, `--public` nur den öffentlichen Teil (`age1…`).
 - Ein Cloud-Ordner gehört zu genau einem Schlüssel (`recipient.txt`); ein anderer Schlüssel wird
   abgewiesen, statt Sicherungen mit zwei Schlüsseln zu mischen.
 - age verschlüsselt an einen öffentlichen Schlüssel: Die Cloud-Kopie ist vertraulich, aber nicht manipulationssicher – wer in den Cloud-Ordner schreiben kann, kann Dateien ablegen. Restore prüft deshalb das Manifest (nur relative Pfade, Hex-Hashes) und die Datenbank, bevor etwas ersetzt wird.
-- `finanz backup key import` nimmt den Schlüssel eingefügt oder per Pipe (Anführungszeichen, Leerzeichen und eine PowerShell-Bytereihenfolge-Marke werden ignoriert).
+- `papierkram backup key import` nimmt den Schlüssel eingefügt oder per Pipe (Anführungszeichen, Leerzeichen und eine PowerShell-Bytereihenfolge-Marke werden ignoriert).
 - **Ohne den Schlüssel ist die Cloud-Sicherung wertlos.**
 
 ## Kommandos
 
 ```
-finanz init --cloud-dir "G:\My Drive\backups\finanzanalyse"   Cloud-Ziel eintragen (erste Einrichtung; sonst nennt es die Zeile für settings.toml)
-finanz init --new-db                                         leere DB, obwohl Sicherungen existieren
-finanz backup key create                                     Schlüssel erzeugen (einmal anzeigen)
-finanz backup run [--adopt-cloud]                            jetzt sichern (--adopt-cloud: Cloud-Ordner bewusst übernehmen)
-finanz backup verify [--full]                                prüfen (--full: jede Bank- und Archivdatei entschlüsseln)
-finanz backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
-                      [--settings] [--bank] [--dokumente] [--cloud-dir PFAD]
+papierkram init --cloud-dir "G:\My Drive\backups\finanzanalyse"   Cloud-Ziel eintragen (erste Einrichtung; sonst nennt es die Zeile für settings.toml)
+papierkram init --new-db                                         leere DB, obwohl Sicherungen existieren
+papierkram backup key create                                     Schlüssel erzeugen (einmal anzeigen)
+papierkram backup run [--adopt-cloud]                            jetzt sichern (--adopt-cloud: Cloud-Ordner bewusst übernehmen)
+papierkram backup verify [--full]                                prüfen (--full: jede Bank- und Archivdatei entschlüsseln)
+papierkram backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
+                          [--settings] [--bank] [--dokumente] [--cloud-dir PFAD]
 ```
 
 `[backup] cloud_dir` muss ein absoluter Pfad sein (ein relativer in `settings.toml` wird abgewiesen; `--cloud-dir` auf der Kommandozeile wird absolut gemacht).
@@ -148,7 +149,7 @@ Manifest es noch nennt: der Vermerk wird zuerst zurückgeholt und dann gelesen, 
 Gunnar entfernte(s) Dokument(e) nicht zurückgeholt“); ist er unlesbar, ist das ein Problem und nichts wird
 zurückgehalten. Beim Sichern wird eine Datei, die zwischen Auflisten und Hochladen verschwindet, übergangen (der
 nächste Lauf vermerkt sie als fehlend), statt den ganzen Baum scheitern zu lassen. Kamen Dateien
-zurück, weist er darauf hin, dass `finanz dokumente reindex` nur nötig ist, wenn die Datenbank älter ist als
+zurück, weist er darauf hin, dass `papierkram dokumente reindex` nur nötig ist, wenn die Datenbank älter ist als
 die zurückgeholten Dateien (der Index ist ein Spiegel der Begleitdateien, `docs/archiv.md`).
 
 `restore` entpackt den gewählten Stand zuerst nach `temp_restore_finanz.db` und prüft ihn. Nur ein
@@ -157,28 +158,28 @@ hat; eine nicht mehr lesbare Datenbank blockiert ihn nicht (sie bleibt als `fina
 
 ## Datenbank verloren
 
-Findet `finanz init` keine `finanz.db`, aber Sicherungen – lokal in `daten\backups` (Tagesstände und
+Findet `papierkram init` keine `finanz.db`, aber Sicherungen – lokal in `daten\backups` (Tagesstände und
 Sicherheitskopien) oder verschlüsselt im Cloud-Ordner aus `settings.toml` bzw. `--cloud-dir` –, legt es
 **keine** leere Datenbank an. Es zählt die Sicherungen auf, nennt den Weg zurück und endet mit Exit-Code 1:
 
 ```text
-finanz backup restore                                     neuester lokaler Stand
-finanz backup restore --source cloud --settings --bank --dokumente    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
+papierkram backup restore                                                 neuester lokaler Stand
+papierkram backup restore --source cloud --settings --bank --dokumente    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
 ```
 
 Ist der Cloud-Ordner nicht erreichbar (Laufwerk fehlt), gilt das ebenso – dort könnte die einzige Kopie
-liegen. Nur `finanz init --new-db` legt in diesem Fall bewusst eine leere Datenbank an.
+liegen. Nur `papierkram init --new-db` legt in diesem Fall bewusst eine leere Datenbank an.
 
 ## Neuer Rechner (mit diesem Code)
 
 ```powershell
 git clone <repo> finanzanalyse; cd finanzanalyse
 py -3 -m venv .venv; .venv\Scripts\pip install -e .
-.venv\Scripts\finanz backup key import          # Schlüssel aus dem Passwortmanager einfügen
-# (nicht zuerst 'finanz init': es fände die Cloud-Sicherungen und verwiese ohnehin auf restore)
-.venv\Scripts\finanz backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank --dokumente
-.venv\Scripts\finanz backup run                 # erster lokaler Stand
-.venv\Scripts\finanz backup verify
+.venv\Scripts\papierkram backup key import          # Schlüssel aus dem Passwortmanager einfügen
+# (nicht zuerst 'papierkram init': es fände die Cloud-Sicherungen und verwiese ohnehin auf restore)
+.venv\Scripts\papierkram backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank --dokumente
+.venv\Scripts\papierkram backup run                 # erster lokaler Stand
+.venv\Scripts\papierkram backup verify
 ```
 
 ## Von Hand, ohne diesen Code

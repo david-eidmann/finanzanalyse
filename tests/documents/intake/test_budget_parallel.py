@@ -9,14 +9,14 @@ from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
 from documents.intake.scripted_transcriber import COST_ONE_PAGE, ScriptedTranscriber
-from finanzanalyse.documents.archive.document_store import DocumentStore
-from finanzanalyse.documents.intake.cost_estimate import CostEstimate
-from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
-from finanzanalyse.documents.intake.run_budget import RunBudget
-from finanzanalyse.documents.transcription.errors import (ApiAuthenticationError, ApiCallError,
+from papierkram.documents.archive.document_store import DocumentStore
+from papierkram.documents.intake.cost_estimate import CostEstimate
+from papierkram.documents.intake.retrying_transcriber import RetryingTranscriber
+from papierkram.documents.intake.run_budget import RunBudget
+from papierkram.documents.transcription.errors import (ApiAuthenticationError, ApiCallError,
                                                           TranscriptionTruncatedError)
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 from support.fake_transcriber import FakeTranscriber
 
 PAGE = CostEstimate("claude-sonnet-5-5").default_per_page        # 0.0219 USD
@@ -31,7 +31,7 @@ class ParallelCase(IntakeCase):
         return [self.put(self.outside / f"t{n}.txt", f"Erfundener Brief Nummer {n}.\n") for n in range(count)]
 
     def intake(self, *extra) -> tuple[int, str, str]:
-        return self.finanz("dokumente", "intake", str(self.outside), *extra)
+        return self.cli("dokumente", "intake", str(self.outside), *extra)
 
     def statuses(self, out: str) -> dict:
         data = json.loads(out[:out.rindex("}") + 1])

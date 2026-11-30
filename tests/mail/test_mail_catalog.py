@@ -1,6 +1,6 @@
 """MailCatalog: the whole index as entries with their live places in one query."""
-from finanzanalyse.mail.mail_catalog import MailCatalog
-from finanzanalyse.mail.mail_error import MailError
+from papierkram.mail.mail_catalog import MailCatalog
+from papierkram.mail.mail_error import MailError
 from mail.indexed_mail_case import IndexedMailCase
 from mail.mail_fixtures import make_message
 

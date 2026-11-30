@@ -1,9 +1,9 @@
 """Test base: a fake profile with five invented messages and helpers to index it."""
-from finanzanalyse.mail.finance_filter import FinanceFilter
-from finanzanalyse.mail.finance_rule_set import FinanceRuleSet
-from finanzanalyse.mail.mail_index import MailIndex
-from finanzanalyse.mail.mail_indexer import MailIndexer
-from finanzanalyse.mail.thunderbird_profile import ThunderbirdProfile
+from papierkram.mail.finance_filter import FinanceFilter
+from papierkram.mail.finance_rule_set import FinanceRuleSet
+from papierkram.mail.mail_index import MailIndex
+from papierkram.mail.mail_indexer import MailIndexer
+from papierkram.mail.thunderbird_profile import ThunderbirdProfile
 from mail.mail_fixtures import FakeProfile, make_message, pdf_attachment
 from support.scratch_dirs import TempDirTestCase
 
@@ -45,7 +45,7 @@ class IndexedMailCase(TempDirTestCase):
         super().tearDown()
 
     def run_index(self, rules: FinanceRuleSet | None = None):
-        """one run with a freshly opened index (as a separate 'finanz mail index' call would do)"""
+        """one run with a freshly opened index (as a separate 'papierkram mail index' call would do)"""
         with MailIndex(self.index_path) as index:
             indexer = MailIndexer(index, FinanceFilter(rules or FinanceRuleSet.load()))
             return indexer.run(ThunderbirdProfile(self.profile.path).mailbox_files())

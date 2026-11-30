@@ -7,18 +7,18 @@ from datetime import date
 from pathlib import Path
 
 from documents.transcription.fake_sdk_client import FakeSdkClient, answer, message
-from finanzanalyse.documents.localtext.extracted_text import ExtractedText
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.document_media_type import DocumentMediaType
-from finanzanalyse.documents.transcription.errors import (InvalidTranscriptionResponseError, NotPaperworkError,
+from papierkram.documents.localtext.extracted_text import ExtractedText
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.document_media_type import DocumentMediaType
+from papierkram.documents.transcription.errors import (InvalidTranscriptionResponseError, NotPaperworkError,
                                                           TranscriptionError, TranscriptionRefusedError,
                                                           UnsupportedDocumentError)
-from finanzanalyse.documents.transcription.header_prompt import HeaderPrompt
-from finanzanalyse.documents.transcription.local_transcriber import LocalTranscriber
-from finanzanalyse.documents.transcription.ranged_transcriber import RangedTranscriber
-from finanzanalyse.documents.transcription.transcription_hints import TranscriptionHints
-from finanzanalyse.documents.transcription.transcription_prompt import TranscriptionPrompt
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.header_prompt import HeaderPrompt
+from papierkram.documents.transcription.local_transcriber import LocalTranscriber
+from papierkram.documents.transcription.ranged_transcriber import RangedTranscriber
+from papierkram.documents.transcription.transcription_hints import TranscriptionHints
+from papierkram.documents.transcription.transcription_prompt import TranscriptionPrompt
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
 from support.scratch_dirs import TempDirTestCase
 
 TAGS = (("rechnung", "jede Rechnung"), ("haus", ""))

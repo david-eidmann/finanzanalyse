@@ -4,9 +4,9 @@ import datetime as dt
 
 from documents.archive.archive_case import full_header
 from documents.archive.test_sidecar import GOOD, SHA
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.archive.sidecar_error import SidecarError
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.sidecar_error import SidecarError
 from support.scratch_dirs import TempDirTestCase
 
 FP = "f0" * 32

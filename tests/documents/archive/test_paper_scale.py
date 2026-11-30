@@ -12,18 +12,18 @@ from unittest import mock
 
 from documents.archive.archive_case import ArchiveCase, info
 from documents.archive.test_tag_service import CATALOG
-from finanzanalyse.documents.archive.archive_index_tables import ArchiveIndexTables
-from finanzanalyse.documents.archive.archive_repository import ArchiveRepository
-from finanzanalyse.documents.archive.archive_statistics import ArchiveStatistics
-from finanzanalyse.documents.archive.deadline_list import DeadlineList
-from finanzanalyse.documents.archive.document_header import DocumentHeader
-from finanzanalyse.documents.archive.paper_deadline import PaperDeadline
-from finanzanalyse.documents.archive.paper_filter import PaperFilter
-from finanzanalyse.documents.archive.paper_query import PaperQuery
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.archive.stored_document import StoredDocument
-from finanzanalyse.documents.versions.sender_key import SenderKey
+from papierkram.documents.archive.archive_index_tables import ArchiveIndexTables
+from papierkram.documents.archive.archive_repository import ArchiveRepository
+from papierkram.documents.archive.archive_statistics import ArchiveStatistics
+from papierkram.documents.archive.deadline_list import DeadlineList
+from papierkram.documents.archive.document_header import DocumentHeader
+from papierkram.documents.archive.paper_deadline import PaperDeadline
+from papierkram.documents.archive.paper_filter import PaperFilter
+from papierkram.documents.archive.paper_query import PaperQuery
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.stored_document import StoredDocument
+from papierkram.documents.versions.sender_key import SenderKey
 
 log = logging.getLogger("tests.documents.paper_scale")
 

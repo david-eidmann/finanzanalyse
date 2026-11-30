@@ -2,12 +2,12 @@
 import datetime as dt
 
 from analysis.category_fixture import CategoryFixture
-from finanzanalyse.analysis.categorize_service import CategorizeService
-from finanzanalyse.analysis.unlinked_payment_provider import UnlinkedPaymentProvider
-from finanzanalyse.contracts.akte_record import AkteRecord
-from finanzanalyse.contracts.missing_context import MissingContext
-from finanzanalyse.contracts.missing_provider_discovery import MissingProviderDiscovery
-from finanzanalyse.contracts.payee import Payee
+from papierkram.analysis.categorize_service import CategorizeService
+from papierkram.analysis.unlinked_payment_provider import UnlinkedPaymentProvider
+from papierkram.contracts.akte_record import AkteRecord
+from papierkram.contracts.missing_context import MissingContext
+from papierkram.contracts.missing_provider_discovery import MissingProviderDiscovery
+from papierkram.contracts.payee import Payee
 from support.scratch_dirs import TempDirTestCase
 
 TODAY = dt.date(2026, 4, 10)
@@ -36,7 +36,7 @@ class UnlinkedPaymentProviderTest(TempDirTestCase):
         self.assertIsNone(unlinked.akte_key)
         self.assertEqual(unlinked.priority, 85)
         self.assertIn("3.600,00 €/Jahr an Musterversicherung AG ohne Akte", unlinked.what)
-        self.assertIn("finanz akten new versicherung/musterversicherung_ag", unlinked.where)
+        self.assertIn("papierkram akten new versicherung/musterversicherung_ag", unlinked.where)
         self.assertEqual((lonely.akte_key, lonely.priority), ("versicherung/haftpflicht", 58))
 
     def test_linked_payment_and_matching_akte_give_nothing(self):
@@ -53,7 +53,7 @@ class UnlinkedPaymentProviderTest(TempDirTestCase):
         CategorizeService(self.f.db, self.f.root).run()
         loan = [i for i in self.items(KFZ) if "Konto 1002" in i.what]
         self.assertEqual(len(loan), 1, [i.what for i in self.items(KFZ)])
-        self.assertIn("finanz akten new bank/konto_1002", loan[0].where)
+        self.assertIn("papierkram akten new bank/konto_1002", loan[0].where)
 
     def test_registered_for_the_fehlliste(self):
         self.assertIn("UnlinkedPaymentProvider", [type(p).__name__ for p in MissingProviderDiscovery().providers()])

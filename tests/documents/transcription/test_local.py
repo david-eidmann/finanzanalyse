@@ -4,12 +4,12 @@ from datetime import date
 from PIL import Image
 
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
-from finanzanalyse.documents.transcription.document_media_type import DocumentMediaType
-from finanzanalyse.documents.transcription.errors import UnreadableDocumentError, UnsupportedDocumentError
-from finanzanalyse.documents.transcription.local_text_extractor import LocalTextExtractor
-from finanzanalyse.documents.transcription.local_transcriber import LocalTranscriber
-from finanzanalyse.documents.transcription.transcription_hints import TranscriptionHints
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.document_media_type import DocumentMediaType
+from papierkram.documents.transcription.errors import UnreadableDocumentError, UnsupportedDocumentError
+from papierkram.documents.transcription.local_text_extractor import LocalTextExtractor
+from papierkram.documents.transcription.local_transcriber import LocalTranscriber
+from papierkram.documents.transcription.transcription_hints import TranscriptionHints
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
 from support.scratch_dirs import TempDirTestCase
 
 

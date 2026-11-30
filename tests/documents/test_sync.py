@@ -2,9 +2,9 @@ import unittest
 
 from contracts.sample_akte import SAMPLE_TOML
 from documents.akten_case import HAUSRAT, STROM, AktenCase
-from finanzanalyse.contracts.akte_toml_error import AkteTomlError
-from finanzanalyse.contracts.repository import ContractRepository
-from finanzanalyse.documents.archive.archive_index_tables import ArchiveIndexTables
+from papierkram.contracts.akte_toml_error import AkteTomlError
+from papierkram.contracts.repository import ContractRepository
+from papierkram.documents.archive.archive_index_tables import ArchiveIndexTables
 
 CONTRACT_TABLES = {
     "contract_payee": "SELECT akte_key, iban, creditor_id, mandate_reference, counterparty_pattern "
@@ -48,7 +48,7 @@ class AktenSyncTest(AktenCase):
                          [("akten/_unsortiert", 0, 1), (f"akten/{STROM}/dokumente", 1, 0),
                           (f"akten/{HAUSRAT}/dokumente", 2, 1)])
         self.assertEqual(report.legacy[2].lines(),
-                         [f"akten/{HAUSRAT}/dokumente: 1 Datei(en) noch nicht im Archiv - 'finanz dokumente uebernehmen'",
+                         [f"akten/{HAUSRAT}/dokumente: 1 Datei(en) noch nicht im Archiv - 'papierkram dokumente uebernehmen'",
                           f"akten/{HAUSRAT}/dokumente: 2 Datei(en) schon im Archiv - kann aus git entfernt werden"])
         self.assertEqual(self.db.query_one("SELECT count(*) AS n FROM document WHERE path LIKE 'akten/%'")["n"], 0)
 

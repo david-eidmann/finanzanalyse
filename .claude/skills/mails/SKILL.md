@@ -10,38 +10,38 @@ description: >-
 
 # mails
 
-Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
-(`.venv\Scripts\finanz …`). Doku: `docs/mail.md`. Thunderbird wird nur gelesen, nie beschrieben;
-`akten/` fasst dieser Skill nicht an (Ablegen ins Dokumentenarchiv: `finanz dokumente intake`, Skill
+Alles läuft über die CLI `papierkram` (Alias `finanz`) im Repo `C:\data\privat\code\finanzanalyse`
+(`.venv\Scripts\papierkram …`). Doku: `docs/mail.md`. Thunderbird wird nur gelesen, nie beschrieben;
+`akten/` fasst dieser Skill nicht an (Ablegen ins Dokumentenarchiv: `papierkram dokumente intake`, Skill
 `/dokumente`, eigener Schritt).
 
 ## Ablauf
 
-1. **Index auffrischen:** `finanz mail index --quiet`. Erster Lauf ~6 min, danach Sekunden.
+1. **Index auffrischen:** `papierkram mail index --quiet`. Erster Lauf ~6 min, danach Sekunden.
    Meldet er unlesbare Mails, nur die Zahl berichten.
-2. **Kandidaten holen:** `finanz mail search --finance --new --json --limit 300`.
+2. **Kandidaten holen:** `papierkram mail search --finance --new --json --limit 300`.
    Fehler „Noch keine Prüfung vermerkt“ → erster Lauf: `--since` = heute minus 90 Tage statt
    `--new`. Bei mehr als 150 Treffern zuerst `--level hoch`, den Rest nur zählen.
 3. **Sichten:** Offensichtliches Rauschen (Werbung, Newsletter, Versandbestätigungen ohne Betrag)
-   anhand Betreff/Absender/Grund verwerfen. Für den Rest `finanz mail show <ID> --max-chars 4000`
+   anhand Betreff/Absender/Grund verwerfen. Für den Rest `papierkram mail show <ID> --max-chars 4000`
    lesen – nur so viel, wie für Anbieter, Vertragsnummer, Betrag, Datum nötig.
 4. **Gruppieren** nach Anbieter/Vertrag (Absender-Domain + Vertrags-/Versicherungsnummer im Text,
    z. B. Generali Kfz „DA-X 1818“). Bekannte Akten: `akten/<bereich>/<akte>/akte.toml`, falls
    vorhanden, sonst die Ordner unter `versicherung/` usw.
 5. **Anhänge sichern**, die aufzuheben sind (Police, Nachtrag, Beitragsrechnung, Jahresabrechnung,
    Steuerbescheid, Vertragsbestätigung, Kündigungsbestätigung – keine Werbe-PDFs, AGB nur wenn
-   neu): `finanz mail extract <ID>… --attachments --type pdf`. Ziel
-   `daten/inbox/mail/<ID>/` mit `.json` daneben; `finanz dokumente intake daten/inbox/mail/<ID>/<Datei>`
+   neu): `papierkram mail extract <ID>… --attachments --type pdf`. Ziel
+   `daten/inbox/mail/<ID>/` mit `.json` daneben; `papierkram dokumente intake daten/inbox/mail/<ID>/<Datei>`
    (Skill `/dokumente`) legt sie ins Archiv.
    **Ablegen anbieten:** Nach der Liste der wichtigen Mails bietet die Routine an, deren Anhänge ins Archiv zu
-   legen, und zeigt die Vorschau: `finanz dokumente mails --ids <ID…> --dry-run` (Anhänge, Seiten, geschätzte
+   legen, und zeigt die Vorschau: `papierkram dokumente mails --ids <ID…> --dry-run` (Anhänge, Seiten, geschätzte
    Kosten (lange PDFs laufen in mehreren Aufrufen und sind teurer: die Schätzung „in N Aufrufen“ nennen; Office-Dateien, Tabellen, HTML und
    ZIP-Mitglieder erscheinen als „lokal gelesen, nur der Kopf über die API“, je Datei ein kurzer Aufruf; gewählt werden Mails mit mindestens
    einem gewollten oder nicht unterstützten Anhang, nicht nur mit PDF); nichts wird gesendet oder abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; Exit-Code 1
    heißt dort: einige Anhänge würden scheitern). Der echte Lauf
-   (`finanz dokumente mails --ids <ID…>`, gedeckelt auf 10 USD, mehr nur mit `--budget USD` auf Gunnars Betrag)
+   (`papierkram dokumente mails --ids <ID…>`, gedeckelt auf 10 USD, mehr nur mit `--budget USD` auf Gunnars Betrag)
    **nur auf Gunnars Wort**: er kostet API-Geld und schickt die Dokumente an die Claude-API. Danach
-   `finanz dokumente nicht-aufgenommen`: die gescheiterten Anhänge (Grund, was Gunnar tun kann; Näheres im Skill
+   `papierkram dokumente nicht-aufgenommen`: die gescheiterten Anhänge (Grund, was Gunnar tun kann; Näheres im Skill
    `/dokumente`) einzeln nennen (`dateityp`: der Text nennt, wie der Anhang hineinkommt; `bankunterlage`: nur Gunnar entscheidet über `--lokal`), die
 ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und Logos: nichts zu tun) nur als Zahlen. Ein schon bezahlt
    gescheiterter Anhang wird nicht von selbst erneut gesendet; `--nochmal` kostet wieder Geld und nur auf Gunnars
@@ -51,13 +51,13 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
 5b. **Mail-Texte** (der Schriftwechsel selbst, nach den Anhängen): **vorher** einmal Gunnar nach den Namen fragen, die nie an
    die API sollen (Vornamen der Familienmitglieder, Familienname), und die Zeilen für seine `settings.toml` **vorschlagen**
    (Agenten tragen sie nicht ein; Beispiel mit erfundenen Namen: `[privat]`, `nur_lokal = ["Tilda"]`, `familienname = "Beispielmann"`;
-   fehlt der Abschnitt, gibt es keinen Schutz durch Namen). Dann `finanz dokumente mailtexte --dry-run` (zeigt „nur lokal wegen
+   fehlt der Abschnitt, gibt es keinen Schutz durch Namen). Dann `papierkram dokumente mailtexte --dry-run` (zeigt „nur lokal wegen
    Name“ in drei Gruppen, Unklare als „offen“ mit Schätzung, kein Aufruf), bei Unklaren optional `--nur-einordnen` (nur die
    Einordnungsaufrufe, nichts abgelegt; die Ausschnitte um den Namen gehen dafür an die API, nur auf Gunnars Wort), erst dann der
    Lauf. Namen in Anhang-Dateinamen gelten schon bei `dokumente mails`/`intake`, Dokumentinhalte werden nicht geprüft. Auswahl nach
    `regeln/mailtexte.toml`, ein Gespräch = ein Dokument). Ansehen: was **zurückgehalten** wird (Lohn, Steuerbescheid, Ausweis,
    Gesundheit …: nie an die API; Griffe `--ohne-id`/`--ohne-betreff`/`--ohne-absender`/`--ohne-konto` oder `[zurueckhalten]` nur
-   vorschlagen), was gesendet würde (Zeilen je Gespräch, Kostenzeile). Der echte Lauf (`finanz dokumente mailtexte`, ein
+   vorschlagen), was gesendet würde (Zeilen je Gespräch, Kostenzeile). Der echte Lauf (`papierkram dokumente mailtexte`, ein
    Rückstau mit `--limit 20` als Probe und `--budget USD` auf Gunnars Betrag) **nur auf Gunnars Wort**: er kostet API-Geld und
    schickt Mailtexte an die Claude-API. Zurückgehaltene Gespräche legt nur Gunnars Wort lokal ab
    (`--nur-zurueckgehaltene --lokal`, nichts wird gesendet; Gespräche mit Mails gemeinsamer Postfächer, Griff `adresse`, nie).
@@ -68,7 +68,7 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    wann, Prozent. Signal `frist` oder Kündigungsrecht → Datum ausrechnen und nennen
    (Sonderkündigungsrecht meist 1 Monat ab Zugang der Mitteilung). Mahnungen und
    Rücklastschriften immer nach oben.
-7. **Abschließen:** erst wenn der Bericht steht `finanz mail checked`.
+7. **Abschließen:** erst wenn der Bericht steht `papierkram mail checked`.
 
 ## Bericht an Gunnar (deutsch, knapp)
 
@@ -89,5 +89,5 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
   Im Bericht Anbieter und Domains nennen, keine fremden Mailadressen.
 - Nichts löschen, nichts in Thunderbird oder `akten/` ändern. Die API-Transkription (`dokumente intake`,
   `dokumente mails`) schickt den Anhang an die Claude-API: nur auf Gunnars Anweisung, sonst `--lokal`.
-- Zu viel Rauschen oder fehlende Treffer → Vorschlag für `src/finanzanalyse/mail/finance_rules.toml`
+- Zu viel Rauschen oder fehlende Treffer → Vorschlag für `src/papierkram/mail/finance_rules.toml`
   (Domain/Stichwort) in den Bericht, nicht ungefragt ändern.

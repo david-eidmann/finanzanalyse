@@ -2,11 +2,11 @@
 DocumentStore.original_file. Invented data only."""
 from documents.archive.paper_case import PaperCase
 from documents.archive.test_tag_service import content
-from finanzanalyse.documents.archive.archive_statistics import ArchiveStatistics
-from finanzanalyse.documents.archive.archive_store_error import ArchiveStoreError
-from finanzanalyse.documents.archive.archive_totals import ArchiveTotals
-from finanzanalyse.documents.archive.paper_filter import PaperFilter
-from finanzanalyse.documents.versions.sender_key import SenderKey
+from papierkram.documents.archive.archive_statistics import ArchiveStatistics
+from papierkram.documents.archive.archive_store_error import ArchiveStoreError
+from papierkram.documents.archive.archive_totals import ArchiveTotals
+from papierkram.documents.archive.paper_filter import PaperFilter
+from papierkram.documents.versions.sender_key import SenderKey
 
 
 class ArchiveStatisticsTest(PaperCase):

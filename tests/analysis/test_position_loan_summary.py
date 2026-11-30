@@ -2,7 +2,7 @@ import datetime as dt
 import unittest
 
 from analysis.test_position_calculator import YearFactory
-from finanzanalyse.analysis.loan_summary import LoanSummary
+from papierkram.analysis.loan_summary import LoanSummary
 
 D = dt.date
 

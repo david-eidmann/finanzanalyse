@@ -2,12 +2,12 @@
 import datetime as dt
 import unittest
 
-from finanzanalyse.analysis.analysis_error import AnalysisError
-from finanzanalyse.analysis.booking import Booking
-from finanzanalyse.analysis.contract_matcher import ContractMatcher
-from finanzanalyse.analysis.counterparty import Counterparty
-from finanzanalyse.contracts.akte_record import AkteRecord
-from finanzanalyse.contracts.payee import Payee
+from papierkram.analysis.analysis_error import AnalysisError
+from papierkram.analysis.booking import Booking
+from papierkram.analysis.contract_matcher import ContractMatcher
+from papierkram.analysis.counterparty import Counterparty
+from papierkram.contracts.akte_record import AkteRecord
+from papierkram.contracts.payee import Payee
 
 CID_KFZ, CID_LEBEN = "DE11ZZZ00000000001", "DE22ZZZ00000000002"
 IBAN_KFZ = "DE02100100100006820101"

@@ -3,13 +3,13 @@ selection's own checks and the staging folder. Invented data only."""
 import unittest
 from pathlib import Path
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.mailsource.attachment_filter import AttachmentFilter
-from finanzanalyse.documents.mailsource.mail_selection import MailSelection
-from finanzanalyse.documents.mailsource.mail_source_error import MailSourceError
-from finanzanalyse.documents.mailsource.mail_staging import MailStaging
-from finanzanalyse.documents.mailsource.sender_exclusion import SenderExclusion
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.mailsource.attachment_filter import AttachmentFilter
+from papierkram.documents.mailsource.mail_selection import MailSelection
+from papierkram.documents.mailsource.mail_source_error import MailSourceError
+from papierkram.documents.mailsource.mail_staging import MailStaging
+from papierkram.documents.mailsource.sender_exclusion import SenderExclusion
 from support.foreign_process import ForeignProcess
 from support.scratch_dirs import TempDirTestCase
 

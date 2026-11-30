@@ -4,9 +4,9 @@ import datetime as dt
 import json
 import textwrap
 
-from finanzanalyse.documents.archive.archive_session import ArchiveSession
-from finanzanalyse.documents.archive.reference import Reference
-from finanzanalyse.documents.versions.version_linker import VersionLinker
+from papierkram.documents.archive.archive_session import ArchiveSession
+from papierkram.documents.archive.reference import Reference
+from papierkram.documents.versions.version_linker import VersionLinker
 from documents.archive.archive_case import ArchiveCase
 
 TERMS = ("Bitte überweisen Sie den Gesamtbetrag innerhalb von vierzehn Tagen auf unser Konto. Bei Fragen zu "
@@ -97,6 +97,6 @@ class VersionsCase(ArchiveCase):
         return self.repo.find_sha(stored.sha256)
 
     def run_json(self, *argv):
-        code, out, err = self.finanz("dokumente", *argv, "--json")
+        code, out, err = self.cli("dokumente", *argv, "--json")
         self.assertEqual(code, 0, err)
         return json.loads(out)

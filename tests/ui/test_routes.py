@@ -1,16 +1,16 @@
 """The phase-1 routes against a real server on an invented archive: /api/app, /api/nicht_aufgenommen,
 /original/<id>; one read-only connection per request, closed again, and the database stays writable for a
-'finanz' run in another shell while the server runs."""
+'papierkram' run in another shell while the server runs."""
 import datetime as dt
 import json
 import sqlite3
 import unittest
 from unittest import mock
 
-from finanzanalyse.documents.archive.archive_problem import ArchiveProblem
-from finanzanalyse.ui import archive_reader
-from finanzanalyse.ui.index_state import IndexState
-from finanzanalyse.ui.read_only_connection import ReadOnlyConnection
+from papierkram.documents.archive.archive_problem import ArchiveProblem
+from papierkram.ui import archive_reader
+from papierkram.ui.index_state import IndexState
+from papierkram.ui.read_only_connection import ReadOnlyConnection
 from ui.ui_case import UiCase
 
 
@@ -46,11 +46,11 @@ class RoutesTest(UiCase):
                                          "probleme": 0, "versteckt": 0})
 
     def test_app_during_an_archive_run(self):
-        state = IndexState(None, "Beim Start lief ein Archivlauf.", "'finanz dokumente intake' (Prozess 1)")
+        state = IndexState(None, "Beim Start lief ein Archivlauf.", "'papierkram dokumente intake' (Prozess 1)")
         self.start_server(state)
         _, data = self.json("/api/app")
         self.assertIsNone(data["index"]["aufgefrischt"])
-        self.assertEqual(data["index"]["archivlauf"], "'finanz dokumente intake' (Prozess 1)")
+        self.assertEqual(data["index"]["archivlauf"], "'papierkram dokumente intake' (Prozess 1)")
         self.assertEqual(data["index"]["hinweis"], "Beim Start lief ein Archivlauf.")
 
     def test_app_rejects_parameters(self):
@@ -119,7 +119,7 @@ class RoutesTest(UiCase):
         self.assertIn("fehlt", data["fehler"])
 
     def test_download_name_is_sanitised(self):
-        from finanzanalyse.ui.original_file import OriginalFile
+        from papierkram.ui.original_file import OriginalFile
         original = OriginalFile(self.tmp / 'a "b";\r\nX-Evil: 1 ä.pdf', "0" * 64)
         self.assertEqual(original.download_name, "a__b____X-Evil__1__.pdf")
 

@@ -13,21 +13,21 @@ from pathlib import Path
 import pyrage
 from pyrage import x25519
 
-from finanzanalyse.app_context import AppContext
-from finanzanalyse.backup.age_cipher import AgeCipher
-from finanzanalyse.backup.backup_restorer import BackupRestorer
-from finanzanalyse.backup.backup_service import BackupService
-from finanzanalyse.backup.backup_verifier import BackupVerifier
-from finanzanalyse.backup.tree_manifest import TreeManifest
-from finanzanalyse.backup.database_snapshot import DatabaseSnapshot
-from finanzanalyse.backup.key_store import KeyStore
-from finanzanalyse.cli.output import Output
-from finanzanalyse.core.config import Config
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.core.errors import BackupError, BackupKeyError
-from finanzanalyse.core.file_hash import FileHash
-from finanzanalyse.core.log_setup import LogSetup
-from finanzanalyse.db.database import Database
+from papierkram.app_context import AppContext
+from papierkram.backup.age_cipher import AgeCipher
+from papierkram.backup.backup_restorer import BackupRestorer
+from papierkram.backup.backup_service import BackupService
+from papierkram.backup.backup_verifier import BackupVerifier
+from papierkram.backup.tree_manifest import TreeManifest
+from papierkram.backup.database_snapshot import DatabaseSnapshot
+from papierkram.backup.key_store import KeyStore
+from papierkram.cli.output import Output
+from papierkram.core.config import Config
+from papierkram.core.data_dir import DataDir
+from papierkram.core.errors import BackupError, BackupKeyError
+from papierkram.core.file_hash import FileHash
+from papierkram.core.log_setup import LogSetup
+from papierkram.db.database import Database
 from support.backup_fixture import BackupFixture, count_accounts
 from support.drives import unused_drive
 from support.fake_keyring import FakeKeyring

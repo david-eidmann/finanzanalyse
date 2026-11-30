@@ -1,4 +1,4 @@
-"""'finanz dokumente mailtexte' with Gunnar's private name list (settings.toml [privat], --ohne-inhalt):
+"""'papierkram dokumente mailtexte' with Gunnar's private name list (settings.toml [privat], --ohne-inhalt):
 a first name next to the family name is local without a call; a bare first name costs ONE classification
 call on excerpts (FakeTranscriber.classify_names) - nicht_familie sends normally, familie / unklar / a
 failed call keep it local; the verdict is remembered per content (a grown conversation asks again);
@@ -6,8 +6,8 @@ failed call keep it local; the verdict is remembered per content (a grown conver
 conversation is local too; no excerpt in the output, the list 'nicht aufgenommen' or the log. Invented
 names only (Tilda Beispielmann); no network."""
 from documents.mailsource.test_mailtexte_command import INSURER, MailtexteCase
-from finanzanalyse.documents.transcription.errors import ApiCallError, TranscriptionRefusedError
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.documents.transcription.errors import ApiCallError, TranscriptionRefusedError
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 
 SUBJECT = "Ihr Vertrag 4711"
 NAME = f"Schriftwechsel {SUBJECT}.mailtext"
@@ -39,7 +39,7 @@ class PrivateNamesCase(MailtexteCase):
         return data["mailtexte"]["nur_lokal_wegen_name"]
 
     def log_text(self) -> str:
-        return "".join(p.read_text(encoding="utf-8", errors="replace") for p in self.data.rglob("finanzanalyse.log*"))
+        return "".join(p.read_text(encoding="utf-8", errors="replace") for p in self.data.rglob("papierkram.log*"))
 
 
 class CertainTest(PrivateNamesCase):
@@ -150,7 +150,7 @@ class AmbiguousTest(PrivateNamesCase):
     def test_excerpts_appear_in_no_output_list_or_log(self):
         self.api.verdicts["Tilda"] = "familie"
         self.conversation(BARE)
-        rc, out, err = self.finanz("dokumente", "mailtexte")
+        rc, out, err = self.cli("dokumente", "mailtexte")
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(len(self.api.questions), 1)
         self.assertIn("Tilda", out)
@@ -160,7 +160,7 @@ class AmbiguousTest(PrivateNamesCase):
             self.assertNotIn("0000-111", row[0] or "")
         self.received("t2@versicherung.example", "Ihr Vertrag 999", INSURER, 9, BARE)
         self.reindex()
-        rc, out, err = self.finanz("dokumente", "mailtexte", "--json")
+        rc, out, err = self.cli("dokumente", "mailtexte", "--json")
         self.assertNotIn("0000-111", out + err)
 
 

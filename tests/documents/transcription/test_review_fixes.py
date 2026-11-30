@@ -12,20 +12,20 @@ import httpx2
 
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.transcription.fake_sdk_client import URL, FakeSdkClient, answer, message
-from finanzanalyse.core.config import Config
-from finanzanalyse.documents.transcription.api_key_source import ApiKeySource
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.document_media_type import DocumentMediaType
-from finanzanalyse.documents.transcription.errors import (ApiCallError, InvalidTranscriptionResponseError,
+from papierkram.core.config import Config
+from papierkram.documents.transcription.api_key_source import ApiKeySource
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.document_media_type import DocumentMediaType
+from papierkram.documents.transcription.errors import (ApiCallError, InvalidTranscriptionResponseError,
                                                           TranscriptionIncompleteError, TranscriptionRefusedError,
                                                           TranscriptionSettingsError, TranscriptionTruncatedError,
                                                           UnreadableDocumentError)
-from finanzanalyse.documents.transcription.local_text_extractor import LocalTextExtractor
-from finanzanalyse.documents.transcription.model_catalog import ModelCatalog
-from finanzanalyse.documents.transcription.page_markers import PageMarkers
-from finanzanalyse.documents.transcription.secret_scrubber import SecretScrubber
-from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.local_text_extractor import LocalTextExtractor
+from papierkram.documents.transcription.model_catalog import ModelCatalog
+from papierkram.documents.transcription.page_markers import PageMarkers
+from papierkram.documents.transcription.secret_scrubber import SecretScrubber
+from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
 from support.scratch_dirs import TempDirTestCase
 
 INVENTED_KEY = "sk-ant-api03-ERFUNDEN3333reviewtest3333ghi"

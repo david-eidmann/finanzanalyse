@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from finanzanalyse.documents.localtext.local_text_readers import LocalTextReaders
-from finanzanalyse.documents.transcription.errors import (
+from papierkram.documents.localtext.local_text_readers import LocalTextReaders
+from papierkram.documents.transcription.errors import (
     PasswordProtectedDocumentError, UnreadableDocumentError)
 
 from .doc_file_builder import DocFileBuilder

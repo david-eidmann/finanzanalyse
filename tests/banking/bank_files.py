@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from finanzanalyse.banking.iban import Iban
+from papierkram.banking.iban import Iban
 
 BLZ = "12345678"                       # invented bank code
 GIRO = Iban.from_german(BLZ, "4711")

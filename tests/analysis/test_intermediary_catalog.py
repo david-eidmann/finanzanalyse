@@ -3,10 +3,10 @@ import unittest
 
 from support.scratch_dirs import TempDirTestCase
 
-from finanzanalyse.analysis.analysis_error import AnalysisError
-from finanzanalyse.analysis.booking import Booking
-from finanzanalyse.analysis.intermediary_catalog import IntermediaryCatalog
-from finanzanalyse.core.errors import FinanzError
+from papierkram.analysis.analysis_error import AnalysisError
+from papierkram.analysis.booking import Booking
+from papierkram.analysis.intermediary_catalog import IntermediaryCatalog
+from papierkram.core.errors import UserError
 
 
 def booking(name="", purpose="", text="FOLGELASTSCHRIFT", cid=None):
@@ -73,7 +73,7 @@ class StrictLoadingTest(TempDirTestCase):
     def assert_error(self, text, *parts):
         with self.assertRaises(AnalysisError) as ctx:
             self.load(text)
-        self.assertIsInstance(ctx.exception, FinanzError)
+        self.assertIsInstance(ctx.exception, UserError)
         for part in ("zwischen.toml", *parts):
             self.assertIn(part, str(ctx.exception))
 

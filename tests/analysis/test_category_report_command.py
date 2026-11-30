@@ -5,11 +5,11 @@ from support.cli_case import CliCase
 
 
 class CategoryReportCommandTest(CliCase):
-    """finanz report --kategorie end to end on an invented data dir (rules from an invented regeln/ folder)"""
+    """papierkram report --kategorie end to end on an invented data dir (rules from an invented regeln/ folder)"""
 
     def setUp(self):
         super().setUp()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
         self.f = CategoryFixture(self.tmp, self.data / "finanz.db")
         self.addCleanup(self.f.db.close)
         settings = self.data / "settings.toml"
@@ -20,7 +20,7 @@ class CategoryReportCommandTest(CliCase):
         self.f.booking(-2500, "Frischmarkt Beispiel", purpose="Einkauf", day="2026-04-20")
 
     def test_writes_the_category_page(self):
-        code, out, err = self.finanz("report", "--kategorie", "lebensmittel", "--stichtag", "2026-11-27")
+        code, out, err = self.cli("report", "--kategorie", "lebensmittel", "--stichtag", "2026-11-27")
         self.assertEqual(code, 0, err)
         files = [p.name for p in (self.data / "reports").iterdir()]
         self.assertEqual(files, ["kategorie_lebensmittel_2026-11-27.html"])
@@ -30,7 +30,7 @@ class CategoryReportCommandTest(CliCase):
         self.assertIn("70,00 €", html)            # 10 x 4,50 + 25,00
 
     def test_json(self):
-        code, out, err = self.finanz("report", "--kategorie", "Lebensmittel", "--json", "--stichtag", "2026-11-27")
+        code, out, err = self.cli("report", "--kategorie", "Lebensmittel", "--json", "--stichtag", "2026-11-27")
         self.assertEqual(code, 0, err)
         data = json.loads(out)
         self.assertEqual(data["category"]["parts"], ["Bäcker", "Lebensmittel (ohne Unterkategorie)"])
@@ -39,7 +39,7 @@ class CategoryReportCommandTest(CliCase):
         self.assertFalse((self.data / "reports").exists())
 
     def test_unknown_category_lists_the_valid_ones(self):
-        code, _, err = self.finanz("report", "--kategorie", "Essen")
+        code, _, err = self.cli("report", "--kategorie", "Essen")
         self.assertNotEqual(code, 0)
         self.assertIn("Lebensmittel", err)
         self.assertIn("Versicherung", err)

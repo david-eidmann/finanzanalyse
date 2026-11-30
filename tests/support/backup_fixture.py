@@ -2,12 +2,12 @@
 a cloud folder below the test's temp dir."""
 import sqlite3
 
-from finanzanalyse.backup.backup_service import BackupService
-from finanzanalyse.backup.key_store import KeyStore
-from finanzanalyse.core.config import Config
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import MigrationRunner
+from papierkram.backup.backup_service import BackupService
+from papierkram.backup.key_store import KeyStore
+from papierkram.core.config import Config
+from papierkram.core.data_dir import DataDir
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import MigrationRunner
 from support.fake_keyring import FakeKeyring
 from support.scratch_dirs import TempDirTestCase
 
@@ -27,7 +27,7 @@ class BackupFixture(TempDirTestCase):
         super().setUp()
         self.data_dir = DataDir(self.tmp / "daten")
         self.data_dir.create()
-        self.cloud = self.tmp / "cloud" / "finanzanalyse"
+        self.cloud = self.tmp / "cloud" / "papierkram"
         self.config = Config(backup_cloud_dir=str(self.cloud), backup_keyring_service="test-svc")
         self.config.save(self.data_dir.settings_path)
         self.db = Database(self.data_dir.db_path)

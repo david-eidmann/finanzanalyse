@@ -1,7 +1,8 @@
-# Finanzanalyse
+# Papierkram
 
-Gunnars privates Langzeit-Repo für die eigenen Finanzen: Kontoumsätze, Verträge, Dokumente,
-Auswertungen. Ziel: unnötige oder unnötig teure Ausgaben finden und finanzielle Sicherheit wahren.
+Gunnars privates Langzeit-Repo für allen Papierkram: Post und Dokumente, Akten und Verträge, Kontoumsätze
+und Auswertungen. Ziel: kein Papier geht verloren, keine Frist wird verpasst, unnötige oder unnötig teure
+Ausgaben fallen auf. Das Kommando heißt `papierkram`; `finanz` ist ein gleichwertiger Alias.
 Gunnar führt keine Ablage; Agenten erledigen die Routine über Skills und melden sich kurz.
 
 **Harte Regel:** Kontodaten, Kontoauszüge, Datenbank, Mails und Schlüssel werden nie committet.
@@ -15,7 +16,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
 | `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `backups/`, Mail-Index |
 | `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
-| `src/finanzanalyse/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
+| `src/papierkram/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
 | `docs/` | Doku je Modul, verbindlich: `architecture.md` |
 | `.claude/skills/` | Agenten-Skills |
@@ -25,14 +26,27 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 ```powershell
 py -3 -m venv .venv
 .venv\Scripts\pip install -e .
-.venv\Scripts\finanz init --cloud-dir "G:\My Drive\backups\finanzanalyse"
-.venv\Scripts\finanz --help
+.venv\Scripts\papierkram init --cloud-dir "G:\My Drive\backups\finanzanalyse"
+.venv\Scripts\papierkram --help
 ```
 
 Gibt es schon Sicherungen, legt `init` keine leere Datenbank an, sondern zeigt den Weg zurück: Schlüssel
-aus dem Passwortmanager mit `finanz backup key import` übernehmen, dann `finanz backup restore`. Ganz neu:
-`finanz backup key create` (Schlüssel sofort in den Passwortmanager). Einzelheiten: `docs/backup.md`.
+aus dem Passwortmanager mit `papierkram backup key import` übernehmen, dann `papierkram backup restore`. Ganz neu:
+`papierkram backup key create` (Schlüssel sofort in den Passwortmanager). Einzelheiten: `docs/backup.md`.
 `settings.toml` bearbeitet nur Gunnar.
+
+### Umstellung einer bestehenden Installation (früher Paket `finanzanalyse`)
+
+Einmal im Repo-Wurzelverzeichnis (PowerShell), danach gehen `papierkram` und der Alias `finanz`:
+
+```powershell
+.venv\Scripts\python -m pip uninstall -y finanzanalyse; .venv\Scripts\python -m pip install -e .
+```
+
+Vorher startet der Alias `.venv\Scripts\finanz` nicht (er sucht das alte Paket), `.venv\Scripts\python -m papierkram …` geht schon.
+Daten bleiben, wie sie sind (`finanz.db`, Sicherungen, Cloud-Ordner, Schlüssel); das Log heißt ab jetzt
+`papierkram.log` (die alte Logdatei bleibt liegen), `FINANZ_DATA_DIR` gilt weiter, wenn
+`PAPIERKRAM_DATA_DIR` nicht gesetzt ist.
 
 ## Skills (Claude Code)
 
@@ -44,15 +58,15 @@ aus dem Passwortmanager mit `finanz backup key import` übernehmen, dann `finanz
 ## Dokumente
 
 Gunnar führt keine Ablage: Er legt eine Datei (PDF, Foto, Scan) in `daten/inbox/dokumente/` (Vertrauliches
-in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `finanz dokumente intake`: Die Claude-API
+in `daten/inbox/dokumente/lokal/`, das nie an die API geht). Dann `papierkram dokumente intake`: Die Claude-API
 schreibt jede Datei einmal ab, vergibt Titel, Absender und Schlagwörter und beurteilt, ob etwas zu tun ist;
 Original und Abschrift liegen danach in `daten/dokumente/`. Word, Excel, PowerPoint, OpenDocument, CSV, HTML, XML,
 Kalender- und Wallet-Dateien liest ein Programm lokal (die API sieht nur den Text und füllt den Kopf, rund 0,03 bis
 0,08 USD je Datei), ein ZIP-Archiv wird entpackt und jedes Mitglied einzeln abgelegt; Tabellen, die nach Kontoumsätzen
 aussehen, werden abgelehnt. Code, Konfiguration, Signaturen u. Ä. bleiben bewusst draußen (kein Fehler), andere Typen (RTF,
 TIFF, Mail-Dateien …) stehen mit Hinweis auf der Liste „nicht aufgenommen“ (`docs/archiv.md`, Abschnitt „Andere
-Dateitypen“; die Typentabelle ist `documents/filetypes/file_types.py`). `finanz dokumente fristen` zeigt, was offen ist.
-Ansehen im Browser: `finanz ui` (oder `unterlagen.cmd`, Verknüpfung mit `finanz ui --verknuepfung`) startet die lokale,
+Dateitypen“; die Typentabelle ist `documents/filetypes/file_types.py`). `papierkram dokumente fristen` zeigt, was offen ist.
+Ansehen im Browser: `papierkram ui` (oder `unterlagen.cmd`, Verknüpfung mit `papierkram ui --verknuepfung`) startet die lokale,
 nur lesende Seite „Unterlagen“: Übersicht, Suche mit Filtern, Dokument mit Abschrift und Original, Fristen, mögliche
 Dubletten (`docs/ui.md`).
 Ein API-Aufruf kostet Geld (rund 0,02 USD je Seite) und braucht den Schlüssel `CLAUDE_API_KEY` in `.env`;
@@ -60,7 +74,7 @@ mit `--dry-run` sieht man vorher, was ginge (Seiten, geschätzte Kosten; nichts 
 Auch Ordnerbäume (`intake <ordner>`), Mail-Anhänge (`dokumente mails`) und der Mail-Schriftwechsel selbst (`dokumente mailtexte`, ein Dokument je Gespräch) laufen so ins Archiv; Kontoauszüge
 gehen nie an die API, dasselbe Papier in zwei Dateien wird als Fassung gezeigt (`dokumente dubletten`; verknüpft wird nur von Hand).
 Was ein Lauf ansah und nicht ablegte (gescheitert oder bewusst ausgelassen), steht mit Grund auf der Liste „nicht aufgenommen“
-(`dokumente nicht-aufgenommen`, in `finanz ui` als Ansicht „Nicht aufgenommen“; was nie eine Unterlage ist, steht als
+(`dokumente nicht-aufgenommen`, in `papierkram ui` als Ansicht „Nicht aufgenommen“; was nie eine Unterlage ist, steht als
 `keine_unterlage` ohne Handlungsbedarf darauf); ein Inhalt, für den schon bezahlt wurde und der
 scheiterte, wird nicht von selbst noch einmal gesendet (`--nochmal`). Der Endpunkt ist fest `https://api.anthropic.com`; nur die
 optionale Einstellung `[dokumente] api_url` ändert ihn. Fristen, die schon mehr als 90 Tage vor dem Eingang
@@ -69,8 +83,8 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 
 ## Kommandos
 
-`finanz <kommando> --help` zeigt die Optionen. Global: `--data-dir PFAD` (sonst `daten/` bzw.
-`FINANZ_DATA_DIR`), `-v`.
+`papierkram <kommando> --help` zeigt die Optionen. Global: `--data-dir PFAD` (sonst `daten/` bzw.
+`PAPIERKRAM_DATA_DIR`, früher `FINANZ_DATA_DIR`), `-v`.
 
 | Modul | Kommando | Zweck |
 |---|---|---|

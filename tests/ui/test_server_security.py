@@ -3,9 +3,9 @@ import logging
 import socket
 import unittest
 
-from finanzanalyse.ui.json_response import JsonResponse
-from finanzanalyse.ui.route import Route
-from finanzanalyse.ui.security_headers import SecurityHeaders
+from papierkram.ui.json_response import JsonResponse
+from papierkram.ui.route import Route
+from papierkram.ui.security_headers import SecurityHeaders
 from ui.ui_case import TOKEN, UiCase
 
 PDF = b"%PDF-1.4 erfundenes Testdokument fuer die Seite\n"
@@ -127,7 +127,7 @@ class ServerSecurityTest(UiCase):
         outside.write_bytes(b"%PDF-1.4 ausserhalb")
         for bad in ("finanz.db", "dokumente/../finanz.db", "dokumente/2026/../../settings.toml", "dokumente",
                     outside.as_posix(), "../geheim.pdf"):
-            with self.subTest(path=bad), self.assertLogs("finanzanalyse.ui", logging.DEBUG):
+            with self.subTest(path=bad), self.assertLogs("papierkram.ui", logging.DEBUG):
                 self.set_index_path(bad)
                 status, _, body = self.request(f"/original/{self.sha}")
                 self.assertEqual(status, 404)
@@ -137,7 +137,7 @@ class ServerSecurityTest(UiCase):
     def test_sidecar_is_never_served(self):
         sidecar = self.doc.sidecar_path
         self.set_index_path(self.store.index_path(sidecar))
-        with self.assertLogs("finanzanalyse.ui", logging.WARNING):
+        with self.assertLogs("papierkram.ui", logging.WARNING):
             status, _, body = self.request(f"/original/{self.sha}")
         self.assertEqual(status, 404)
         self.assertNotIn(sidecar.read_bytes()[:40], body)
@@ -160,7 +160,7 @@ class ServerSecurityTest(UiCase):
             "original": self.request(f"/original/{self.sha}"),
             "protocol error": self.raw(b"GET /api/app HTTP/9.9\r\n\r\n"),
         }
-        with self.assertLogs("finanzanalyse.ui", logging.ERROR):
+        with self.assertLogs("papierkram.ui", logging.ERROR):
             cases["json 500"] = self.request("/api/kaputt")
         for name, (status, headers, _) in cases.items():
             with self.subTest(name):
@@ -199,7 +199,7 @@ class ServerSecurityTest(UiCase):
 
     # --- errors and log --------------------------------------------------------------------------------
     def test_500_has_no_traceback_and_the_details_go_to_the_log(self):
-        with self.assertLogs("finanzanalyse.ui", logging.ERROR) as logs:
+        with self.assertLogs("papierkram.ui", logging.ERROR) as logs:
             status, headers, body = self.request("/api/kaputt")
         self.assertEqual(status, 500)
         self.assertEqual(self.header(headers, "Content-Type"), "application/json; charset=utf-8")
@@ -214,7 +214,7 @@ class ServerSecurityTest(UiCase):
         self.assertIn(b'"fehler"', body)
 
     def test_token_never_reaches_the_log(self):
-        with self.assertLogs("finanzanalyse", logging.DEBUG) as logs:
+        with self.assertLogs("papierkram", logging.DEBUG) as logs:
             self.request("/api/app")
             self.request("/gibtesnicht")
             self.request("/api/app", method="POST")

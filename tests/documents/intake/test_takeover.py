@@ -1,4 +1,4 @@
-"""'finanz dokumente uebernehmen': akten/**/dokumente/* and akten/_unsortiert/* into the archive -
+"""'papierkram dokumente uebernehmen': akten/**/dokumente/* and akten/_unsortiert/* into the archive -
 presets from the Akte and the name, sources never deleted, idempotent."""
 import datetime as dt
 import json

@@ -5,8 +5,8 @@ import json
 import time
 import unittest
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.archive.tag_catalog import TagCatalog
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.archive.tag_catalog import TagCatalog
 from ui.demo_archive import SHEET_TEXT, XSS_TEXT, DemoArchive
 from ui.ui_case import UiCase
 

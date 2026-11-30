@@ -4,7 +4,7 @@ import hashlib
 import json
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.archive.provenance import Provenance
+from papierkram.documents.archive.provenance import Provenance
 
 A = b"%PDF-1.4 erfundener Anhang"
 B = b"erfundener Schriftwechsel"
@@ -27,12 +27,12 @@ class ZeigeRelatedTest(ArchiveCase):
                  herkunft=(mail(""),))
         self.put(C, slug="allein", titel="Allein")
         for one, other in ((A, B), (B, A)):
-            code, out, err = self.finanz("dokumente", "zeige", sha(one)[:8], "--json")
+            code, out, err = self.cli("dokumente", "zeige", sha(one)[:8], "--json")
             self.assertEqual(code, 0, err)
             self.assertEqual(json.loads(out)["zugehoerig"], [sha(other)])
-            code, out, _ = self.finanz("dokumente", "zeige", sha(one)[:8])
+            code, out, _ = self.cli("dokumente", "zeige", sha(one)[:8])
             self.assertIn("Gehört zusammen (dieselbe Mail):", out)
             self.assertIn(sha(other)[:8], out)
-        code, out, _ = self.finanz("dokumente", "zeige", sha(C)[:8])
+        code, out, _ = self.cli("dokumente", "zeige", sha(C)[:8])
         self.assertNotIn("Gehört zusammen", out)
-        self.assertEqual(json.loads(self.finanz("dokumente", "zeige", sha(C)[:8], "--json")[1])["zugehoerig"], [])
+        self.assertEqual(json.loads(self.cli("dokumente", "zeige", sha(C)[:8], "--json")[1])["zugehoerig"], [])

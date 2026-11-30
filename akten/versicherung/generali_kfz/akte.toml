@@ -1,5 +1,5 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
-# 'finanz akten missing'. Alle Werte stammen aus den Dokumenten in dokumente/ (siehe notizen.md).
+# 'papierkram akten missing'. Alle Werte stammen aus den Dokumenten in dokumente/ (siehe notizen.md).
 titel = "Kfz-Haftpflicht DA-X 1818 (Mercedes A 150)"
 anbieter = "Generali Deutschland Versicherung AG"
 art = "kfz_haftpflicht"

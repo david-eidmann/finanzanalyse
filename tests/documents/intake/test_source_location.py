@@ -8,8 +8,8 @@ from pathlib import Path
 from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.intake.source_location import SourceLocation
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.intake.source_location import SourceLocation
 
 
 def junction(link: Path, target: Path) -> bool:
@@ -80,7 +80,7 @@ class FailClosedTest(IntakeCase):
                 raise PermissionError(13, "Zugriff verweigert", str(path))
             return real_stat(path, *args, **kwargs)
 
-        with mock.patch("finanzanalyse.documents.intake.source_location.os.stat", side_effect=stat):
+        with mock.patch("papierkram.documents.intake.source_location.os.stat", side_effect=stat):
             self.assertTrue(location.in_local_zone(brief))
             self.assertFalse(location.is_zone_child(brief))      # never moved on a guess
 

@@ -1,5 +1,5 @@
 """A command for registry and CLI tests: remembers the arguments it was called with."""
-from finanzanalyse.cli.command import Command
+from papierkram.cli.command import Command
 
 
 class EchoCommand(Command):

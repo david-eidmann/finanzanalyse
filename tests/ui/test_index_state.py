@@ -1,4 +1,4 @@
-"""IndexState at the start of 'finanz ui': refreshed like every reading command, not refreshed while an archive
+"""IndexState at the start of 'papierkram ui': refreshed like every reading command, not refreshed while an archive
 run holds the run lock, not refreshed (but started) when another command holds the database."""
 import datetime as dt
 import sqlite3
@@ -6,9 +6,9 @@ import unittest
 from unittest import mock
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.intake.archive_run_lock import ArchiveRunLock
-from finanzanalyse.ui import index_state
-from finanzanalyse.ui.index_state import IndexState
+from papierkram.documents.intake.archive_run_lock import ArchiveRunLock
+from papierkram.ui import index_state
+from papierkram.ui.index_state import IndexState
 
 NOW = dt.datetime(2026, 11, 29, 10, 15, 30, 123456)
 
@@ -33,12 +33,12 @@ class IndexStateTest(ArchiveCase):
 
     def test_no_refresh_while_an_archive_run_holds_the_lock(self):
         self.put(b"erfunden, noch nicht im Index", name="Scan.pdf")
-        with ArchiveRunLock(self.ctx.data_dir, "finanz dokumente intake"):
+        with ArchiveRunLock(self.ctx.data_dir, "papierkram dokumente intake"):
             with mock.patch.object(index_state, "ArchiveSession") as session:
                 state = IndexState.at_start(self.ctx)
         session.assert_not_called()
         self.assertIsNone(state.refreshed_at)
-        self.assertIn("finanz dokumente intake", state.run_holder)
+        self.assertIn("papierkram dokumente intake", state.run_holder)
         self.assertIn("Archivlauf", state.note)
         self.assertEqual(state.summary_dict()["archivlauf"], state.run_holder)
         self.assertEqual(self.repo.all(), [])
@@ -52,7 +52,7 @@ class IndexStateTest(ArchiveCase):
     def test_database_held_by_another_command(self):
         with mock.patch.object(index_state, "ArchiveSession",
                                side_effect=sqlite3.OperationalError("database is locked")):
-            with self.assertLogs("finanzanalyse.ui", "WARNING"):
+            with self.assertLogs("papierkram.ui", "WARNING"):
                 state = IndexState.at_start(self.ctx, holder=lambda data_dir: None)
         self.assertIsNone(state.refreshed_at)
         self.assertIn("belegt", state.note)

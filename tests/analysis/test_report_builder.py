@@ -4,10 +4,10 @@ import unittest
 
 from analysis.report_fixture import ReportFixture
 from analysis.test_position_calculator import YearFactory
-from finanzanalyse.analysis.categorize_result import CategorizeResult
-from finanzanalyse.analysis.finding import Finding
-from finanzanalyse.analysis.html_report import HtmlReport
-from finanzanalyse.analysis.report_builder import ReportBuilder
+from papierkram.analysis.categorize_result import CategorizeResult
+from papierkram.analysis.finding import Finding
+from papierkram.analysis.html_report import HtmlReport
+from papierkram.analysis.report_builder import ReportBuilder
 
 D = dt.date
 
@@ -69,7 +69,7 @@ class ReportBuilderTest(unittest.TestCase):
         for heading in ("Auffälligkeiten", "Wiederkehrende Zahlungen", "Versicherungen", "Finanzlage",
                         "Datenabdeckung"):
             self.assertIn(f"<h2>{heading}</h2>", html)
-        self.assertIn("finanz findings abo:name:streamfix", html)
+        self.assertIn("papierkram findings abo:name:streamfix", html)
         self.assertIn("Sparquote", html)
 
     def test_summary_and_parts(self):

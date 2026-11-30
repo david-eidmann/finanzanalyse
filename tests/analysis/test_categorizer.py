@@ -1,12 +1,12 @@
 import datetime as dt
 import unittest
 
-from finanzanalyse.analysis.booking import Booking
-from finanzanalyse.analysis.categorizer import Categorizer
-from finanzanalyse.analysis.category import Category
-from finanzanalyse.analysis.counterparty import Counterparty
-from finanzanalyse.analysis.rule import Rule
-from finanzanalyse.analysis.rule_set import RuleSet
+from papierkram.analysis.booking import Booking
+from papierkram.analysis.categorizer import Categorizer
+from papierkram.analysis.category import Category
+from papierkram.analysis.counterparty import Counterparty
+from papierkram.analysis.rule import Rule
+from papierkram.analysis.rule_set import RuleSet
 
 FOOD = Category("Lebensmittel", "expense", "lebensmittel")
 BAKERY = Category("Lebensmittel/Bäcker", "expense", "lebensmittel")

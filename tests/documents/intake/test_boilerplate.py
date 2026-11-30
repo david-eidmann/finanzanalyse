@@ -8,10 +8,10 @@ from pathlib import Path
 
 from documents.intake.intake_case import IntakeCase
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.boilerplate_names import BoilerplateNames
-from finanzanalyse.documents.intake.intake_error import IntakeError
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.mailsource.attachment_filter import AttachmentFilter
+from papierkram.documents.intake.boilerplate_names import BoilerplateNames
+from papierkram.documents.intake.intake_error import IntakeError
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.mailsource.attachment_filter import AttachmentFilter
 REPO = Path(__file__).resolve().parents[3]
 FULL = {"mail": {"ohne_absender": [], "ohne_adresse": []},
         "ordner": {"bankunterlagen": ["bank"], "bankunterlagen_gemischt": [], "ausschluss": []},
@@ -92,7 +92,7 @@ class FolderBoilerplateTest(IntakeCase):
         self.pdf(self.outside / "shop" / "Widerrufsbestaetigung.pdf", "Erfundene Bestätigung")
 
     def test_folder_walk_leaves_boilerplate_out_and_reports_it(self):
-        _, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--json")
+        _, out, _ = self.cli("dokumente", "intake", str(self.outside), "--dry-run", "--json")
         data = json.loads(out)
         self.assertEqual(sorted(Path(f["quelle"]).name for f in data["dateien"]),
                          ["Rechnung.pdf", "Widerrufsbestaetigung.pdf"])

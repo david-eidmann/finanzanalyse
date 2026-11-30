@@ -5,9 +5,9 @@ it is read (MINOR 35). Invented data only."""
 import json
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.banking.account_identity import AccountIdentity
-from finanzanalyse.banking.repository import BankingRepository
-from finanzanalyse.db.database import Database
+from papierkram.banking.account_identity import AccountIdentity
+from papierkram.banking.repository import BankingRepository
+from papierkram.db.database import Database
 
 BRIEF = "Erfundenes Schreiben der Beispielbank zum Bauvorhaben.\n"
 
@@ -15,7 +15,7 @@ BRIEF = "Erfundenes Schreiben der Beispielbank zum Bauvorhaben.\n"
 class BankCopiesTest(IntakeCase):
     def folder_run(self, *extra) -> dict:
         """relative source path -> its JSON entry"""
-        _, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--json", *extra)
+        _, out, _ = self.cli("dokumente", "intake", str(self.outside), "--json", *extra)
         root = str(self.outside).replace("\\", "/") + "/"
         return {f["quelle"].replace("\\", "/").replace(root, ""): f for f in json.loads(out)["dateien"]}
 

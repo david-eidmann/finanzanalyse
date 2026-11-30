@@ -3,8 +3,8 @@ import tomllib
 import unittest
 from pathlib import Path
 
-from finanzanalyse.core.config import Config
-from finanzanalyse.core.errors import ConfigError
+from papierkram.core.config import Config
+from papierkram.core.errors import ConfigError
 from support.scratch_dirs import TempDirTestCase
 
 

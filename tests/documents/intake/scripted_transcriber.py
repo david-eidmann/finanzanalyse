@@ -8,9 +8,9 @@ from __future__ import annotations
 import threading
 from typing import Callable
 
-from finanzanalyse.documents.transcription.transcriber import Transcriber
-from finanzanalyse.documents.transcription.transcription_request import TranscriptionRequest
-from finanzanalyse.documents.transcription.transcription_result import TranscriptionResult
+from papierkram.documents.transcription.transcriber import Transcriber
+from papierkram.documents.transcription.transcription_request import TranscriptionRequest
+from papierkram.documents.transcription.transcription_result import TranscriptionResult
 from support.fake_transcriber import FakeTranscriber
 
 COST_ONE_PAGE = dict(input_tokens=3850, output_tokens=1420)     # exactly the estimate of one page

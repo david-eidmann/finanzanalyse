@@ -3,7 +3,7 @@ import datetime as dt
 import unittest
 
 from analysis.run_factory import RunFactory
-from finanzanalyse.analysis.finding_engine import FindingEngine
+from papierkram.analysis.finding_engine import FindingEngine
 
 D = dt.date
 

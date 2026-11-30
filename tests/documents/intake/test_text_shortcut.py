@@ -9,8 +9,8 @@ from pathlib import Path
 
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.documents.intake.paper_shape import PaperShape
-from finanzanalyse.documents.intake.file_inspection import FileInspection
+from papierkram.documents.intake.paper_shape import PaperShape
+from papierkram.documents.intake.file_inspection import FileInspection
 
 LINES = ["Beispielwerke GmbH, Musterweg 1, 12345 Musterstadt", "Rechnung Nr. R-2026-0815 vom 14.11.2026",
          "Kundennummer K-4711, Vertragskonto 990011", "Position 1: Erfundene Leistung im November 12,34 EUR",
@@ -51,7 +51,7 @@ class TextShortcutTest(IntakeCase):
         return StatementPdfWriter().write(path, [page] + [[] for _ in range(empty_pages)])
 
     def preview(self, *paths: Path) -> list[dict]:
-        _, out, _ = self.finanz("dokumente", "intake", *map(str, paths), "--dry-run", "--json")
+        _, out, _ = self.cli("dokumente", "intake", *map(str, paths), "--dry-run", "--json")
         return json.loads(out)["dateien"]
 
     def test_the_same_paper_still_takes_the_shortcut(self):

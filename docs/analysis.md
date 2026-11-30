@@ -1,9 +1,9 @@
 # Analyse (`analysis`)
 
 Das Modul `analysis` kategorisiert die Buchungen, erkennt wiederkehrende Zahlungen, findet Auffälligkeiten,
-rechnet die Finanzlage und schreibt daraus einen HTML-Bericht. Code: `src/finanzanalyse/analysis/`, Regeln:
-`regeln/`, Migration `0300_analysis_categories.sql`, Tests: `tests/analysis/`. Befehle: `finanz categorize`,
-`finanz report`, `finanz findings`, `finanz recurring`. Die Grundsätze (Text ist Wahrheit, DB ist Index) stehen in
+rechnet die Finanzlage und schreibt daraus einen HTML-Bericht. Code: `src/papierkram/analysis/`, Regeln:
+`regeln/`, Migration `0300_analysis_categories.sql`, Tests: `tests/analysis/`. Befehle: `papierkram categorize`,
+`papierkram report`, `papierkram findings`, `papierkram recurring`. Die Grundsätze (Text ist Wahrheit, DB ist Index) stehen in
 `docs/architecture.md`, die Akten in `docs/akten.md`, die Buchungen in `docs/banking.md`.
 
 ## Zweck
@@ -92,7 +92,7 @@ stärkstes Merkmal, die übrigen werden Aliase. Das Ergebnis hängt nicht von de
 **Sammelkonten**: Fallen die Namen hinter einer Gläubiger-ID oder IBAN in zwei oder mehr Gruppen
 unverwandter Namen (`NameSimilarity`: gleiche Buchstaben, ähnliche Schreibung ab 0,85, enthaltene Wörter, gemeinsame
 Wörter, Akronym), ist das Konto geteilt (Konto eines Kartenabwicklers, Sammel-Gläubiger-ID) und verbindet nur die
-verwandten Namen untereinander. `finanz categorize --explain` nennt das.
+verwandten Namen untereinander. `papierkram categorize --explain` nennt das.
 
 **Grenzen**: Der Name der Gegenpartei ist nur so gut wie der Export. Buchungen, bei denen der Empfänger nur im
 Anfang des Verwendungszwecks steht (ältere PDF-Kontoauszüge), haben keinen Namen und keine IBAN und werden zu
@@ -181,7 +181,7 @@ gegenpartei = 'beispieldienst'
 richtung = "soll"
 ```
 
-**Erklärbar**: `finanz categorize --explain <Buchungs-Id>` zeigt die Buchung, die Herleitung der Gegenpartei, die
+**Erklärbar**: `papierkram categorize --explain <Buchungs-Id>` zeigt die Buchung, die Herleitung der Gegenpartei, die
 gewinnende Regel mit ihren Bedingungen und spätere Regeln, die ebenfalls passen würden (Überschneidungen). **Von
 Hand gewinnt**: `--set <Id> "<Pfad>"` legt eine manuelle Zuordnung an, die jede Regel übersteuert (`--explain`
 nennt dann beide); `--unset <Id>` entfernt sie. **Idempotent**: derselbe Stand von Dateien und Buchungen ergibt
@@ -189,14 +189,14 @@ dieselben Zuordnungen und keinen Schreibzugriff.
 
 **Neue Regel (Ablauf für einen Agenten)**:
 
-1. `finanz categorize --unclear` zeigt die größten unklaren Buchungen (Id, Datum, Betrag, Gegenpartei, Zweck).
+1. `papierkram categorize --unclear` zeigt die größten unklaren Buchungen (Id, Datum, Betrag, Gegenpartei, Zweck).
 2. Je Gegenpartei `--explain <Id>` lesen: was weiß das System, welche Merkmale sind stabil (Gegenpartei, Gläubiger-ID,
    Zweck-Stamm)?
 3. Eine Regel in `regeln/regeln.toml` an der richtigen Stelle einfügen (vor allgemeineren Regeln), möglichst
    über `gegenpartei` oder `glaeubiger_id`, nur bei Bedarf über `zweck`. Kurze Wortstämme nutzen: PDF-Umbrüche
    setzen Leerzeichen in Wörter.
 4. Fehlt eine Kategorie, sie in `kategorien.toml` mit Rolle anlegen; Unklares nicht raten, sondern Gunnar fragen.
-5. `finanz categorize` erneut laufen lassen: Anteil unklar (nach Anzahl und Umsatz) und „Regeln ohne Treffer“ prüfen.
+5. `papierkram categorize` erneut laufen lassen: Anteil unklar (nach Anzahl und Umsatz) und „Regeln ohne Treffer“ prüfen.
    Einzelfälle mit `--set`, nicht mit einer zu breiten Regel lösen.
 
 ## Wiederkehrende Zahlungen
@@ -287,9 +287,9 @@ Umbuchungen sind nie Gegenstand. Schwellen sind Klassenkonstanten der Detektoren
 | `neu` | periodische Abbuchungsserie mit Status `new`, nicht `abo`, keine Fortsetzung | Jahreskosten | der Serie | bewusst abgeschlossen? Akte anlegen |
 | `beendet` | Serie `ended` in den letzten 6 Monaten, keine Fortsetzung | 0 | der Serie | gekündigt? |
 | `geschaeftlich` | Rolle `geschaeft` in 12 Monaten (Ausgaben und Einnahmen genannt) | Ausgaben | 0,5 | gehört das zur Gärtnerei? |
-| `unklar` | ein Eintrag für alle Buchungen ohne Kategorie der letzten 12 Monate (Anzahl, Umsatz, größte Gegenparteien) | 0 | 1,0 | `finanz categorize --unclear` |
+| `unklar` | ein Eintrag für alle Buchungen ohne Kategorie der letzten 12 Monate (Anzahl, Umsatz, größte Gegenparteien) | 0 | 1,0 | `papierkram categorize --unclear` |
 
-**Entscheidungen**: Gunnar antwortet mit `finanz findings <Nr. oder Schlüssel> --decide gewollt|erledigt|falsch
+**Entscheidungen**: Gunnar antwortet mit `papierkram findings <Nr. oder Schlüssel> --decide gewollt|erledigt|falsch
 [--note TEXT]` (`offen` nimmt die Antwort zurück). `gewollt` heißt: so beabsichtigt; `erledigt`: gekündigt oder
 geklärt; `falsch`: die Erkennung irrt. Die Antwort steht in `finding_decision` (Schlüssel, Entscheidung, Notiz,
 Zeitpunkt). Eine entschiedene Auffälligkeit bleibt sichtbar, steht aber hinter allen offenen (`--all` zeigt
@@ -369,24 +369,24 @@ Lesende Aufrufer (Fehlliste) schreiben nichts: `AnalysisService.run(akten=…)` 
 Verknüpfung im Speicher ab.
 
 **Fehlliste** (`UnlinkedPaymentProvider`, eingetragen in `analysis/missing_providers.py`, erscheint in
-`finanz akten missing`), zwei Arten:
+`papierkram akten missing`), zwei Arten:
 
 | Eintrag | Bedingung | Priorität |
 |---|---|---|
 | „wiederkehrende Zahlung von X €/Jahr an Y ohne Akte“ | laufende periodische Abbuchungsserie, Jahreskosten ab 50 €, ohne Akte, mit Kategorie der Rollen `versicherung`, `energie`, `telekom`, `abo`, `darlehen_rate` oder mit `fix = true` (keine Umbuchung; Zinsen, die der Darlehensgeber selbst bucht, ausgenommen) | 60 bis 85, steigend mit den Jahreskosten (ab 1.000 € 85) |
 | „keine Buchung passt zur Akte seit MM/JJJJ“ | aktive Akte mit `[[zahlungsempfaenger]]` und keiner verknüpften Buchung in den letzten 14 Monaten | 58 |
 
-Der erste Eintrag schlägt `finanz akten new <bereich>/<kurzname>` und eine Mailsuche vor, der zweite, die
+Der erste Eintrag schlägt `papierkram akten new <bereich>/<kurzname>` und eine Mailsuche vor, der zweite, die
 Zahlungsempfänger in `akte.toml` mit einer Abbuchung zu vergleichen oder die Akte auf `beendet` zu setzen.
 
 ## Bericht und Kommandos
 
 | Kommando | Optionen | Wirkung |
 |---|---|---|
-| `finanz categorize` | `--explain ID`, `--set ID "Pfad"`, `--unset ID`, `--unclear [N]` (Standard 30), `--json` | Regeln anwenden und zusammenfassen (Anzahl per Regel, manuell, unklar nach Anzahl und Umsatz, größte unklare Gegenparteien, Regeln ohne Treffer); die Optionen schließen sich gegenseitig aus |
-| `finanz report` | `--json`, `--stichtag JJJJ-MM-TT`, `--kategorie NAME` | wie `findings` zuerst Akten-Index abgleichen, kategorisieren und verknüpfen; Bericht berechnen; HTML schreiben oder die Daten als JSON ausgeben; mit `--kategorie` den Kategoriebericht einer Oberkategorie (siehe Kategoriebericht) |
-| `finanz findings` | `[SCHLÜSSEL oder NR]`, `--json`, `--all`, `--decide gewollt/erledigt/falsch/offen`, `--note TEXT` | ohne Schlüssel die offenen Auffälligkeiten nach Rang, mit Schlüssel (auch Nummer oder eindeutiges Präfix) Detail und alle Belegbuchungen, `--decide` hält die Antwort fest |
-| `finanz recurring` | `--json`, `--all`, `--key SCHLÜSSEL oder NR` | laufende Serien, Abbuchungen zuerst (`--all` auch beendete); mit `--key` Buchungen, Preisstufen, Doppelzahlungen und ausgelassene Termine einer Serie |
+| `papierkram categorize` | `--explain ID`, `--set ID "Pfad"`, `--unset ID`, `--unclear [N]` (Standard 30), `--json` | Regeln anwenden und zusammenfassen (Anzahl per Regel, manuell, unklar nach Anzahl und Umsatz, größte unklare Gegenparteien, Regeln ohne Treffer); die Optionen schließen sich gegenseitig aus |
+| `papierkram report` | `--json`, `--stichtag JJJJ-MM-TT`, `--kategorie NAME` | wie `findings` zuerst Akten-Index abgleichen, kategorisieren und verknüpfen; Bericht berechnen; HTML schreiben oder die Daten als JSON ausgeben; mit `--kategorie` den Kategoriebericht einer Oberkategorie (siehe Kategoriebericht) |
+| `papierkram findings` | `[SCHLÜSSEL oder NR]`, `--json`, `--all`, `--decide gewollt/erledigt/falsch/offen`, `--note TEXT` | ohne Schlüssel die offenen Auffälligkeiten nach Rang, mit Schlüssel (auch Nummer oder eindeutiges Präfix) Detail und alle Belegbuchungen, `--decide` hält die Antwort fest |
+| `papierkram recurring` | `--json`, `--all`, `--key SCHLÜSSEL oder NR` | laufende Serien, Abbuchungen zuerst (`--all` auch beendete); mit `--key` Buchungen, Preisstufen, Doppelzahlungen und ausgelassene Termine einer Serie |
 
 Das HTML liegt als eine eigenständige Datei in `<Datenverzeichnis>/reports/finanzbericht_<JJJJ-MM-TT>.html`
 (atomar geschrieben, der Pfad wird ausgegeben). Es steht **nicht in Git**, weil es Bankdaten enthält. `--stichtag`
@@ -394,7 +394,7 @@ setzt „heute“ für Fristen und Dateinamen. Der Bericht zeigt Zusammenfassung
 Versicherungen, Finanzlage und Datenabdeckung.
 
 `--json` ist für Agenten: Es gibt es bei `categorize`, `report`, `findings` und `recurring`, und der Inhalt ist
-dieselbe Datenstruktur wie im HTML. Oberste Ebene von `finanz report --json`:
+dieselbe Datenstruktur wie im HTML. Oberste Ebene von `papierkram report --json`:
 
 | Schlüssel | Inhalt |
 |---|---|
@@ -406,12 +406,12 @@ dieselbe Datenstruktur wie im HTML. Oberste Ebene von `finanz report --json`:
 | `position` | `period`, `figures` (Schlüssel, Bezeichnung, Wert, Zeitraum, Deckungstext, Teile), `months`, `categories`, `loan`, `depot` |
 | `coverage` | je Konto Zeitraum, Vollständigkeit, Saldo, Lücken; `categorized` (Anzahlen und Anteile unklar); `notes` |
 
-`finanz findings --json` liefert eine Liste (mit `rank`, `booking_ids`, `alt_keys`, `note`; mit Schlüssel zusätzlich
-`evidence`), `finanz recurring --json` eine Liste von Serien.
+`papierkram findings --json` liefert eine Liste (mit `rank`, `booking_ids`, `alt_keys`, `note`; mit Schlüssel zusätzlich
+`evidence`), `papierkram recurring --json` eine Liste von Serien.
 
 ### Kategoriebericht
 
-`finanz report --kategorie Lebensmittel` zeigt eine Oberkategorie aus `kategorien.toml` über den ganzen Datenzeitraum
+`papierkram report --kategorie Lebensmittel` zeigt eine Oberkategorie aus `kategorien.toml` über den ganzen Datenzeitraum
 (Name ohne Rücksicht auf Groß/Klein; ein unbekannter Name oder eine Unterkategorie ist ein Fehler, der die möglichen
 Namen nennt; der Name wird vor dem Lauf geprüft). Das HTML liegt in
 `<Datenverzeichnis>/reports/kategorie_<name>_<JJJJ-MM-TT>.html` (Name klein, Umlaute umschrieben, z. B.
@@ -439,7 +439,7 @@ gemeinsamen Seitenrahmen `HtmlPage`.
   je Jahr, letzte 12 Monate), ohne geschätzten Anteil: Rolle `haendler_unbekannt`, `bargeld`, `kreditkarte`, `unklar`
   (nur Abgänge) und die Kategorie `Konsum/Onlinehandel`. Ein Topf, der zur gewählten Kategorie gehört, entfällt.
 
-Oberste Ebene von `finanz report --kategorie NAME --json`: `title`, `kind` (`category`), `generated_at`, `today`,
+Oberste Ebene von `papierkram report --kategorie NAME --json`: `title`, `kind` (`category`), `generated_at`, `today`,
 `category` (`name`, `role`, `parts`), `summary` (Zeitraum, Monate, vollständige Monate, Summe, Abbuchungen,
 Gutschriften, Mittel, unvollständige Monate mit Grund), `accounts`, `months` (je Monat `complete`, `reason`,
 `total_cents`, `parts`, `bookings`), `years`, `comparison` (`recent`, `before`, `rows`, `comparable`),
@@ -475,7 +475,7 @@ Nichts im Modul braucht einen Schlüssel oder einen Netzaufruf; Kategorisierung,
 deterministisch und erklärbar. Die Abwägung, ob ein Sprachmodell einen Teil davon übernehmen soll:
 
 - **Regeln plus ein Agent, der den unklaren Rest durcharbeitet, genügen.** Der Rest nach den Regeln ist klein (in der
-  letzten Messung wenige Prozent der Buchungen und des Umsatzes). Der Agent arbeitet `finanz categorize --unclear` mit
+  letzten Messung wenige Prozent der Buchungen und des Umsatzes). Der Agent arbeitet `papierkram categorize --unclear` mit
   `--explain` ab, schlägt Regeln vor und Gunnar bestätigt. Jede Antwort wird dabei zur Regel in `regeln.toml` und gilt
   damit für alle späteren Buchungen, ohne dass ein weiterer Aufruf nötig ist. Das ist im Alltag günstiger und besser
   nachvollziehbar als eine Klassifizierung je Buchung.

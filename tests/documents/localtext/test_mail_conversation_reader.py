@@ -2,13 +2,13 @@
 through the registry; anything else with that extension is unreadable with the file name in front; a
 real mail file (.eml) stays unsupported. Invented mails."""
 from documents.mailtext.conversation_samples import CONVERSATIONS
-from finanzanalyse.documents.filetypes.file_category import FileCategory
-from finanzanalyse.documents.filetypes.file_types import FileTypes
-from finanzanalyse.documents.localtext.local_text_readers import LocalTextReaders
-from finanzanalyse.documents.localtext.mail_conversation_reader import MailConversationReader
-from finanzanalyse.documents.mailtext.conversation_file import ConversationFile
-from finanzanalyse.documents.mailtext.conversation_text import ConversationText
-from finanzanalyse.documents.transcription.errors import UnreadableDocumentError, UnsupportedDocumentError
+from papierkram.documents.filetypes.file_category import FileCategory
+from papierkram.documents.filetypes.file_types import FileTypes
+from papierkram.documents.localtext.local_text_readers import LocalTextReaders
+from papierkram.documents.localtext.mail_conversation_reader import MailConversationReader
+from papierkram.documents.mailtext.conversation_file import ConversationFile
+from papierkram.documents.mailtext.conversation_text import ConversationText
+from papierkram.documents.transcription.errors import UnreadableDocumentError, UnsupportedDocumentError
 from support.scratch_dirs import TempDirTestCase
 
 

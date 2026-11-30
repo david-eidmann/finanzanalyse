@@ -6,10 +6,10 @@ from __future__ import annotations
 import datetime as dt
 
 from analysis.run_factory import TAXONOMY, RunFactory
-from finanzanalyse.analysis.analysis_run import AnalysisRun
-from finanzanalyse.analysis.category import Category
-from finanzanalyse.analysis.category_choice import CategoryChoice
-from finanzanalyse.analysis.rule_set import RuleSet
+from papierkram.analysis.analysis_run import AnalysisRun
+from papierkram.analysis.category import Category
+from papierkram.analysis.category_choice import CategoryChoice
+from papierkram.analysis.rule_set import RuleSet
 
 SUPERMARKET = Category("Lebensmittel/Supermarkt", "expense", "lebensmittel")
 BAKERY = Category("Lebensmittel/Bäcker", "expense", "lebensmittel")

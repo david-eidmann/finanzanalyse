@@ -11,8 +11,8 @@ description: >-
 
 # kontoauszuege
 
-Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
-(`.venv\Scripts\finanz …`; in Git Bash vorher `PYTHONIOENCODING=utf-8`). Doku: `docs/banking.md`,
+Alles läuft über die CLI `papierkram` (Alias `finanz`) im Repo `C:\data\privat\code\finanzanalyse`
+(`.venv\Scripts\papierkram …`; in Git Bash vorher `PYTHONIOENCODING=utf-8`). Doku: `docs/banking.md`,
 `docs/depot.md`, `docs/analysis.md`, `docs/akten.md`, `docs/backup.md`. Für JSON-Ausgabe `--json`
 anhängen, wo es das Kommando kennt. Gunnar führt keine Ablage und pflegt nichts von Hand: Der
 Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post: Skill `/mails`.
@@ -30,58 +30,58 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
    (nach Text oder Umsatzart gefiltert, z. B. nur Belastungen): sie verschmelzen verschiedene Zahlungen
    (`docs/banking.md`, „Grenzen“). Der Import warnt bei „nur Belastungen/Gutschriften“; so eine Datei
    nicht importieren bzw. Gunnar um einen ungefilterten Export bitten.
-2. **Importieren.** `finanz import --inbox` (importierte Dateien verschwinden aus dem Eingang, nachdem
+2. **Importieren.** `papierkram import --inbox` (importierte Dateien verschwinden aus dem Eingang, nachdem
    die Archivkopie per Hash geprüft ist). Je Datei: Format, Konto, neue Buchungen, Warnungen; abgelehnte
    Dateien bleiben liegen – Grund berichten. „übersprungen – keine Bankdatei“ ist ein Schreiben, kein
-   Fehler (→ Schritt 3, Eingang: Dokumente). Depot: `finanz depot import <Datei>`, danach
-   `finanz depot status` (Gesamtwert, Veränderung zum vorigen Stand, neue/entfallene Positionen).
+   Fehler (→ Schritt 3, Eingang: Dokumente). Depot: `papierkram depot import <Datei>`, danach
+   `papierkram depot status` (Gesamtwert, Veränderung zum vorigen Stand, neue/entfallene Positionen).
    Imports sichern automatisch.
-3. **Stand prüfen.** `finanz status` (bzw. `--json`). Je Konto lesen:
+3. **Stand prüfen.** `papierkram status` (bzw. `--json`). Je Konto lesen:
    - **Abdeckung/Lücken:** Zeiträume „vollständig abgedeckt“ vs. Lücken und „nur aus gefiltertem Export“.
    - **Saldenabgleich:** „stimmt“ ist ok; Abweichung nennen (Betrag, Zeitraum); **„NICHT GEPRÜFT“ ist
      nicht ok**, sondern fehlender Nachweis – als nicht geprüft berichten, nie als in Ordnung.
    - **Buchungen nach dem letzten bekannten Kontostand:** wie weit reicht der Nachweis, wie viele
      Buchungen liegen dahinter.
    - **Eingang:** Dokumente („inbox_documents“), die dort warten, gehören ins Dokumentenarchiv:
-     `finanz dokumente intake <Datei>` (Skill `/dokumente`; ruft die Claude-API und kostet Geld: nur auf
-     Gunnars Anweisung, vorher `--dry-run`; Vertrauliches `--lokal`). Mit Akte: `finanz akten add <Datei>
-     --akte <bereich/akte>` (Akte raten, im Zweifel fragen; fehlt sie: `finanz akten new`).
-4. **Offene Buchungsfälle.** `finanz booking cases` (bzw. `--json`). Je Fall mit Belegen vorlegen
+     `papierkram dokumente intake <Datei>` (Skill `/dokumente`; ruft die Claude-API und kostet Geld: nur auf
+     Gunnars Anweisung, vorher `--dry-run`; Vertrauliches `--lokal`). Mit Akte: `papierkram akten add <Datei>
+     --akte <bereich/akte>` (Akte raten, im Zweifel fragen; fehlt sie: `papierkram akten new`).
+4. **Offene Buchungsfälle.** `papierkram booking cases` (bzw. `--json`). Je Fall mit Belegen vorlegen
    (Buchungs-Id, Tag, Betrag, Konto, welche Dateien sie führen oder nicht führen) und eine Empfehlung
-   geben: dieselbe Zahlung (`finanz booking merge <id> <id>`), echt (`booking confirm <id>`) oder
+   geben: dieselbe Zahlung (`papierkram booking merge <id> <id>`), echt (`booking confirm <id>`) oder
    verschiedene Zahlungen (`booking confirm <id> <id>`). **Ausführen nur nach Gunnars Entscheidung.**
-   Nach Änderungen ggf. `finanz booking derive`.
+   Nach Änderungen ggf. `papierkram booking derive`.
 5. **Kategorisieren und auswerten.**
-   - `finanz categorize`: Anteil „unklar“ (Anzahl und Umsatz), Regeln ohne Treffer.
-   - Unklarer Rest: `finanz categorize --unclear 30`, einzelne mit `finanz categorize --explain <Id>`.
+   - `papierkram categorize`: Anteil „unklar“ (Anzahl und Umsatz), Regeln ohne Treffer.
+   - Unklarer Rest: `papierkram categorize --unclear 30`, einzelne mit `papierkram categorize --explain <Id>`.
      Daraus **Regeln vorschlagen** (Gegenpartei, Muster, Kategorie, Position vor allgemeineren Regeln).
      Regeln stehen in den committeten Dateien `regeln\regeln.toml` (geordnet, erste Treffer gewinnt) und
-     `regeln\kategorien.toml`; nach Gunnars Okay dort eintragen und `finanz categorize` erneut laufen
+     `regeln\kategorien.toml`; nach Gunnars Okay dort eintragen und `papierkram categorize` erneut laufen
      lassen. Einzelfälle: `--set <Id> "Pfad"` (manuell, wird von Regeln nie überschrieben; `--unset`
      entfernt).
-   - Reihenfolge: `finanz recurring`, `finanz findings` und `finanz report` frischen selbst auf, was sie
-     brauchen (Akten-Index, Kategorien nach den Regeldateien, Verknüpfung Buchung–Akte); `finanz akten sync`
-     und `finanz categorize` müssen dafür nicht vorher laufen. `finanz categorize` braucht es für die
-     Übersicht des unklaren Rests und nach jeder Regeländerung; `finanz akten missing` (Schritt 6) liest den
+   - Reihenfolge: `papierkram recurring`, `papierkram findings` und `papierkram report` frischen selbst auf, was sie
+     brauchen (Akten-Index, Kategorien nach den Regeldateien, Verknüpfung Buchung–Akte); `papierkram akten sync`
+     und `papierkram categorize` müssen dafür nicht vorher laufen. `papierkram categorize` braucht es für die
+     Übersicht des unklaren Rests und nach jeder Regeländerung; `papierkram akten missing` (Schritt 6) liest den
      Stand des letzten dieser Läufe, also erst danach aufrufen.
-   - `finanz recurring`: laufende Serien mit Intervall, Betrag, Jahreskosten und Preisstufen (mit Datum);
+   - `papierkram recurring`: laufende Serien mit Intervall, Betrag, Jahreskosten und Preisstufen (mit Datum);
      `--all` zeigt auch beendete. Einen Merker „seit der letzten Prüfung“ gibt es nicht: neu ist der Status
      „neu“ (erste Zahlung in den letzten 100 Tagen der Daten), verändert ist eine Preisstufe mit Datum nach
      der letzten Prüfung. Eine Serie im Detail: `--key <Schlüssel>`.
-   - `finanz findings`: die **offenen** Auffälligkeiten nach Jahreswirkung × Sicherheit. Was Gunnar
+   - `papierkram findings`: die **offenen** Auffälligkeiten nach Jahreswirkung × Sicherheit. Was Gunnar
      entschieden hat, verschwindet aus der Liste (`--all` zeigt es wieder) – offen heißt also: noch nicht
      mit ihm geklärt; einen eigenen Merker „neu seit der letzten Prüfung“ gibt es nicht. Belege zu einer:
-     `finanz findings <Schlüssel>` (auch Rang oder Schlüsselanfang). Gunnars Entscheidung festhalten nur auf
-     sein Wort: `finanz findings <Schlüssel> --decide gewollt|erledigt|falsch [--note …]`
+     `papierkram findings <Schlüssel>` (auch Rang oder Schlüsselanfang). Gunnars Entscheidung festhalten nur auf
+     sein Wort: `papierkram findings <Schlüssel> --decide gewollt|erledigt|falsch [--note …]`
      (`--decide offen` nimmt sie zurück).
-   - `finanz report` erzeugt den HTML-Bericht unter `<Datenverzeichnis>\reports\`; Pfad nennen. Mit `--json`
+   - `papierkram report` erzeugt den HTML-Bericht unter `<Datenverzeichnis>\reports\`; Pfad nennen. Mit `--json`
      die Zahlen für den Bericht.
-6. **Verträge.** `finanz akten list`: Fristen in den nächsten 60 Tagen (Kündigung, Beitragsanpassung,
-   Ablauf) mit Datum nennen. `finanz akten missing`: nur die obersten Einträge der Fehlliste (was fehlt,
+6. **Verträge.** `papierkram akten list`: Fristen in den nächsten 60 Tagen (Kündigung, Beitragsanpassung,
+   Ablauf) mit Datum nennen. `papierkram akten missing`: nur die obersten Einträge der Fehlliste (was fehlt,
    wozu, wo es vermutlich liegt).
-7. **Sicherung.** Importe sichern selbst. Von Hand `finanz backup run`, wenn nichts importiert wurde
+7. **Sicherung.** Importe sichern selbst. Von Hand `papierkram backup run`, wenn nichts importiert wurde
    und die letzte Sicherung alt ist oder Daten sonst geändert wurden (Kategorien, Entscheidungen,
-   Fälle); danach `finanz backup verify` (monatlich oder nach Auffälligkeiten `--full`). Meldet die Cloud
+   Fälle); danach `papierkram backup verify` (monatlich oder nach Auffälligkeiten `--full`). Meldet die Cloud
    „Laufwerk G:\ fehlt“ oder „Kennung passt nicht“: lokale Sicherung entstand trotzdem; Gunnar bitten,
    Google Drive zu starten – **nie** `--adopt-cloud` ohne seine ausdrückliche Zustimmung.
 8. **Bericht** (unten). Danach nichts weiter anstoßen.
@@ -103,11 +103,11 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
 
 ## Nie
 
-- In `daten\` von Hand schreiben oder löschen (nur über `finanz`; Eingang: Dateien hineinkopieren ist
+- In `daten\` von Hand schreiben oder löschen (nur über `papierkram`; Eingang: Dateien hineinkopieren ist
   erlaubt). Nie `git clean` (schon gar nicht `-x`: löscht `daten\`).
 - Bankdaten, Auszüge, Datenbank, Mails oder Schlüssel committen oder ins Repo kopieren. Committet
   werden nur Regeldateien (`regeln\`) und Akten – und auch das nur auf Gunnars Wunsch.
-- Den Sicherungsschlüssel anzeigen, kopieren oder ausgeben (`finanz backup key show` gehört Gunnar).
+- Den Sicherungsschlüssel anzeigen, kopieren oder ausgeben (`papierkram backup key show` gehört Gunnar).
 - Buchungen ohne Gunnars Entscheidung zusammenführen oder bestätigen; Entscheidungen zu Auffälligkeiten
   für ihn treffen; `settings.toml` ändern.
 - Anlage- oder Rechtsberatung: Fakten, Beträge und Fristen nennen und die Entscheidung benennen, die

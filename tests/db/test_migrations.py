@@ -2,9 +2,9 @@ import shutil
 import sqlite3
 import unittest
 
-from finanzanalyse.core.errors import MigrationError
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import DEFAULT_DIR, MigrationRunner
+from papierkram.core.errors import MigrationError
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import DEFAULT_DIR, MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 

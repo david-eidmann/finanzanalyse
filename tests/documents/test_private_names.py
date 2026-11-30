@@ -4,14 +4,14 @@ ambiguous, file names), NameExcerpts (lines around a hit, capped), NamePrompt.pa
 import unittest
 from decimal import Decimal
 
-from finanzanalyse.core.text_folding import TextFolding
-from finanzanalyse.documents.mailsource.mail_source_error import MailSourceError
-from finanzanalyse.documents.mailsource.name_verdict_store import NameVerdictStore
-from finanzanalyse.documents.name_excerpts import NameExcerpts
-from finanzanalyse.documents.name_pattern import NamePattern
-from finanzanalyse.documents.private_names import PrivateNames
-from finanzanalyse.documents.documents_error import DocumentsError
-from finanzanalyse.documents.transcription.name_prompt import NamePrompt
+from papierkram.core.text_folding import TextFolding
+from papierkram.documents.mailsource.mail_source_error import MailSourceError
+from papierkram.documents.mailsource.name_verdict_store import NameVerdictStore
+from papierkram.documents.name_excerpts import NameExcerpts
+from papierkram.documents.name_pattern import NamePattern
+from papierkram.documents.private_names import PrivateNames
+from papierkram.documents.documents_error import DocumentsError
+from papierkram.documents.transcription.name_prompt import NamePrompt
 from support.scratch_dirs import TempDirTestCase
 
 

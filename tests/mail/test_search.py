@@ -1,8 +1,8 @@
 import unittest
 
-from finanzanalyse.mail.mail_error import MailError
-from finanzanalyse.mail.mail_search import MailSearch
-from finanzanalyse.mail.search_query import SearchQuery
+from papierkram.mail.mail_error import MailError
+from papierkram.mail.mail_search import MailSearch
+from papierkram.mail.search_query import SearchQuery
 from mail.indexed_mail_case import IndexedMailCase
 
 M1, M2, M3, M4, M5 = ("Beitragsanpassung Kfz DA-X 1818", "Urlaubsplanung", "Your weekly digest",

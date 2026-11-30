@@ -2,10 +2,10 @@ import datetime as dt
 import unittest
 
 from documents.archive.archive_case import full_header, header_for
-from finanzanalyse.documents.archive.document_header import DocumentHeader
-from finanzanalyse.documents.archive.field_fingerprint import FieldFingerprint
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.archive.sidecar_error import SidecarError
+from papierkram.documents.archive.document_header import DocumentHeader
+from papierkram.documents.archive.field_fingerprint import FieldFingerprint
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.sidecar_error import SidecarError
 from support.scratch_dirs import TempDirTestCase
 
 SHA = "ab" * 32

@@ -1,7 +1,7 @@
-# Unterlagen im Browser (`finanz ui`)
+# Unterlagen im Browser (`papierkram ui`)
 
-`finanz ui` startet eine kleine **lokale, nur lesende** Webseite über das Dokumentenarchiv
-(`docs/archiv.md`). Die Seite heißt „Unterlagen“. Code: `src/finanzanalyse/ui/` (Server, Routen, `page.html`), die
+`papierkram ui` startet eine kleine **lokale, nur lesende** Webseite über das Dokumentenarchiv
+(`docs/archiv.md`). Die Seite heißt „Unterlagen“. Code: `src/papierkram/ui/` (Server, Routen, `page.html`), die
 Abfragen stehen im Modul `documents`. Das Modul `ui` hat keine eigenen Tabellen und keine Migration; es liest nur
 über Klassen von `documents` und ändert nichts, weder in der Datenbank noch unter `daten/`.
 
@@ -22,7 +22,7 @@ Dubletten); getan wird er im Terminal.
 ## Start
 
 ```
-finanz ui [--port N] [--kein-browser] [--verknuepfung [--verknuepfung-ordner ORDNER]]
+papierkram ui [--port N] [--kein-browser] [--verknuepfung [--verknuepfung-ordner ORDNER]]
 ```
 
 | Option | Wirkung |
@@ -37,9 +37,9 @@ Das Kommando gibt (nach einem eventuellen Hinweis zum Index) die Adresse aus, mi
 Fehler) und läuft bis **Strg+C** oder bis das Fenster geschlossen wird (Exit-Code 0, „die Unterlagen-Seite ist
 beendet“). Der Token ist je Start neu; eine alte Seite meldet danach „Sitzung beendet“.
 
-**Starter:** `unterlagen.cmd` im Repo-Wurzelverzeichnis wechselt ins Repo und ruft `.venv\Scripts\finanz.exe ui`
+**Starter:** `unterlagen.cmd` im Repo-Wurzelverzeichnis wechselt ins Repo und ruft `.venv\Scripts\papierkram.exe ui`
 mit allen Argumenten auf; bei einem Fehler bleibt das Fenster mit „pause“ offen. `.gitattributes` hält die Datei
-auf CRLF. **Per Symbol:** `finanz ui --verknuepfung` schreibt `Unterlagen.lnk` (Ziel `unterlagen.cmd`,
+auf CRLF. **Per Symbol:** `papierkram ui --verknuepfung` schreibt `Unterlagen.lnk` (Ziel `unterlagen.cmd`,
 Arbeitsordner das Repo) auf den Desktop des Benutzers (`GetFolderPath('Desktop')`) bzw. in den Ordner der Option,
 zuerst als `temp_Unterlagen.lnk`, dann atomar umbenannt; ein vorhandenes `Unterlagen.lnk` wird ersetzt. Das geht nur
 unter Windows (ein PowerShell-Aufruf über `WScript.Shell`, 60 s Frist) und braucht den Starter; sonst ein Fehler
@@ -56,7 +56,7 @@ mit Grund. Ein Doppelklick auf das Symbol startet die Seite wie der Befehl.
    geladen: Eine Änderung an `regeln/tags.toml` gilt bei der nächsten Anfrage.
 3. Die Verbindung des Kommandos wird geschlossen. **Jede Anfrage öffnet ihre eigene nur lesende Verbindung**
    (`mode=ro` und `query_only`, `ArchiveReader`) und schließt sie vor der Antwort; nichts wird zwischen Anfragen
-   gehalten. Ein paralleles `finanz`-Kommando (Eingang, `tag`, …) wird nicht blockiert (WAL: Leser sperren den
+   gehalten. Ein paralleles `papierkram`-Kommando (Eingang, `tag`, …) wird nicht blockiert (WAL: Leser sperren den
    Schreiber nicht).
 
 **Neues und Geändertes:** Was ein anderer Lauf in den Index schreibt (Eingang, `tag add`, Dubletten verknüpfen),
@@ -109,7 +109,7 @@ Die Seite zeigt vertrauliche Papiere; jeder Punkt gilt für jede Antwort, auch F
 ## Routen
 
 Alle GET, alle mit Token. Ein Parameter, den eine Route nicht nennt, ist 400. Die JSON-Form steht in der
-jeweiligen Klasse unter `src/finanzanalyse/ui/routes/`; Schlüssel deutsch, Fehler als `{"fehler": "<Text>"}`.
+jeweiligen Klasse unter `src/papierkram/ui/routes/`; Schlüssel deutsch, Fehler als `{"fehler": "<Text>"}`.
 
 | Pfad | Parameter | Antwort |
 |---|---|---|
@@ -142,7 +142,7 @@ auf echten Daten Minuten dauern (Messung des Auftraggebers); die Seite zeigt den
 danach änderte) und geht beim Beenden verloren; beim Beenden wird eine laufende Berechnung abgebrochen. Ein Fehler
 wird `fehler` mit allgemeinem Text, Einzelheiten im Log. Der Kern ist `VersionListing.report` (`docs/archiv.md`).
 Verknüpft oder getrennt wird mit den heutigen Kommandos, die die Seite je Paar anzeigt:
-`finanz dokumente dubletten verknuepfen <haupt> <fassung>` und `… trennen <a> <b>`; `a` ist die Datei, die nach
+`papierkram dokumente dubletten verknuepfen <haupt> <fassung>` und `… trennen <a> <b>`; `a` ist die Datei, die nach
 der Regel von `MainChoice` Hauptdokument würde.
 
 ## Nicht aufgenommen
@@ -152,7 +152,7 @@ Dokument verstecken, weil seine Begleitdatei nicht lesbar ist). Zweitens die Lis
 Archiv kamen** (`docs/archiv.md`, „Nicht aufgenommen“): `NotFiledSources` liest sie über `NotFiledListing`
 (Modul `documents`) auf der nur lesenden Verbindung der Anfrage, die Frist von 5 s gilt. Gezeigt wird, was Läufe von
 `dokumente intake` und `dokumente mails` angesehen und nicht abgelegt haben; was seither auf irgendeinem Weg ins Archiv
-kam, blendet das Lesen aus. Es sind dieselben Daten wie bei `finanz dokumente nicht-aufgenommen --json`.
+kam, blendet das Lesen aus. Es sind dieselben Daten wie bei `papierkram dokumente nicht-aufgenommen --json`.
 
 - **Antwort** `/api/nicht_aufgenommen`: `index` (Probleme) und `quellen` mit `verfuegbar` (bool), `hinweis`
   (Text oder `null`), `anzahl` (`NotFiledListing.counts`: je Art `{Grundcode: n}`), `gruende` (jeder Grund in fester
@@ -170,7 +170,7 @@ kam, blendet das Lesen aus. Es sind dieselben Daten wie bei `finanz dokumente ni
   Probleme, `gseite` und `aseite`). Nur Links, keine Knöpfe, die schreiben.
 - **Zahl am Reiter:** Probleme des Index plus gescheiterte Quellen (ausgelassene zählen nicht); sie wird beim Laden der
   Ansicht neu geholt.
-- **Datenbank ohne Migration `0202`:** `verfuegbar: false`, `hinweis` („einmal 'finanz dokumente nicht-aufgenommen'
+- **Datenbank ohne Migration `0202`:** `verfuegbar: false`, `hinweis` („einmal 'papierkram dokumente nicht-aufgenommen'
   aufrufen, dann neu laden“), `/api/app` meldet `gescheitert: null`.
 
 ## Erweitern

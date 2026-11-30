@@ -3,10 +3,10 @@ import hashlib
 import unittest
 
 from documents.archive.archive_case import ArchiveCase, header_for
-from finanzanalyse.core.atomic_writer import AtomicWriter
-from finanzanalyse.documents.archive.archive_store_error import ArchiveStoreError
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.archive.stored_name import StoredName
+from papierkram.core.atomic_writer import AtomicWriter
+from papierkram.documents.archive.archive_store_error import ArchiveStoreError
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.archive.stored_name import StoredName
 
 CONTENT = b"%PDF-1.4 erfundene Rechnung"
 SHA = hashlib.sha256(CONTENT).hexdigest()

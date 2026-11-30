@@ -3,10 +3,10 @@ German TextFolding - the shared text helpers of core."""
 import tomllib
 import unittest
 
-from finanzanalyse.core.errors import FinanzError, TomlValueError
-from finanzanalyse.core.text_folding import TextFolding
-from finanzanalyse.core.toml_comments import TomlComments
-from finanzanalyse.core.toml_writer import TomlWriter
+from papierkram.core.errors import UserError, TomlValueError
+from papierkram.core.text_folding import TextFolding
+from papierkram.core.toml_comments import TomlComments
+from papierkram.core.toml_writer import TomlWriter
 
 
 class TomlWriterStringTest(unittest.TestCase):
@@ -24,7 +24,7 @@ class TomlWriterStringTest(unittest.TestCase):
         with self.assertRaises(TomlValueError) as cm:
             TomlWriter.value("Titel \ud800 Ende")
         self.assertIn("Stelle 7", str(cm.exception))
-        self.assertIsInstance(cm.exception, FinanzError)
+        self.assertIsInstance(cm.exception, UserError)
 
 
 class TomlCommentsTest(unittest.TestCase):

@@ -1,11 +1,11 @@
 import unittest
 from collections import Counter
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.archive.tag_catalog import TagCatalog
-from finanzanalyse.documents.archive.tag_catalog_error import TagCatalogError
-from finanzanalyse.documents.archive.tag_error import TagError
-from finanzanalyse.documents.archive.tag_key import TagKey
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.archive.tag_catalog import TagCatalog
+from papierkram.documents.archive.tag_catalog_error import TagCatalogError
+from papierkram.documents.archive.tag_error import TagError
+from papierkram.documents.archive.tag_key import TagKey
 
 
 def catalog(*entries) -> TagCatalog:

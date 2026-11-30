@@ -1,16 +1,16 @@
 """Test base for 'dokumente mails': an IntakeCase data dir (TranscriberFactory.create patched, no
 network, no key) plus a fake Thunderbird profile with invented mails, indexed through the mail
-module into <data dir>/mail_index.db as 'finanz mail index' would. Attachments are small real PDFs
+module into <data dir>/mail_index.db as 'papierkram mail index' would. Attachments are small real PDFs
 (StatementPdfWriter) with invented text, so pages and hashes are real."""
 import json
 from pathlib import Path
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.mail.finance_filter import FinanceFilter
-from finanzanalyse.mail.finance_rule_set import FinanceRuleSet
-from finanzanalyse.mail.mail_index import MailIndex
-from finanzanalyse.mail.mail_indexer import MailIndexer
-from finanzanalyse.mail.thunderbird_profile import ThunderbirdProfile
+from papierkram.mail.finance_filter import FinanceFilter
+from papierkram.mail.finance_rule_set import FinanceRuleSet
+from papierkram.mail.mail_index import MailIndex
+from papierkram.mail.mail_indexer import MailIndexer
+from papierkram.mail.thunderbird_profile import ThunderbirdProfile
 from mail.mail_fixtures import FakeProfile, make_message
 
 PNG_HEADER = b"\x89PNG\r\n\x1a\n"
@@ -58,7 +58,7 @@ class MailsCase(IntakeCase):
 
     # --- running -------------------------------------------------------------------------------------
     def mails(self, *argv) -> tuple[int, str, str]:
-        return self.finanz("dokumente", "mails", *argv)
+        return self.cli("dokumente", "mails", *argv)
 
     def mails_json(self, *argv, code: int = 0) -> dict:
         rc, out, err = self.mails(*argv, "--json")

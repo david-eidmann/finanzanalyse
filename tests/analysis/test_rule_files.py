@@ -1,9 +1,9 @@
 import textwrap
 
 from analysis.category_fixture import CATEGORIES, RULES
-from finanzanalyse.analysis.analysis_error import AnalysisError
-from finanzanalyse.analysis.rule_files import RuleFiles
-from finanzanalyse.analysis.rules_root import RulesRoot
+from papierkram.analysis.analysis_error import AnalysisError
+from papierkram.analysis.rule_files import RuleFiles
+from papierkram.analysis.rules_root import RulesRoot
 from support.scratch_dirs import TempDirTestCase
 
 

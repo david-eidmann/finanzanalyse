@@ -5,12 +5,12 @@ import os
 import shutil
 import unittest
 
-from finanzanalyse.backup.backup_service import BackupService
-from finanzanalyse.backup.backup_verifier import BackupVerifier
-from finanzanalyse.core.config import Config
-from finanzanalyse.backup.cloud_identity import CloudIdentity
-from finanzanalyse.core.errors import BackupError, ConfigError
-from finanzanalyse.core.machine_state import MachineState
+from papierkram.backup.backup_service import BackupService
+from papierkram.backup.backup_verifier import BackupVerifier
+from papierkram.core.config import Config
+from papierkram.backup.cloud_identity import CloudIdentity
+from papierkram.core.errors import BackupError, ConfigError
+from papierkram.core.machine_state import MachineState
 from support.backup_fixture import BackupFixture
 from support.drives import unused_drive
 from support.scratch_dirs import TempDirTestCase

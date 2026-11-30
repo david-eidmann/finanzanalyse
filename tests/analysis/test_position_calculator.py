@@ -3,9 +3,9 @@ import datetime as dt
 import unittest
 
 from analysis.run_factory import RunFactory
-from finanzanalyse.analysis.category import Category
-from finanzanalyse.analysis.position_calculator import PositionCalculator
-from finanzanalyse.analysis.position_figure import PositionFigure
+from papierkram.analysis.category import Category
+from papierkram.analysis.position_calculator import PositionCalculator
+from papierkram.analysis.position_figure import PositionFigure
 
 D = dt.date
 

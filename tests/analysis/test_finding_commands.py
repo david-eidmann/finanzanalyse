@@ -1,4 +1,4 @@
-"""finanz findings and finanz recurring end to end, with [analysis] regeln and [akten] verzeichnis
+"""papierkram findings and papierkram recurring end to end, with [analysis] regeln and [akten] verzeichnis
 pointing to invented folders."""
 import json
 
@@ -9,7 +9,7 @@ from support.cli_case import CliCase
 class FindingCommandsCase(CliCase):
     def setUp(self):
         super().setUp()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
         self.f = CategoryFixture(self.tmp, self.data / "finanz.db")
         self.addCleanup(self.f.db.close)
         (self.tmp / "akten").mkdir()
@@ -23,7 +23,7 @@ class FindingCommandsCase(CliCase):
         self.big = self.f.booking(-250000, "Herr Muster", purpose="Danke", day="2026-05-20")
 
     def ok(self, *argv) -> str:
-        code, out, err = self.finanz(*argv)
+        code, out, err = self.cli(*argv)
         self.assertEqual(code, 0, err + out)
         return out
 
@@ -34,7 +34,7 @@ class FindingsCommandTest(FindingCommandsCase):
         self.assertIn("Gunnar, 3 Auffälligkeiten", out)
         self.assertIn("Musterversicherung AG: +30 % seit 01/2026", out)
         self.assertIn("Große Einzelzahlung: Herr Muster: 2.500,00 € am 20.05.2026", out)
-        self.assertIn("finanz findings unklar", out)
+        self.assertIn("papierkram findings unklar", out)
 
     def test_detail_by_rank_shows_evidence(self):
         out = self.ok("findings", "1")
@@ -45,7 +45,7 @@ class FindingsCommandTest(FindingCommandsCase):
     def test_decide_and_reopen(self):
         key = json.loads(self.ok("findings", "--json"))[0]["key"]
         self.assertIn("ist jetzt gewollt", self.ok("findings", key, "--decide", "gewollt", "--note", "so gewollt"))
-        self.assertNotIn(f"finanz findings {key}\n", self.ok("findings"))
+        self.assertNotIn(f"papierkram findings {key}\n", self.ok("findings"))
         listed = json.loads(self.ok("findings", "--all", "--json"))
         self.assertEqual((listed[-1]["key"], listed[-1]["decision"], listed[-1]["note"]), (key, "gewollt", "so gewollt"))
         self.assertIn("[gewollt]", self.ok("findings", "--all"))
@@ -58,10 +58,10 @@ class FindingsCommandTest(FindingCommandsCase):
         self.assertEqual([e["id"] for e in data["evidence"]], [self.big])
 
     def test_unknown_key_and_decide_without_key(self):
-        code, _, err = self.finanz("findings", "gibtsnicht")
+        code, _, err = self.cli("findings", "gibtsnicht")
         self.assertEqual(code, 1)
         self.assertIn("gibt es nicht", err)
-        code, _, err = self.finanz("findings", "--decide", "gewollt")
+        code, _, err = self.cli("findings", "--decide", "gewollt")
         self.assertEqual(code, 1)
         self.assertIn("Schlüssel", err)
 

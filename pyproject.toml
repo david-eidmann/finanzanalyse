@@ -3,9 +3,9 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "finanzanalyse"
+name = "papierkram"
 version = "0.1.0"
-description = "Gunnars private Finanzanalyse: Kontodaten, Dokumente, Verträge, Auswertungen"
+description = "Papierkram: Gunnars Archiv für Post, Dokumente, Akten, Verträge, Konten und Auswertungen"
 requires-python = ">=3.13"
 dependencies = [
     "pyrage>=1.4",     # age-Verschlüsselung der Cloud-Sicherung
@@ -16,13 +16,14 @@ dependencies = [
 ]
 
 [project.scripts]
-finanz = "finanzanalyse.cli.main:main"
+papierkram = "papierkram.cli.main:main"
+finanz = "papierkram.cli.main:main"       # Alias: dasselbe Programm unter dem früheren Namen
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
 # alles, was kein Python ist und zur Laufzeit gelesen wird (sonst fehlt es außerhalb von 'pip install -e')
-"finanzanalyse.db" = ["migrations/*.sql"]
-"finanzanalyse.ui" = ["*.html"]
+"papierkram.db" = ["migrations/*.sql"]
+"papierkram.ui" = ["*.html"]
 "*" = ["*.toml"]                 # z. B. mail/finance_rules.toml

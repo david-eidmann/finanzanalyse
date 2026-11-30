@@ -6,8 +6,8 @@ import zipfile
 from unittest import mock
 
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.documents.intake.intake_error import IntakeError
-from finanzanalyse.documents.intake.source_rules import SourceRules
+from papierkram.documents.intake.intake_error import IntakeError
+from papierkram.documents.intake.source_rules import SourceRules
 
 GEN = "Beispiel Versicherung <service@versicherung-beispiel.example>"
 SHARED = "it@shared.example"

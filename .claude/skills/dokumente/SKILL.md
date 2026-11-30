@@ -11,14 +11,14 @@ description: >-
 
 # dokumente
 
-Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
-(`.venv\Scripts\finanz …`; in Git Bash vorher `PYTHONIOENCODING=utf-8`). Doku: `docs/archiv.md`
+Alles läuft über die CLI `papierkram` (Alias `finanz`) im Repo `C:\data\privat\code\finanzanalyse`
+(`.venv\Scripts\papierkram …`; in Git Bash vorher `PYTHONIOENCODING=utf-8`). Doku: `docs/archiv.md`
 (Archiv, Schlagwörter, Eingang, Suche, Fristen), `docs/akten.md`, `docs/backup.md`. Gunnar führt keine
 Ablage: Er legt Dateien in `daten\inbox\dokumente\`, der Agent erledigt den Rest und fragt nur gezielt.
-Mails mit Anhängen: Skill `/mails`; deren Anhänge legt `finanz dokumente mails` ab (oder `intake` erkennt sie in
-`daten\inbox\mail\<ID>\`). Gunnar kann auch einen Ordner nennen (`finanz dokumente intake <ordner>`): der Baum
+Mails mit Anhängen: Skill `/mails`; deren Anhänge legt `papierkram dokumente mails` ab (oder `intake` erkennt sie in
+`daten\inbox\mail\<ID>\`). Gunnar kann auch einen Ordner nennen (`papierkram dokumente intake <ordner>`): der Baum
 wird gelesen, nie verschoben oder geändert.
-Den Mail-Schriftwechsel selbst (den Text der Mails, ein Gespräch = ein Dokument) legt `finanz dokumente mailtexte` ab:
+Den Mail-Schriftwechsel selbst (den Text der Mails, ein Gespräch = ein Dokument) legt `papierkram dokumente mailtexte` ab:
 erst die Anhänge (`dokumente mails`), dann `dokumente mailtexte --dry-run`, ansehen, was zurückgehalten wird
 (nie an die API) und was gesendet würde; ein echter Lauf nur auf Gunnars Wort (Geld, Mailtexte gehen an die API;
 Probe mit `--limit 20`, `--budget USD` auf Gunnars Betrag), Zurückgehaltene nur auf sein Wort lokal
@@ -28,7 +28,7 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
 
 ## Ablauf
 
-1. **Eingang ansehen:** `finanz dokumente intake --dry-run` (mit einem Ordner: `intake <ordner> --dry-run`).
+1. **Eingang ansehen:** `papierkram dokumente intake --dry-run` (mit einem Ordner: `intake <ordner> --dry-run`).
    Die Vorschau sendet nichts und legt nichts ab (sie frischt nur die Liste „nicht aufgenommen“ auf): Dateien, schon im Archiv, gleicher Text (kommt als Fassung ohne API), neu mit
    Seiten und geschätzten Kosten, was scheitern würde (dann Exit-Code 1 - kein Programmfehler, die Gründe
    stehen in der Vorschau), was als Kontoauszug abgelehnt würde, was „zu lang für einen Aufruf“ ist (nur noch Nichtteilbares: lange `.txt`, einzelne Seite), was „schon bezahlt und
@@ -40,7 +40,7 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
    wartet, wie viele Seiten insgesamt, welche Dateien an die API gingen und die geschätzten Kosten. Liegt nichts im Eingang, weiter mit Schritt 4. Fehlt der
    API-Schlüssel, sagt der Lauf, wohin er gehört (`.env`); den Schlüssel nie anzeigen.
 2. **Ablegen:** nur wenn Gunnar die Routine gestartet hat (oder ausdrücklich darum bat), ohne `--dry-run`:
-   `finanz dokumente intake` (jeder Lauf ist auf 10 USD gedeckelt; mehr nur mit `--budget USD`, wenn Gunnar
+   `papierkram dokumente intake` (jeder Lauf ist auf 10 USD gedeckelt; mehr nur mit `--budget USD`, wenn Gunnar
    den Betrag genannt hat; `--parallel N` bleibt beim Standard 3). **Ein Ordnerbaum oder ein Rückstau nur
    nach Gunnars ausdrücklichem Ja zu genau dieser Vorschau** (Dateien, Seiten, Kosten, Budget).
    Meldet der Lauf „es läuft schon ein Archivlauf“, nicht die Sperrdatei löschen: Gunnar fragen.
@@ -52,7 +52,7 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
    Stoppt das Budget, steht der Rest als „wartet (Budget)“ da: berichten und Gunnar fragen, nicht selbst
    erhöhen. Das ist ein echter API-Aufruf und
    kostet Geld; Gunnars Start der Routine gilt als Anweisung, ein bloßes Nachfragen nach dem Stand nicht.
-   **Danach die Liste zeigen:** `finanz dokumente nicht-aufgenommen` (die letzte Zeile des Laufs nennt die Zahlen).
+   **Danach die Liste zeigen:** `papierkram dokumente nicht-aufgenommen` (die letzte Zeile des Laufs nennt die Zahlen).
    Die **gescheiterten** Quellen einzeln Gunnar nennen, mit Grund und dem, was er tun kann: `passwort` (Gunnar entfernt den Schutz
    und legt die Datei in den Eingang), `zu_lang` (eine Seite allein zu lang bzw. lange `.txt`: von Hand teilen oder `--lokal`), `zu_gross` (über 600 Seiten oder
    23,6 MB: teilen, verkleinern oder `--lokal`; lokal gelesene Typen und ZIP-Archive haben eigene Grenzen, der Text der Zeile nennt sie), `dateityp` (hier nicht gelesen: der Text der Zeile
@@ -62,29 +62,29 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
    Konfiguration, Signaturen, dekorative HTML-Seiten; dafür ist nichts zu tun) nur als Zahlen je Grund;
    einzeln nur auf Wunsch (`--art ausgelassen`, `--grund <code>`).
 3. **Je neues Dokument berichten:** Was es ist (Absender, Titel, Datum, Betrag), was Gunnar bis wann tun
-   muss (`handlungsbedarf`, `frist`, `faellig`), welche Akte erkannt wurde. Details: `finanz dokumente
+   muss (`handlungsbedarf`, `frist`, `faellig`), welche Akte erkannt wurde. Details: `papierkram dokumente
    zeige <ref>` (`--text` nur, wenn die Abschrift gebraucht wird). Dubletten („schon da“) sind kein Fehler.
    Auch nennen: Dateien, die als **Fassung** (gleicher Text wie ein Archivdokument, ohne API) abgelegt wurden,
    und die sicheren und möglichen Dubletten aus dem Bericht (der Eingang verknüpft nie, er listet nur). Für mögliche Paare im ganzen Archiv:
-   `finanz dokumente dubletten` (Liste) oder `dubletten suchen` (ergänzt höchstens fehlende Textabdrücke,
+   `papierkram dokumente dubletten` (Liste) oder `dubletten suchen` (ergänzt höchstens fehlende Textabdrücke,
    **verknüpft nichts**, listet sichere und mögliche Paare mit dem Befehl je Paar). Die Paare Gunnar vorlegen
    und erst auf sein Wort den Befehl der Liste ausführen: `verknuepfen <haupt> <fassung>` bzw. `trennen <a> <b>`;
    Fassungen zeigt `liste`/`suche` nur mit `--mit-fassungen`.
-4. **Alles Offene:** `finanz dokumente fristen` (nach Datum, Überfälliges zuerst nennen; `--alle` nur auf
-   Wunsch). Die Fristen der Verträge liefert `finanz akten list`.
-5. **Akten zuordnen**, wo es eindeutig ist: `finanz dokumente akte <ref> <bereich/akte>`. Gibt es für
-   einen neuen Vertrag noch keine Akte: `finanz akten new <bereich/akte> --titel …` anlegen und
+4. **Alles Offene:** `papierkram dokumente fristen` (nach Datum, Überfälliges zuerst nennen; `--alle` nur auf
+   Wunsch). Die Fristen der Verträge liefert `papierkram akten list`.
+5. **Akten zuordnen**, wo es eindeutig ist: `papierkram dokumente akte <ref> <bereich/akte>`. Gibt es für
+   einen neuen Vertrag noch keine Akte: `papierkram akten new <bereich/akte> --titel …` anlegen und
    zuordnen. Im Zweifel Gunnar fragen, nicht raten.
-6. **Abhaken**, was Gunnar als erledigt meldet: `finanz dokumente tag add <ref> erledigt` (Frist und
+6. **Abhaken**, was Gunnar als erledigt meldet: `papierkram dokumente tag add <ref> erledigt` (Frist und
    Handlungsbedarf erledigt) bzw. `bezahlt` (Zahlung geleistet). Nur auf sein Wort, nie aus eigener Annahme.
-7. **Suchen**, wenn Gunnar ein Papier sucht: `finanz dokumente suche <Wörter…> [--tag T]…`
-   (`finanz dokumente liste --tag T` zum Stöbern). Treffer mit Titel, Datum, Absender und Pfad nennen; die
+7. **Suchen**, wenn Gunnar ein Papier sucht: `papierkram dokumente suche <Wörter…> [--tag T]…`
+   (`papierkram dokumente liste --tag T` zum Stöbern). Treffer mit Titel, Datum, Absender und Pfad nennen; die
    Suche nennt den Schritt, der getroffen hat.
 8. **Entfernen**, nur wenn Gunnar es für benannte Dokumente oder eine benannte Auswahl verlangt (z. B. „alles aus
-   dem Postfach info@…“): erst die Vorschau `finanz dokumente entfernen <ref>… | --mail-adresse ADRESSE` zeigen
+   dem Postfach info@…“): erst die Vorschau `papierkram dokumente entfernen <ref>… | --mail-adresse ADRESSE` zeigen
    (offene Fristen und „bleibt, weil auch aus …“ nennen), dann auf sein Wort `… --ja --grund "<sein Grund>"`. Was so
    entfernt wurde, lässt der Eingang danach aus (Grund `entfernt`; auch `dokumente mailtexte` nimmt dieses Gespräch samt Zuwachs nicht mehr); zurück nur auf sein Wort mit
-   `finanz dokumente entfernen --wiederzulassen <id>` (`--liste` zeigt den Vermerk).
+   `papierkram dokumente entfernen --wiederzulassen <id>` (`--liste` zeigt den Vermerk).
 9. **Bericht** (unten). Importe sichern selbst; sonst nichts weiter anstoßen.
 
 ## Bericht an Gunnar (deutsch, knapp)
@@ -94,7 +94,7 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
 - **Handeln** nach Dringlichkeit: was, bis wann, Betrag, Überfälliges zuerst.
 - **Neu abgelegt:** je Dokument eine Zeile (Absender, Titel, Akte).
 - **Nicht aufgenommen:** die gescheiterten Quellen einzeln mit Grund und dem, was Gunnar tun kann; die
-  ausgelassenen als Zahlen je Grund (`finanz dokumente nicht-aufgenommen`).
+  ausgelassenen als Zahlen je Grund (`papierkram dokumente nicht-aufgenommen`).
 - **Fehlgeschlagen:** welche Datei, warum; sie bleibt im Eingang liegen. Ein als Kontoauszug abgelehntes
   Dokument wird gemeldet und nie erzwungen (kein `--lokal`, nicht umbenennen oder verschieben); ob es mit
   `--lokal` abgelegt werden soll, entscheidet Gunnar.
@@ -134,8 +134,8 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
 - Scheitert eine Datei, bleibt sie im Eingang: sagen, welche und warum (Typ, zu groß, nicht lesbar,
   API-Fehler, Verweigerung, abgeschnittene Antwort). Nichts von Hand ins Archiv kopieren.
 - Opus (`--modell claude-opus-5-5`, teurer) nur für Handschrift oder schlechte Scans und erst nach Rückfrage:
-  `finanz dokumente transkribieren <ref> --modell claude-opus-5-5`.
+  `papierkram dokumente transkribieren <ref> --modell claude-opus-5-5`.
 - Nie von Hand in `daten\dokumente\` schreiben oder löschen (auch nicht `entfernt.toml`); Schlagwörter, Akten,
-  Neu-Transkription und Entfernen nur über `finanz`. `dokumente entfernen --ja` nur auf Gunnars ausdrückliche
+  Neu-Transkription und Entfernen nur über `papierkram`. `dokumente entfernen --ja` nur auf Gunnars ausdrückliche
   Anweisung für benannte Dokumente oder eine benannte Auswahl, nie aus eigener Annahme. Nichts committen (Dokumente liegen nie in git). Nie `git clean`.
 - Dokumentinhalte an keinen anderen Webdienst schicken; Namen Dritter und Kontonummern nicht in den Bericht.

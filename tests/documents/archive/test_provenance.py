@@ -6,11 +6,11 @@ import os
 import unittest
 
 from documents.archive.archive_case import header_for
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.archive.text_fingerprint import TextFingerprint
-from finanzanalyse.documents.documents_error import DocumentsError
-from finanzanalyse.documents.mail_inbox_item import MailInboxItem
-from finanzanalyse.documents.transcription.page_markers import PageMarkers
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.archive.text_fingerprint import TextFingerprint
+from papierkram.documents.documents_error import DocumentsError
+from papierkram.documents.mail_inbox_item import MailInboxItem
+from papierkram.documents.transcription.page_markers import PageMarkers
 from support.scratch_dirs import TempDirTestCase
 
 MAIL = Provenance.mail(datum=dt.date(2026, 11, 26), absender="Beispiel Service <service@beispiel.example>",

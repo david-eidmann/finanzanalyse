@@ -1,4 +1,4 @@
-"""An invented demo archive for the Unterlagen page - built through the real intake pipeline ('finanz dokumente
+"""An invented demo archive for the Unterlagen page - built through the real intake pipeline ('papierkram dokumente
 intake' with the tests' FakeTranscriber, no network, no key), then linked, ticked off and filed with the real
 commands. About 40 papers: several senders and years, tags, Akten, amounts, open / overdue / done deadlines, all
 three provenance kinds (inbox drop, a folder file, a mail attachment), a linked version pair, a possible
@@ -24,20 +24,20 @@ from unittest import mock
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # tests/ for 'support' and 'documents'
 
-from finanzanalyse.cli.main import Cli
-from finanzanalyse.cli.output import Output
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.core.file_hash import FileHash
-from finanzanalyse.db.database import Database
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
-from finanzanalyse.documents.localtext.part_markers import PartMarkers
-from finanzanalyse.documents.notfiled.not_filed_entry import NotFiledEntry
-from finanzanalyse.documents.notfiled.not_filed_list import NotFiledList
-from finanzanalyse.documents.notfiled.not_filed_reason import NotFiledReason
-from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
-from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.cli.main import Cli
+from papierkram.cli.output import Output
+from papierkram.core.data_dir import DataDir
+from papierkram.core.file_hash import FileHash
+from papierkram.db.database import Database
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.intake.retrying_transcriber import RetryingTranscriber
+from papierkram.documents.localtext.part_markers import PartMarkers
+from papierkram.documents.notfiled.not_filed_entry import NotFiledEntry
+from papierkram.documents.notfiled.not_filed_list import NotFiledList
+from papierkram.documents.notfiled.not_filed_reason import NotFiledReason
+from papierkram.documents.notfiled.paid_failures import PaidFailures
+from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 from documents.localtext.office_package_builder import OfficePackageBuilder
 from support.fake_keyring import FakeKeyring
 from support.fake_transcriber import FakeTranscriber
@@ -182,7 +182,7 @@ class DemoArchive:
         code = Cli(Output(out, err), key_backend=FakeKeyring()).run(["--data-dir", str(self.data), *argv])
         self.out.write(out.getvalue() + err.getvalue())
         if code != 0:
-            raise RuntimeError(f"finanz {' '.join(argv)} -> {code}: {err.getvalue()[-500:]}")
+            raise RuntimeError(f"papierkram {' '.join(argv)} -> {code}: {err.getvalue()[-500:]}")
         return out.getvalue()
 
     # --- the files ------------------------------------------------------------------------------------

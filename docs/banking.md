@@ -1,7 +1,7 @@
 # Banking
 
 Das Modul `banking` liest Kontoexporte der Banken ein und legt daraus Buchungen (`bank_transaction`) ab.
-Tabellen: siehe `docs/data_model.md`. Befehle: `finanz import`, `finanz status`, `finanz booking cases|merge|confirm|derive`.
+Tabellen: siehe `docs/data_model.md`. Befehle: `papierkram import`, `papierkram status`, `papierkram booking cases|merge|confirm|derive`.
 
 ## Formate
 
@@ -25,7 +25,7 @@ Das Format wird aus der Kopfzeile erkannt, nie geraten. Jede Datei passt zu gena
   20yy gelesen).
 - Eine Sparkasse-Datei muss genau ein Konto enthalten. Vorgemerkte Umsätze ("Umsatz vorgemerkt") werden gezählt,
   aber nie gespeichert.
-- Ein PDF ohne Auszugstitel (Schreiben, Preisinformation) ist keine Bankdatei: `finanz import` meldet es als
+- Ein PDF ohne Auszugstitel (Schreiben, Preisinformation) ist keine Bankdatei: `papierkram import` meldet es als
   "übersprungen" (kein Fehler), siehe "Ablage der Rohdateien und Eingang".
 
 ## PDF-Kontoauszüge
@@ -53,7 +53,7 @@ Sparkasse-Kontoauszüge aus dem ePostfach (Text-PDF, keine Scans):
 - **Kontostände**: Anfangs- und Endsaldo werden `balance_checkpoint`s (Tagesendstand). Der Anfangssaldo
   steht auf dem Tag des vorigen Endsaldos; beim Jahresauszug gilt „Kontostand am 01.01.“ als Stand am
   31.12. des Vorjahres. Ein Jahresauszug ohne Buchungen nennt nur den Endsaldo, der Anfangssaldo ist dann
-  derselbe. Folgt ein Auszug nicht lückenlos auf den vorigen, zeigt `finanz status` das als Abweichung im
+  derselbe. Folgt ein Auszug nicht lückenlos auf den vorigen, zeigt `papierkram status` das als Abweichung im
   Saldenabgleich und als fehlende Auszugsnummer.
 - **Nummer und Zeitraum**: `statement_year`/`statement_no` aus dem Titel (Nummern zählen Auszüge, nicht
   Monate; 2019 und 2022 haben 13). Zeitraum = Tag nach dem Anfangssaldo bis Tag des Endsaldos. Der
@@ -81,7 +81,7 @@ Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später 
 - Ein Konto wird beim ersten Import einer Datei angelegt und danach über **Bank + Kontonummer** erkannt, nicht über
   die IBAN. Grund: Die Sparkassen-Fusion hat die Giro-IBAN geändert, die Kontonummer blieb gleich.
 - `account_iban` hält alle IBANs, unter denen ein Konto je auftrat (erstmals/zuletzt gesehen); `account.iban` ist
-  die mit dem jüngsten Datum. `finanz status` zeigt frühere IBANs an. Gehört eine IBAN schon zu einem anderen
+  die mit dem jüngsten Datum. `papierkram status` zeigt frühere IBANs an. Gehört eine IBAN schon zu einem anderen
   Konto, wird die Datei abgelehnt.
 - Art (`account.kind`):
   - `giro`: Sparkasse-Konto ohne Darlehensmerkmale. Eine Datei ohne Darlehensmerkmale ist nur der Standard "giro":
@@ -104,7 +104,7 @@ Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später 
   Zinsen, gilt der Text; der Widerspruch wird gemeldet (ebenso Tilgung + Zinsen ungleich Rate oder Zinsen größer
   als die Rate). Nicht aufteilbar ist eine Rate ohne Zahlen im Text und mit keiner oder mehreren Zinsbuchungen am
   selben Tag: dann gibt es keine Zeile, und der Fall wird gemeldet. Die Tabelle wird je Darlehenskonto nach jeder
-  importierten Datei und durch `finanz booking derive` (für eine vorhandene Datenbank, ohne Neuimport) komplett
+  importierten Datei und durch `papierkram booking derive` (für eine vorhandene Datenbank, ohne Neuimport) komplett
   neu berechnet. Die Zinsbuchungen laufen zu einem Bank-Zinskonto und werden nicht als Umbuchung verknüpft.
   Auf den realen Daten sind alle Raten aufteilbar; wo beide Quellen vorliegen, ist der Zins gleich der Zinsbuchung
   desselben Tages.
@@ -194,12 +194,12 @@ trägt.
   `dedup_key`. Hauptfelder, Anzahlen, Tage, Beträge und Summen sind unabhängig. Auf den realen Daten trat das nicht
   auf (identische Ergebnisse in allen getesteten Reihenfolgen). Einzelheiten: "Rang und Vorrang".
 - Eine Buchung, die die Bank zwischen zwei Exporten umdatiert, wird unter beiden Tagen gespeichert und gemeldet
-  (siehe `finanz status`, "Nicht bestätigte Buchungen"); es wird nichts automatisch gelöscht oder zusammengeführt.
-  Gunnar klärt solche Fälle mit `finanz booking` (nächster Abschnitt).
+  (siehe `papierkram status`, "Nicht bestätigte Buchungen"); es wird nichts automatisch gelöscht oder zusammengeführt.
+  Gunnar klärt solche Fälle mit `papierkram booking` (nächster Abschnitt).
 
 ## Gemeldete Buchungen klären
 
-Zwei Arten von Fällen warten auf eine Entscheidung (`finanz booking cases [--json]`, `BookingCases`):
+Zwei Arten von Fällen warten auf eine Entscheidung (`papierkram booking cases [--json]`, `BookingCases`):
 - **unconfirmed**: eine Buchung, die ein Export nicht aufführt, obwohl er ihren Tag abdeckt (umdatiert, storniert
   oder gefilterter Export). Dazu Zusammenführ-Kandidaten: Buchungen desselben Kontos und Betrags binnen 10 Tagen,
   die keine Datei zusammen mit ihr aufführt.
@@ -209,7 +209,7 @@ Zwei Arten von Fällen warten auf eine Entscheidung (`finanz booking cases [--js
 Je Fall zeigt der Befehl die Felder beider Seiten und jede Dateizeile (Datei, Format, Zeitraum, Zeile, Rohtext).
 Ein Fall verschwindet, sobald er entschieden ist.
 
-- `finanz booking merge <id> <id>`: dieselbe Zahlung, zusammenführen. Überlebende ist die Buchung der besseren
+- `papierkram booking merge <id> <id>`: dieselbe Zahlung, zusammenführen. Überlebende ist die Buchung der besseren
   Quelle (`ContentRank`); die andere füllt nur leere Felder, der Tag ist der der überlebenden Buchung. Die
   schwächere wird **gelöscht**, nachdem Dateizeilen (`transaction_source`), Kategorien, Dokument- und
   Aktenverknüpfungen und `contract_premium`-Verweise auf die überlebende gewandert sind. Eine Regelkategorie, die
@@ -218,8 +218,8 @@ Ein Fall verschwindet, sobald er entschieden ist.
   eine Datei beide Buchungen aufführt (zwei Zeilen einer Datei sind nie dieselbe Buchung), Konto oder Betrag
   verschieden sind, beide verschiedene manuelle Kategorien oder verschieden verknüpfte Dokumente/Akten haben, oder
   eine dem Code unbekannte Tabelle Einträge der zu löschenden Buchung hält.
-- `finanz booking confirm <id>`: die Buchung ist **echt**, obwohl ein Export sie nicht aufführt; `status` und
-  `cases` melden sie für diese Exporte nicht mehr. `finanz booking confirm <id> <id>`: **verschiedene Zahlungen**;
+- `papierkram booking confirm <id>`: die Buchung ist **echt**, obwohl ein Export sie nicht aufführt; `status` und
+  `cases` melden sie für diese Exporte nicht mehr. `papierkram booking confirm <id> <id>`: **verschiedene Zahlungen**;
   das Paar ist kein Kandidat und kein offener Fall mehr. Beide Ids müssen zu demselben Konto und Betrag gehören.
 - `--json` liefert das Ergebnis maschinenlesbar (für Agenten); `merge` und `confirm` melden dabei auch Probleme
   älterer Entscheidungen, die sich nicht mehr anwenden ließen.
@@ -227,13 +227,13 @@ Ein Fall verschwindet, sobald er entschieden ist.
 **Entscheidungen** stehen in `state.toml` als `[[banking.decisions]]` (`BookingDecision`, mit Notiz und Zeitpunkt
 zum Lesen), nicht über Buchungs-Ids, sondern über Dateizeilen `<sha256 der Datei>:<Zeile>`, die die Buchung
 aufführen. Dadurch überstehen sie einen Neuaufbau der Datenbank aus den Rohdateien. Der `DecisionApplier` wendet
-sie nach jeder importierten Datei und durch `finanz booking derive` erneut an; `booking_acknowledgement` wird dabei
+sie nach jeder importierten Datei und durch `papierkram booking derive` erneut an; `booking_acknowledgement` wird dabei
 als Ganzes neu aufgebaut. Eine Zusammenführung, deren Datei noch nicht importiert ist, wartet und greift beim Import
 dieser Datei. Eine Zusammenführung, die jetzt abgelehnt würde (z. B. widersprüchliche manuelle Kategorien), bleibt
 ungetan und wird als Problem gemeldet; der Import läuft weiter. Entscheidung und Änderung der Datenbank erfolgen in
 einer Transaktion; `state.toml` wird zuletzt geschrieben.
 
-`finanz booking derive [--json]` berechnet die abgeleiteten Tabellen der vorhandenen Datenbank neu (Darlehensraten,
+`papierkram booking derive [--json]` berechnet die abgeleiteten Tabellen der vorhandenen Datenbank neu (Darlehensraten,
 Umbuchungsverknüpfungen, Entscheidungen), z. B. nach einem Update ohne Neuimport, und meldet nicht aufteilbare
 Raten und Widersprüche.
 
@@ -256,8 +256,8 @@ nachträglich verknüpft.
 - Jede importierte Datei wird byteidentisch archiviert: `daten/bank/<bank>/<konto>/<von>_<bis>_<format>.csv`
   bzw. `.pdf`; ein nummerierter PDF-Auszug heißt `<JJJJ>-<NN>_auszug_<von>_<bis>.pdf` (bei Namenskollision `_2`, `_3`, ...). Original und Kopie werden nie verändert.
 - Befehle:
-  - `finanz import <Datei> [<Datei> ...]`: einzelne Dateien.
-  - `finanz import --inbox`: alle Dateien direkt in `daten/inbox/`. Erfolgreich importierte Dateien werden dort
+  - `papierkram import <Datei> [<Datei> ...]`: einzelne Dateien.
+  - `papierkram import --inbox`: alle Dateien direkt in `daten/inbox/`. Erfolgreich importierte Dateien werden dort
     gelöscht, aber erst nachdem die archivierte Kopie byteweise (Hash) verglichen wurde; weicht sie ab, stoppt der
     Befehl und die Datei bleibt liegen. Abgelehnte Dateien bleiben liegen und werden gemeldet. Ein PDF, das kein Kontoauszug ist
     (Schreiben, Text-loses PDF), wird als "übersprungen" gemeldet und bleibt unverändert im Eingang (es gehört
@@ -281,7 +281,7 @@ Die genauen Menünamen können sich je nach Online-Banking-Version unterscheiden
    aber ärmer.
 3. **Keinen Filter auf die Umsatzart** setzen (sonst fehlen z. B. alle Gutschriften).
 4. Einen **möglichst langen Zeitraum** wählen. Überlappung ist unproblematisch.
-5. Datei nach `daten/inbox/` legen und `finanz import --inbox` ausführen.
+5. Datei nach `daten/inbox/` legen und `papierkram import --inbox` ausführen.
 
 **Consorsbank** (Verrechnungskonto):
 1. Verrechnungskonto öffnen, Umsätze, Zeitraum wählen, Export als CSV "Umsatzübersicht".
@@ -292,7 +292,7 @@ Die genauen Menünamen können sich je nach Online-Banking-Version unterscheiden
 Darlehenskonten der Sparkasse werden wie Girokonten exportiert (CSV-CAMT); der Saldo steckt im Verwendungszweck
 der Raten.
 
-## Was `finanz status` meldet
+## Was `papierkram status` meldet
 
 Je Konto (Depots gehören zum Depot-Modul und fehlen hier); `--json` liefert dieselben Angaben maschinenlesbar,
 zusätzlich die Dateien im Eingang (`inbox`, alle; `inbox_bank_files` = noch zu importieren, `inbox_documents` =
@@ -327,11 +327,11 @@ PDFs, die kein Kontoauszug sind).
   ein Export nicht aufführt, obwohl ihr Tag echt innerhalb seines Zeitraums liegt (erster und letzter Tag zählen
   nicht; ein gefilterter Export zählt nur für seine Seite). Die Bank hat sie umdatiert oder entfernt, oder ein
   Export ist gefiltert. Gezeigt je Buchung mit Id, Tag, Betrag und Datei; nach jedem Import erscheint dazu auch
-  eine Warnzeile. Bestätigte (`finanz booking confirm`) Paare aus Buchung und Export werden ausgelassen; der
-  ACHTUNG-Hinweis verweist auf `finanz booking cases`.
-- **Eingang**: Bankdateien, die in `daten/inbox/` warten, mit Hinweis auf `finanz import --inbox`. PDFs, die kein
+  eine Warnzeile. Bestätigte (`papierkram booking confirm`) Paare aus Buchung und Export werden ausgelassen; der
+  ACHTUNG-Hinweis verweist auf `papierkram booking cases`.
+- **Eingang**: Bankdateien, die in `daten/inbox/` warten, mit Hinweis auf `papierkram import --inbox`. PDFs, die kein
   Kontoauszug sind (Schreiben, Informationen), stehen in einer eigenen Zeile als Dokumente, keine Importe, mit
-  dem Hinweis `finanz dokumente intake <Datei>` (oder die Datei nach `inbox/dokumente/` legen, `docs/archiv.md`). Ein unlesbares PDF oder eines mit
+  dem Hinweis `papierkram dokumente intake <Datei>` (oder die Datei nach `inbox/dokumente/` legen, `docs/archiv.md`). Ein unlesbares PDF oder eines mit
   unbekanntem Layout zählt weiter als Bankdatei (der Import nennt den Grund).
 
 Am Ende des Befehls steht eine Zeile für Konten ohne Saldenabgleich sowie Warnungen bei Abweichungen und bei nicht

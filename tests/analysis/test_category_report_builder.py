@@ -2,8 +2,8 @@ import datetime as dt
 import unittest
 
 from analysis.category_report_case import CategoryReportCase
-from finanzanalyse.analysis.analysis_error import AnalysisError
-from finanzanalyse.analysis.category_report_builder import CategoryReportBuilder
+from papierkram.analysis.analysis_error import AnalysisError
+from papierkram.analysis.category_report_builder import CategoryReportBuilder
 
 
 class CategoryReportBuilderTest(unittest.TestCase):

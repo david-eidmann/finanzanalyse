@@ -1,9 +1,9 @@
-# Regeln der Kategorisierung (gelesen von 'finanz categorize').
+# Regeln der Kategorisierung (gelesen von 'papierkram categorize').
 #
 # Die Reihenfolge ist die Priorität: die ERSTE passende Regel gewinnt. Deshalb oben die strukturellen
 # Regeln (eigene Konten, Darlehen, Wertpapiere, Bank), dann Zahlungsempfänger vom speziellen zum
 # allgemeinen, zuletzt die Auffangregeln (Privatpersonen, Händler unbekannt).
-# 'finanz categorize --explain <ID>' zeigt die gewinnende Regel und spätere, die auch passen würden.
+# 'papierkram categorize --explain <ID>' zeigt die gewinnende Regel und spätere, die auch passen würden.
 #
 # Je Eintrag [[regel]] (alle angegebenen Bedingungen müssen passen, mindestens eine außer richtung):
 #   name               eindeutig und stabil (steht bei der Zuordnung)

@@ -5,12 +5,12 @@ import unittest
 
 from banking.bank_files import CAMT_HEADER, GIRO, LOAN, camt_row, write_sparkasse
 from banking.import_case import ImportCase
-from finanzanalyse.banking.account_identity import AccountIdentity
-from finanzanalyse.banking.loan_payment_deriver import LoanPaymentDeriver
-from finanzanalyse.banking.loan_split import LoanSplit
-from finanzanalyse.banking.repository import BankingRepository
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import DEFAULT_DIR, MigrationRunner
+from papierkram.banking.account_identity import AccountIdentity
+from papierkram.banking.loan_payment_deriver import LoanPaymentDeriver
+from papierkram.banking.loan_split import LoanSplit
+from papierkram.banking.repository import BankingRepository
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import DEFAULT_DIR, MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 DAY = "2026-09-30"

@@ -2,8 +2,8 @@ import os
 import unittest
 from unittest import mock
 
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.core.errors import DataDirError
+from papierkram.core.data_dir import DataDir
+from papierkram.core.errors import DataDirError
 from support.scratch_dirs import TempDirTestCase
 
 
@@ -19,7 +19,7 @@ class DataDirTest(TempDirTestCase):
     def test_repo_root_is_this_checkout(self):
         root = DataDir.repo_root()
         self.assertTrue((root / "pyproject.toml").is_file())
-        self.assertTrue((root / "src" / "finanzanalyse").is_dir())
+        self.assertTrue((root / "src" / "papierkram").is_dir())
 
     def test_repo_root_missing(self):
         (self.tmp / "pyproject.toml").write_text('[project]\nname = "anderes"\n', encoding="utf-8")
@@ -27,7 +27,7 @@ class DataDirTest(TempDirTestCase):
             DataDir.repo_root(self.tmp / "x" / "y.py")
         sub = self.tmp / "repo"
         sub.mkdir()
-        (sub / "pyproject.toml").write_text('[project]\nname = "finanzanalyse"\n', encoding="utf-8")
+        (sub / "pyproject.toml").write_text('[project]\nname = "papierkram"\n', encoding="utf-8")
         self.assertEqual(DataDir.repo_root(sub / "src" / "a.py"), sub.resolve())
 
     def test_layout_and_create(self):
@@ -41,7 +41,7 @@ class DataDirTest(TempDirTestCase):
             self.assertTrue(sub.is_dir())
         self.assertEqual(d.db_path.name, "finanz.db")
         self.assertEqual(d.mail_index_path.name, "mail_index.db")
-        self.assertEqual(d.log_path.name, "finanzanalyse.log")
+        self.assertEqual(d.log_path.name, "papierkram.log")
         d.settings_path.write_text("", encoding="utf-8")
         d.db_path.write_bytes(b"")
         self.assertTrue(d.is_initialized())

@@ -5,14 +5,14 @@ carry no transcript page markers while the CLI text keeps them. Invented data on
 import time
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.documents.archive.archive_search import ArchiveSearch
-from finanzanalyse.documents.archive.folded_snippet import FoldedSnippet
-from finanzanalyse.documents.archive.fts_expression import FtsExpression
-from finanzanalyse.documents.archive.paper_query import PaperQuery
-from finanzanalyse.documents.archive.snippet_budget import SnippetBudget
-from finanzanalyse.documents.archive.snippet_cost import SnippetCost
-from finanzanalyse.documents.archive.tag_catalog import TagCatalog
-from finanzanalyse.documents.documents_error import DocumentsError
+from papierkram.documents.archive.archive_search import ArchiveSearch
+from papierkram.documents.archive.folded_snippet import FoldedSnippet
+from papierkram.documents.archive.fts_expression import FtsExpression
+from papierkram.documents.archive.paper_query import PaperQuery
+from papierkram.documents.archive.snippet_budget import SnippetBudget
+from papierkram.documents.archive.snippet_cost import SnippetCost
+from papierkram.documents.archive.tag_catalog import TagCatalog
+from papierkram.documents.documents_error import DocumentsError
 
 O, C, E = FoldedSnippet.OPEN, FoldedSnippet.CLOSE, FoldedSnippet.ELLIPSIS
 CRAFTED = " ".join(["a"] * 20_000)          # the reviewer's document: one short word 20,000 times
@@ -36,10 +36,10 @@ class SearchWordsTest(ArchiveCase):
     def test_the_cli_names_the_limit(self):
         self.put(b"erfunden", text="Strom")
         self.index().refresh()
-        code, out, err = self.finanz("dokumente", "suche", *(f"wort{n}" for n in range(13)))
+        code, out, err = self.cli("dokumente", "suche", *(f"wort{n}" for n in range(13)))
         self.assertNotEqual(code, 0)
         self.assertIn("höchstens 12 verschiedene Wörter", out + err)
-        code, out, err = self.finanz("dokumente", "suche", *(["Strom"] * 30))
+        code, out, err = self.cli("dokumente", "suche", *(["Strom"] * 30))
         self.assertEqual(code, 0, out + err)
         self.assertIn("[Strom]", out)
 

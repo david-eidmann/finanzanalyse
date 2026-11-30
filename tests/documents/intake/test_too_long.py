@@ -7,10 +7,10 @@ import json
 from documents.intake.intake_case import IntakeCase
 from documents.transcription.fake_sdk_client import message
 from documents.transcription.test_claude_transcriber import TranscriberCase
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.errors import DocumentTooLongError, TranscriptionTruncatedError
-from finanzanalyse.documents.transcription.output_limit import OutputLimit
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.errors import DocumentTooLongError, TranscriptionTruncatedError
+from papierkram.documents.transcription.output_limit import OutputLimit
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 
 LONG_TEXT = "Erfundene Zeile eines sehr langen Vertrags mit vielen Bedingungen.\n" * 3000      # ~200k characters
 
@@ -18,7 +18,7 @@ LONG_TEXT = "Erfundene Zeile eines sehr langen Vertrags mit vielen Bedingungen.\
 class TooLongIntakeTest(IntakeCase):
     def test_a_file_too_long_for_one_answer_is_refused_without_a_call(self):
         self.drop("vertrag.txt", LONG_TEXT)
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json")
         data = json.loads(out)
         self.assertEqual(code, 1)
         self.assertEqual(data["vorschau"]["zu lang für einen Aufruf"], 1)
@@ -40,7 +40,7 @@ class TooLongIntakeTest(IntakeCase):
         self.assertIn("schon einmal an die API geschickt und bezahlt", out)
         self.assertIn("an der Grenze von 64000 Ausgabe-Tokens abgebrochen", out)
         self.assertEqual(self.api_names(), ["lang.txt"])
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertEqual(json.loads(out)["dateien"][0]["vorschau"], "schon bezahlt und gescheitert")
         settings = self.data / "settings.toml"
         settings.write_bytes(settings.read_bytes() + b"\n[dokumente]\nmax_output_tokens = 128000\n")

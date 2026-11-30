@@ -13,12 +13,12 @@ from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.intake.intake_case import IntakeCase
 from documents.intake.scan_pdf_writer import ScanPdfWriter
 from documents.mailsource.mails_case import MailsCase
-from finanzanalyse.banking.pdf.layout_detector import LayoutDetector
-from finanzanalyse.documents.intake.bank_statement_error import BankStatementError
-from finanzanalyse.documents.intake.bank_statement_guard import BankStatementGuard
-from finanzanalyse.documents.intake.scan_page_probe import ScanPageProbe
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.intake.statement_suspicion import StatementSuspicion
+from papierkram.banking.pdf.layout_detector import LayoutDetector
+from papierkram.documents.intake.bank_statement_error import BankStatementError
+from papierkram.documents.intake.bank_statement_guard import BankStatementGuard
+from papierkram.documents.intake.scan_page_probe import ScanPageProbe
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.intake.statement_suspicion import StatementSuspicion
 
 LOOKS_LIKE = ("Beispielbank eG\nKontoauszug Nr. 7 vom 30.06.2026\nIBAN DE12 3456 7890 0000 1111 22\n"
               "Alter Kontostand 1.000,00 EUR\n01.06. Erfundene Buchung -10,00\nNeuer Kontostand 990,00 EUR\n")
@@ -63,7 +63,7 @@ class RecognisedStatementTest(IntakeCase):
         self.assertIn("im echten Lauf würden 1 Datei(en) scheitern", err)
         self.assertIn("als Kontoauszug abgelehnt (nie an die API): 1", out)
         self.assertIn("würde scheitern: auszug.pdf: ist ein Kontoauszug", out)
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertEqual((code, json.loads(out)["wuerde_scheitern"]), (1, 1))
         self.assertTrue(json.loads(out)["dateien"][0]["kontoauszug_abgelehnt"])
         self.run_ok("dokumente", "intake", "--lokal")
@@ -112,7 +112,7 @@ class RecognisedStatementTest(IntakeCase):
         statement(self.zone / "auszug.pdf")
         self.run_ok("dokumente", "intake", "--lokal")
         sha = self.indexed()[0]
-        code, out, err = self.finanz("dokumente", "transkribieren", sha[:8], "--api-erlauben")
+        code, out, err = self.cli("dokumente", "transkribieren", sha[:8], "--api-erlauben")
         self.assertNotEqual(code, 0)
         self.assertIn("ist ein Kontoauszug", out + err)
         self.assertEqual(self.api_names(), [])
@@ -162,7 +162,7 @@ class MixedBankFolderTest(IntakeCase):
         # 'a_haus' is walked before the mixed folder: the copy of the refused scan comes first
         self.put(self.outside / "a_haus" / "scan_kopie.pdf", scan.read_bytes())
         self.put(self.outside / "z_haus" / "angebot_kopie.pdf", brief.read_bytes())
-        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", str(self.outside), "--dry-run", "--json")
         data = json.loads(out)
         files = {f["quelle"].replace("\\", "/").rsplit("/", 1)[-1]: f for f in data["dateien"]}
         refused = {name for name, f in files.items() if f["kontoauszug_abgelehnt"]}
@@ -175,7 +175,7 @@ class MixedBankFolderTest(IntakeCase):
         self.assertEqual(files["angebot.pdf"]["gemischter_bankordner"], "*kontoausz*")
         self.assertEqual([p.replace("\\", "/").rsplit("/", 1)[-1] for p in data["aus_gemischtem_bankordner"]],
                          ["angebot.pdf"], "the copy of a released paper is no bank file, and no release of its own")
-        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--ausfuehrlich")
+        code, out, _ = self.cli("dokumente", "intake", str(self.outside), "--dry-run", "--ausfuehrlich")
         group = out.splitlines().index(next(line for line in out.splitlines() if "aus gemischten Bankordnern" in line))
         self.assertIn("für die API freigegeben", out.splitlines()[group])
         self.assertTrue(out.splitlines()[group + 1].strip().endswith("angebot.pdf"), "named one by one")
@@ -334,7 +334,7 @@ class SuspicionTest(IntakeCase):
         """review M5 proof A8: a scan in an Akte taken over by 'dokumente uebernehmen'"""
         self.akte("haus/bank")
         scan = image_pdf(self.akten / "haus" / "bank" / "dokumente" / "2020-08-31_sonstiges_kontoauszug.pdf")
-        code, out, err = self.finanz("dokumente", "uebernehmen")
+        code, out, err = self.cli("dokumente", "uebernehmen")
         self.assertEqual(self.api_names(), [])
         self.assertIn("2020-08-31_sonstiges_kontoauszug.pdf: sieht nach einem Kontoauszug aus", out + err)
         self.assertTrue(scan.is_file())

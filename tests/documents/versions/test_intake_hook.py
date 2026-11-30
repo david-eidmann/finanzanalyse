@@ -9,7 +9,7 @@ from unittest import mock
 
 from PIL import Image
 
-from finanzanalyse.documents.versions.version_matcher import VersionMatcher
+from papierkram.documents.versions.version_matcher import VersionMatcher
 from documents.intake.intake_case import IntakeCase
 from documents.versions.versions_case import invoice
 from support.fake_transcriber import FakeTranscriber
@@ -29,7 +29,7 @@ class IntakeHookTest(IntakeCase):
         return buffer.getvalue()
 
     def intake(self) -> dict:
-        code, out, err = self.finanz("dokumente", "intake", "--json")
+        code, out, err = self.cli("dokumente", "intake", "--json")
         self.assertEqual(code, 0, err)
         return json.loads(out)
 
@@ -52,11 +52,11 @@ class IntakeHookTest(IntakeCase):
         self.assertEqual([set(p["dokumente"]) for p in pending], [{self.sha(layer.encode()), self.sha(self.png())}])
         self.assertEqual({p: p.read_bytes() for p in sidecars}, sidecars, "no archived sidecar was written")
         self.assertEqual(len(second["zu_tun"]), 1, "the stored scan's own payment is named")
-        code, out, _ = self.finanz("dokumente", "fristen", "--json", "--stichtag", "2026-11-29")
+        code, out, _ = self.cli("dokumente", "fristen", "--json", "--stichtag", "2026-11-29")
         self.assertEqual(len(json.loads(out)), 2, "not linked: two files, two entries")
-        code, out, err = self.finanz(*pending[0]["befehle"]["verknuepfen"].split()[1:])
+        code, out, err = self.cli(*pending[0]["befehle"]["verknuepfen"].split()[1:])
         self.assertEqual(code, 0, err)
-        code, out, _ = self.finanz("dokumente", "fristen", "--json", "--stichtag", "2026-11-29")
+        code, out, _ = self.cli("dokumente", "fristen", "--json", "--stichtag", "2026-11-29")
         self.assertEqual(len(json.loads(out)), 1, "linked by hand with the listed command: the paper once")
 
     def test_a_failing_check_keeps_the_report(self):
@@ -69,6 +69,6 @@ class IntakeHookTest(IntakeCase):
 
     def test_dry_run_and_runs_without_stored_files_link_nothing(self):
         self.drop("a.txt", "Erfundene Notiz.\n")
-        code, out, err = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, err = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertEqual(code, 0, err)
         self.assertIsNone(json.loads(out)["fassungen"])

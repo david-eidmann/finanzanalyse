@@ -1,7 +1,7 @@
 import unittest
 
-from finanzanalyse.analysis.name_normalizer import NameNormalizer
-from finanzanalyse.analysis.name_similarity import NameSimilarity
+from papierkram.analysis.name_normalizer import NameNormalizer
+from papierkram.analysis.name_similarity import NameSimilarity
 
 
 class NameNormalizerTest(unittest.TestCase):

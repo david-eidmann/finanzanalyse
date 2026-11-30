@@ -2,13 +2,13 @@
 import datetime as dt
 import unittest
 
-from finanzanalyse.ui.json_response import JsonResponse
-from finanzanalyse.ui.request_error import RequestError
-from finanzanalyse.ui.response import Response
-from finanzanalyse.ui.route import Route
-from finanzanalyse.ui.router import Router
-from finanzanalyse.ui.security_headers import SecurityHeaders
-from finanzanalyse.ui.ui_request import UiRequest
+from papierkram.ui.json_response import JsonResponse
+from papierkram.ui.request_error import RequestError
+from papierkram.ui.response import Response
+from papierkram.ui.route import Route
+from papierkram.ui.router import Router
+from papierkram.ui.security_headers import SecurityHeaders
+from papierkram.ui.ui_request import UiRequest
 
 SHA = "ab" * 32
 

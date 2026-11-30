@@ -5,14 +5,14 @@ import itertools
 from banking.bank_files import CAMT_HEADER, camt_row, write_sparkasse
 from banking.pdf.invented_statement import GIRO, InventedStatement
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
-from finanzanalyse.banking.import_service import ImportService
-from finanzanalyse.banking.importer_catalog import ImporterCatalog
-from finanzanalyse.banking.pdf.sparkasse_pdf_importer import SparkassePdfImporter
-from finanzanalyse.banking.status_service import StatusService
-from finanzanalyse.core.config import Config
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.db.database import Database
-from finanzanalyse.db.migration_runner import MigrationRunner
+from papierkram.banking.import_service import ImportService
+from papierkram.banking.importer_catalog import ImporterCatalog
+from papierkram.banking.pdf.sparkasse_pdf_importer import SparkassePdfImporter
+from papierkram.banking.status_service import StatusService
+from papierkram.core.config import Config
+from papierkram.core.data_dir import DataDir
+from papierkram.db.database import Database
+from papierkram.db.migration_runner import MigrationRunner
 from support.scratch_dirs import TempDirTestCase
 
 CONTENT = ("booking_date", "amount_cents", "value_date", "booking_text", "purpose", "counterparty_name",

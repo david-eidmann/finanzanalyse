@@ -1,15 +1,15 @@
 """The dangerous cases: oversized parts and files, passwords, broken containers, the cut, the markers."""
 from unittest import mock
 
-from finanzanalyse.documents.localtext.docx_reader import DocxReader
-from finanzanalyse.documents.localtext.extracted_text_builder import ExtractedTextBuilder
-from finanzanalyse.documents.localtext.local_text_limits import LocalTextLimits
-from finanzanalyse.documents.localtext.local_text_readers import LocalTextReaders
-from finanzanalyse.documents.localtext.part_markers import PartMarkers
-from finanzanalyse.documents.localtext.xlsx_reader import XlsxReader
-from finanzanalyse.documents.transcription.errors import (DocumentTooLargeError, PasswordProtectedDocumentError,
+from papierkram.documents.localtext.docx_reader import DocxReader
+from papierkram.documents.localtext.extracted_text_builder import ExtractedTextBuilder
+from papierkram.documents.localtext.local_text_limits import LocalTextLimits
+from papierkram.documents.localtext.local_text_readers import LocalTextReaders
+from papierkram.documents.localtext.part_markers import PartMarkers
+from papierkram.documents.localtext.xlsx_reader import XlsxReader
+from papierkram.documents.transcription.errors import (DocumentTooLargeError, PasswordProtectedDocumentError,
                                                           UnreadableDocumentError)
-from finanzanalyse.documents.transcription.page_markers import PageMarkers
+from papierkram.documents.transcription.page_markers import PageMarkers
 from support.scratch_dirs import TempDirTestCase
 
 from .office_package_builder import OfficePackageBuilder as B

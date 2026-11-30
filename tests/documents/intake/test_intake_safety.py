@@ -6,12 +6,12 @@ from pathlib import Path
 from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.core.atomic_writer import AtomicWriter
-from finanzanalyse.documents.archive.archive_session import ArchiveSession
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.transcription.errors import (ApiCallError, TranscriptionRefusedError,
+from papierkram.core.atomic_writer import AtomicWriter
+from papierkram.documents.archive.archive_session import ArchiveSession
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.transcription.errors import (ApiCallError, TranscriptionRefusedError,
                                                           TranscriptionTruncatedError)
-from finanzanalyse.documents.transcription.document_limits import DocumentLimits
+from papierkram.documents.transcription.document_limits import DocumentLimits
 
 DATA = "Erfundener Brief der Beispielwerke.\n"
 

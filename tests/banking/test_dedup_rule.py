@@ -7,10 +7,10 @@ import sqlite3
 from banking.bank_files import CAMT_HEADER, GIRO, LOAN, SHORT_HEADER, camt_row, short_row, write_sparkasse
 from banking.fake_statement_importer import write_statement
 from banking.import_case import ImportCase
-from finanzanalyse.banking.parsed_booking import ParsedBooking
-from finanzanalyse.banking.slot_order import SlotOrder
-from finanzanalyse.banking.status_service import StatusService
-from finanzanalyse.core.errors import FinanzError
+from papierkram.banking.parsed_booking import ParsedBooking
+from papierkram.banking.slot_order import SlotOrder
+from papierkram.banking.status_service import StatusService
+from papierkram.core.errors import UserError
 
 
 class DedupCase(ImportCase):
@@ -334,7 +334,7 @@ class SlotTest(DedupCase):
     def test_two_bookings_without_any_difference_are_refused(self):
         content = {name: None for name in ParsedBooking.CONTENT_FIELDS}
         same = [dict(content, id=i, booking_date="2026-01-15", amount_cents=-1000, purpose="Bar") for i in (1, 2)]
-        with self.assertRaisesRegex(FinanzError, "Buchungen 1 und 2"):
+        with self.assertRaisesRegex(UserError, "Buchungen 1 und 2"):
             SlotOrder().order(same, {})
         self.assertEqual([b["id"] for b in SlotOrder().order(same, {2: [("a" * 64, 1)], 1: [("b" * 64, 1)]})], [2, 1])
 

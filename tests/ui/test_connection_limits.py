@@ -5,8 +5,8 @@ import socket
 import time
 from unittest import mock
 
-from finanzanalyse.ui.local_server import LocalServer
-from finanzanalyse.ui.request_handler import RequestHandler
+from papierkram.ui.local_server import LocalServer
+from papierkram.ui.request_handler import RequestHandler
 from ui.ui_case import TOKEN, UiCase
 
 

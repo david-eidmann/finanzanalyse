@@ -4,7 +4,7 @@ import json
 import os
 from unittest import mock
 
-from finanzanalyse.documents.transcription.api_key_source import ApiKeySource
+from papierkram.documents.transcription.api_key_source import ApiKeySource
 from documents.intake.intake_case import IntakeCase
 from support.key_isolation import KeyAccessError
 
@@ -14,7 +14,7 @@ class KeyIsolationTest(IntakeCase):
         self.drop("brief.txt", "Erfundener Brief.\n")
         with mock.patch.dict(os.environ):
             os.environ.pop(ApiKeySource.VARIABLE, None)
-            code, out, err = self.finanz("dokumente", "intake", "--dry-run", "--json")
+            code, out, err = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertEqual(code, 0, out + err)
         self.assertIsNone(json.loads(out)["dateien"][0]["grund"])
         self.assertEqual(self.create_calls, [], "preview: no transcriber")

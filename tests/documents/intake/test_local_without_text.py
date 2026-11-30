@@ -9,7 +9,7 @@ from PIL import Image
 
 from documents.intake.intake_case import IntakeCase
 from documents.transcription.test_pdf_probe import BAD_MEDIABOX, ENCRYPTED
-from finanzanalyse.documents.transcription.no_transcript import NoTranscript
+from papierkram.documents.transcription.no_transcript import NoTranscript
 
 BROKEN = b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog"
 
@@ -32,7 +32,7 @@ class LocalWithoutTextTest(IntakeCase):
                          {"geschuetzt.pdf", "kaputt.pdf"})
         self.assertEqual(len(self.indexed()), 3, "scan, image and unreadable PDF went the API way")
         api_before = list(self.api_names())
-        data = json.loads(self.finanz("dokumente", "intake", str(self.outside), "--lokal", "--dry-run", "--json")[1])
+        data = json.loads(self.cli("dokumente", "intake", str(self.outside), "--lokal", "--dry-run", "--json")[1])
         self.assertEqual(sorted(p.replace("\\", "/").rsplit("/", 1)[-1] for p in data["ohne_abschrift"]),
                          ["geschuetzt.pdf", "kaputt.pdf"], "the other three are archived already")
         out = self.run_ok("dokumente", "intake", str(self.outside), "--lokal")
@@ -51,7 +51,7 @@ class LocalWithoutTextTest(IntakeCase):
 
     def test_preview_counts_them_and_a_lokal_run_stores_all_five_without_a_call(self):
         papers = self.papers()
-        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--lokal", "--dry-run")
+        code, out, _ = self.cli("dokumente", "intake", str(self.outside), "--lokal", "--dry-run")
         self.assertEqual(code, 0, out)
         self.assertIn("nur lokal ohne Abschrift abgelegt", out)
         self.assertIn("5 Datei(en)", next(line for line in out.splitlines() if "ohne Abschrift" in line))

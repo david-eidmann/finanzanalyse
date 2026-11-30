@@ -8,8 +8,8 @@ from pathlib import Path
 from banking.bank_files import CAMT_HEADER, camt_row, write_sparkasse
 from documents.intake.intake_case import IntakeCase
 from documents.localtext.office_package_builder import OfficePackageBuilder
-from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError
-from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
+from papierkram.documents.transcription.errors import TranscriptionRefusedError
+from papierkram.documents.transcription.transcription_usage import TranscriptionUsage
 
 STYLES = '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"/>'
 INVOICE_ROWS = [("Posten", "Menge", "Preis"), ("Erfundene Beratung", "2", "120"), ("Erfundene Fahrt", "1", "35")]
@@ -85,7 +85,7 @@ class BankTest(LocalTypesCase):
                                            ("01.03.2026", "Erfundene Miete", "-500")])
         for argv in (("--dry-run", "--json"), ("--json",)):
             with self.subTest(run=argv):
-                code, out, _ = self.finanz("dokumente", "intake", *argv)
+                code, out, _ = self.cli("dokumente", "intake", *argv)
                 self.assertEqual(code, 1)
                 files = json.loads(out)["dateien"]
                 self.assertEqual([f["kontoauszug_abgelehnt"] for f in files], [True, True, True], out)
@@ -143,7 +143,7 @@ class FolderTest(LocalTypesCase):
 class PreviewTest(LocalTypesCase):
     def test_the_preview_estimates_the_header_call_and_sends_nothing(self):
         xlsx(self.zone / "rechnung.xlsx", INVOICE_ROWS)
-        code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", "--dry-run", "--json")
         self.assertEqual(code, 0, out)
         file = json.loads(out)["dateien"][0]
         self.assertEqual((file["vorschau"], file["typ"], file["abschrift"], file["nur_kopf_api"]),
@@ -168,7 +168,7 @@ class RetranscribeTest(LocalTypesCase):
 
         bank = self.export_xlsx(self.local_zone / "august.xlsx").read_bytes()
         self.run_ok("dokumente", "intake")
-        code, out, err = self.finanz("dokumente", "transkribieren", self.sha(bank)[:8], "--api-erlauben")
+        code, out, err = self.cli("dokumente", "transkribieren", self.sha(bank)[:8], "--api-erlauben")
         self.assertNotEqual(code, 0)
         self.assertIn("Bankexport als Tabelle", out + err)
         self.assertEqual(len(self.api.requests), 2, "nothing sent")

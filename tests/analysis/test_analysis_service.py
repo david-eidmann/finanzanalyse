@@ -3,10 +3,10 @@ stores the automatic Akte links."""
 import datetime as dt
 
 from analysis.category_fixture import CategoryFixture
-from finanzanalyse.analysis.analysis_service import AnalysisService
-from finanzanalyse.contracts.akte_record import AkteRecord
-from finanzanalyse.contracts.payee import Payee
-from finanzanalyse.contracts.repository import ContractRepository
+from papierkram.analysis.analysis_service import AnalysisService
+from papierkram.contracts.akte_record import AkteRecord
+from papierkram.contracts.payee import Payee
+from papierkram.contracts.repository import ContractRepository
 from support.scratch_dirs import TempDirTestCase
 
 AKTE = AkteRecord("versicherung/kfz_muster", "Kfz Muster", payees=(Payee(name_pattern="musterversicherung"),))

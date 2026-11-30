@@ -6,7 +6,7 @@ from unittest import mock
 
 from documents.archive.archive_case import ArchiveCase
 from documents.archive.test_tag_service import content
-from finanzanalyse.documents.archive.archive_index_tables import ArchiveIndexTables
+from papierkram.documents.archive.archive_index_tables import ArchiveIndexTables
 
 
 class IndexSafetyTest(ArchiveCase):
@@ -27,7 +27,7 @@ class IndexSafetyTest(ArchiveCase):
         self.assertEqual(problem.kind, "begleitdatei")
         self.assertIn("betrag_cent", problem.text)
         self.assertIn(self.bad.sidecar_path.name, problem.text)
-        code, out, _ = self.finanz("dokumente", "liste")
+        code, out, _ = self.cli("dokumente", "liste")
         self.assertEqual(code, 0)
         self.assertIn(self.bad.sidecar_path.name, out)
 
@@ -49,18 +49,18 @@ class IndexSafetyTest(ArchiveCase):
         self.edit('titel = "Titel 1"', 'titel = 1')
         name = self.bad.sidecar_path.name
         for argv in (("liste",), ("fristen",), ("suche", "Titel")):
-            code, out, err = self.finanz("dokumente", *argv)
+            code, out, err = self.cli("dokumente", *argv)
             self.assertIn(name, out, argv)
             self.assertIn("'titel'", out, argv)
-        code, out, err = self.finanz("dokumente", "fristen", "--json")
+        code, out, err = self.cli("dokumente", "fristen", "--json")
         self.assertEqual(json.loads(out), [])
         self.assertIn(name, err, "machine-readable output: named on stderr")
         for ref in (self.bad.sha256[:6], self.bad.sha256[:20], name):
-            code, out, err = self.finanz("dokumente", "zeige", ref)
+            code, out, err = self.cli("dokumente", "zeige", ref)
             self.assertNotEqual(code, 0)
             self.assertIn(self.bad.index_path.rsplit(".", 1)[0], err, ref)
             self.assertIn("reparieren", err, ref)
-        code, _, _ = self.finanz("dokumente", "reindex", "--pruefen")
+        code, _, _ = self.cli("dokumente", "reindex", "--pruefen")
         self.assertEqual(code, 1)
 
     def test_leftover_temp_file_is_reported_by_reindex(self):

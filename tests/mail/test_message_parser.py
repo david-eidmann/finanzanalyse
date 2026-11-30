@@ -1,10 +1,10 @@
 import base64
 import unittest
 
-from finanzanalyse.mail.header_decoder import HeaderDecoder
-from finanzanalyse.mail.message_parser import MessageParser
-from finanzanalyse.mail.mozilla_status import MozillaStatus
-from finanzanalyse.mail.raw_message import RawMessage
+from papierkram.mail.header_decoder import HeaderDecoder
+from papierkram.mail.message_parser import MessageParser
+from papierkram.mail.mozilla_status import MozillaStatus
+from papierkram.mail.raw_message import RawMessage
 from mail.mail_fixtures import PDF_BYTES, make_message, pdf_attachment
 
 

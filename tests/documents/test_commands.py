@@ -12,20 +12,20 @@ class AktenCommandsTest(AktenCase):
     ('akten add' is covered with the intake in test_akten_add.py)"""
 
     def json_of(self, *argv):
-        code, out, err = self.finanz(*argv)
+        code, out, err = self.cli(*argv)
         self.assertEqual(code, 0, err)
         return json.loads(out)
 
     def test_sync_reports_problems_and_legacy_folders(self):
-        code, out, err = self.finanz("akten", "sync")
+        code, out, err = self.cli("akten", "sync")
         self.assertEqual(code, 0, err)
         self.assertIn("2 Akten (1 mit akte.toml), 6 Dokument(e) im Archiv (davon 5 in Akten), 6 Probleme", out)
-        self.assertIn(f"{STROM}: 'finanz akten new {STROM}'", out)
-        self.assertIn(f"akten/{HAUSRAT}/brief.pdf: Dokumente gehören ins Archiv: 'finanz dokumente intake <Datei> "
+        self.assertIn(f"{STROM}: 'papierkram akten new {STROM}'", out)
+        self.assertIn(f"akten/{HAUSRAT}/brief.pdf: Dokumente gehören ins Archiv: 'papierkram dokumente intake <Datei> "
                       f"--akte {HAUSRAT}'", out)
         self.assertIn("Dokument im Archiv nennt eine Akte, die es nicht gibt (1):", out)
         self.assertIn("Alte Dokumentordner in akten/ (Hinweis, kein Fehler):", out)
-        self.assertIn("akten/_unsortiert: 1 Datei(en) noch nicht im Archiv - 'finanz dokumente uebernehmen'", out)
+        self.assertIn("akten/_unsortiert: 1 Datei(en) noch nicht im Archiv - 'papierkram dokumente uebernehmen'", out)
         self.assertIn(f"akten/{STROM}/dokumente: 1 Datei(en) schon im Archiv - kann aus git entfernt werden", out)
 
     def test_list_shows_deadlines_and_premium(self):
@@ -40,7 +40,7 @@ class AktenCommandsTest(AktenCase):
                          [(rechnung.sha256, "2027-01-10", "Widerspruch gegen Beitrag", False)])   # erledigt: gone
         self.assertEqual((rows[STROM]["dokumente"], rows[STROM]["dokument_fristen"]), (1, []))
         self.assertFalse(rows[STROM]["akte_toml"])
-        code, out, _ = self.finanz("akten", "list", "--stichtag", TODAY)
+        code, out, _ = self.cli("akten", "list", "--stichtag", TODAY)
         self.assertIn("130,50 € jährlich", out)
         self.assertIn("15.12.2026 Sonderkündigung nach Beitragserhöhung", out)
         self.assertIn("31.12.2026 Kündigung zum 31.03.2027", out)
@@ -55,13 +55,13 @@ class AktenCommandsTest(AktenCase):
         self.assertIn("(überfällig)", h["naechste_frist"]["was"])
 
     def test_new_creates_no_document_folder(self):
-        code, out, err = self.finanz("akten", "new", "versicherung/neu_beispiel", "--titel", "Neu")
+        code, out, err = self.cli("akten", "new", "versicherung/neu_beispiel", "--titel", "Neu")
         self.assertEqual(code, 0, err)
         folder = self.root.akte_dir("versicherung/neu_beispiel")
         self.assertEqual(sorted(p.name for p in folder.iterdir()), ["akte.toml", "notizen.md"])
-        self.assertIn("'finanz dokumente intake <Datei> --akte versicherung/neu_beispiel'", out)
-        self.assertEqual(self.finanz("akten", "new", "versicherung/neu_beispiel")[0], 1)
-        self.assertIn("Bereich", self.finanz("akten", "new", "urlaub/x")[2])
+        self.assertIn("'papierkram dokumente intake <Datei> --akte versicherung/neu_beispiel'", out)
+        self.assertEqual(self.cli("akten", "new", "versicherung/neu_beispiel")[0], 1)
+        self.assertIn("Bereich", self.cli("akten", "new", "urlaub/x")[2])
 
     def test_missing_list(self):
         items = self.json_of("akten", "missing", "--json", "--stichtag", TODAY)
@@ -69,24 +69,24 @@ class AktenCommandsTest(AktenCase):
         hausrat = {i["what"]: i for i in items if i["akte_key"] == HAUSRAT}
         # one file of the old dokumente/ folder is not taken over yet: said first, with the command (M6)
         backlog = hausrat[f"1 Datei(en) liegen noch im Altbestand akten/{HAUSRAT}/dokumente/"]
-        self.assertIn("'finanz dokumente uebernehmen'", backlog["where"])
+        self.assertIn("'papierkram dokumente uebernehmen'", backlog["where"])
         self.assertIn("Altbestand", hausrat["Vertragsbedingungen (AVB/AGB)"]["where"])
-        code, out, _ = self.finanz("akten", "list", "--stichtag", TODAY)
+        code, out, _ = self.cli("akten", "list", "--stichtag", TODAY)
         self.assertIn("1 Datei(en) noch im alten Ordner dokumente/, nicht gezählt", out)
         self.assertIn("noch nicht ins Archiv übernommen", out)
         self.assertEqual(hausrat["Vertragsbedingungen (AVB/AGB)"]["priority"], 50)
-        self.assertIn(f"'finanz dokumente intake <Datei> --akte {HAUSRAT}'", hausrat["Vertragsbedingungen (AVB/AGB)"]["where"])
+        self.assertIn(f"'papierkram dokumente intake <Datei> --akte {HAUSRAT}'", hausrat["Vertragsbedingungen (AVB/AGB)"]["where"])
         self.assertIn("Beitrag 2023, 2024, 2026", hausrat)
         self.assertEqual(hausrat["Beleg für den Beitrag 2026"]["priority"], 78)   # the 2025 invoice is too old
         missing_file = hausrat["Datei 2026-11-15_schreiben_beitragserhoehung.pdf"]
         self.assertEqual(missing_file["priority"], 40)
-        self.assertIn(f"'finanz dokumente akte <ref> {HAUSRAT}'", missing_file["where"])
+        self.assertIn(f"'papierkram dokumente akte <ref> {HAUSRAT}'", missing_file["where"])
         self.assertNotIn("Datei 2022-03-20_police_hausrat.pdf", hausrat)        # resolved by original name
         self.assertNotIn("Police / Vertrag", hausrat)                            # tag Police
         self.assertNotIn("Kündigungsfrist", hausrat)
         self.assertFalse(any(i["akte_key"] is None and "_unsortiert" in i["what"] for i in items))
         self.assertEqual([i["priority"] for i in items], sorted((i["priority"] for i in items), reverse=True))
-        code, out, _ = self.finanz("akten", "missing", "--akte", HAUSRAT, "--stichtag", TODAY)
+        code, out, _ = self.cli("akten", "missing", "--akte", HAUSRAT, "--stichtag", TODAY)
         self.assertIn("wozu:", out)
         self.assertIn("wo:", out)
         self.assertNotIn(STROM, out)

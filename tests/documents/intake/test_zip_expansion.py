@@ -10,17 +10,17 @@ from pathlib import Path
 from unittest import mock
 
 from documents.archive.archive_case import header_for
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.archive.sidecar import Sidecar
-from finanzanalyse.documents.intake.bank_statement_guard import BankStatementGuard
-from finanzanalyse.documents.intake.boilerplate_names import BoilerplateNames
-from finanzanalyse.documents.intake.intake_source import IntakeSource
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.intake.zip_expansion import ZipExpansion
-from finanzanalyse.documents.intake.zip_limits import ZipLimits
-from finanzanalyse.documents.intake.zip_staging import ZipStaging
-from finanzanalyse.documents.notfiled.not_filed_key import NotFiledKey
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.archive.sidecar import Sidecar
+from papierkram.documents.intake.bank_statement_guard import BankStatementGuard
+from papierkram.documents.intake.boilerplate_names import BoilerplateNames
+from papierkram.documents.intake.intake_source import IntakeSource
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.intake.zip_expansion import ZipExpansion
+from papierkram.documents.intake.zip_limits import ZipLimits
+from papierkram.documents.intake.zip_staging import ZipStaging
+from papierkram.documents.notfiled.not_filed_key import NotFiledKey
 from support.scratch_dirs import TempDirTestCase
 
 PDF = b"%PDF-1.4 erfundene Rechnung\n"

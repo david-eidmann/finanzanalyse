@@ -1,16 +1,16 @@
 import datetime as dt
 import unittest
 
-from finanzanalyse.contracts.akte_missing_provider import AkteMissingProvider
-from finanzanalyse.contracts.akte_record import AkteRecord
-from finanzanalyse.contracts.contract_term import ContractTerm
-from finanzanalyse.contracts.missing_context import MissingContext
-from finanzanalyse.contracts.missing_item import MissingItem
-from finanzanalyse.contracts.missing_list import MissingList
-from finanzanalyse.contracts.missing_provider import MissingProvider
-from finanzanalyse.contracts.missing_provider_discovery import MissingProviderDiscovery
-from finanzanalyse.contracts.period import Period
-from finanzanalyse.contracts.premium import Premium
+from papierkram.contracts.akte_missing_provider import AkteMissingProvider
+from papierkram.contracts.akte_record import AkteRecord
+from papierkram.contracts.contract_term import ContractTerm
+from papierkram.contracts.missing_context import MissingContext
+from papierkram.contracts.missing_item import MissingItem
+from papierkram.contracts.missing_list import MissingList
+from papierkram.contracts.missing_provider import MissingProvider
+from papierkram.contracts.missing_provider_discovery import MissingProviderDiscovery
+from papierkram.contracts.period import Period
+from papierkram.contracts.premium import Premium
 
 TODAY = dt.date(2026, 11, 27)
 

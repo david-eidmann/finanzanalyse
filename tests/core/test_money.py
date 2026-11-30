@@ -1,7 +1,7 @@
 import unittest
 
-from finanzanalyse.core.errors import MoneyParseError
-from finanzanalyse.core.money import Money
+from papierkram.core.errors import MoneyParseError
+from papierkram.core.money import Money
 
 
 class MoneyParseTest(unittest.TestCase):

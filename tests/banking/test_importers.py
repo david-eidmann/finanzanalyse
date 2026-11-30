@@ -2,9 +2,9 @@ import datetime
 
 from banking.bank_files import (CAMT_HEADER, GIRO, LEGACY_HEADER, LOAN, SHORT_HEADER, camt_row, consors_row,
                                 quoted, short_row, write_consors, write_sparkasse)
-from finanzanalyse.banking.bank_file_error import BankFileError
-from finanzanalyse.banking.iban import Iban
-from finanzanalyse.banking.importer_catalog import ImporterCatalog
+from papierkram.banking.bank_file_error import BankFileError
+from papierkram.banking.iban import Iban
+from papierkram.banking.importer_catalog import ImporterCatalog
 from support.scratch_dirs import TempDirTestCase
 
 

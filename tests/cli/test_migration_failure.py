@@ -1,9 +1,9 @@
 """A migration that fails (here: a colliding CREATE TABLE) stops init and database commands with a
-plain 'Fehler:' naming its module; the database stays as it was and 'finanz backup ...' keeps working."""
+plain 'Fehler:' naming its module; the database stays as it was and 'papierkram backup ...' keeps working."""
 import shutil
 import sqlite3
 
-from finanzanalyse.db.migration_runner import DEFAULT_DIR
+from papierkram.db.migration_runner import DEFAULT_DIR
 from support.cli_case import CliCase
 
 
@@ -14,9 +14,9 @@ class MigrationFailureCommandsTest(CliCase):
         shutil.copytree(DEFAULT_DIR, self.mdir)
 
     def setup_installation(self):
-        self.assertEqual(self.finanz("init", "--cloud-dir", str(self.cloud), migrations_dir=self.mdir)[0], 0)
-        self.assertEqual(self.finanz("backup", "key", "create")[0], 0)
-        self.assertEqual(self.finanz("backup", "run")[0], 0)
+        self.assertEqual(self.cli("init", "--cloud-dir", str(self.cloud), migrations_dir=self.mdir)[0], 0)
+        self.assertEqual(self.cli("backup", "key", "create")[0], 0)
+        self.assertEqual(self.cli("backup", "run")[0], 0)
 
     def add_colliding_migration(self):
         (self.mdir / "0399_kollision.sql").write_text(
@@ -25,7 +25,7 @@ class MigrationFailureCommandsTest(CliCase):
     def test_init_fails_loudly_and_names_the_module(self):
         self.setup_installation()
         self.add_colliding_migration()
-        code, out, err = self.finanz("init", migrations_dir=self.mdir)
+        code, out, err = self.cli("init", migrations_dir=self.mdir)
         self.assertEqual(code, 1)
         self.assertTrue(err.startswith("Fehler:"), err)
         self.assertNotIn("Traceback", err)
@@ -43,8 +43,8 @@ class MigrationFailureCommandsTest(CliCase):
     def test_backup_run_and_verify_still_work_with_a_pending_failing_migration(self):
         self.setup_installation()
         self.add_colliding_migration()
-        self.assertEqual(self.finanz("init", migrations_dir=self.mdir)[0], 1)
-        code, out, err = self.finanz("backup", "run", migrations_dir=self.mdir)
+        self.assertEqual(self.cli("init", migrations_dir=self.mdir)[0], 1)
+        code, out, err = self.cli("backup", "run", migrations_dir=self.mdir)
         self.assertEqual(code, 0, out + err)
-        code, out, err = self.finanz("backup", "verify", migrations_dir=self.mdir)
+        code, out, err = self.cli("backup", "verify", migrations_dir=self.mdir)
         self.assertEqual(code, 0, out + err)

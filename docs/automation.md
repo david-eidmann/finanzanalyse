@@ -48,7 +48,7 @@ bestätigt (Abwesenheit von Belegen ist kein Gegenbeweis).
 ## Stufenplan
 
 1. **Eingangsordner (Basis, für beide Banken).** Exporte werden in `daten/inbox/` abgelegt;
-   `finanz import --inbox` importiert idempotent und archiviert. `automation/` kann den Ordner
+   `papierkram import --inbox` importiert idempotent und archiviert. `automation/` kann den Ordner
    überwachen (watchdog, eigenes Design). Keine Zugangsdaten gespeichert, TAN-Aufwand bleibt manuell.
    Wird unabhängig von allen weiteren Stufen umgesetzt.
 2. **Sparkasse per FinTS mit `python-fints`.** Voraussetzung ist eine eigene Produkt-ID bei der

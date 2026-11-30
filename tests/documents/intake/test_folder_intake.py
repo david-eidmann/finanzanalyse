@@ -8,11 +8,11 @@ from pathlib import Path
 
 from documents.intake.intake_case import IntakeCase
 from documents.intake.test_source_location import junction
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.intake.intake_error import IntakeError
-from finanzanalyse.documents.intake.source_rules import SourceRules
-from finanzanalyse.documents.transcription.errors import TranscriptionRefusedError
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.intake.intake_error import IntakeError
+from papierkram.documents.intake.source_rules import SourceRules
+from papierkram.documents.transcription.errors import TranscriptionRefusedError
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -80,7 +80,7 @@ class SourceRulesTest(IntakeCase):
         settings.write_bytes(settings.read_bytes()
                              + f'\n[analysis]\nregeln = "{rules_dir.as_posix()}"\n'.encode())
         self.put(self.outside / "bankenscheiße" / "brief.txt", "Erfundener Brief.\n")
-        code, out, err = self.finanz("dokumente", "intake", str(self.outside))
+        code, out, err = self.cli("dokumente", "intake", str(self.outside))
         self.assertNotEqual(code, 0)
         self.assertIn("archivquellen.toml: fehlt", out + err)
         self.assertEqual(self.api_names(), [])
@@ -126,7 +126,7 @@ class FolderIntakeTest(IntakeCase):
         out = self.run_ok("dokumente", "intake", str(self.outside), "--ohne", "ALT")
         self.assertEqual(sorted(self.api_names()), ["brief.pdf", "rechnung.txt"])
         self.assertIn("1 Datei(en) bewusst ausgelassen (keine Unterlage): .py 1", out)
-        self.assertIn("1 Datei(en) nicht unterstützt (wie sie hineinkommen: 'finanz dokumente nicht-aufgenommen'): .rtf 1", out)
+        self.assertIn("1 Datei(en) nicht unterstützt (wie sie hineinkommen: 'papierkram dokumente nicht-aufgenommen'): .rtf 1", out)
         self.assertIn("6 Datei(en) ausgelassen (", out)
         for pattern in ("__pycache__: 1 Ordner, 1 Datei(en)", "venv: 1 Ordner, 1 Datei(en)",
                         "*_files: 1 Ordner, 1 Datei(en)", "ALT: 1 Ordner, 1 Datei(en)",
@@ -166,7 +166,7 @@ class FolderIntakeTest(IntakeCase):
         for folder in (self.zone, self.data / "dokumente", self.data / "bank", self.data):
             folder.mkdir(parents=True, exist_ok=True)
             with self.subTest(folder=folder.name):
-                code, out, err = self.finanz("dokumente", "intake", str(folder))
+                code, out, err = self.cli("dokumente", "intake", str(folder))
                 self.assertNotEqual(code, 0)
                 self.assertIn("als Ordner nicht einlesbar", out + err)
 
@@ -196,15 +196,15 @@ class SourceGuaranteeTest(IntakeCase):
         runs = [("--dry-run",), ("--dry-run", "--budget", "0.03"), ("--budget", "0.03"), (), ()]
         for extra in runs:
             with self.subTest(run=extra):
-                self.finanz("dokumente", "intake", str(self.outside), *extra)
+                self.cli("dokumente", "intake", str(self.outside), *extra)
                 self.assertEqual(self.snapshot(), before)
         self.assertEqual(len(self.indexed()), 4, "brief0..3 stored once each, the twin recorded")
         doc = self.sidecar(self.sha(b"Erfundener Brief 0.\n"))
         self.assertEqual(sorted(Path(p.pfad).name for p in doc.header.herkunft), ["brief0.txt", "zweimal.txt"])
 
     def test_release_refuses_outside_the_inbox_without_an_explicit_move(self):
-        from finanzanalyse.documents.intake.intake_source import IntakeSource
-        from finanzanalyse.documents.intake.source_location import SourceLocation
+        from papierkram.documents.intake.intake_source import IntakeSource
+        from papierkram.documents.intake.source_location import SourceLocation
         location = SourceLocation(DataDir(self.data))
         inside = self.drop("x.txt", "x")
         outside = self.put(self.outside / "y.txt", "y")
@@ -217,8 +217,8 @@ class SourceGuaranteeTest(IntakeCase):
 
     def test_a_future_caller_asking_to_remove_an_outside_file_is_refused(self):
         from unittest import mock
-        from finanzanalyse.documents.intake.intake_source import IntakeSource
-        from finanzanalyse.documents.intake.source_collector import SourceCollector
+        from papierkram.documents.intake.intake_source import IntakeSource
+        from papierkram.documents.intake.source_collector import SourceCollector
         outside = self.put(self.outside / "y.txt", "Erfundenes Y.\n")
         wrong = IntakeSource(outside, IntakeSource.FILE, remove_after=True)
         with mock.patch.object(SourceCollector, "files", return_value=[wrong]):

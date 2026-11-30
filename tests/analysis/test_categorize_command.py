@@ -5,11 +5,11 @@ from support.cli_case import CliCase
 
 
 class CategorizeCommandTest(CliCase):
-    """finanz categorize end to end, with [analysis] regeln pointing to an invented regeln/ folder"""
+    """papierkram categorize end to end, with [analysis] regeln pointing to an invented regeln/ folder"""
 
     def setUp(self):
         super().setUp()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
         self.f = CategoryFixture(self.tmp, self.data / "finanz.db")
         self.addCleanup(self.f.db.close)
         settings = self.data / "settings.toml"
@@ -20,7 +20,7 @@ class CategorizeCommandTest(CliCase):
         self.other = self.f.booking(-9900, "Irgendwer", purpose="Erstattung fuer das Fest am Wochenende im Juli")
 
     def ok(self, *argv) -> str:
-        code, out, err = self.finanz("categorize", *argv)
+        code, out, err = self.cli("categorize", *argv)
         self.assertEqual(code, 0, err)
         return out
 
@@ -53,13 +53,13 @@ class CategorizeCommandTest(CliCase):
         self.assertIn("hatte keine manuelle Zuordnung", self.ok("--unset", str(self.other)))
 
     def test_set_unknown_path_lists_close_matches(self):
-        code, out, err = self.finanz("categorize", "--set", str(self.other), "Versicherung/KFZ")
+        code, out, err = self.cli("categorize", "--set", str(self.other), "Versicherung/KFZ")
         self.assertEqual(code, 1)
         self.assertIn("Kategorie 'Versicherung/KFZ' gibt es nicht", err)
         self.assertIn("Versicherung/Kfz", err)
 
     def test_unknown_booking(self):
-        code, out, err = self.finanz("categorize", "--explain", "999")
+        code, out, err = self.cli("categorize", "--explain", "999")
         self.assertEqual(code, 1)
         self.assertIn("Buchung 999 gibt es nicht", err)
 
@@ -74,7 +74,7 @@ class CategorizeCommandTest(CliCase):
 
     def test_broken_rule_file_is_an_error(self):
         self.f.write(rules='[[regel]]\nname = "X"\nkategorie = "Lebensmittel"\nzweck = "(("\n')
-        code, out, err = self.finanz("categorize")
+        code, out, err = self.cli("categorize")
         self.assertEqual(code, 1)
         self.assertIn("regeln.toml", err)
         self.assertIn("'zweck'", err)

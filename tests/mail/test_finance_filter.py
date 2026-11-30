@@ -1,11 +1,11 @@
 import hashlib
 import unittest
 
-from finanzanalyse.mail.finance_filter import FinanceFilter
-from finanzanalyse.mail.finance_rule_set import FinanceRuleSet
-from finanzanalyse.mail.keyword_matcher import KeywordMatcher
-from finanzanalyse.mail.mail_error import MailError
-from finanzanalyse.mail.tokenized_text import TokenizedText
+from papierkram.mail.finance_filter import FinanceFilter
+from papierkram.mail.finance_rule_set import FinanceRuleSet
+from papierkram.mail.keyword_matcher import KeywordMatcher
+from papierkram.mail.mail_error import MailError
+from papierkram.mail.tokenized_text import TokenizedText
 from support.scratch_dirs import TempDirTestCase
 
 CUSTOM = {

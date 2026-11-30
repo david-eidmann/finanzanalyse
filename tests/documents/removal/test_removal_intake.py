@@ -2,15 +2,15 @@
 aufgenommen', left out on purpose, exit code 0), and the way back (--wiederzulassen) lets the next run
 take it again. Invented files, fake transcriber, temp data dir."""
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.documents.removal.removal_record import RemovalRecord
-from finanzanalyse.core.data_dir import DataDir
+from papierkram.documents.removal.removal_record import RemovalRecord
+from papierkram.core.data_dir import DataDir
 
 LETTER = "Erfundener Brief der Beispielfirma an das Sammelpostfach.\n"
 
 
 class RemovalIntakeTest(IntakeCase):
     def ok(self, *argv) -> str:
-        code, out, err = self.finanz(*argv)
+        code, out, err = self.cli(*argv)
         self.assertEqual(code, 0, out + err)
         return out + err
 

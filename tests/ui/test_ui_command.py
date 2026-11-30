@@ -1,4 +1,4 @@
-"""'finanz ui': the start sequence (refresh, close the command's connection, serve, browser), stop from a thread
+"""'papierkram ui': the start sequence (refresh, close the command's connection, serve, browser), stop from a thread
 and by Ctrl+C, the token kept out of the log file, port errors, --verknuepfung with a fake runner."""
 import _thread
 import argparse
@@ -16,15 +16,15 @@ from pathlib import Path
 from unittest import mock
 
 from documents.archive.archive_case import ArchiveCase
-from finanzanalyse.app_context import AppContext
-from finanzanalyse.cli.output import Output
-from finanzanalyse.core.data_dir import DataDir
-from finanzanalyse.documents.intake.archive_run_lock import ArchiveRunLock
-from finanzanalyse.ui.browser_opener import BrowserOpener
-from finanzanalyse.ui.commands.ui_command import UiCommand
-from finanzanalyse.ui.desktop_shortcut import DesktopShortcut
-from finanzanalyse.ui.local_server import LocalServer
-from finanzanalyse.ui.page import Page
+from papierkram.app_context import AppContext
+from papierkram.cli.output import Output
+from papierkram.core.data_dir import DataDir
+from papierkram.documents.intake.archive_run_lock import ArchiveRunLock
+from papierkram.ui.browser_opener import BrowserOpener
+from papierkram.ui.commands.ui_command import UiCommand
+from papierkram.ui.desktop_shortcut import DesktopShortcut
+from papierkram.ui.local_server import LocalServer
+from papierkram.ui.page import Page
 from ui.ui_case import STAND_IN_PAGE, TODAY
 
 
@@ -93,7 +93,7 @@ class UiCommandTest(ArchiveCase):
                 writer.close()
 
         with self.serving(client), mock.patch.object(webbrowser, "open", side_effect=AssertionError("browser")):
-            code, out, err = self.finanz("ui", "--kein-browser")
+            code, out, err = self.cli("ui", "--kein-browser")
         self.check_failures()
         self.assertEqual(code, 0, err)
         status, app = self.seen["app"]
@@ -117,7 +117,7 @@ class UiCommandTest(ArchiveCase):
 
     def test_browser_gets_the_url_with_token(self):
         with self.serving(lambda server: None), mock.patch.object(webbrowser, "open", return_value=True) as opened:
-            code, out, err = self.finanz("ui")
+            code, out, err = self.cli("ui")
         self.assertEqual(code, 0, err)
         url = opened.call_args.args[0]
         self.assertRegex(url, r"^http://127\.0\.0\.1:\d+/\?t=[A-Za-z0-9_-]{43}$")
@@ -125,7 +125,7 @@ class UiCommandTest(ArchiveCase):
 
     def test_a_browser_that_does_not_start_is_no_failure(self):
         with self.serving(lambda server: None), mock.patch.object(webbrowser, "open", side_effect=OSError("kaputt")):
-            code, out, err = self.finanz("ui")
+            code, out, err = self.cli("ui")
         self.assertEqual(code, 0, err)
         self.assertIn("http://127.0.0.1:", out)
 
@@ -133,7 +133,7 @@ class UiCommandTest(ArchiveCase):
         urls = []
         for _ in range(2):
             with self.serving(lambda server: urls.append(server.url)):
-                self.assertEqual(self.finanz("ui", "--kein-browser")[0], 0)
+                self.assertEqual(self.cli("ui", "--kein-browser")[0], 0)
         self.assertNotEqual(urls[0], urls[1])
 
     def test_archive_run_live_means_no_refresh_and_a_note(self):
@@ -144,11 +144,11 @@ class UiCommandTest(ArchiveCase):
             self.seen["app"] = json.loads(fetch(server, "/api/app")[1])
             self.seen["original"] = fetch(server, f"/original/{doc.sha256}")[0]
 
-        with ArchiveRunLock(DataDir(self.data), "finanz dokumente intake"), self.serving(client):
-            code, out, err = self.finanz("ui", "--kein-browser")
+        with ArchiveRunLock(DataDir(self.data), "papierkram dokumente intake"), self.serving(client):
+            code, out, err = self.cli("ui", "--kein-browser")
         self.assertEqual(code, 0, err)
         self.assertIn("Archivlauf", out)
-        self.assertIn("finanz dokumente intake", self.seen["app"]["index"]["archivlauf"])
+        self.assertIn("papierkram dokumente intake", self.seen["app"]["index"]["archivlauf"])
         self.assertIsNone(self.seen["app"]["index"]["aufgefrischt"])
         self.assertEqual(self.seen["original"], 404, "not refreshed: the document is not in the index yet")
 
@@ -192,12 +192,12 @@ class UiCommandTest(ArchiveCase):
         blocker.bind(("127.0.0.1", 0))
         blocker.listen(1)
         port = blocker.getsockname()[1]
-        code, out, err = self.finanz("ui", "--kein-browser", "--port", str(port))
+        code, out, err = self.cli("ui", "--kein-browser", "--port", str(port))
         self.assertEqual(code, 1)
         self.assertIn(f"Port {port}", err)
 
     def test_port_out_of_range(self):
-        code, _, err = self.finanz("ui", "--kein-browser", "--port", "70000")
+        code, _, err = self.cli("ui", "--kein-browser", "--port", "70000")
         self.assertEqual(code, 1)
         self.assertIn("70000", err)
 
@@ -207,21 +207,21 @@ class UiCommandTest(ArchiveCase):
         port = probe.getsockname()[1]
         probe.close()
         with self.serving(lambda server: self.seen.setdefault("port", server.port)):
-            code, out, err = self.finanz("ui", "--kein-browser", "--port", str(port))
+            code, out, err = self.cli("ui", "--kein-browser", "--port", str(port))
         self.assertEqual(code, 0, err)
         self.assertEqual(self.seen["port"], port)
 
     def test_command_is_registered(self):
-        code, out, _ = self.finanz("--help")
+        code, out, _ = self.cli("--help")
         self.assertEqual(code, 0)
         self.assertIn("ui ", out)
 
     def test_needs_an_initialised_data_dir(self):
         out, err = io.StringIO(), io.StringIO()
-        from finanzanalyse.cli.main import Cli
+        from papierkram.cli.main import Cli
         code = Cli(Output(out, err), key_backend=self.keyring).run(["--data-dir", str(self.tmp / "leer"), "ui"])
         self.assertEqual(code, 1)
-        self.assertIn("finanz init", err.getvalue())
+        self.assertIn("papierkram init", err.getvalue())
 
     # --- --verknuepfung --------------------------------------------------------------------------------
     def test_shortcut_with_fake_runner_does_not_start_the_server(self):
@@ -258,14 +258,14 @@ class UiCommandTest(ArchiveCase):
 
         with mock.patch.object(DesktopShortcut, "_run_powershell", runner), \
                 mock.patch.object(DesktopShortcut, "__init__", wraps_init(platform="win32")):
-            code, out, err = self.finanz("ui", "--verknuepfung", "--verknuepfung-ordner", str(folder))
+            code, out, err = self.cli("ui", "--verknuepfung", "--verknuepfung-ordner", str(folder))
         self.assertEqual(code, 0, err)
         script = DesktopShortcut(runner=lambda a: None).script(folder)
         self.assertIn(str(DataDir.repo_root() / "unterlagen.cmd").replace("'", "''"), script)
         self.assertEqual(len(scripts), 1)
 
     def test_shortcut_folder_without_shortcut_flag_is_an_error(self):
-        code, _, err = self.finanz("ui", "--verknuepfung-ordner", str(self.tmp))
+        code, _, err = self.cli("ui", "--verknuepfung-ordner", str(self.tmp))
         self.assertEqual(code, 1)
         self.assertIn("--verknuepfung", err)
 

@@ -1,4 +1,4 @@
-"""'finanz akten add' through the intake: Akte, <art> as tag, --datum/--titel as hand-set presets,
+"""'papierkram akten add' through the intake: Akte, <art> as tag, --datum/--titel as hand-set presets,
 copy vs. --verschieben, mail extracts (--from-inbox), duplicates."""
 import datetime as dt
 import hashlib

@@ -5,8 +5,8 @@ import json
 
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.intake.intake_case import IntakeCase
-from finanzanalyse.documents.archive.provenance import Provenance
-from finanzanalyse.documents.transcription.errors import ApiCallError
+from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.transcription.errors import ApiCallError
 from support.fake_transcriber import FakeTranscriber
 
 LINES = ["Beispielwerke GmbH, Musterweg 1, 12345 Musterstadt", "Rechnung Nr. R-2026-0815 vom 14.11.2026",
@@ -66,7 +66,7 @@ class ProvenanceTest(IntakeCase):
         self.assertNotIn("schon im Archiv,", out.splitlines()[0])
         self.assertIn("doppelt in diesem Lauf (gleicher Inhalt wie a.txt) - wird als Herkunft vermerkt", out)
         self.assertIn("Archiv bisher: höchstens 0,00 USD", out)
-        code, out, _ = self.finanz("dokumente", "intake", str(self.outside), "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", str(self.outside), "--dry-run", "--json")
         data = json.loads(out)
         self.assertEqual([f["vorschau"] for f in data["dateien"]], ["neu", "doppelt im Lauf", "würde scheitern"])
         self.assertEqual(data["vorschau"], {"neu": 1, "schon im Archiv": 0, "doppelt im Lauf": 1, "Fassung": 0,
@@ -118,7 +118,7 @@ class TextIdenticalTest(IntakeCase):
         main, copy = self.write("a.pdf", 0), self.write("b.pdf", 7)
         out = self.run_ok("dokumente", "intake", str(main), str(copy), "--dry-run")
         self.assertIn("würde als Fassung abgelegt (gleicher Text wie a.pdf, ohne API)", out)
-        code, out, _ = self.finanz("dokumente", "intake", str(main), str(copy), "--dry-run", "--json")
+        code, out, _ = self.cli("dokumente", "intake", str(main), str(copy), "--dry-run", "--json")
         files = json.loads(out)["dateien"]
         self.assertEqual([f["vorschau"] for f in files], ["neu", "Fassung"])
         self.assertEqual(files[1]["fassung_von"], self.sha(main))

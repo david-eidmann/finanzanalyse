@@ -3,7 +3,7 @@ keeps the line breaks of the mail conversation transcript."""
 import datetime as dt
 import json
 
-from finanzanalyse.documents.archive.provenance import Provenance
+from papierkram.documents.archive.provenance import Provenance
 from ui.data_case import DataCase
 from ui.test_page import real_page
 

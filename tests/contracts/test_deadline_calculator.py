@@ -1,9 +1,9 @@
 import datetime as dt
 import unittest
 
-from finanzanalyse.contracts.contract_term import ContractTerm
-from finanzanalyse.contracts.deadline_calculator import DeadlineCalculator
-from finanzanalyse.contracts.period import Period
+from papierkram.contracts.contract_term import ContractTerm
+from papierkram.contracts.deadline_calculator import DeadlineCalculator
+from papierkram.contracts.period import Period
 
 D = dt.date
 

@@ -4,10 +4,10 @@ flattens chains, refuses named errors; unlinking restores the exact previous sid
 from the sidecars equals the incremental one."""
 import datetime as dt
 
-from finanzanalyse.core.file_hash import FileHash
-from finanzanalyse.documents.archive.archive_index import ArchiveIndex
-from finanzanalyse.documents.documents_error import DocumentsError
-from finanzanalyse.documents.versions.versions_error import VersionsError
+from papierkram.core.file_hash import FileHash
+from papierkram.documents.archive.archive_index import ArchiveIndex
+from papierkram.documents.documents_error import DocumentsError
+from papierkram.documents.versions.versions_error import VersionsError
 from documents.versions.versions_case import VersionsCase
 
 
@@ -21,12 +21,12 @@ class SearchListsOnlyTest(VersionsCase):
         self.assertNotIn("fassung_von", scan.sidecar_path.read_text(encoding="utf-8"))
         self.assertEqual((self.doc(digital).version_count, self.doc(scan).is_version), (0, False))
         command = report.pending[0].commands()["verknuepfen"]
-        self.assertEqual(command, f"finanz dokumente dubletten verknuepfen {digital.sha256[:8]} {scan.sha256[:8]}",
+        self.assertEqual(command, f"papierkram dokumente dubletten verknuepfen {digital.sha256[:8]} {scan.sha256[:8]}",
                          "the born-digital file is named as main")
-        code, out, err = self.finanz(*command.split()[1:])
+        code, out, err = self.cli(*command.split()[1:])
         self.assertEqual(code, 0, err)
         self.assertEqual(self.doc(scan).version_of, digital.sha256, "verknuepfen links")
-        code, out, err = self.finanz("dokumente", "dubletten", "trennen", scan.sha256[:8], digital.sha256[:8])
+        code, out, err = self.cli("dokumente", "dubletten", "trennen", scan.sha256[:8], digital.sha256[:8])
         self.assertEqual(code, 0, err)
         self.assertFalse(self.doc(scan).is_version, "trennen separates")
 

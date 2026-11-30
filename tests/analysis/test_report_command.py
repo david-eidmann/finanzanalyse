@@ -6,11 +6,11 @@ from support.cli_case import CliCase
 
 
 class ReportCommandTest(CliCase):
-    """finanz report end to end on an invented data dir (rules from an invented regeln/ folder)"""
+    """papierkram report end to end on an invented data dir (rules from an invented regeln/ folder)"""
 
     def setUp(self):
         super().setUp()
-        self.assertEqual(self.finanz("init")[0], 0)
+        self.assertEqual(self.cli("init")[0], 0)
         self.f = CategoryFixture(self.tmp, self.data / "finanz.db")
         self.addCleanup(self.f.db.close)
         self.akten = self.tmp / "akten"
@@ -25,7 +25,7 @@ class ReportCommandTest(CliCase):
         self.f.booking(-9900, "Irgendwer", purpose="Erstattung", day="2026-06-20")
 
     def test_writes_one_html_file(self):
-        code, out, err = self.finanz("report", "--stichtag", "2026-11-27")
+        code, out, err = self.cli("report", "--stichtag", "2026-11-27")
         self.assertEqual(code, 0, err)
         files = list((self.data / "reports").iterdir())
         self.assertEqual([p.name for p in files], ["finanzbericht_2026-11-27.html"])
@@ -36,7 +36,7 @@ class ReportCommandTest(CliCase):
         self.assertIn("Musterversicherung AG", html)
 
     def test_json(self):
-        code, out, err = self.finanz("report", "--json", "--stichtag", "2026-11-27")
+        code, out, err = self.cli("report", "--json", "--stichtag", "2026-11-27")
         self.assertEqual(code, 0, err)
         data = json.loads(out)
         self.assertEqual(data["today"], "2026-11-27")
@@ -45,7 +45,7 @@ class ReportCommandTest(CliCase):
         self.assertFalse((self.data / "reports").exists())
 
     def test_bad_day(self):
-        code, _, err = self.finanz("report", "--stichtag", "27.11.2026")
+        code, _, err = self.cli("report", "--stichtag", "27.11.2026")
         self.assertNotEqual(code, 0)
         self.assertIn("JJJJ-MM-TT", err)
 
@@ -53,11 +53,11 @@ class ReportCommandTest(CliCase):
         akte = self.akten / "versicherung" / "hausrat_beispiel" / "akte.toml"
         akte.parent.mkdir(parents=True)
         akte.write_text(SAMPLE_TOML, encoding="utf-8")
-        code, out, err = self.finanz("report", "--json", "--stichtag", "2026-11-27")
+        code, out, err = self.cli("report", "--json", "--stichtag", "2026-11-27")
         self.assertEqual(code, 0, err)
         self.assertIn("Hausrat Beispielstraße", out)
         akte.write_text(SAMPLE_TOML.replace("Hausrat Beispielstraße", "Hausrat Musterweg"), encoding="utf-8")
-        code, out, err = self.finanz("report", "--json", "--stichtag", "2026-11-27")
+        code, out, err = self.cli("report", "--json", "--stichtag", "2026-11-27")
         self.assertEqual(code, 0, err)
         self.assertIn("Hausrat Musterweg", out)
         self.assertNotIn("Hausrat Beispielstraße", out)

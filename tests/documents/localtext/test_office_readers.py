@@ -2,11 +2,11 @@
 import time
 from datetime import date, timedelta
 
-from finanzanalyse.documents.localtext.docx_reader import DocxReader
-from finanzanalyse.documents.localtext.odf_reader import OdfReader
-from finanzanalyse.documents.localtext.pptx_reader import PptxReader
-from finanzanalyse.documents.localtext.spreadsheet_values import SpreadsheetValues
-from finanzanalyse.documents.localtext.xlsx_reader import XlsxReader
+from papierkram.documents.localtext.docx_reader import DocxReader
+from papierkram.documents.localtext.odf_reader import OdfReader
+from papierkram.documents.localtext.pptx_reader import PptxReader
+from papierkram.documents.localtext.spreadsheet_values import SpreadsheetValues
+from papierkram.documents.localtext.xlsx_reader import XlsxReader
 from support.scratch_dirs import TempDirTestCase
 
 from .office_package_builder import OfficePackageBuilder as B

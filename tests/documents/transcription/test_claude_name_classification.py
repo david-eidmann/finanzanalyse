@@ -4,15 +4,15 @@ unusable answers as TranscriptionErrors carrying the usage; the stack forwards t
 import json
 
 from documents.transcription.fake_sdk_client import FakeSdkClient, message
-from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
-from finanzanalyse.documents.transcription.claude_transcriber import ClaudeTranscriber
-from finanzanalyse.documents.transcription.errors import (InvalidTranscriptionResponseError, TranscriptionError,
+from papierkram.documents.intake.retrying_transcriber import RetryingTranscriber
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.errors import (InvalidTranscriptionResponseError, TranscriptionError,
                                                           TranscriptionRefusedError)
-from finanzanalyse.documents.transcription.name_prompt import NamePrompt
-from finanzanalyse.documents.transcription.name_question import NameQuestion
-from finanzanalyse.documents.transcription.ranged_transcriber import RangedTranscriber
-from finanzanalyse.documents.transcription.secret_scrubber import SecretScrubber
-from finanzanalyse.documents.transcription.transcriber import Transcriber
+from papierkram.documents.transcription.name_prompt import NamePrompt
+from papierkram.documents.transcription.name_question import NameQuestion
+from papierkram.documents.transcription.ranged_transcriber import RangedTranscriber
+from papierkram.documents.transcription.secret_scrubber import SecretScrubber
+from papierkram.documents.transcription.transcriber import Transcriber
 from support.fake_transcriber import FakeTranscriber
 from support.scratch_dirs import TempDirTestCase
 
@@ -53,7 +53,7 @@ class ClaudeNameClassificationTest(TempDirTestCase):
 
     def test_excerpt_is_not_logged(self):
         answer = message(json.dumps({"einordnung": "familie", "vorname": "Tilda"}))
-        with self.assertLogs("finanzanalyse", level="DEBUG") as logs:
+        with self.assertLogs("papierkram", level="DEBUG") as logs:
             self.transcriber(answer).classify_names(QUESTION)
         self.assertNotIn("0000-111", "\n".join(logs.output))
 
