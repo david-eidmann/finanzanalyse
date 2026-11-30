@@ -62,7 +62,7 @@ class RoutesTest(UiCase):
     # --- /api/nicht_aufgenommen --------------------------------------------------------------------------
     def test_not_filed_lists_the_index_problems_and_the_sources(self):
         problems = (ArchiveProblem("begleitdatei", "dokumente/2026/a_b_12345678.md", "Kopf kaputt <script>"),
-                    ArchiveProblem("name", "dokumente/2026/irgendwas.pdf", "passt nicht"))
+                    ArchiveProblem("akte", "dokumente/2026/irgendwas.pdf", "Akte unbekannt"))
         self.start_server(IndexState(dt.datetime(2026, 11, 29, 9, 30), problems=problems))
         status, data = self.json("/api/nicht_aufgenommen")
         self.assertEqual(status, 200)

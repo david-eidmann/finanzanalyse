@@ -35,14 +35,15 @@ class DokumenteIntakeCommand(Command):
         collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
         intake = IntakeOptions.intake(ctx, args)
         boilerplate = IntakeOptions.boilerplate(intake, args)
-        if args.pfade:
-            sources = collector.paths(args.pfade, intake.rules, tuple(args.ohne), boilerplate)
-        else:
-            if not args.dry_run:
-                collector.ensure_zone()
-            sources = collector.drop_zone()
-        report = intake.run(sources, collector.notes, collector.boilerplate, collector.not_filed,
-                            excluded=tuple(args.ohne), boilerplate_names=boilerplate)
+        with intake.run_lock():         # busy: stops before anything is collected (and lost)
+            if args.pfade:
+                sources = collector.paths(args.pfade, intake.rules, tuple(args.ohne), boilerplate)
+            else:
+                if not args.dry_run:
+                    collector.ensure_zone()
+                sources = collector.drop_zone()
+            report = intake.run(sources, collector.notes, collector.boilerplate, collector.not_filed,
+                                excluded=tuple(args.ohne), boilerplate_names=boilerplate)
         return IntakeOutput.finish(ctx, report, args.json,
                                    f"Gunnar, der Eingang {ctx.data_dir.documents_inbox} ist leer "
                                    "(Dateien für die API dorthin, vertrauliche nach lokal/).", args.ausfuehrlich)

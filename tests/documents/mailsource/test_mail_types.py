@@ -117,7 +117,8 @@ class StagingByTypeTest(TypesCase):
 
 class UnsupportedOnlyTest(MailsCase):
     """review M5: a mail whose only attachment is of a type nothing reads is looked at and its
-    attachment listed ('dateityp' with the hint) - a possible paper never vanishes without a trace"""
+    attachment listed ('dateityp' with the hint) - a possible paper never vanishes without a trace;
+    so is a mail with only images not asked for, from the minimum size on ('bild', without reading it)"""
     def setUp(self):
         super().setUp()
         self.index(self.mail("u5@example.de", "Ihre Rechnung Outlook", GEN,
@@ -126,17 +127,25 @@ class UnsupportedOnlyTest(MailsCase):
                              [self.attachment("foto.png", MailsCase.image(40), "image/png"),
                               self.attachment("logo.png", MailsCase.image(5), "image/png")]))
 
-    def test_listed_without_reading_and_image_only_mails_stay_unlisted(self):
-        for argv in ((), ("--bilder", "--bild-min-kb", "100"), ("--ids", "u5")):
+    def test_listed_without_reading_also_images_not_asked_for_small_ones_stay_unlisted(self):
+        for argv in (("--bilder", "--bild-min-kb", "100"), ("--ids", "u5")):
             with self.subTest(argv=argv):
                 argv = tuple(str(self.mail_id("u5@example.de")) if a == "u5" else a for a in argv)
                 data = self.mails_json("--dry-run", *argv)
-                self.assertEqual((data["mails"]["mails_gefunden"], data["mails"]["mails_gelesen"]), (1, 0))
+                self.assertEqual((data["mails"]["mails_gefunden"], data["mails"]["mails_gelesen"]), (1, 0),
+                                 "images all below the minimum size: the mail is not looked at")
                 self.assertEqual(data["mails"]["anhaenge_ausgelassen"], {"anderer Typ": 1})
                 [(name, kind, reason, text)] = self.rows("SELECT name, kind, reason, reason_text FROM document_not_filed")
                 self.assertEqual((name, kind, reason), ("winmail.dat", "gescheitert", "dateityp"))
                 self.assertIn("Anhänge als normale Dateien", text)
                 self.assert_no_staging()
+        data = self.mails_json("--dry-run")
+        self.assertEqual((data["mails"]["mails_gefunden"], data["mails"]["mails_gelesen"]), (2, 0))
+        self.assertEqual(data["mails"]["anhaenge_ausgelassen"], {"anderer Typ": 1, "Bild (nur mit --bilder)": 2})
+        self.assertEqual(sorted(self.rows("SELECT name, kind, reason FROM document_not_filed")),
+                         [("foto.png", "ausgelassen", "bild"), ("logo.png", "ausgelassen", "bild"),
+                          ("winmail.dat", "gescheitert", "dateityp")], "the logo with the photo of its mail")
+        self.assert_no_staging()
 
 
 class ArchiveByTypeTest(TypesCase):

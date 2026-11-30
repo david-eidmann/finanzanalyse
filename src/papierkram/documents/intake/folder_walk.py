@@ -2,7 +2,9 @@
 the counts of what was not read, for the note of this folder argument. Listing and stat() - only a
 file of another type is read, to hash it for the list 'nicht aufgenommen'.
 
-Nothing is left out silently: an excluded entry counts per pattern with its folders and the files
+Nothing is left out silently (the data dir is never entered and only named in the note - intended):
+a symbolic link or junction is not followed, counted and listed ('ordnermuster', type 'ordner', with
+its target); an excluded entry counts per pattern with its folders and the files
 below them (one '*_files' folder of 151 files is "1 Ordner, 151 Dateien"); names the store ignores
 (dot folders like '.venv' that no pattern names, desktop.ini, Thumbs.db, temp_*) are counted the
 same way as "ignoriert". The exclusion patterns are checked first, so '.venv' counts under its own
@@ -76,6 +78,7 @@ class FolderWalk:
                 path = Path(entry.path)
                 if entry.is_symlink() or self._is_junction(entry):
                     self.links += 1
+                    self.not_filed.append(self._link_entry(path))
                     continue
                 try:
                     is_dir = entry.is_dir(follow_symlinks=False)
@@ -154,6 +157,17 @@ class FolderWalk:
             return os.path.samestat(os.stat(path), self._data_stat)
         except OSError:
             return True
+
+    @staticmethod
+    def _link_entry(path: Path) -> NotFiledEntry:
+        """a link or junction not followed: one entry (type 'ordner'), its target named as the way in"""
+        try:
+            target = f" (Ziel {os.readlink(path)})"
+        except (OSError, ValueError):
+            target = ""
+        return NotFiledEntry.folder(path, NotFiledReason.FOLDER_PATTERN,
+                                    f"Verknüpfung nicht verfolgt{target} - das Ziel selbst angeben: "
+                                    "'papierkram dokumente intake <Ziel>'")
 
     @staticmethod
     def _is_junction(entry: os.DirEntry) -> bool:

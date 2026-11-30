@@ -5,12 +5,14 @@ file got in since:
 - a row whose sha256 is in the archive (document) is hidden;
 - a row without sha256 whose place is a place of discovery of an archived document (document_origin:
   a mail attachment by Message-ID - without one by mail number - and attachment name, a file by its
-  path) is hidden. A mail place is ambiguous when the mail has several attachments of that name (the
-  origin does not say which one got in), so a mail row is hidden only when it is surely that one:
-  its key is the plain one (not marked '#<n>' as a further attachment of the name, NotFiledKey) AND
-  its size is known and equals the archived document's. Rather one entry too many than one too few:
-  the first of two same-named attachments left out while the second got in stays visible (other
-  size), and so does the second while the first got in.
+  path) is hidden. A place is ambiguous - a mail with several attachments of that name, a ZIP member
+  path that two members share, a file path where another content lay earlier (the origin does not say
+  which content got in) - so a row is hidden only when it is surely that one: its key is the plain
+  one (not marked '#<n>' as a further source of the place, NotFiledKey; for 'datei' the key is
+  'datei:' plus the path, no longer) AND its size is known and equals the archived document's. Rather
+  one entry too many than one too few: the first of two same-named attachments left out while the
+  second got in stays visible (other size), and so does the second while the first got in; a row
+  without a size is never hidden by its place.
 
 NotFiledList.record deletes only by exact key or by sha256, never by an origin, so it never removes a
 row this listing would show. The paid data of a row's content (document_paid_failure, by sha256) is joined in. A database not
@@ -38,7 +40,9 @@ class NotFiledListing:
                  AND n.size_bytes = d.size_bytes
                  AND ((n.message_key <> '' AND o.message_key = n.message_key)
                       OR (n.message_key = '' AND n.mail_id IS NOT NULL AND o.mail_id = n.mail_id)))
-                OR (n.origin_kind = 'datei' AND o.path = n.path COLLATE NOCASE))))"""
+                OR (n.origin_kind = 'datei' AND o.path = n.path COLLATE NOCASE
+                    AND length(n.source_key) = length('datei:') + length(n.path)
+                    AND n.size_bytes = d.size_bytes))))"""
 
     def __init__(self, connection):
         self.db = connection

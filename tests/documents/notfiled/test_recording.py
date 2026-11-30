@@ -9,7 +9,9 @@ import json
 from unittest import mock
 
 from documents.intake.intake_case import IntakeCase
+from documents.intake.test_source_location import junction
 from documents.mailsource.mails_case import MailsCase
+from papierkram.documents.intake.folder_walk import FolderWalk
 from papierkram.documents.intake.intake_scheduler import IntakeScheduler
 from papierkram.documents.transcription.errors import ApiAuthenticationError, ApiCallError
 
@@ -105,6 +107,53 @@ class FailureTest(ListCase):
             self.cli("dokumente", "intake")
         self.assertEqual(self.entries(), {"a.txt": ("gescheitert", "nicht_versucht", ".txt", 1)})
         self.assertTrue((self.zone / "a.txt").exists())
+
+
+class PassedOverTest(ListCase):
+    """what a run passes over before the intake is listed too: ignored names in the drop zone, what the
+    takeover does not take, links a folder walk does not follow - and a refused path stops before any walk"""
+    LEFT_OUT = ("ausgelassen", "ordnermuster")
+
+    def test_ignored_names_in_the_drop_zone_are_listed_helper_files_stay_silent(self):
+        self.drop(".Rechnung.pdf", b"%PDF erfunden")
+        self.drop("temp_scan.pdf", b"%PDF erfunden", local=True)
+        self.drop("desktop.ini", "[erfunden]\n")
+        self.run_ok("dokumente", "intake")
+        self.assertEqual(self.entries(), {".Rechnung.pdf": (*self.LEFT_OUT, ".pdf", 1),
+                                          "temp_scan.pdf": (*self.LEFT_OUT, ".pdf", 1)})
+
+    def test_the_takeover_lists_what_it_passes_over(self):
+        docs = self.akten / "versicherung" / "beispiel_kfz" / "dokumente"
+        self.put(docs / "2022-03-20_police_schein.txt", "Erfundene Police.\n")
+        self.put(docs / ".versteckt.pdf", b"%PDF erfunden")                     # (a) ignored name
+        self.put(docs / ".gitkeep", "")                                         # helper file: silent
+        self.put(docs / "alt" / "brief.txt", "Erfundener Brief.\n")              # (b) sub-folder
+        self.put(self.akten / "versicherung" / "Falscher Name" / "dokumente" / "x.txt", "Erfunden.\n")   # (c)
+        self.put(self.akten / "versicherung" / "lose.pdf", b"%PDF erfunden")    # (d) directly in the area
+        self.put(docs.parent / "scan.pdf", b"%PDF erfunden")                    # (d) beside dokumente/
+        self.put(docs.parent / "notizen.md", "# Erfundene Notizen\n")           # a note: belongs there
+        self.run_ok("dokumente", "uebernehmen", "--dry-run")
+        self.assertEqual(self.entries(), {".versteckt.pdf": (*self.LEFT_OUT, ".pdf", 0),
+                                          "alt": (*self.LEFT_OUT, "ordner", 0),
+                                          "dokumente": (*self.LEFT_OUT, "ordner", 0),
+                                          "lose.pdf": (*self.LEFT_OUT, ".pdf", 0),
+                                          "scan.pdf": (*self.LEFT_OUT, ".pdf", 0)})
+
+    def test_a_link_the_folder_walk_does_not_follow_is_listed(self):
+        self.put(self.tmp / "anderswo" / "fremd.txt", "Erfundenes Fremdes.\n")
+        if not junction(self.outside / "verknuepft", self.tmp / "anderswo"):
+            self.skipTest("no junction on this system")
+        self.run_ok("dokumente", "intake", str(self.outside))
+        self.assertEqual(self.entries(), {"verknuepft": (*self.LEFT_OUT, "ordner", 1)})
+        self.assertIn("Verknüpfung nicht verfolgt", self.row("verknuepft")["reason_text"])
+
+    def test_a_refused_path_stops_before_the_first_folder_is_walked(self):
+        self.put(self.outside / "brief.txt", "Erfundener Brief.\n")
+        (self.data / "bank").mkdir(exist_ok=True)
+        with mock.patch.object(FolderWalk, "run", autospec=True) as walk:
+            out, err = self.run_fails("dokumente", "intake", str(self.outside), str(self.data / "bank"))
+        self.assertIn("als Ordner nicht einlesbar", out + err)
+        walk.assert_not_called()
 
 
 class MailRunTest(MailsCase, ListCase):

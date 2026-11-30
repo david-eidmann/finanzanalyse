@@ -85,6 +85,23 @@ class NotFiledListTest(IntakeCase):
         self.writer.record([got_in, second, first], [], real_run=True, today=D2)
         self.assertEqual(set(self.by_key()), {second.source_key, first.source_key})
 
+    def test_an_unread_file_at_an_archived_place_is_hidden_only_when_it_is_surely_that_one(self):
+        letter = self.put(self.outside / "export.txt", "Erfundener Brief.\n")
+        self.run_ok("dokumente", "intake", str(letter))
+        size = self.db.query_one("SELECT size_bytes FROM document")[0]
+        place = Provenance.file(letter)         # later another content lay there and was left out unread
+
+        def row(size_bytes: int | None, index: int = 1) -> NotFiledEntry:
+            return NotFiledEntry.of(place, NotFiledReason.FOLDER_PATTERN, "ausgelassen", size_bytes=size_bytes,
+                                    same_name_index=index)
+        other, namesake = row(size + 5), row(size, 2)       # other size; a same-named ZIP member ('#2')
+        self.writer.record([other, namesake], [], real_run=True, today=D2)
+        self.assertEqual(set(self.by_key()), {other.source_key, namesake.source_key})
+        self.writer.record([row(None)], [], real_run=True, today=D2)       # size unknown: never hidden by place
+        self.assertEqual(set(self.by_key()), {other.source_key, namesake.source_key})
+        self.writer.record([row(size)], [], real_run=True, today=D2)       # surely the archived one
+        self.assertEqual(set(self.by_key()), {namesake.source_key})
+
     def test_the_command_names_every_entry_with_reason_place_and_cost(self):
         PaidFailures(self.db).record(self.sheet.sha256, "abgelehnt", "abgelehnt",
                                      64000, TranscriptionUsage("claude-sonnet-5-5", 30000, 2000), D1)

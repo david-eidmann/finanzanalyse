@@ -1,7 +1,7 @@
 """A folder tree as IntakeSources ('papierkram dokumente intake <ordner>...').
 
-The tree is walked in name order without following symbolic links or junctions (named in the notes,
-not entered). Files the type table wants (FileTypes: documents and ZIP archives) become sources
+The tree is walked in name order without following symbolic links or junctions (counted in the
+notes, each one an entry of the list 'nicht aufgenommen', not entered). Files the type table wants (FileTypes: documents and ZIP archives) become sources
 of origin FILE that stay where they are (remove_after False) and carry Provenance.file; everything
 else is counted per extension - left out on purpose or not supported - and only hashed for the list. Names the store ignores (temp_*, dot files,
 desktop.ini, Thumbs.db) are passed over.
@@ -50,6 +50,16 @@ class FolderSources:
         self.not_filed: list[NotFiledEntry] = []       # entries of the list 'nicht aufgenommen' (FolderWalk)
 
     def sources(self, folder: Path) -> list[IntakeSource]:
+        walk = FolderWalk(self, self.check(folder))
+        walk.run()
+        self.notes.append(walk.note())
+        self.left_out += walk.boilerplate
+        self.not_filed += walk.not_filed
+        return walk.sources
+
+    def check(self, folder: Path) -> Path:
+        """the folder when it may be walked; IntakeError otherwise (not found, inside the data dir) -
+        the caller checks every path before the first walk (SourceCollector.paths)"""
         folder = Path(folder)
         if not folder.is_dir():
             raise IntakeError(f"{folder}: Ordner nicht gefunden")
@@ -59,10 +69,5 @@ class FolderSources:
                              (self.data_dir.root, "im Datenordner (Bankdateien, Datenbank)")):
             if self.location.folder_within(folder, target):
                 raise IntakeError(f"{folder}: liegt {what} - als Ordner nicht einlesbar")
-        walk = FolderWalk(self, folder)
-        walk.run()
-        self.notes.append(walk.note())
-        self.left_out += walk.boilerplate
-        self.not_filed += walk.not_filed
-        return walk.sources
+        return folder
 

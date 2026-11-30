@@ -8,8 +8,14 @@ A folder given as a path is walked by FolderSources (paths); for 'akten add' (fi
 an error. Boilerplate names ([beipack], BoilerplateNames) are left out of a folder walk only - into
 `boilerplate` for the report -, never of a file given by name or of the drop zone.
 
-Ignored as in the store: temp_* (a copy still running), dot files, desktop.ini, Thumbs.db. Other
-sub-folders of the drop zone are not read but named in the notes.
+Ignored as in the store: temp_* (a copy still running), dot files, desktop.ini, Thumbs.db - not read;
+in the drop zone and lokal/ temp_* and dot names get an entry of the list 'nicht aufgenommen'
+(IgnoredNameEntry), desktop.ini and Thumbs.db stay silent. Other sub-folders of the drop zone are not
+read but named in the notes and listed.
+
+Explicit paths are all checked before the first folder is walked (a folder inside the data dir, a
+file inside the archive): a refused path stops the run before anything was looked at, so no entry
+of the list is collected and then lost.
 
 Every source carries its provenance: drop zone (and lokal/) -> Provenance.inbox, an explicit file ->
 Provenance.file, a mail extract -> the mail of its JSON (MailInboxItem.provenance). A file that does
@@ -32,6 +38,7 @@ from .intake_error import IntakeError
 from .intake_presets import IntakePresets
 from .boilerplate_names import BoilerplateNames
 from .folder_sources import FolderSources
+from .ignored_name_entry import IgnoredNameEntry
 from .intake_source import IntakeSource
 from .source_location import SourceLocation
 from .source_rules import SourceRules
@@ -73,6 +80,9 @@ class SourceCollector:
                 continue
             for entry in sorted(folder.iterdir()):
                 if DocumentStore.is_ignored(entry.name):
+                    ignored = IgnoredNameEntry.of(entry, self._provenance(entry, Provenance.inbox, entry.is_dir()))
+                    if ignored is not None:
+                        self.not_filed.append(ignored)
                     continue
                 if entry.is_dir():
                     if entry != self.local_zone:
@@ -94,15 +104,19 @@ class SourceCollector:
     def paths(self, paths: list[str], rules: SourceRules, excluded: tuple[str, ...] = (),
               boilerplate: BoilerplateNames | None = None) -> list[IntakeSource]:
         """files and folders in the order given; a folder is walked (FolderSources), its note goes
-        into the notes; boilerplate (None: --mit-beipack) is left out of the walk, never of a file"""
+        into the notes; boilerplate (None: --mit-beipack) is left out of the walk, never of a file.
+        Every path is checked (FolderSources.check, file) before the first walk"""
         folders = FolderSources(self.data_dir, rules, self.presets, local=self.local, excluded=excluded,
                                 boilerplate=boilerplate)
-        sources: list[IntakeSource] = []
+        checked: list[Path | IntakeSource] = []          # a folder to walk or a file's source
         for text in paths:
             if Path(text).is_dir():
-                sources += folders.sources(Path(text))
+                checked.append(folders.check(Path(text)))
             else:
-                sources += self.files([text])
+                checked += self.files([text])
+        sources: list[IntakeSource] = []
+        for item in checked:
+            sources += [item] if isinstance(item, IntakeSource) else folders.sources(item)
         self.notes += folders.notes
         self.boilerplate += folders.left_out
         self.not_filed += folders.not_filed

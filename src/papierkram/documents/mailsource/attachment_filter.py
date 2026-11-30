@@ -4,7 +4,8 @@
 - documents (PDF, .txt, every type whose text is read locally: docx, xlsx, xls, csv, html, ics, ...)
   and archives (zip: staged as a file, the intake unpacks it) are wanted;
 - JPEG/PNG only when images are asked for (--bilder) and only from a minimum size (most mail images
-  are logos and signatures);
+  are logos and signatures); one not asked for from the minimum size on selects its mail all the
+  same, so it is listed ('bild', the way in: --bilder);
 - a type left out on purpose (FileCategory.LEFT_OUT: signatures, contact cards, program files,
   GIF/ICO decoration) is skipped with the table's reason ('keine_unterlage', 'bild');
 - a type nothing here can read (UNSUPPORTED: tiff, rtf, eml, unknown, ...) is skipped as 'anderer Typ'
@@ -47,8 +48,9 @@ class AttachmentFilter:
     LEFT_OUT_GROUPS = {FileTypes.NOT_PAPERWORK: NOT_PAPERWORK, FileTypes.IMAGE: DECORATION}
     # the groups judged by the type alone: their list text is the table's refusal (with its hint)
     TYPE_GROUPS = (OTHER_TYPE, *LEFT_OUT_GROUPS.values())
-    # the verdicts that make a mail worth looking at (selects)
-    SELECTING = (None, BOILERPLATE, OTHER_TYPE, HELD_BACK)
+    # the verdicts that make a mail worth looking at (selects); an image not asked for only from the
+    # minimum size (a photographed letter, not a logo)
+    SELECTING = (None, BOILERPLATE, OTHER_TYPE, HELD_BACK, IMAGE_NOT_ASKED)
     # skip reason -> its class on the list 'nicht aufgenommen'
     NOT_FILED = {OTHER_TYPE: NotFiledReason.of_code(FileTypes.FILE_TYPE), IMAGE_NOT_ASKED: NotFiledReason.IMAGE,
                  SMALL_IMAGE: NotFiledReason.IMAGE, BOILERPLATE: NotFiledReason.BOILERPLATE,
@@ -103,12 +105,19 @@ class AttachmentFilter:
 
     def selects(self, attachments: list[dict]) -> bool:
         """a mail is looked at when at least one attachment of the index's list is wanted, boilerplate
-        (reported and listed as 'beipack') or of a type nothing reads (UNSUPPORTED: a possible paper,
-        listed as 'dateityp' with the hint - it must never vanish without a trace); a mail whose
-        attachments are all left out on purpose (logos, signatures, contact cards) or images not asked
-        for / too small is not looked at and leaves no list entry"""
-        return any(self.reason(a["filename"], a["content_type"], a["size"]) in self.SELECTING
-                   for a in attachments)
+        (reported and listed as 'beipack'), of a type nothing reads (UNSUPPORTED: a possible paper,
+        listed as 'dateityp' with the hint), held back by Gunnar's pattern, or an image not asked for
+        from the minimum size on (a photographed letter: listed as 'bild', taken with --bilder) - a
+        possible paper must never vanish without a trace. A mail whose attachments are all left out on
+        purpose (logos, signatures, contact cards: GIF/ICO, .p7s, .vcf) or images below the minimum
+        size (logos and signature images, also with --bilder) is not looked at and leaves no list entry"""
+        return any(self._selecting(a) for a in attachments)
+
+    def _selecting(self, attachment: dict) -> bool:
+        reason = self.reason(attachment["filename"], attachment["content_type"], attachment["size"])
+        if reason == self.IMAGE_NOT_ASKED:
+            return (attachment["size"] or 0) >= self.image_min_bytes
+        return reason in self.SELECTING
 
     def not_filed(self, name: str, content_type: str, reason: str) -> tuple[NotFiledReason, str]:
         """a skipped attachment on the list 'nicht aufgenommen': its class and the text - for a type

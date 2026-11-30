@@ -27,8 +27,8 @@ Code: `src/papierkram/documents/` (`archive/`, `intake/`, `transcription/`, `fil
 - **Nichts wird still verändert oder verworfen.** Originale werden nie überschrieben und nie nebenbei gelöscht
   (die einzige Ausnahme ist Gunnars ausdrückliches `papierkram dokumente entfernen --ja` mit Grund, siehe „Entfernen“); was
   nicht abgelegt werden kann, bleibt mit benanntem Grund liegen. Jede Quelle, die ein Lauf prüfte und nicht
-  ablegte, steht danach auf der Liste „nicht aufgenommen“; was vorher nur gezählt oder übergangen wird, zählt der
-  Abschnitt „Nicht aufgenommen“ einzeln auf.
+  ablegte, steht danach auf der Liste „nicht aufgenommen“; die wenigen Ausnahmen, die nur gezählt werden oder ohne Zeile
+  bleiben, nennt der Abschnitt „Nicht aufgenommen“ einzeln.
 
 ## Ablage und Namen
 
@@ -179,11 +179,11 @@ Begleitdateien werden gelesen, verschwundene fallen heraus). `papierkram dokumen
 auf; beide Wege ergeben dieselben Tabellen. Nach dem Ablegen oder Umschreiben eines Dokuments wird nur
 dieses eine in den Index aufgenommen (`ArchiveIndex.index_document`).
 
-Ein Dokument, das nicht in den Index kommt (unlesbare Begleitdatei, oder ein Wert, den der Index ablehnt),
-**fehlt nie still**: jeder Befehl, der Dokumente oder Fristen zeigt (`liste`, `suche`, `fristen`, `zeige`,
-`tag`, `akte`, `akten list`, …), nennt die Datei und den Grund; bei `--json` auf stderr, damit die
-JSON-Ausgabe lesbar bleibt. Die übrigen Fälle (Kennung, doppelt, Name, ohne Original) nennen diese Befehle nur als
-Sammelzeile (bei `--json` gar nicht), einzeln `reindex` und die Ansicht „Nicht aufgenommen“. `zeige`/`tag`/`akte` mit seiner id (über den Hash im Dateinamen, bei längerer
+Ein Dokument, das nicht in den Index kommt (unlesbare Begleitdatei, ein Wert, den der Index ablehnt, Kennung,
+doppelt, Name, Original ohne Begleitdatei oder Begleitdatei ohne Original), **fehlt nie still**: jeder Befehl, der Dokumente oder Fristen zeigt (`liste`, `suche`, `fristen`, `zeige`,
+`tag`, `akte`, `akten list`, …), nennt die Datei und den Grund, jede Art einzeln; bei `--json` auf stderr, damit die
+JSON-Ausgabe lesbar bleibt. Probleme, die kein Dokument aus dem Index halten (Inhalt, Akte, Verknüpfung, Fassung,
+Zwischendatei), erscheinen weiter nur in `reindex` und in der Ansicht „Nicht aufgenommen“. `zeige`/`tag`/`akte` mit seiner id (über den Hash im Dateinamen, bei längerer
 id über das Original) oder seinem Dateinamen nennen die zu reparierende Begleitdatei statt „Kein Dokument“.
 Jedes Dokument wird einzeln eingefügt: Eines, das der Index ablehnt, nimmt keinem anderen den Platz. `reindex` meldet und läuft weiter bei: unlesbarer
 Begleitdatei, Begleitdatei ohne Original, Original ohne Begleitdatei, Datei außerhalb des Namensschemas,
@@ -249,7 +249,9 @@ alten Akten-Dokumente.
 **Quellen** (ausführlich im Abschnitt „Quellen und Herkunft“).
 - Eingangsordner und `lokal/`: nur die Dateien direkt darin werden gelesen und **verschoben**. Andere Unterordner
   (auch Unterordner von `lokal/`) werden nicht gelesen, sondern als
-  Hinweis genannt und stehen als `ordnermuster` auf der Liste „nicht aufgenommen“. `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` werden übergangen.
+  Hinweis genannt und stehen als `ordnermuster` auf der Liste „nicht aufgenommen“. `temp_*` und Punktnamen (Dateien
+  und Ordner) werden nicht gelesen und stehen als `ordnermuster` auf der Liste (umbenennen, dann nimmt der nächste Lauf sie mit);
+  `desktop.ini`, `Thumbs.db`, `.gitkeep` und `.DS_Store` werden still übergangen.
 - Ausdrückliche Dateien: werden **kopiert**, die Quelle bleibt. Liegt sie im Eingangsordner, wird sie wie
   dort verschoben.
 - Ein ausdrücklicher Ordner wird durchlaufen; seine Dateien werden gelesen, **nie verschoben oder geändert**.
@@ -381,7 +383,9 @@ nichts gespeichert, der Hash wird als bezahlter Fehlschlag vermerkt, siehe oben)
 gescheitert (nichts gesendet, siehe „Bezahlt und gescheitert“), API-
 oder Netzfehler, fehlender Schlüssel, Dateifehler, unlesbare Begleitdatei eines schon abgelegten Dokuments. Die Datei bleibt, wo
 sie ist, nichts ist halb abgelegt, der Lauf geht mit den anderen weiter, der Exit-Code ist 1. Jede Quelle, die nicht abgelegt wurde, steht
-danach auf der Liste „nicht aufgenommen“.
+danach auf der Liste „nicht aufgenommen“. Bricht der Befehl ab, bevor er etwas ansieht (Laufsperre belegt, ein Pfad
+abgelehnt: `intake`, `uebernehmen` und `akten add` prüfen alle Pfade und nehmen die Sperre, bevor der erste Ordner
+durchlaufen wird), schreibt er keine Zeile; es wurde nichts gesammelt, das verloren gehen könnte.
 
 **Ausgabe am Ende:** eine Zeile je Datei (abgelegter Name, Titel, Schlagwörter, Akten), dann **Zu tun**
 (offene Fristen, Fälligkeiten und Handlungsbedarf der neuen Dokumente, Überfälliges markiert), dann die
@@ -424,7 +428,8 @@ mit der Ausgangsdatei geschieht.
 | Mail-Anhänge | `dokumente mails` (oder `mail extract` und `intake <pfad>`) | die Kopie in der Zwischenablage wird entfernt, die Mail bleibt in Thunderbird | `art = "mail"` |
 
 **Ordnerbäume.** `papierkram dokumente intake <ordner>…` läuft durch den Baum; Verknüpfungen und Junctions werden
-nicht verfolgt, `temp_*`, Punktdateien, `desktop.ini` und `Thumbs.db` übergangen. Dateien eines
+nicht verfolgt (je eine Zeile `ordnermuster`, Typ `ordner`: „Verknüpfung nicht verfolgt“, dazu das Ziel angeben), `temp_*`
+und Punktdateien als `ordnermuster` ausgelassen, `desktop.ini` und `Thumbs.db` still übergangen. Dateien eines
 Dokumenttyps (Typentabelle, Abschnitt „Andere Dateitypen“: auch die lokal gelesenen Typen, dazu `.zip`) werden
 Quellen. Alles andere wird je Endung gezählt und steht einzeln (mit Hash, wenn lesbar) auf der Liste „nicht
 aufgenommen“: Dateien, die nie eine Unterlage sind (Code, Konfiguration, Programme, Schriften, Signaturen, Geodaten),
@@ -579,7 +584,7 @@ Lauf nachgemessen.
 ## Nicht aufgenommen
 
 Was ein Lauf von `intake`, `mails`, `mailtexte`, `uebernehmen` oder `akten add` geprüft und nicht abgelegt hat, steht
-auf der **Liste „nicht aufgenommen“** (die Ausnahmen, die nur gezählt werden, stehen unter der Tabelle) (Tabelle `document_not_filed`, Code
+auf der **Liste „nicht aufgenommen“** (die wenigen Ausnahmen ohne Zeile stehen unter der Tabelle) (Tabelle `document_not_filed`, Code
 `documents/notfiled/`), je Quelle eine Zeile. `papierkram dokumente nicht-aufgenommen [--art gescheitert|ausgelassen]
 [--grund CODE] [--quelle mail|datei|eingang] [--json]` zeigt sie (Zahlen je Art und Grund; die gescheiterten
 einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ansicht „Nicht aufgenommen“ der Seite
@@ -591,27 +596,35 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 |---|---|---|
 | `gescheitert` (Gunnar wollte es ablegen, es ging nicht) | `zu_lang` | nicht teilbar: eine lange `.txt` oder eine einzelne Seite, die allein über der Ausgabegrenze eines Aufrufs liegt (siehe „Eingang“, Schritt 2) |
 | | `zu_gross` | über den Grenzen der API (600 Seiten, etwa 23,6 MB, Bildgröße), über den Grenzen der lokalen Leser (60 MB) oder ein ZIP-Archiv über den Grenzen von `ZipLimits` (ein Eintrag für das Archiv) |
-| | `nicht_lesbar` | Datei kaputt (auch PDFium kann sie nicht öffnen, nicht gesendet; mit `--lokal` wird sie ohne Abschrift abgelegt), von der API mit 400 abgelehntes PDF (nichts berechnet), Mail oder Ordner nicht lesbar (dann wurden seine Dateien nicht gesehen) |
+| | `nicht_lesbar` | Datei kaputt (auch PDFium kann sie nicht öffnen, nicht gesendet; mit `--lokal` wird sie ohne Abschrift abgelegt), von der API mit 400 abgelehntes PDF (nichts berechnet), Mail oder Ordner nicht lesbar (dann wurden seine Dateien nicht gesehen), ein Anhang, den der Mail-Index nennt, die Mail aber nicht mehr enthält („nicht in der Mail gefunden - die Mail hat sich seit dem Mail-Index geändert“: `papierkram mail index` ausführen und erneut starten), ein Mail-Gespräch, das `mailtexte` nicht lesen kann (auch bei der Namensprüfung: bleibt es unlesbar, steht es hier, siehe „Private Namen“) |
 | | `passwort` | PDF mit Passwortschutz (erkannt von PDFium, siehe „Eingang“, Schritt 2), Office-Datei oder ZIP-Archiv mit Passwort; wird nie gesendet; Gunnar entfernt den Schutz und legt die Datei in den Eingang, oder legt sie mit `--lokal` ohne Abschrift ab |
 | | `dateityp` | Typ wird hier nicht gelesen (`.rtf`, `.tiff`, `.eml`, `.7z`, `.xlsb`, Unbekanntes …; Abschnitt „Andere Dateitypen“); der Text der Zeile nennt, wie die Datei hineinkommt; aus Ordnern, Mail-Anhängen und ZIP-Mitgliedern |
 | | `api_fehler` | nach einem bezahlten Aufruf gescheitert, oder wegen eines solchen früher nicht erneut gesendet (siehe „Bezahlt und gescheitert“) |
 | | `bankunterlage` | als Bankunterlage abgelehnt, geht nie an die API; auch eine Tabelle, die nach Kontoumsätzen aussieht (nur mit `--lokal` ablegen, und nur auf Gunnars Wort) |
-| | `nicht_versucht` | in einem echten Lauf nicht an die Reihe gekommen: Budgetstopp, `--limit`, Abbruch, wartet auf einen Zwilling, der scheiterte |
-| | `fehler` | alles andere: Dateifehler, Ablagefehler ohne Zahlung, Unerwartetes (der Text nennt es) |
+| | `nicht_versucht` | in einem echten Lauf nicht an die Reihe gekommen: Budgetstopp, `--limit` (bei `intake`, `mails` und `mailtexte`: „nicht versucht - --limit N erreicht“; eine Vorschau schreibt diese Zeilen nicht), Abbruch, wartet auf einen Zwilling, der scheiterte |
+| | `fehler` | alles andere: Dateifehler, Ablagefehler ohne Zahlung, Unerwartetes (der Text nennt es); auch ein Dateifehler beim Bereitstellen einer Mail („Mail nicht bereitgestellt (…)“) oder eines Gesprächs („Gespräch nicht bereitgestellt (…)“): das ist die Zeile dieser einen Mail, der Lauf geht weiter |
 | `ausgelassen` (eine Regel hat es mit Absicht ausgelassen) | `beipack` | AGB, Widerruf, Datenschutz nach Dateinamen (`[beipack]`); `--mit-beipack` nimmt es mit |
 | | `absender` | Mail-Anhang eines ausgeschlossenen Absenders (`--ohne-absender`, `[mail] ohne_absender`) |
 | | `zurueckgehalten` | von Gunnar zurückgehalten: ein Mail-Gespräch (`dokumente mailtexte`: `--ohne-id`, `--ohne-betreff`, `--ohne-absender`, `--ohne-konto` oder `[zurueckhalten]` in `regeln/mailtexte.toml`; die ganze Unterhaltung, nie an die API, lokal ablegbar mit `--nur-zurueckgehaltene --lokal`, ausgenommen ein Gespräch mit Mail eines gemeinsamen Postfachs, Griff `adresse`) oder ein Mail-Anhang, den `--ohne-anhang`/`--nur-anhang` ausließ |
-| | `bild` | Mail-Bild, das nicht verlangt (`--bilder`) oder zu klein (`--bild-min-kb`) war; GIF und ICO (fast immer Logo oder Mail-Dekoration) |
+| | `bild` | Mail-Bild, das nicht verlangt (`--bilder`: „Bild (nur mit --bilder)“) oder zu klein (`--bild-min-kb`) war; GIF und ICO (fast immer Logo oder Mail-Dekoration). Ein nicht verlangtes Bild ab `--bild-min-kb` wählt seine Mail aus, die Zeile kommt dann aus dem Mail-Index, die Mail wird nicht gelesen; kleinere Bilder und GIF/ICO wählen keine Mail aus |
 | | `keine_unterlage` | Datei, die nie eine Unterlage ist (Code, Konfiguration, Programm, Schriftart, Signatur `.p7s`, Kontaktkarte, Geodaten) oder eine HTML-Seite mit weniger als 40 sichtbaren Zeichen; braucht nichts von Gunnar, kein Fehler, Exit-Code 0 (Abschnitt „Andere Dateitypen“) |
 | | `entfernt` | von Gunnar entfernt: der SHA-256 steht im Vermerk `entfernt.toml` (Abschnitt „Entfernen“); nichts gelesen, nichts gesendet, kein Fehler; der Text nennt Tag, Grund und den Befehl zum Wiederzulassen |
-| | `ordnermuster` | ein ausgeschlossener Ordner (`--ohne`, `[ordner] ausschluss`; **eine** Zeile je Ordner, Typ `ordner`, mit der Zahl der Dateien darin, die nicht gelesen wurden), eine ausgeschlossene oder ignorierte Datei (`temp_*`, `desktop.ini`, `Thumbs.db`; einzeln, nicht gelesen) oder ein Unterordner des Eingangs |
+| | `ordnermuster` | ein ausgeschlossener Ordner (`--ohne`, `[ordner] ausschluss`; **eine** Zeile je Ordner, Typ `ordner`, mit der Zahl der Dateien darin, die nicht gelesen wurden), eine ausgeschlossene oder ignorierte Datei (`temp_*` oder Punktname, auch im Eingang und in `lokal/`: „ignoriert (versteckt oder temp_*)“, einzeln, nicht gelesen; Ordner: eine Zeile), ein Unterordner des Eingangs, eine Verknüpfung oder Junction, die ein Ordnerlauf nicht verfolgt („Verknüpfung nicht verfolgt (Ziel …) - das Ziel selbst angeben“, Typ `ordner`), oder bei `uebernehmen` alles, was die Übernahme übergeht: ignorierte Namen und Unterordner in `akten/<bereich>/<akte>/dokumente/` und `_unsortiert/` (je Unterordner eine Zeile), der `dokumente/`-Ordner einer Akte mit ungültigem Schlüssel (eine Zeile), eine Datei direkt in `akten/<bereich>/` und eine Datei oder ein Ordner neben `dokumente/` außer `akte.toml` und `*.md` |
 
-Nur gezählt, ohne Zeile, werden Verknüpfungen und Junctions und das Datenverzeichnis, die ein Ordnerlauf nicht
-betritt. Ignorierte Namen (`temp_*`, Punkt-Dateien, `desktop.ini`, `Thumbs.db`) im Eingangsordner und in `lokal/` werden
-still übergangen. Ebenfalls ohne Zeile: bei `mails` Mails, deren Anhänge nur nicht verlangte oder zu kleine Bilder sind;
-bei `mailtexte` die nicht ausgewählten Mails (z. B. `keine_regel`, Werbung, Massenabsender) und die Gespräche jenseits
-von `--limit` (nur gezählt); bei `uebernehmen` alles vorab Übergangene (höchstens eine Notiz im Bericht); und jeder
-Lauf, der vor der Prüfung abbricht (Laufsperre, ungültiger Pfad, Fehler beim Bereitstellen der Mails).
+**Ohne Zeile bleiben nur diese Ausnahmen:**
+- das Datenverzeichnis in einem Ordnerlauf: nur die Notiz im Bericht (gewollt, es wird nie gelesen);
+- Hilfsdateien `desktop.ini`, `Thumbs.db`, `.gitkeep`, `.DS_Store`: überall still übergangen;
+- bei `mails`: Bilder unter `--bild-min-kb`, GIF/ICO sowie Signaturen und Kontaktkarten in einer Mail, in der sonst
+  nichts verlangt ist;
+- bei `mailtexte`: nicht ausgewählte Mails (z. B. `keine_regel`, Werbung, Massenabsender). Sie werden gezählt, nie als
+  Zeile geführt, aber einzeln einsehbar: `papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE]` (siehe
+  „Mail-Texte als Dokumente“); die Zählung steht am Ende von `nicht-aufgenommen` (JSON `mailtexte_nicht_ausgewaehlt`);
+- im Archiv-Index: zwei Anhänge gleichen Namens **und** gleicher Größe in derselben Mail (die Restlücke unten);
+- ein Lauf, der abbricht, bevor er etwas ansieht (Laufsperre belegt, Pfad abgelehnt, kein Mail-Index): keine Zeile,
+  es wurde nichts gesammelt.
+
+Wird ein Lauf mitten im Bereitstellen abgebrochen (Strg+C oder ein Fehler außerhalb einer einzelnen Mail), schreibt er
+vorher, was er gesammelt hat; die bereitgestellten Quellen stehen als `nicht_versucht` auf der Liste, dann geht der Fehler weiter.
 
 **Was eine Zeile enthält:** Name, Größe, Typ (Endung oder `ordner`), Art, Grund mit dem Text des Laufs, Fundort
 (wie `[[herkunft]]`: bei einer Mail Datum, Absender, Betreff, Anhang, Message-ID, Nummer im Mail-Index; sonst Pfad und
@@ -620,11 +633,12 @@ Vorschauen zählen nicht), die `id` (SHA-256, nur wenn die Datei gelesen wurde: 
 Mail-Anhänge haben keine; Name und Größe kommen dann aus dem Mail-Index) und, was die API für denselben Inhalt
 schon gekostet hat (Aufrufe und USD aus dem Gedächtnis „Bezahlt und gescheitert“, über den SHA-256). Eine Zeile steht
 für einen Ort, nicht für einen Inhalt: der Schlüssel ist bei einer Mail `mail:<Message-ID>:<Anhang>` (ohne Message-ID
-`#<Mail-Nr>`; ein zweiter Anhang gleichen Namens in derselben Mail bekommt `#2` usw. nach der Reihenfolge im
-Mail-Index), bei einer Datei `datei:<Pfad>`, im Eingang `eingang:<Pfad>`. Derselbe Ort ist immer dieselbe Zeile.
+`#<Mail-Nr>`), bei einer Datei `datei:<Pfad>`, im Eingang `eingang:<Pfad>`; bei **jeder** Art bekommt ein zweiter
+Ort gleichen Namens (zweiter Anhang gleichen Namens in derselben Mail nach der Reihenfolge im Mail-Index, ZIP-Mitglieder
+gleichen Pfads oder nur in Groß-/Kleinschreibung verschieden) `#2` usw.; die erste Zeile bleibt ohne Suffix. Derselbe Ort ist immer dieselbe Zeile.
 
 **Wie sie sich füllt:** am Ende jedes Laufs (auch eines abgebrochenen: das Aufschreiben steht in einem `finally`),
-in einer Transaktion. Ein **echter Lauf** schreibt jede Quelle, die er sah und nicht ablegte, auch die nicht an die
+in einer Transaktion. Ein **echter Lauf** schreibt jede Quelle, die er prüfte oder vorab mit Grund ausließ und nicht ablegte, auch die nicht an die
 Reihe gekommenen (`nicht_versucht`), und zählt einen Versuch. Eine **Vorschau** (`--dry-run`) schreibt nur, was auch
 ohne Versuch feststeht: alle ausgelassenen Quellen und die Fehlschläge `zu_lang`, `zu_gross`, `nicht_lesbar`,
 `passwort`, `dateityp`, `bankunterlage`, `api_fehler`; nie „wäre neu“, „wartet auf das Budget“ oder „Schlüssel
@@ -638,7 +652,8 @@ Wortlaut.
 
 **Wie sie sich leert:** eine Zeile verschwindet, wenn die Quelle später abgelegt wird, auf jedem Weg: der Lauf sah sie
 abgelegt (neu, „schon da“, Fassung), oder ihr SHA-256 liegt im Archiv, oder (ohne SHA-256, etwa ein nie gezogener
-Mail-Anhang) ihr Ort ist die Herkunft eines abgelegten Dokuments - bei einer Mail nur, wenn der Schlüssel der einfache ist
+Mail-Anhang oder eine ausgeschlossene Datei) ihr Ort ist die Herkunft eines abgelegten Dokuments - bei einer
+Mail und bei einer Datei nur, wenn der Schlüssel der einfache ist
 (kein `#2` usw.) **und** die Größe gleich der des abgelegten Dokuments ist; eine Zeile ohne Größe bleibt sichtbar
 (lieber eine Zeile zu viel als eine zu wenig). Restlücke: zwei Anhänge gleichen Namens **und** gleicher Größe in
 derselben Mail; wird einer abgelegt, verschwindet die Zeile des anderen mit. Das gilt beim Schreiben und beim Lesen: die Liste
@@ -989,9 +1004,12 @@ papierkram dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL]
 - **Auswahl:** Standard sind die Dokument-Anhänge der finanzrelevanten Mails (Vorfilter wie `mail search --finance`,
   `docs/mail.md`): PDF, `.txt`, alle lokal gelesenen Typen und ZIP-Archive (Typentabelle, Abschnitt „Andere
   Dateitypen“). Eine Mail wird gewählt, wenn ein Anhang gewollt ist, Beipack ist oder von einem nicht unterstützten oder
-  unbekannten Typ (er steht dann mit dem Hinweis als `dateityp` auf der Liste, aus dem Index; so verschwindet nichts
-  ohne Spur), auch mit `--ids`; Mails, deren Anhänge alle bewusst ausgelassen sind (Logos, Signaturen, Kontaktkarten) oder
-  Bilder, die nicht verlangt oder zu klein sind, werden nicht gelesen und hinterlassen keine Zeilen auf der Liste. `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
+  unbekannten Typ (er steht dann mit dem Hinweis als `dateityp` auf der Liste, aus dem Index), oder ein Bild, das nicht
+  verlangt ist (kein `--bilder`), aber mindestens `--bild-min-kb` groß ist (Zeile `bild`, ebenfalls aus dem Index, die Mail wird
+  nicht gelesen), auch mit `--ids`; Mails, deren Anhänge alle bewusst ausgelassen sind (Logos, Signaturen, Kontaktkarten),
+  nur kleine Bilder oder nur GIF/ICO haben, werden nicht gelesen und hinterlassen keine Zeilen auf der Liste. Ein
+  gewollter Anhang, den der Mail-Index nennt und die Mail nicht mehr enthält, steht als `nicht_lesbar`
+  auf der Liste. `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
   `--since`, `--until`, `--account`, `--folder`, `--class`, `--level`) gelten wie bei `mail search`. `--ids`
   nimmt genau diese Mails (IDs aus `papierkram mail search`) und erlaubt keinen weiteren Suchfilter. Gelöschte
   Mails nimmt die Suche nie, `--ids` nimmt sie. `--bilder` nimmt auch JPEG und PNG ab `--bild-min-kb` (Standard
@@ -1059,6 +1077,7 @@ Kommando, kein Schalter von `dokumente mails`.
 papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]…
   [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--ohne-inhalt MUSTER]… [--nur-zurueckgehaltene] [--nur-einordnen]
   [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json] [--nochmal]
+papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-MM-TT] [--until JJJJ-MM-TT] [--ausfuehrlich] [--json]
 ```
 
 - **Ablauf:** Mail-Index ganz lesen (`MailCatalog`, `docs/mail.md`), auswählen, zu Gesprächen gruppieren, Zurückgehaltene
@@ -1069,7 +1088,8 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
   „keine“). Eine Mail wird **ausgewählt** (Saat), wenn sie nicht gelöscht ist, kein Anhang von ihr schon im Archiv liegt
   (der Anhang ist dann das Dokument) und die Regeln sie behalten. Jede andere Mail bekommt **einen** Grund, den die
   Vorschau zählt (`werbung`, der Name der Art, `massenabsender`, `anhang_im_archiv`, `geloescht`,
-  `adresse_ausgeschlossen`, `keine_regel`). Die Tabellen der Datei (ihr Kopfkommentar erklärt Reihenfolge und Format):
+  `adresse_ausgeschlossen`, `keine_regel`); die Kopfzeile nennt sie als „Nicht ausgewählt (nur gezählt): …“ mit dem Weg
+  zur Einzelansicht (nächster Punkt). Die Tabellen der Datei (ihr Kopfkommentar erklärt Reihenfolge und Format):
   - `[eigene_mails] ordner`: Teile von Ordnernamen; liegt eine Kopie in so einem Ordner (`sent`, `gesendet`), hat Gunnar
     die Mail geschrieben.
   - `[werbung]`: `betreff` (Stichwörter), `absender_muster` (Werbe-Unterdomains wie `news`), `absender` (ganze Domains):
@@ -1086,6 +1106,22 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
 
   Gunnar bearbeitet die Datei im Editor (Agenten schlagen Zeilen vor); nach einer Änderung zeigt `--dry-run` sofort,
   was sich ändert. Die Vorschau nennt auch die Zahl der Dokumente nach der Regel der ersten Studie (Vergleich).
+- **Nicht ausgewählte Mails ansehen** (`--nicht-ausgewaehlt`): nicht ausgewählte Mails werden gezählt und nie als Zeile der
+  Liste „nicht aufgenommen“ geführt, sind aber einzeln einsehbar. `papierkram dokumente mailtexte --nicht-ausgewaehlt
+  [--grund CODE] [--since JJJJ-MM-TT] [--until JJJJ-MM-TT] [--ausfuehrlich] [--json]` liest nur (Mail-Index,
+  `regeln/mailtexte.toml`, `[mail] ohne_adresse`, archivierte Anhänge), schreibt nichts, nimmt keine Sperre und ruft keine
+  API. Es zeigt die Zahl je Grund (`keine_regel`, `werbung`, `massenabsender`, `korrespondenz`, `anhang_im_archiv`,
+  `adresse_ausgeschlossen`, `geloescht`, eine Art mit `aufnehmen = false` …) und die Mails **eines** Grundes (Standard
+  `keine_regel`), neueste zuerst: Datum, Mail-Index-ID, Absender, Betreff. Der Text zeigt die neuesten 100, `--ausfuehrlich`
+  und `--json` alle. Nicht erneut aufgelistet werden Mails, die zu einem Gespräch gehören (Begleitmail einer ausgewählten
+  Mail, im Dokument oder zurückgehalten; gezählt als `im_gespraech`) und bei `keine_regel` die Domains aus
+  `[massenabsender]` (gezählt als `massenabsender`). JSON: Schlüssel `nicht_ausgewaehlt` mit `gruende`, `grund`, `seit`,
+  `bis`, `im_gespraech`, `massenabsender` und `mails[]` (`id`, `datum`, `absender`, `betreff`, `konto`, `grund`).
+  `--grund` ohne `--nicht-ausgewaehlt` ist ein Fehler. Steht dort ein echter Brief: seine Anhänge über
+  `papierkram dokumente mails --ids ID`, sein Text erst, wenn eine `[[art]]` in `regeln/mailtexte.toml` auf den Betreff
+  passt (einen Weg, den Text einer einzelnen nicht ausgewählten Mail zu nehmen, gibt es nicht). `papierkram dokumente
+  nicht-aufgenommen` endet (mit Mail-Index) mit „Mailtexte nicht ausgewählt (nur gezählt, nicht auf dieser Liste): …“
+  und dem gleichen Hinweis, JSON `mailtexte_nicht_ausgewaehlt` (Zahl je Grund, `null` ohne Mail-Index).
 - **Gespräche:** Gleicher Betreff (ohne `Re:`/`AW:`/`WG:`, Groß-/Kleinschreibung egal) mit derselben **Gegenseite**
   (Absender, bei eigenen Mails der erste Empfänger), nach Datum geordnet. Die Gegenseite ist die Domain ohne
   Unterdomain, bei privaten Postfächern (`[gespraech] postfach_domains`: web.de, gmx.de, gmail.com …) aber die ganze
@@ -1195,15 +1231,21 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
      nimmt den normalen Weg. Ehrlich gesagt: diese Angaben gehen für die Entscheidung an die API, das ist Gunnars Wahl;
   3. **kein Treffer:** normaler Weg.
 
+  **Nicht lesbar bei der Prüfung** (fail closed): Lassen sich die Mails eines Gesprächs bei der Namensprüfung nicht
+  lesen, gilt das als Treffer (Griff `name`, Urteil `nicht_lesbar`, ungeprüft): das Gespräch geht den lokalen Weg und nie an
+  die API, und es breitet sich wie jeder Treffer auf Gespräche gleichen Betreffs aus. Lässt es sich beim Bereitstellen
+  doch lesen, wird es lokal abgelegt; bleibt es unlesbar, steht es als `nicht_lesbar` auf der Liste. Der Lauf nennt es in
+  einer eigenen Zeile („nur lokal, weil bei der Namensprüfung nicht lesbar (ungeprüft, nie an die API; …)“).
+
   Eine Weiterleitung oder Antwort eines lokalen Gesprächs (gleicher Betreff, Regel wie beim Zurückhalten) ist ebenfalls
   lokal. Das Urteil merkt sich `daten/namen_einordnung.json` je Inhalt (kein Text, nur Urteil), ein zweiter Lauf fragt nicht
   noch einmal; es kommt nur über `papierkram` dorthin. `--ohne-inhalt MUSTER` (mehrfach) fügt für diesen Aufruf Muster hinzu
   (Herkunft „Aufruf“, derselbe Dreischritt). `--dry-run` ruft nichts auf und zeigt Unklare als „offen“ (bis dahin lokal) mit
   geschätzten Kosten; `--nur-einordnen` macht **nur** die Einordnungsaufrufe, legt nichts ab, speichert kein Gespräch und
   liefert die Zahlen vor dem großen Lauf. Das Budget (`--budget`) gilt für Einordnung und Lauf zusammen; bei Abbruch
-  bleiben die übrigen Unklaren lokal. Ausgabe in drei Gruppen: **eindeutig** (Vorname mit Familienname), **nach Einordnung**
-  (familie, unklar, gescheitert; je mit Urteil) und **offen** (nur Vorschau), dazu „nach Einordnung nicht Familie“ und eine
-  Kostenzeile der Einordnung. JSON `mailtexte`: `nur_lokal_wegen_name` mit `sicher[]`, `eingeordnet[]`, `offen[]` (je
+  bleiben die übrigen Unklaren lokal. Ausgabe in vier Gruppen: **eindeutig** (Vorname mit Familienname), **nach Einordnung**
+  (familie, unklar, gescheitert; je mit Urteil), **ungeprüft** (bei der Prüfung nicht lesbar, lokal) und **offen** (nur Vorschau), dazu „nach Einordnung nicht Familie“ und eine
+  Kostenzeile der Einordnung. JSON `mailtexte`: `nur_lokal_wegen_name` mit `sicher[]`, `eingeordnet[]`, `ungeprueft[]`, `offen[]` (je
   `muster`, `herkunft`, `einordnung`, `betreff`, `gleicher_betreff`), `freigegeben_nach_einordnung[]` (`muster`, `vorname`,
   `betreff`), `einordnung` (`aufrufe`, `kosten_usd`, `geschaetzt_offen_usd`, `gestoppt`, `nur_einordnen`) und in `anzahl`
   `nur_lokal_wegen_name`, `auf_namen_gelesen`, `einordnungen`. Das Zurückhalten (`[zurueckhalten]`, `--ohne-*`,
@@ -1215,7 +1257,9 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
   sie weiter), wird mit dem Griff `adresse` („gemeinsames Postfach (nie archiviert)“) zurückgehalten und bleibt ganz
   draußen: `--nur-zurueckgehaltene --lokal` legt es **nicht** ab (alle anderen zurückgehaltenen schon).
 - **Probe:** `--limit N` stellt nur die N **neuesten** neuen oder gewachsenen Gespräche (nach letzter Mail) bereit; die
-  übrigen werden nicht angesehen und stehen nicht auf der Liste, ein späterer Lauf nimmt sie. Bekannte kosten nie etwas,
+  übrigen werden nicht angesehen; ein echter Lauf führt jedes so abgeschnittene Gespräch als `nicht_versucht` („nicht
+  versucht - --limit N erreicht“) auf der Liste (eine Vorschau schreibt diese Zeilen nicht), sie verschwinden, wenn das
+  Gespräch später abgelegt wird, ein späterer Lauf nimmt sie. Bekannte kosten nie etwas,
   ein zweiter Lauf setzt also fort. `--since`/`--until` begrenzen nach der letzten Mail, `--ids` nimmt die Gespräche
   dieser Mails (IDs aus `papierkram mail search`).
 - **Vorschau und JSON:** `--dry-run` sendet nichts und legt nichts ab (die Liste „nicht aufgenommen“ wird aufgefrischt).
@@ -1241,7 +1285,9 @@ papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id 
   ein Kontoauszug liest, wird abgelehnt und geht nur mit `--lokal` hinein (die Bankregel trifft heute auch gewöhnlichen
   Schriftwechsel mit einer Bank über einen Kontoauszug; siehe „Was an die API geht“). Signaturen werden nicht entfernt, nur
   nachweislich wiederholter Text. Eine Mail, die der Index nicht mehr lesen kann, lässt ihr Gespräch als `nicht_lesbar`
-  scheitern (Exit-Code 1; `papierkram mail index`, dann erneut).
+  scheitern (Exit-Code 1; `papierkram mail index`, dann erneut); ein Dateifehler beim Bereitstellen eines Gesprächs ist
+  dessen Zeile (`fehler`, „Gespräch nicht bereitgestellt (…)“), der Lauf geht weiter (Exit-Code 1, Schlusshinweis
+  „'papierkram mail index' ausführen“ auch dann); ein Abbruch beim Bereitstellen schreibt, was gesammelt war.
 
 ## Die Regeldatei `regeln/archivquellen.toml`
 
@@ -1345,7 +1391,10 @@ Hinweise, die Akte ist voreingestellt, die `<art>` wird Schlagwort (außer `sons
 alte Dateiname (`quelle`-Angaben in `akte.toml` verweisen darauf). **Die Quellen werden nie gelöscht**; das
 Entfernen aus git ist ein eigener Schritt. Der Befehl ist idempotent: ein zweiter Lauf meldet alles als
 „schon da“. Optionen wie bei `intake` (`--lokal`, `--modell`, `--limit`, `--budget`, `--parallel`, `--dry-run`,
-`--ausfuehrlich`, `--json`).
+`--ausfuehrlich`, `--json`). Was die Übernahme übergeht, steht als `ordnermuster` auf der Liste „nicht aufgenommen“:
+ignorierte Namen, Unterordner (je eine Zeile), der `dokumente/`-Ordner einer Akte mit ungültigem Schlüssel, eine Datei
+direkt in `akten/<bereich>/` und Dateien oder Ordner neben `dokumente/` außer `akte.toml` und `*.md`. Alle Pfade werden vor
+dem ersten Durchlauf geprüft und die Laufsperre vor dem Sammeln genommen.
 `papierkram akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
 fehlen; `papierkram akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
 als Zahl `nicht_uebernommen`.
@@ -1484,6 +1533,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `dokumente intake [pfade…] [--akte K] [--tag T]… [--ohne MUSTER]… [--mit-beipack] [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Eingang, Dateien oder Ordnerbäume transkribieren und ablegen; Vorschau mit `--dry-run` (nichts gesendet, nichts abgelegt; nur die Liste „nicht aufgenommen“ wird aufgefrischt) |
 | `dokumente mails [wörter…] [Filter] [--alle-mails] [--ids ID…] [--bilder] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… \| [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`) |
 | `dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]… [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Mail-Schriftwechsel (der Text der Mails nach `regeln/mailtexte.toml`) als Dokumente, ein Gespräch je Dokument; Vorschau, Zurückhalten, `--limit` als Probe (Abschnitt „Mail-Texte als Dokumente“) |
+| `dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since D] [--until D] [--ausfuehrlich] [--json]` | nicht ausgewählte Mails einsehen (Zahl je Grund, die Mails eines Grundes, Standard `keine_regel`, neueste zuerst); nur lesend, ohne Sperre und API |
 | `dokumente nicht-aufgenommen [--art gescheitert\|ausgelassen] [--grund CODE] [--quelle mail\|datei\|eingang] [--json]` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten [liste\|suchen\|verknuepfen <haupt> <fassung>\|trennen <a> <b>] [--dry-run] [--trotzdem] [--json]` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur, verknüpft nie), von Hand verknüpfen, trennen |
 | `dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben] [--json]` | neu transkribieren; Handänderungen bleiben |
@@ -1582,7 +1632,8 @@ Liste leer und nichts ändert sich. Agenten schlagen die Zeilen nur vor, Gunnar 
   `nur_lokal_wegen_name`, je Datei `muster` und Quelle). Der **Inhalt** von Dokumentdateien wird **nicht** geprüft: ein Scan
   lässt sich vorher nicht lesen, und Gunnars eigene Papiere nennen seine Familie ständig. `dokumente mails` kennt nur die
   Dateinamen-Regel.
-- **Mail-Schriftwechsel** (`dokumente mailtexte`): siehe dort („Private Namen im Gespräch“).
+- **Mail-Schriftwechsel** (`dokumente mailtexte`): siehe dort („Private Namen im Gespräch“). Lässt sich ein Gespräch bei
+  der Prüfung nicht lesen, gilt es als Treffer (fail closed): lokal, nie an die API.
 
 ## Sicherung
 

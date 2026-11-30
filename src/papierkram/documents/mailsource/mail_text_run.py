@@ -15,11 +15,11 @@
    --nur-zurueckgehaltene takes exactly the held-back ones instead of the free ones and needs --lokal
    (else MailSourceError before the index is opened - fail closed); a hold through a shared mailbox
    (handle 'adresse') is never taken;
-3. --limit N: only the N newest new or grown conversations go on, the others are not looked at (no list
-   entry; the report counts them);
-4. a real run takes the run lock before staging (as MailArchiveRun); each conversation is staged
-   (ConversationStager) into the run's MailStaging folder - one whose mail cannot be read is listed as
-   'nicht_lesbar' and skipped, the run goes on;
+3. --limit N: only the N newest new or grown conversations go on, the others are not looked at (the
+   report counts them; a real run lists each as 'nicht_versucht', as 'intake --limit' does);
+4. a real run takes the run lock before anything is collected (as MailArchiveRun); each conversation is
+   staged (ConversationStager) into the run's MailStaging folder - one whose mail cannot be read is listed
+   as 'nicht_lesbar', one that fails otherwise (a file error) as 'fehler', and skipped; the run goes on;
 5. ONE Intake.run over all staged conversations (identical bytes are 'schon im Archiv' by sha256 as for
    any file; budget, preview, list, paid failures unchanged);
 6. real run only: ConversationVersions.reconcile over all selected conversations (still under the lock).
@@ -40,6 +40,7 @@ from ..intake.archive_run_lock import ArchiveRunLock
 from ..intake.intake import Intake
 from ..intake.intake_presets import IntakePresets
 from ..intake.intake_report import IntakeReport
+from ..intake.not_filed_run import NotFiledRun
 from ..mailtext.conversation_names import ConversationNames
 from ..mailtext.held_back import HeldBack
 from ..mailtext.hold_back import HoldBack
@@ -140,10 +141,20 @@ class MailTextRun:
             targets = [s for s in judged if s.taken]               # newest first (the plan's order)
             if self.intake.limit is not None and len(targets) > self.intake.limit:
                 report.left_for_later = len(targets) - self.intake.limit
+                if not self.intake.dry_run:     # as 'intake --limit': a real run lists the rest (a preview never)
+                    left_out += [ConversationPlace(s.conversation).entry(
+                        NotFiledReason.NOT_TRIED, f"nicht versucht - --limit {self.intake.limit} erreicht")
+                        for s in targets[self.intake.limit:]]
                 targets = targets[:self.intake.limit]
             staging = stack.enter_context(MailStaging(self.ctx.data_dir))
-            staged = self._stage(targets, ConversationStager(reader, staging, self.presets, self.local),
-                                 report, left_out, frozenset(private))
+            staged: list[StagedConversation] = []
+            try:
+                self._stage(targets, ConversationStager(reader, staging, self.presets, self.local),
+                            report, left_out, staged, frozenset(private))
+            except BaseException:       # Ctrl+C or an error outside one conversation: Intake.run is never reached
+                NotFiledRun(self.intake, left_out).record([s.source for s in staged], [],
+                                                          real_run=not self.intake.dry_run)
+                raise
             if staged:
                 self._say(f"Prüfe {len(staged)} Gespräch(e) (Prüfsumme, Archiv, Kosten) ...")
             intake_report = self.intake.run([s.source for s in staged], [], [], left_out)
@@ -158,11 +169,12 @@ class MailTextRun:
         return report, intake_report
 
     def _stage(self, targets: list[ConversationStanding], stager: ConversationStager, report: MailTextRunReport,
-               left_out: list[NotFiledEntry], private: frozenset[int] = frozenset()) -> list[StagedConversation]:
-        """private: id() of the conversations that hit the private name list - staged as local sources"""
+               left_out: list[NotFiledEntry], staged: list[StagedConversation],
+               private: frozenset[int] = frozenset()) -> None:
+        """fills staged (kept by the caller when the staging stops as a whole); private: id() of the
+        conversations that hit the private name list - staged as local sources"""
         if targets:
             self._say(f"Gunnar, ich lese die Mails von {len(targets)} Gespräch(en) nach {stager.staging.path} ...")
-        staged = []
         for number, standing in enumerate(targets, 1):
             try:
                 staged.append(stager.stage(standing, number, local=id(standing.conversation) in private))
@@ -171,9 +183,14 @@ class MailTextRun:
                 left_out.append(ConversationPlace(standing.conversation).entry(
                     NotFiledReason.UNREADABLE, f"Mail nicht lesbar ({e})"))
                 report.rows.append(ConversationRow.of(standing, None, None, self.intake.dry_run, reason=str(e)))
+            except Exception as e:      # noqa: BLE001 - a file error of one conversation never ends the run
+                log.error("conversation %r not staged", standing.conversation.subject, exc_info=e)
+                text = f"{type(e).__name__}: {e}"
+                left_out.append(ConversationPlace(standing.conversation).entry(
+                    NotFiledReason.ERROR, f"Gespräch nicht bereitgestellt ({text})"))
+                report.rows.append(ConversationRow.of(standing, None, None, self.intake.dry_run, reason=text))
             if number % self.PROGRESS_EVERY == 0 or number == len(targets):
                 self._say(f"  [{number}/{len(targets)}] Gespräche gelesen")
-        return staged
 
     def _rows(self, staged: list[StagedConversation], intake_report: IntakeReport) -> list[ConversationRow]:
         results = {r.source: r for r in intake_report.results}

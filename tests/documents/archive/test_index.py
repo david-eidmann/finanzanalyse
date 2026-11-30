@@ -1,8 +1,10 @@
 """ArchiveIndex: refresh() gives the same tables as rebuild(), problems are reported, links survive."""
 import datetime as dt
 import hashlib
+import io
 
 from documents.archive.archive_case import ArchiveCase, full_header
+from papierkram.cli.output import Output
 from papierkram.documents.archive.sidecar import Sidecar
 from papierkram.documents.repository import DocumentRepository
 
@@ -165,6 +167,31 @@ class ArchiveIndexTest(ArchiveCase):
         self.index().refresh()
         self.assertEqual(self.out.getvalue().count("Achtung"), 1)
         self.assertIn("2 weitere(s) Problem(e)", self.out.getvalue())
+
+    def test_every_file_kept_out_of_the_index_is_named_also_with_json(self):
+        c = self.put(C, slug="beispiel-notiz", name="notiz.txt")
+        year = self.ctx.data_dir.documents / "2026"
+        lonely = year / f"2026-01-02_ohne-original_{'1' * 8}.md"
+        lonely.write_bytes(c.sidecar_path.read_bytes())
+        bare = year / f"2026-01-03_ohne-md_{'2' * 8}.pdf"
+        bare.write_bytes(b"x")
+        wrong = year / f"2026-01-04_falsche-id_{'3' * 8}.txt"
+        wrong.write_bytes(C)
+        wrong.with_suffix(".md").write_bytes(c.sidecar_path.read_bytes())
+        dup = year / f"2026-11-30_zweite-kopie_{sha(C)[:8]}.txt"
+        dup.write_bytes(C)
+        dup.with_suffix(".md").write_bytes(c.sidecar_path.read_bytes())
+        scan = year / "Scan 0001.pdf"
+        scan.write_bytes(b"y")
+        out, err = io.StringIO(), io.StringIO()
+        self.ctx.output = Output(out, err)
+        self.index().refresh()
+        self.index().refresh(quiet=True)
+        for path in (lonely, bare, wrong, dup.with_suffix(".md"), scan):
+            line = f"{self.store.index_path(path)} fehlt in Liste, Suche und Fristen"
+            self.assertIn(line, out.getvalue())
+            self.assertIn(line, err.getvalue())
+        self.assertNotIn("weitere(s) Problem(e)", out.getvalue())
 
     def test_empty_store(self):
         report = self.index().refresh()

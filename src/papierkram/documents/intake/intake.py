@@ -150,6 +150,12 @@ class Intake:
         self._transcribers: dict[bool, Transcriber] = {}
 
     # --- run -----------------------------------------------------------------------------------------
+    def run_lock(self) -> contextlib.AbstractContextManager:
+        """the run lock of a real run (ArchiveRunLock), nothing for a preview - a caller takes it before it
+        collects its sources, so a busy lock stops the command before anything was looked at (the
+        entries collected could not be written without it); run() takes it again (re-entrant)"""
+        return contextlib.nullcontext() if self.dry_run else ArchiveRunLock(self.ctx.data_dir)
+
     def run(self, sources: list[IntakeSource], notes: list[str] | None = None,
             boilerplate: list[str] | None = None, left_out: list[NotFiledEntry] | None = None, *,
             excluded: tuple[str, ...] = (), boilerplate_names: BoilerplateNames | None = None) -> IntakeReport:
@@ -164,8 +170,9 @@ class Intake:
         not_filed = NotFiledRun(self, left_out)
         planned: list[PlannedSource] = []
         with contextlib.ExitStack() as stack:
-            if not self.dry_run:            # one archive-writing run per data dir (a preview: see NotFiledRun)
-                stack.enter_context(ArchiveRunLock(self.ctx.data_dir))
+            # one archive-writing run per data dir (a preview: see NotFiledRun); held already when the
+            # caller took run_lock() before collecting
+            stack.enter_context(self.run_lock())
             staging = stack.enter_context(ZipStaging(self.ctx.data_dir))   # gone after the run, whatever happens
             try:
                 zips = ZipExpansion(staging, self.rules, excluded, self.guard).expand(sources, boilerplate_names)

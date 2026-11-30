@@ -59,7 +59,8 @@ class ArchiveSession:
             hidden = HiddenDocumentLookup(self.store, self.report.problems).matching(ref)
             if hidden is not None:
                 raise DocumentsError(f"{ref.strip()!r} ist {hidden.path}, steht aber nicht im Index - "
-                                     f"{hidden.text}. Bitte die Begleitdatei reparieren.")
+                                     f"{hidden.text}. Bitte das reparieren ('papierkram dokumente reindex' "
+                                     "zeigt alle Fälle).")
         return repo.get(ref)
 
     def other_files_note(self, doc: ArchivedDocument, kind: str, values: list[str]) -> list[str]:

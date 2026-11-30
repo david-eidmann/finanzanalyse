@@ -10,7 +10,10 @@ its attachments go to disk, never all into memory):
    boilerplate (AttachmentFilter.BOILERPLATE) is listed by name in report.boilerplate instead;
    no wanted attachment -> the mail is not read at all;
 3. MailExtractor writes all attachments of the mail with their JSON into staging/<ID>/; a mail that
-   cannot be read (MailError) is a named failure, its folder is dropped, the run goes on;
+   cannot be read (MailError) is a named failure, its folder is dropped, the run goes on - so is a
+   file error or any other exception while staging that one mail (listed as 'fehler' with its text);
+   a wanted attachment of the index's list the extraction did not deliver (the mailbox changed since
+   the index) is listed as 'nicht_lesbar';
 4. each extracted file the index already judged unwanted is deleted from staging at once (its count
    and list entry come from step 2); every other one is judged once more from its JSON: unwanted ->
    deleted with a list entry; wanted without the extension of its type (by content type) -> renamed
@@ -24,6 +27,7 @@ for it, no sha256; MailAttachmentPlace builds the same provenance an extract get
 ('absender', the attachments the counts name), a type nothing reads ('dateityp', text with the hint),
 a type left out on purpose ('keine_unterlage', 'bild' for GIF/ICO), image not asked for / small
 ('bild'), boilerplate ('beipack'), left out by Gunnar's --ohne-anhang / --nur-anhang ('zurueckgehalten'), every wanted attachment of a mail that cannot be read
+('nicht_lesbar'; 'fehler' for a file error), a wanted one the extraction did not deliver
 ('nicht_lesbar'), and a file judged unwanted after extraction. The counts above stay as they are."""
 from __future__ import annotations
 
@@ -52,6 +56,9 @@ log = logging.getLogger("papierkram.documents.mailsource")
 
 
 class MailAttachmentStager:
+    MISSING = ("nicht in der Mail gefunden - die Mail hat sich seit dem Mail-Index geändert; "
+               "'papierkram mail index' ausführen und erneut starten")
+
     def __init__(self, extractor: MailExtractor, staging: MailStaging, attachment_filter: AttachmentFilter,
                  exclusion: SenderExclusion, collector: SourceCollector, report: MailRunReport,
                  addresses: AddressExclusion = AddressExclusion(()),
@@ -94,21 +101,36 @@ class MailAttachmentStager:
             report.mails_without += 1
             return []
         judged = {key: v for key, v in zip(place.keys(), verdicts) if v is not None}
+        seen: dict[str, int] = {}
         try:
             files = self.extractor.extract(hit.id, self.staging.path, eml=False, attachments=True)
-            seen: dict[str, int] = {}
             sources = [s for s in (self._source(f, seen, judged) for f in files) if s is not None]
         except (MailError, DocumentsError) as e:
             log.warning("mail %d not staged: %s", hit.id, e)
-            self.staging.discard(hit.id)
-            report.failures.append(MailFailure.of(hit, str(e)))
-            self._left_out(place, [(NotFiledReason.UNREADABLE, f"Mail nicht lesbar ({e})") if v is None else None
-                                   for v in verdicts])
-            return []
+            return self._failed(hit, place, verdicts, str(e), NotFiledReason.UNREADABLE, f"Mail nicht lesbar ({e})")
+        except Exception as e:      # noqa: BLE001 - a file error of one mail never ends the run (listed below)
+            log.error("mail %d not staged", hit.id, exc_info=e)
+            text = f"{type(e).__name__}: {e}"
+            return self._failed(hit, place, verdicts, text, NotFiledReason.ERROR, f"Mail nicht bereitgestellt ({text})")
+        extracted = {(name, n) for name, count in seen.items() for n in range(1, count + 1)}
+        self._left_out(place, [(NotFiledReason.UNREADABLE, self.MISSING) if v is None and key not in extracted
+                               else None for key, v in zip(place.keys(), verdicts)])
         report.mails_read += 1
         domain = SenderExclusion.domain(hit.from_addr)
         report.domains.update({source.path: domain for source in sources})
         return sources
+
+    def _failed(self, hit: SearchHit, place: MailAttachmentPlace, verdicts: list[str | None], failure: str,
+                reason: NotFiledReason, text: str) -> list[IntakeSource]:
+        """a mail that could not be staged: named in the report, every wanted attachment on the list
+        (the index's verdicts), its staging folder dropped; the run goes on"""
+        self.report.failures.append(MailFailure.of(hit, failure))
+        self._left_out(place, [(reason, text) if v is None else None for v in verdicts])
+        try:
+            self.staging.discard(hit.id)
+        except (DocumentsError, OSError) as e:      # the run's folder goes at its end (MailStaging)
+            log.warning("staging folder of mail %d kept for now: %s", hit.id, e)
+        return []
 
     def _left_out(self, place: MailAttachmentPlace, reasons: list) -> None:
         self.collector.not_filed.extend(place.entries(reasons))

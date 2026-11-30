@@ -3,7 +3,12 @@ classes), stage their wanted attachments mail by mail (MailAttachmentStager) int
 staging folder, then hand all of them to the one intake pipeline (Intake.run): hash duplicates,
 text-identical versions, the bank statement guard, budget, parallel calls, provenance and the report
 apply unchanged. The staging folder is the run's own and gone afterwards in every case
-(MailStaging); a real run holds the run lock (ArchiveRunLock) from before staging to the end.
+(MailStaging); a real run holds the run lock (ArchiveRunLock) from before staging to the end -
+taken before anything is collected for the list 'nicht aufgenommen', so a busy lock loses nothing.
+One mail that cannot be staged is that mail's entries (MailAttachmentStager), the run goes on; a
+staging stopped as a whole (Ctrl+C, an error outside one mail) still writes what it collected - the
+left-out attachments, the staged ones as 'nicht_versucht' - through the intake's NotFiledRun, as
+Intake.run would at its end, then the error goes on.
 
 No mail index yet: the mail module's own error, before anything is created. The mail index is only
 read (MailSearch, MessageReader); nothing here writes it."""
@@ -22,6 +27,7 @@ from ..intake.archive_run_lock import ArchiveRunLock
 from ..intake.intake import Intake
 from ..intake.intake_report import IntakeReport
 from ..intake.intake_source import IntakeSource
+from ..intake.not_filed_run import NotFiledRun
 from ..intake.source_collector import SourceCollector
 from .address_exclusion import AddressExclusion
 from .attachment_filter import AttachmentFilter
@@ -65,10 +71,14 @@ class MailArchiveRun:
                 self._say(f"Gunnar, ich lese die Anhänge aus {len(hits)} Mail(s) nach {staging.path} "
                           "(beim ersten Lauf über alle Finanzmails dauert das einige Minuten) ...")
             sources: list[IntakeSource] = []
-            for number, hit in enumerate(hits, 1):
-                sources += stager.stage(hit)
-                if number % self.PROGRESS_EVERY == 0 or number == len(hits):
-                    self._say(f"  [{number}/{len(hits)}] Mails gelesen, {len(sources)} Anhänge ausgewählt")
+            try:
+                for number, hit in enumerate(hits, 1):
+                    sources += stager.stage(hit)
+                    if number % self.PROGRESS_EVERY == 0 or number == len(hits):
+                        self._say(f"  [{number}/{len(hits)}] Mails gelesen, {len(sources)} Anhänge ausgewählt")
+            except BaseException:       # Ctrl+C or an error outside one mail: Intake.run is never reached
+                NotFiledRun(self.intake, self.collector.not_filed).record(sources, [], real_run=not self.intake.dry_run)
+                raise
             if sources:
                 self._say(f"Prüfe {len(sources)} Anhänge (Prüfsumme, Seiten, Textebene, Archiv, Kontoauszug) ...")
             intake_report = self.intake.run(sources, self.collector.notes, report.boilerplate,

@@ -52,7 +52,7 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    die API sollen (Vornamen der Familienmitglieder, Familienname), und die Zeilen für seine `settings.toml` **vorschlagen**
    (Agenten tragen sie nicht ein; Beispiel mit erfundenen Namen: `[privat]`, `nur_lokal = ["Tilda"]`, `familienname = "Beispielmann"`;
    fehlt der Abschnitt, gibt es keinen Schutz durch Namen). Dann `papierkram dokumente mailtexte --dry-run` (zeigt „nur lokal wegen
-   Name“ in drei Gruppen, Unklare als „offen“ mit Schätzung, kein Aufruf), bei Unklaren optional `--nur-einordnen` (nur die
+   Name“ in vier Gruppen, darunter `ungeprueft`: bei der Namensprüfung nicht lesbar, fail closed lokal; Unklare als „offen“ mit Schätzung, kein Aufruf), bei Unklaren optional `--nur-einordnen` (nur die
    Einordnungsaufrufe, nichts abgelegt; Betreff, Beteiligte, getroffene Vornamen, Familienname und die Ausschnitte um den Namen gehen dafür an die API, nur auf Gunnars Wort), erst dann der
    Lauf. Namen in Anhang-Dateinamen gelten schon bei `dokumente mails`/`intake`, Dokumentinhalte werden nicht geprüft. Auswahl nach
    `regeln/mailtexte.toml`, ein Gespräch = ein Dokument). Ansehen: was **zurückgehalten** wird (Lohn, Steuerbescheid, Ausweis,
@@ -63,7 +63,12 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    (`--nur-zurueckgehaltene --lokal`, nichts wird gesendet; Gespräche mit Mails gemeinsamer Postfächer, Griff `adresse`, nie).
    Zurückgehaltene (auch „über den gleichen Betreff“ oder `adresse`), `entfernt` (von Gunnar entfernt, nie wieder) und
    `bankunterlage` (Kontoauszugs-Optik, geht nur mit `--lokal` und auf Gunnars Wort) sind keine Fehler, die man „behebt“;
-   nur nennen. Ein Zurückhalten nach Mail-ID, das nichts trifft („hält in diesem Lauf nichts zurück“), Gunnar melden. Doku: `docs/archiv.md`, „Mail-Texte als Dokumente“.
+   nur nennen. Ein Zurückhalten nach Mail-ID, das nichts trifft („hält in diesem Lauf nichts zurück“), Gunnar melden.
+   **Nach jedem `mailtexte`-Lauf** `papierkram dokumente mailtexte --nicht-ausgewaehlt` ansehen (Grund `keine_regel`, neueste zuerst,
+   am besten mit `--since <Datum der letzten Prüfung>`; nur lesend, kein API-Aufruf) und jede Mail, die wie ein echter Brief aussieht,
+   Gunnar mit id, Datum, Absender und Betreff nennen. Nie von selbst eine Regel in `regeln/mailtexte.toml` eintragen und nie von
+   selbst einen API-Befehl starten: nur vorschlagen (Anhänge: `dokumente mails --ids ID`; der Text braucht eine passende `[[art]]`).
+   Doku: `docs/archiv.md`, „Mail-Texte als Dokumente“.
 6. **Markieren:** Signal `preis` (Beitragsanpassung, Preiserhöhung) → alter und neuer Betrag, ab
    wann, Prozent. Signal `frist` oder Kündigungsrecht → Datum ausrechnen und nennen
    (Sonderkündigungsrecht meist 1 Monat ab Zugang der Mitteilung). Mahnungen und

@@ -46,12 +46,15 @@ class AktenAddCommand(Command):
         presets = IntakePresets(akten=akten, tags=tags, datum=date, titel=args.titel)
         hints = TranscriptionHints(date=date, title=args.titel)
         collector = SourceCollector(ctx.data_dir, presets, local=args.lokal)
-        if args.from_inbox:
-            item = MailInboxItem.load(MailInboxItem.locate(ctx.data_dir.inbox / SourceCollector.MAIL_DIR, args.file))
-            source = collector.mail(item, hints)
-        else:
-            source = collector.file(args.file, move=args.verschieben, hints=hints)
-        report = Intake(ctx, model=args.modell).run([source], collector.notes, left_out=collector.not_filed)
+        intake = Intake(ctx, model=args.modell)
+        with intake.run_lock():         # busy: stops before anything is collected (and lost)
+            if args.from_inbox:
+                item = MailInboxItem.load(MailInboxItem.locate(ctx.data_dir.inbox / SourceCollector.MAIL_DIR,
+                                                               args.file))
+                source = collector.mail(item, hints)
+            else:
+                source = collector.file(args.file, move=args.verschieben, hints=hints)
+            report = intake.run([source], collector.notes, left_out=collector.not_filed)
         return IntakeOutput.finish(ctx, report, False, "Gunnar, nichts abgelegt.")
 
     @staticmethod

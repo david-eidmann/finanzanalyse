@@ -2,7 +2,8 @@
 [--ohne-betreff MUSTER]… [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--ohne-inhalt MUSTER]…
 [--nur-zurueckgehaltene] [--nur-einordnen] [--akte K]
 [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich]
-[--json] [--nochmal]: mail conversations (the TEXT of the mails, selected by regeln/mailtexte.toml) as
+[--json] [--nochmal] | --nicht-ausgewaehlt [--grund CODE] [--since] [--until] [--ausfuehrlich] [--json]:
+mail conversations (the TEXT of the mails, selected by regeln/mailtexte.toml) as
 documents into the archive (documents.mailsource.MailTextRun).
 
 Each conversation becomes ONE .mailtext file (every mail complete) that enters through the ordinary
@@ -14,8 +15,12 @@ a hit on any mail holds the whole conversation back (list 'nicht aufgenommen', '
 [privat] nur_lokal and familienname, plus --ohne-inhalt): a conversation whose text names one goes the
 local path in the same run - certain locally, or after a classification call on excerpts
 (NameClassification); --nur-einordnen makes only those calls and stores nothing. Shared mailboxes
-([mail] ohne_adresse of regeln/archivquellen.toml) are out entirely. --limit N takes the N newest new conversations (a pilot)."""
+([mail] ohne_adresse of regeln/archivquellen.toml) are out entirely. --limit N takes the N newest new conversations (a pilot).
+--nicht-ausgewaehlt only shows the mails the rules do not select (UnselectedMailRun, live, nothing written):
+counts per reason and the mails of one reason (default keine_regel), newest first."""
 from __future__ import annotations
+
+import json
 
 from ...cli.command import Command
 from ..archive.archive_session import ArchiveSession
@@ -26,8 +31,13 @@ from ..mailsource.mail_text_run import MailTextRun
 from ..mailsource.mail_text_run_text import MailTextRunText
 from ..mailtext.conversation_names import ConversationNames
 from ..mailtext.hold_back import HoldBack
+from ..mailsource.unselected_mail_run import UnselectedMailRun
+from ..mailtext.mail_text_error import MailTextError
 from ..mailtext.mail_text_rules import MailTextRules
+from ..mailtext.mail_text_selection import MailTextSelection
 from ..private_names import PrivateNames
+
+UNSELECTED_SHOWN = 100          # --nicht-ausgewaehlt: the newest mails in the text output (all with --ausfuehrlich)
 
 
 class DokumenteMailtexteCommand(Command):
@@ -59,11 +69,22 @@ class DokumenteMailtexteCommand(Command):
                                  "Ausschnitten) und die Zahlen zeigen - nichts ablegen, nichts sonst senden")
         parser.add_argument("--nur-zurueckgehaltene", action="store_true",
                             help="genau die zurückgehaltenen Gespräche nehmen und nur lokal ablegen (nur mit --lokal)")
+        parser.add_argument("--nicht-ausgewaehlt", action="store_true",
+                            help="nichts ablegen, nur zeigen: die Mails, die die Regeln nicht auswählen - Zahlen je "
+                                 "Grund und die Mails eines Grundes (--grund, sonst keine_regel), neueste zuerst; "
+                                 "mit --since/--until, --ausfuehrlich, --json")
+        parser.add_argument("--grund", metavar="CODE",
+                            help="mit --nicht-ausgewaehlt: dieser Grund (keine_regel, werbung, massenabsender, "
+                                 "korrespondenz, anhang_im_archiv, eine Art …)")
         parser.add_argument("--akte", help="<bereich>/<akte>: jedes Dokument dieser Akte zuordnen")
         parser.add_argument("--tag", action="append", default=[], help="Schlagwort für jedes Dokument (mehrfach)")
         IntakeOptions.add(parser)
 
     def run(self, args, ctx) -> int:
+        if args.nicht_ausgewaehlt:
+            return self._unselected(args, ctx)
+        if args.grund:
+            raise MailTextError("--grund gehört zu --nicht-ausgewaehlt - nichts gelesen")
         presets = IntakePresets(akten=(ArchiveSession.akte_key(args.akte),) if args.akte else (),
                                 tags=tuple(args.tag))
         rules = MailTextRules.load(ctx)
@@ -85,3 +106,13 @@ class DokumenteMailtexteCommand(Command):
                              "erneut starten (Abgelegtes wird dann erkannt).")
             return 1
         return code
+
+    @staticmethod
+    def _unselected(args, ctx) -> int:
+        """read-only: the mails the selection leaves out (UnselectedMailRun) - no lock, nothing written or sent"""
+        unselected = UnselectedMailRun(ctx).survey(args.grund or MailTextSelection.NO_RULE, args.since, args.until)
+        if args.json:
+            ctx.output.line(json.dumps(unselected.to_dict(), ensure_ascii=False, indent=1))
+        else:
+            ctx.output.lines(unselected.lines(None if args.ausfuehrlich else UNSELECTED_SHOWN), prefix="")
+        return 0

@@ -69,7 +69,8 @@ class AttachmentFilterTest(unittest.TestCase):
         self.assertTrue(f.selects([att("logo.gif", "image/gif"), att("Abrechnung.xlsx", XLSX)]))
         self.assertTrue(f.selects([att("AGB.pdf", "application/pdf")]), "boilerplate: listed as 'beipack'")
         self.assertFalse(f.selects([att("logo.gif", "image/gif"), att("smime.p7s", "application/pkcs7-signature"),
-                                    att("foto.png", "image/png", 99_000)]))
+                                    att("logo.png", "image/png", 5_000)]))
+        self.assertTrue(f.selects([att("foto.png", "image/png", 99_000)]), "listed as 'bild', taken with --bilder")
         self.assertTrue(AttachmentFilter(images=True).selects([att("foto.png", "image/png", 99_000)]))
         self.assertFalse(AttachmentFilter(images=True).selects([att("logo.png", "image/png", 5_000)]), "too small")
         for name, ctype in (("winmail.dat", "application/ms-tnef"), ("scan.tif", "image/tiff"),

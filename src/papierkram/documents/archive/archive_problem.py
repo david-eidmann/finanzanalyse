@@ -22,7 +22,8 @@ class ArchiveProblem:
         "zwischendatei": "liegengebliebene Zwischendatei temp_* (abgebrochenes Schreiben; prüfen und löschen)",
     }
 
-    HIDING_KINDS = ("begleitdatei", "index")   # the document drops out of the index: named every time
+    # a file of the archive drops out of the index: named every time with file and reason
+    HIDING_KINDS = ("begleitdatei", "index", "kennung", "doppelt", "name", "ohne_original", "ohne_begleitdatei")
 
     kind: str
     path: str      # index path ('dokumente/2026/...') or an akte key

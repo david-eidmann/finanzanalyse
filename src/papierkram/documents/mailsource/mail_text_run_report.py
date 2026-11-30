@@ -16,6 +16,7 @@ from decimal import Decimal
 from ..mailtext.held_back import HeldBack
 from ..mailtext.selection_counts import SelectionCounts
 from ..versions.version_link import VersionLink
+from .conversation_content_check import ConversationContentCheck
 from .conversation_row import ConversationRow
 from .conversation_standing import ConversationStanding
 
@@ -38,11 +39,14 @@ class MailTextRunReport:
     classification: tuple = (0, Decimal(0), Decimal(0), "")   # calls, spent USD, estimate per call, why stopped
     classify_only: bool = False                # --nur-einordnen: nothing staged or stored
 
-    CERTAIN, CLASSIFIED, PENDING = "sicher", "eingeordnet", "offen"
+    CERTAIN, CLASSIFIED, PENDING, UNCHECKED = "sicher", "eingeordnet", "offen", "ungeprueft"
 
     def local_group(self, group: str) -> list[tuple[HeldBack, ConversationStanding]]:
-        """sicher: name next to the family name; offen: preview, not classified yet; eingeordnet: the rest"""
+        """sicher: name next to the family name; offen: preview, not classified yet; ungeprueft: not readable
+        for the check (fail closed); eingeordnet: the rest"""
         def of(h: HeldBack) -> str:
+            if h.verdict == ConversationContentCheck.UNREADABLE:
+                return self.UNCHECKED
             return self.CERTAIN if not h.verdict else self.PENDING if h.verdict == "offen" else self.CLASSIFIED
         return [(h, s) for h, s in self.local_only if of(h) == group]
 
@@ -75,7 +79,7 @@ class MailTextRunReport:
                 group: [{"muster": h.pattern, "herkunft": h.origin, "einordnung": h.verdict or None,
                          "betreff": h.conversation.subject, "gleicher_betreff": h.through_subject or None}
                         for h, _ in self.local_group(group)]
-                for group in (self.CERTAIN, self.CLASSIFIED, self.PENDING)},
+                for group in (self.CERTAIN, self.CLASSIFIED, self.PENDING, self.UNCHECKED)},
             "freigegeben_nach_einordnung": [{"muster": pattern, "vorname": name, "betreff": c.subject}
                                             for (c, pattern, name), _ in self.cleared],
             "einordnung": {"aufrufe": self.classification[0], "kosten_usd": str(self.classification[1]),

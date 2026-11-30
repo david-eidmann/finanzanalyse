@@ -78,7 +78,7 @@ weiter und legt ebenfalls ins Archiv ab (`docs/archiv.md`).
 **Der Ein-Schritt-Weg:** `papierkram dokumente mails` macht beides auf einmal. Es wählt Mails mit denselben Filtern
 wie `search` (`--ids` für genau diese Mails), zieht deren Dokument-Anhänge (Standard: PDF, `.txt`, Office-Dateien,
 Tabellen, HTML und ZIP-Archive der finanzrelevanten Mails, die Typentabelle steht in `docs/archiv.md`; `--bilder` auch
-JPEG/PNG; eine Mail wird gewählt, wenn ein Anhang gewollt, Beipack oder von nicht unterstütztem Typ ist) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
+JPEG/PNG; eine Mail wird gewählt, wenn ein Anhang gewollt, Beipack oder von nicht unterstütztem Typ ist oder ein nicht verlangtes Bild von mindestens `--bild-min-kb` hat: es steht dann als `bild` auf der Liste, die Mail wird nicht gelesen) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
 und legt sie durch die Pipeline des Archivs ab; die Herkunft (Absender, Betreff, Anhang, Message-ID) steht
 danach in der Begleitdatei. Zuerst `--dry-run`: Vorschau mit Seiten, geschätzten Kosten und den häufigsten
 Absender-Domains, nichts wird gesendet und nichts abgelegt; aufgefrischt wird nur die Liste „nicht aufgenommen“, auf

@@ -164,6 +164,28 @@ class AmbiguousTest(PrivateNamesCase):
         self.assertNotIn("0000-111", out + err)
 
 
+class UncheckedTest(PrivateNamesCase):
+    def test_a_conversation_unreadable_for_the_check_never_goes_to_the_api(self):
+        """fail closed: the check could not read it, the stager can (a passing error) - local, not sent"""
+        from unittest import mock
+        from papierkram.documents.mailsource.conversation_reader import ConversationReader
+        from papierkram.documents.mailsource.mail_source_error import MailSourceError
+        self.conversation("Sehr geehrter Herr Beispiel,\nanbei der Vertrag.")   # its content is never judged
+        real, calls = ConversationReader.mail, []
+
+        def first_read_fails(reader, member):
+            calls.append(member.entry.id)
+            if len(calls) == 1:
+                raise MailSourceError("Mail: gerade nicht lesbar (erfunden)")
+            return real(reader, member)
+        with mock.patch.object(ConversationReader, "mail", first_read_fails):
+            data = self.texts()
+        self.assertEqual((self.api.questions, self.api.requests), ([], []))
+        self.local_doc(data)
+        [entry] = self.names_block(data)["ungeprueft"]
+        self.assertEqual(entry["einordnung"], "nicht_lesbar")
+
+
 class NoHitTest(PrivateNamesCase):
     def test_no_listed_name_no_call(self):
         self.contract()

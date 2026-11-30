@@ -2,9 +2,10 @@
 --subject, --since/--until, --account, --folder, --class, --level), restricted to finance-relevant
 mails unless --alle-mails, deleted mails never, no limit on count or years - or exactly the mails of
 --ids (for the /mails routine; no search filter beside it). Of these, only the mails the
-AttachmentFilter selects (an attachment wanted, boilerplate or of a type nothing reads - judged on the
-index's attachment list, no mail is read for it); the others (only logos, signatures, images not asked
-for) are not looked at and leave nothing on the list 'nicht aufgenommen'.
+AttachmentFilter selects (an attachment wanted, boilerplate, of a type nothing reads, held back, or an
+image not asked for from the minimum size on - judged on the index's attachment list, no mail is read
+for it); the others (only logos, signatures, images below the minimum size) are not looked at and
+leave nothing on the list 'nicht aufgenommen'.
 
 Only through the mail module's public classes: MailSearch.search(SearchQuery) and MailSearch.hit.
 Cost: the query keeps mails with an attachment (index column), then two indexed lookups per such

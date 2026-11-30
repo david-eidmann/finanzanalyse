@@ -624,7 +624,7 @@ verlorene Zeile kostet höchstens einen Aufruf je Datei noch einmal. Ersetzt `do
 ### document_not_filed
 
 Die Liste „nicht aufgenommen“ (`docs/archiv.md`): eine Zeile je Quelle (Ort), die ein Lauf von `intake`, `mails`, `mailtexte`,
-`uebernehmen` oder `akten add` geprüft und nicht abgelegt hat (nur gezählte Ausnahmen: `docs/archiv.md`, „Nicht aufgenommen“). **Nur in der DB**, kein FK auf `document`
+`uebernehmen` oder `akten add` geprüft oder vorab mit Grund ausgelassen und nicht abgelegt hat (die wenigen Ausnahmen ohne Zeile: `docs/archiv.md`, „Nicht aufgenommen“). **Nur in der DB**, kein FK auf `document`
 (`reindex` leert `document`), von `reindex` unberührt; ein Lauf oder eine Vorschau über dieselben Quellen füllt sie
 neu. Gelesen wird sie nur über `NotFiledListing`, das Zeilen ausblendet, deren Inhalt oder Ort inzwischen im Archiv
 liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
@@ -632,7 +632,7 @@ liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | id | INTEGER PK | ja | Technischer Schlüssel. |
-| source_key | TEXT | ja | Der Ort, eindeutig: `mail:<Message-ID>:<Anhang>` (ohne Message-ID `#<Mail-Nr>`, ohne beides `?<Datum>\|<Absender>\|<Betreff>`; ein weiterer Anhang gleichen Namens in derselben Mail mit angehängtem `#2`, `#3` …), `datei:<absoluter Pfad, Windows-Schreibweise klein>` oder `eingang:<absoluter Pfad, klein>`. Nicht leer. |
+| source_key | TEXT | ja | Der Ort, eindeutig: `mail:<Message-ID>:<Anhang>` (ohne Message-ID `#<Mail-Nr>`, ohne beides `?<Datum>\|<Absender>\|<Betreff>`), `datei:<absoluter Pfad, Windows-Schreibweise klein>` oder `eingang:<absoluter Pfad, klein>`; bei jeder Art bekommt ein weiterer Ort gleichen Namens (zweiter Anhang gleichen Namens in derselben Mail, ZIP-Mitglieder gleichen Pfads oder nur in Groß-/Kleinschreibung verschieden) ein angehängtes `#2`, `#3` …. Nicht leer. |
 | sha256 | TEXT | ja | SHA-256 der Datei, wenn sie gelesen wurde, sonst `''` (ausgelassen, nie gezogener Mail-Anhang, unlesbar); Vorgabe `''`. Verbindet mit `document_paid_failure`. |
 | name | TEXT | ja | Dateiname bzw. Anhangname bzw. Ordnername. |
 | size_bytes | INTEGER | nein | Größe; `NULL` = unbekannt, >= 0. |

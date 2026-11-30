@@ -43,7 +43,7 @@ Datenhaltung und Modulgrenzen.
    ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner, Kontoauszüge und Bankexporte nie, auch
    nicht als Tabelle oder in einem ZIP-Archiv (`docs/archiv.md`; ein ZIP wird entpackt, jedes Mitglied ist eine eigene Quelle). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text); ein Inhalt, für den die API schon
    bezahlt wurde und der nicht abgelegt werden konnte, wird nicht von selbst noch einmal gesendet (`--nochmal`
-   auf Gunnars Wort). **Was ein Lauf prüfte und nicht ablegte, steht mit Grund auf der Liste – mit Ausnahmen:** einige Quellen werden vorher nur gezählt oder übergangen (Aufzählung in `docs/archiv.md`, „Nicht aufgenommen“); was ins Archiv nicht kam, steht sonst mit Grund
+   auf Gunnars Wort). **Was ein Lauf prüfte und nicht ablegte, steht mit Grund auf der Liste – nur wenige Ausnahmen:** was ohne Zeile bleibt (etwa nicht ausgewählte Mailtexte, Hilfsdateien wie `desktop.ini`), zählt `docs/archiv.md`, „Nicht aufgenommen“, einzeln auf; was ins Archiv nicht kam, steht sonst mit Grund
    auf der Liste „nicht aufgenommen“ (`papierkram dokumente nicht-aufgenommen`, gescheitert oder bewusst
    ausgelassen). Endpunkt fest
    `https://api.anthropic.com`, nur über die optionale Einstellung `[dokumente] api_url` änderbar.

@@ -26,10 +26,10 @@ class IndexStateTest(ArchiveCase):
         kinds = sorted(p.kind for p in state.problems)
         self.assertIn("begleitdatei", kinds)
         self.assertIn("name", kinds)
-        self.assertEqual(state.hidden, 1)
+        self.assertEqual(state.hidden, 2)
         self.assertIsNotNone(self.repo.find_sha(doc.sha256))
         self.assertEqual(state.summary_dict(), {"aufgefrischt": "2026-11-29T10:15:30", "hinweis": None,
-                                                "archivlauf": None, "probleme": len(kinds), "versteckt": 1})
+                                                "archivlauf": None, "probleme": len(kinds), "versteckt": 2})
 
     def test_no_refresh_while_an_archive_run_holds_the_lock(self):
         self.put(b"erfunden, noch nicht im Index", name="Scan.pdf")

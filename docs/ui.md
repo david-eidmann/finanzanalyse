@@ -153,10 +153,10 @@ der Regel von `MainChoice` Hauptdokument würde.
 ## Nicht aufgenommen
 
 Zwei Teile. Erstens die **Probleme des Index** vom Start (`ArchiveProblem`: Art, Pfad, Text; zuerst die, die ein
-Dokument verstecken, weil seine Begleitdatei nicht lesbar ist). Zweitens die Liste der **Quellen, die nicht ins
+Dokument aus dem Index halten: unlesbare Begleitdatei, Kennung, doppelt, Name, Original ohne Begleitdatei oder umgekehrt). Zweitens die Liste der **Quellen, die nicht ins
 Archiv kamen** (`docs/archiv.md`, „Nicht aufgenommen“): `NotFiledSources` liest sie über `NotFiledListing`
 (Modul `documents`) auf der nur lesenden Verbindung der Anfrage, die Frist von 5 s gilt. Gezeigt wird, was Läufe von
-`dokumente intake` und `dokumente mails` angesehen und nicht abgelegt haben; was seither auf irgendeinem Weg ins Archiv
+`dokumente intake`, `mails`, `mailtexte`, `uebernehmen` und `akten add` geprüft und nicht abgelegt haben; was seither auf irgendeinem Weg ins Archiv
 kam, blendet das Lesen aus. Es sind dieselben Daten wie bei `papierkram dokumente nicht-aufgenommen --json`.
 
 - **Antwort** `/api/nicht_aufgenommen`: `index` (Probleme) und `quellen` mit `verfuegbar` (bool), `hinweis`

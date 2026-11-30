@@ -14,6 +14,7 @@ from papierkram.documents.intake.intake import Intake
 from papierkram.documents.intake.source_rules import SourceRules
 from papierkram.documents.mailsource.mail_staging import MailStaging
 from papierkram.documents.transcription.errors import TranscriptionRefusedError
+from papierkram.mail.mail_extractor import MailExtractor
 from support.foreign_process import ForeignProcess
 
 GEN = "Beispiel Versicherung <service@versicherung-beispiel.example>"
@@ -271,6 +272,42 @@ class UnreadableMailTest(MailsCase):
         self.assertIn(f"Mail {self.mail_id('u1@example.de')} vom 2026-11-26", out)
         self.assertIn("papierkram mail index", err)
         self.assertEqual(len(self.indexed()), 1, "the readable mail was archived")
+        self.assert_no_staging()
+
+    def test_an_indexed_attachment_the_mail_no_longer_delivers_is_listed(self):
+        """the mbox changed in place since the index (same length, same Message-ID): the index names
+        weg.pdf, reading the mail yields no such attachment - it is listed, never dropped"""
+        self.index(self.mail("v1@example.de", "Ihre Rechnung", GEN,
+                             [self.attachment("gut.pdf", self.pdf_bytes("g.pdf")),
+                              self.attachment("weg.pdf", self.pdf_bytes("w.pdf"))]))
+        mbox = self.profile.inbox.read_bytes()
+        changed = mbox.replace(b'attachment; filename="weg.pdf"', b'inlinexxxx; fxlename="weg.pdf"')
+        self.assertEqual(len(changed), len(mbox))
+        self.profile.write(self.profile.inbox, changed)
+        data = self.mails_json("--dry-run")
+        self.assertEqual(self.names(data), ["gut.pdf"])
+        self.assertEqual(self.rows("SELECT name, reason FROM document_not_filed"), [("weg.pdf", "nicht_lesbar")])
+        self.assert_no_staging()
+
+    def test_a_file_error_while_staging_one_mail_lists_it_and_the_run_goes_on(self):
+        self.index(self.mail("f1@example.de", "Ihre Rechnung", GEN,
+                             [self.attachment("gesperrt.pdf", self.pdf_bytes("f.pdf"))]),
+                   self.mail("g1@example.de", "Ihre Rechnung", SHOP,
+                             [self.attachment("gut.pdf", self.pdf_bytes("g.pdf"))]))
+        locked, extract = self.mail_id("f1@example.de"), MailExtractor.extract
+
+        def extracting(extractor, message_id, *args, **kwargs):
+            if message_id == locked:
+                raise PermissionError(13, "Zugriff verweigert (erfunden)")
+            return extract(extractor, message_id, *args, **kwargs)
+        with mock.patch.object(MailExtractor, "extract", autospec=True, side_effect=extracting):
+            code, out, err = self.mails()
+        self.assertEqual(code, 1, out + err)
+        self.assertIn(f"Mail {locked} vom 2026-11-26", out)
+        self.assertEqual(len(self.indexed()), 1, "the other mail was archived")
+        [(name, reason, text)] = self.rows("SELECT name, reason, reason_text FROM document_not_filed")
+        self.assertEqual((name, reason), ("gesperrt.pdf", "fehler"))
+        self.assertIn("Zugriff verweigert", text)
         self.assert_no_staging()
 
     def test_no_mail_index_is_the_mail_modules_error(self):

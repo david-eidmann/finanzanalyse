@@ -11,8 +11,9 @@ Each document is inserted under its own savepoint: a value the index cannot hold
 ArchiveProblem ('index') of that one file, never a crash of the command. rebuild and refresh re-point
 document_link rows whose path is gone (via the sha256) and report what is out of order; the run
 continues. rebuild(check_originals=True) also re-hashes every original against its id
-('reindex --pruefen'). refresh names every document that drops out (unreadable sidecar, 'index') with
-file and reason - on stderr when the caller prints machine-readable output."""
+('reindex --pruefen'). refresh names every file of the archive that drops out of the index
+(ArchiveProblem.HIDING_KINDS: unreadable sidecar, 'index', id or name wrong, duplicate id, original or
+sidecar missing) with file and reason - on stderr when the caller prints machine-readable output."""
 from __future__ import annotations
 
 import logging

@@ -25,7 +25,9 @@ Safe by construction:
 Provenance of a member (no new kind, no migration): the archive's provenance with '!/<member path>'
 appended to `pfad` (datei, eingang) or `anhang` (mail); a nested member appends once more. Its key on
 the list (NotFiledKey) comes from that provenance, for 'eingang' from '<archive path>!/<member path>'
-(IntakeSource.container_path + member_path = list_path) - the same in every run, distinct for every member path."""
+(IntakeSource.container_path + member_path = list_path) - the same in every run, distinct for every member path;
+members whose paths are equal or differ only in case are counted per archive and the n-th gets '#<n>'
+(same_name_index, for every kind)."""
 from __future__ import annotations
 
 import dataclasses
@@ -162,7 +164,7 @@ class ZipUnpack:
         container.members.append(IntakeSource(
             self._extract(archive, info, name, shown), source.origin, local=source.local, remove_after=False,
             original_name=name.name, hints=source.hints, presets=source.presets, mail_item=None, provenance=here,
-            explicit_move=False, same_name_index=index if here.art == Provenance.MAIL else 1, container=shown,
+            explicit_move=False, same_name_index=index, container=shown,
             container_path=source.path, member_path=member_path, boilerplate_applies=source.boilerplate_applies))
 
     # --- checks ---------------------------------------------------------------------------------------

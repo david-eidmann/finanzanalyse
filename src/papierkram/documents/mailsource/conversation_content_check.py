@@ -8,14 +8,17 @@ Read are only conversations whose content can matter:
 - known ones (all mails archived) of the same subject as a new or grown one - a hit there spreads to
   the forward or reply (ConversationHoldSpread), which then goes the local path too;
 - never a removed one ('dokumente entfernen': never read again).
-A conversation whose mails cannot be read is not judged here (logged): a new or grown one fails again
-when it is staged and is listed 'nicht_lesbar' - nothing of it is sent."""
+A conversation whose mails cannot be read is not checked - fail closed: it is treated as a hit (handle
+'name', verdict 'nicht_lesbar', spread like any hit) and goes the local path. If the stager can read it
+later, it is archived locally without being sent; if not, it is listed 'nicht_lesbar'. Never the API
+unchecked."""
 from __future__ import annotations
 
 import logging
 from typing import Callable
 
 from ..mailtext.conversation import Conversation
+from ..mailtext.conversation_names import ConversationNames
 from ..mailtext.held_back import HeldBack
 from .conversation_archive import ConversationArchive
 from .conversation_reader import ConversationReader
@@ -27,6 +30,8 @@ log = logging.getLogger("papierkram.documents.mailsource")
 
 class ConversationContentCheck:
     PROGRESS_EVERY = 100
+    UNREADABLE = "nicht_lesbar"         # verdict of a conversation that could not be read for the check
+    UNCHECKED, ORIGIN = "(nicht geprüft)", "pruefung"
 
     def __init__(self, decision: NameClassification, archive: ConversationArchive, reader: ConversationReader,
                  progress: Callable[[str], None] | None = None):
@@ -58,8 +63,10 @@ class ConversationContentCheck:
         try:
             mails = self.reader.mails(conversation)
         except self.reader.errors() as e:
-            log.warning("conversation %r not checked for private names: %s", conversation.subject, e)
-            return None
+            log.warning("conversation %r not checked for private names (goes the local path): %s",
+                        conversation.subject, e)
+            return HeldBack(conversation=conversation, handle=ConversationNames.HANDLE, pattern=self.UNCHECKED,
+                            origin=self.ORIGIN, verdict=self.UNREADABLE)
         return self.decision.decide(conversation, mails)
 
     def _say(self, text: str) -> None:

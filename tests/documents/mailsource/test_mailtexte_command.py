@@ -353,13 +353,71 @@ class BankTalkTest(MailtexteCase):
 
 
 class LimitTest(MailtexteCase):
-    def test_limit_takes_the_newest_and_leaves_the_others_alone(self):
+    def setUp(self):
+        super().setUp()
         for n, d in ((1, 3), (2, 5), (3, 7)):
             self.received(f"p{n}@versicherung.example", f"Ihr Vertrag 10{n}", INSURER, d, f"Vertrag 10{n} anbei.")
         self.reindex()
+
+    def test_limit_takes_the_newest_and_lists_the_others_as_not_tried(self):
+        self.texts("--dry-run", "--limit", "1")
+        self.assertEqual(self.rows("SELECT name FROM document_not_filed"), [], "a preview lists no 'nicht_versucht'")
         data = self.texts("--limit", "1")
         self.assertEqual(self.api_names(), ["Schriftwechsel Ihr Vertrag 103.mailtext"])
         self.assertEqual(data["mailtexte"]["anzahl"]["spaeter"], 2)
         self.assertEqual(len(data["mailtexte"]["gespraeche"]), 1)
-        self.assertEqual(self.rows("SELECT name FROM document_not_filed"), [])
+        self.assertEqual([r[0] for r in self.listed("nicht_versucht")],
+                         ["Schriftwechsel Ihr Vertrag 101.mailtext", "Schriftwechsel Ihr Vertrag 102.mailtext"])
+        self.texts()                             # the rest goes in: its rows go
+        self.assertEqual(self.listed("nicht_versucht"), [])
+        self.assert_no_staging()
+
+
+class UnselectedTest(MailtexteCase):
+    def test_mails_no_rule_selects_are_listed_live_newest_first_without_bulk_senders(self):
+        """case 2: not on the list, but inspectable at any time - nothing written"""
+        self.contract()
+        self.received("b1@kanzlei.example", "Ihr Schreiben vom 3. November", "Kanzlei <post@kanzlei-beispiel.example>",
+                      6, "Sehr geehrter Herr Beispiel,\nwir melden uns zu Ihrem Anliegen.")
+        self.received("b2@kanzlei.example", "Rueckfrage zu unserem Termin", "Kanzlei <post@kanzlei-beispiel.example>",
+                      8, "Bitte rufen Sie zurück.")
+        self.received("a1@amazon.example", "Frage zu Ihrem Artikel", "Kundenservice <hilfe@amazon.de>", 9, "Frage.")
+        self.reindex()
+        before = self.rows("SELECT COUNT(*) FROM document_not_filed")
+        rc, out, err = self.cli("dokumente", "mailtexte", "--nicht-ausgewaehlt", "--json")
+        self.assertEqual(rc, 0, out + err)
+        listing = json.loads(out)["nicht_ausgewaehlt"]
+        self.assertEqual(listing["grund"], "keine_regel")
+        self.assertEqual([m["betreff"] for m in listing["mails"]],
+                         ["Rueckfrage zu unserem Termin", "Ihr Schreiben vom 3. November"])
+        self.assertEqual((listing["massenabsender"], listing["gruende"]["keine_regel"]), (1, 3))
+        self.assertEqual(self.api.requests, [])
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM document_not_filed"), before, "nothing written")
+        rc, out, err = self.cli("dokumente", "mailtexte", "--nicht-ausgewaehlt", "--since", "2026-11-07")
+        self.assertIn("Rueckfrage zu unserem Termin", out)
+        self.assertNotIn("Ihr Schreiben vom", out)
+        rc, out, err = self.cli("dokumente", "mailtexte", "--dry-run")
+        self.assertIn("3 keine_regel - einzeln: 'papierkram dokumente mailtexte --nicht-ausgewaehlt", out)
+        rc, out, err = self.cli("dokumente", "nicht-aufgenommen", "--json")
+        self.assertEqual(json.loads(out)["mailtexte_nicht_ausgewaehlt"]["keine_regel"], 3)
+
+
+class StagingErrorTest(MailtexteCase):
+    def test_a_file_error_while_staging_one_conversation_lists_it_and_the_run_goes_on(self):
+        from papierkram.documents.mailsource.conversation_stager import ConversationStager
+        self.contract()
+        self.received("p1@versicherung.example", "Ihr Vertrag 101", INSURER, 7, "Vertrag 101 anbei.")
+        self.reindex()
+        real = ConversationStager.stage
+
+        def fails_once(stager, standing, number, local=False):
+            if standing.conversation.subject == "Ihr Vertrag 101":
+                raise PermissionError("Zugriff verweigert (erfunden)")
+            return real(stager, standing, number, local=local)
+        with mock.patch.object(ConversationStager, "stage", fails_once):
+            self.texts(code=1)                   # named as a failure, the other conversation goes in
+        self.assertEqual(self.api_names(), [CONTRACT])
+        [entry] = self.listed("fehler")
+        self.assertEqual(entry[0], "Schriftwechsel Ihr Vertrag 101.mailtext")
+        self.assertIn("PermissionError", entry[2])
         self.assert_no_staging()

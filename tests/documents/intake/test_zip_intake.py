@@ -92,6 +92,14 @@ class DropZoneZipTest(ZipIntakeCase):
         self.assertEqual(self.not_filed()["b.rtf"][:2], ("dateityp", "Gemischt.zip!/b.rtf"))
         self.staging_gone()
 
+    def test_a_member_differing_only_in_case_keeps_its_row_when_its_namesake_got_in(self):
+        self.drop("Doppelt.zip", zip_of({"Rechnung.pdf": self.pdf_bytes("Erfundene Rechnung 5"),
+                                         "rechnung.pdf": b"%PDF-1.4\n1 0 obj\n<< /Type /Catalog"}))
+        self.run_fails("dokumente", "intake")
+        self.assertEqual(self.api_names(), ["Rechnung.pdf"])
+        self.assertEqual(self.not_filed()["rechnung.pdf"][:2], ("nicht_lesbar", "Doppelt.zip!/rechnung.pdf"))
+        self.assertTrue((self.zone / "Doppelt.zip").is_file())
+
     def test_over_a_limit_is_one_failed_entry_and_the_zip_stays(self):
         data, _ = self.package()
         self.drop("Gross.zip", data)

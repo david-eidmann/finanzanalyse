@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from ..mailtext.unselected_mails import UnselectedMails
 from .conversation_row import ConversationRow
 from .conversation_standing import ConversationStanding
 from .mail_text_run_report import MailTextRunReport
@@ -32,9 +33,8 @@ class MailTextRunText:
         S = ConversationStanding
         lines = [f"Mailtexte: {counts.seeds} Mail(s) ausgewählt, {counts.companions} Begleitmail(s) dazu "
                  f"(Studienregel: {counts.study_rule_documents} Dokumente)."]
-        reasons = [f"{n} {reason}" for reason, n in sorted(counts.by_reason.items(), key=lambda x: (-x[1], x[0]))]
-        if reasons:
-            lines.append(f"Nicht ausgewählt: {', '.join(reasons)}.")
+        if counts.by_reason:
+            lines.append(f"Nicht ausgewählt (nur gezählt): {UnselectedMails.hint(counts.by_reason)}.")
         if counts.by_account:
             lines.append("Ausgewählt je Konto: " + ", ".join(f"{a or '(ohne Konto)'} {n}"
                                                             for a, n in counts.by_account.items()) + ".")
@@ -89,7 +89,12 @@ class MailTextRunText:
         calls, spent, _, stopped = r.classification
         lines = [f"Namen aus [privat] nur_lokal: {r.name_read} Gespräch(e) lokal gelesen, "
                  f"{len(r.local_only)} gehen nur lokal ins Archiv (nie an die API, ohne zweiten Lauf)."]
-        certain, classified, pending = (r.local_group(g) for g in (R.CERTAIN, R.CLASSIFIED, R.PENDING))
+        certain, classified, pending, unchecked = (r.local_group(g)
+                                                   for g in (R.CERTAIN, R.CLASSIFIED, R.PENDING, R.UNCHECKED))
+        if unchecked:
+            lines.append(f"  nur lokal, weil bei der Namensprüfung nicht lesbar (ungeprüft, nie an die API; "
+                         f"bleibt sie unlesbar, steht sie als 'nicht_lesbar' auf der Liste): {len(unchecked)} - "
+                         + self._subjects(unchecked))
         if certain:
             lines.append(f"  nur lokal wegen Name, eindeutig (Vorname mit Familienname): {len(certain)} - "
                          + self._subjects(certain))

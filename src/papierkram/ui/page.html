@@ -1421,7 +1421,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       if (!problems.length) {
         card.appendChild(h('p', null, 'Keine Probleme, Gunnar. Jede Begleitdatei ließ sich lesen.'));
       } else {
-        card.appendChild(h('p', null, fmt.count(problems.length, 'Problem', 'Probleme') + (hidden ? ', davon ' + fmt.count(hidden, 'Dokument', 'Dokumente') + ' versteckt (fehlen in Suche und Listen, bis die Begleitdatei repariert ist)' : '') + '. Nach dem Reparieren zeigt ', h('code', null, CLI + ' dokumente reindex --pruefen'), ' den neuen Stand.'));
+        card.appendChild(h('p', null, fmt.count(problems.length, 'Problem', 'Probleme') + (hidden ? ', davon ' + fmt.count(hidden, 'Dokument', 'Dokumente') + ' versteckt (fehlen in Suche und Listen, bis der Fehler behoben ist)' : '') + '. Nach dem Reparieren zeigt ', h('code', null, CLI + ' dokumente reindex --pruefen'), ' den neuen Stand.'));
         const slice = pageSlice(problems, params, PROBLEMS_PER_PAGE);
         card.appendChild(h('ul', { class: 'rows' }, slice.items.map((p) => h('li', { class: p.versteckt ? 'over' : null },
           h('div', { class: 'row-line' }, p.versteckt ? badge('versteckt', 'versteckt') : null, h('span', { class: 'badge' }, p.art_text || p.art),
@@ -1637,7 +1637,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       const notes = [];
       if (idx.archivlauf) notes.push('Gerade läuft ein Archivlauf (' + idx.archivlauf + '). Der Index wurde beim Start nicht aufgefrischt; was der Lauf gerade ablegt, fehlt hier noch.');
       if (idx.hinweis) notes.push(idx.hinweis);
-      if (idx.versteckt) notes.push(fmt.count(idx.versteckt, 'Dokument ist', 'Dokumente sind') + ' wegen eines Fehlers in der Begleitdatei versteckt - siehe „Nicht aufgenommen“.');
+      if (idx.versteckt) notes.push(fmt.count(idx.versteckt, 'Dokument ist', 'Dokumente sind') + ' wegen eines Fehlers im Archivordner (Begleitdatei, Kennung, Name, fehlende Datei) versteckt - siehe „Nicht aufgenommen“.');
       ui.banner.replaceChildren(...notes.map((n) => h('p', null, n)));
       ui.banner.className = 'banner';
       ui.banner.setAttribute('role', 'status');
