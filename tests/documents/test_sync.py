@@ -7,7 +7,6 @@ from finanzanalyse.contracts.repository import ContractRepository
 from finanzanalyse.documents.archive.archive_index_tables import ArchiveIndexTables
 
 CONTRACT_TABLES = {
-    "contract": "SELECT * FROM contract ORDER BY akte_key",
     "contract_payee": "SELECT akte_key, iban, creditor_id, mandate_reference, counterparty_pattern "
                       "FROM contract_payee ORDER BY akte_key, iban",
     "contract_premium": "SELECT akte_key, valid_from, valid_to, amount_cents, interval_months, source, document_path, "
@@ -19,7 +18,11 @@ TERMIN_QUELLE = "2026-11-15_schreiben_beitragserhoehung.pdf"
 
 class AktenSyncTest(AktenCase):
     def snapshot(self) -> dict:
-        result = {table: [dict(r) for r in self.db.query(sql)] for table, sql in CONTRACT_TABLES.items()}
+        """the contract and archive index, without indexed_at: a rebuild stamps it anew (whole seconds)"""
+        cols = [r["name"] for r in self.db.query("PRAGMA table_info(contract)") if r["name"] != "indexed_at"]
+        result = {"contract": [dict(r) for r in self.db.query(
+            f"SELECT {', '.join(cols)} FROM contract ORDER BY akte_key")]}
+        result.update({table: [dict(r) for r in self.db.query(sql)] for table, sql in CONTRACT_TABLES.items()})
         result.update(self.table_dump())
         return result
 
