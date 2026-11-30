@@ -57,6 +57,19 @@ class IntakeReport:
         return [r for r in self.results if r.mixed_bank_folder and r.route == "api" and not r.bank_refused]
 
     @property
+    def without_transcript(self) -> list[IntakeFileResult]:
+        """lokal files stored (or to be stored) without a transcript: scans, images, PDFs the local reader
+        cannot open, password-protected or broken files (NoTranscript)"""
+        return [r for r in self.results if r.no_transcript and r.route == "lokal"
+                and r.status != IntakeFileResult.FAILED and r not in self.would_fail]
+
+    @property
+    def bank_released(self) -> list[IntakeFileResult]:
+        """files for the API whose content Gunnar released from the bank rule (BankRelease) - named one
+        by one in the preview and the run"""
+        return [r for r in self.results if r.bank_released and r.route == "api"]
+
+    @property
     def would_fail(self) -> list[IntakeFileResult]:
         """dry run: the files the run would not store (preview 'würde scheitern', bank refusals included,
         'zu lang', 'schon bezahlt und gescheitert')"""
@@ -116,7 +129,9 @@ class IntakeReport:
                 "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed),
                 "wuerde_scheitern": len(self.would_fail) if self.dry_run else None,
                 "ohne_textschicht": [r.source for r in self.without_text],
-                "aus_gemischtem_bankordner": [r.source for r in self.mixed_released], "abgebrochen": self.aborted,
+                "aus_gemischtem_bankordner": [r.source for r in self.mixed_released],
+                "freigegebene_bankunterlagen": [r.source for r in self.bank_released],
+                "ohne_abschrift": [r.source for r in self.without_transcript], "abgebrochen": self.aborted,
                 "budget_usd": str(self.budget) if self.budget is not None else None,
                 "budget_standard": self.budget_default, "budget_stopp": self.budget_stop,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001"))),

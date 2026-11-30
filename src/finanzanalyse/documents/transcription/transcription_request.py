@@ -14,7 +14,10 @@ extracted: the text a local reader (or a source that brings its own text, e.g. a
 for this document. Set -> the API transcriber makes a header-only call on that text and never sends
 the file; the transcript is the extracted text. local_text is derived from it (None -> extracted.text;
 a different local_text is a ValueError). It does not require media_type EXTRACTED: a source may bring
-its ExtractedText with a staged file of any type. A page_range cannot go with it."""
+its ExtractedText with a staged file of any type. A page_range cannot go with it.
+
+no_transcript: why a local document has no transcript (NoTranscript: scan, image, unreadable,
+password, broken) - the local transcriber stores it without text and marks why; "" = it has one."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -40,6 +43,7 @@ class TranscriptionRequest:
     page_range: PageRange | None = None
     local_unreadable: bool = False
     extracted: ExtractedText | None = None
+    no_transcript: str = ""
 
     def __post_init__(self):
         object.__setattr__(self, "path", Path(self.path))

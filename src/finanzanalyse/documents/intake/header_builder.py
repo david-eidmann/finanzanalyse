@@ -11,7 +11,11 @@ main document without any call: text from the local text layer, the descriptive 
 the main (datum, absender, titel, zusammenfassung, betrag_cent, referenzen), fassung_von - the link is
 a pointer only: tags (state tags erledigt/bezahlt stay per file), Akten and the deadlines
 faellig/frist/frist_text/handlungsbedarf are never copied; lists show the group's union. A copy of a
-nur_lokal main is nur_lokal itself (the same text must not reach the API through the copy)."""
+nur_lokal main is nur_lokal itself (the same text must not reach the API through the copy).
+
+bank_released() notes in the header comments (kept at the top of every later write) that the document
+went to the API only because Gunnar released it from the bank rule (BankRelease) - no new key, no index
+column: the sidecar is where it is read."""
 from __future__ import annotations
 
 import datetime as dt
@@ -30,6 +34,7 @@ from ..archive.tag_key import TagKey
 from ..archive.transcription_info import TranscriptionInfo
 from ..title_slug import TitleSlug
 from ..transcription.transcription_result import TranscriptionResult
+from .bank_release import BankRelease
 from .intake_presets import IntakePresets
 
 log = logging.getLogger("finanzanalyse.documents.intake")
@@ -85,6 +90,14 @@ class HeaderBuilder:
             return None
         cost = result.usage.cost()
         return cost.quantize(cls.COST_STEP, rounding=ROUND_HALF_UP) if cost is not None else None
+
+    def bank_released(self, header: DocumentHeader) -> DocumentHeader:
+        """header with the comment that its content went to the API by Gunnar's release from the bank
+        rule ([freigabe] in regeln/archivquellen.toml); once - an existing note is kept as it is"""
+        note = f"# {BankRelease.LABEL}: trotz Bankregel an die API ({BankRelease.WHERE}), {self.today.isoformat()}"
+        if any(c.startswith(f"# {BankRelease.LABEL}:") for c in header.kommentare):
+            return header
+        return header.replace(kommentare=(*header.kommentare, note))
 
     def with_presets(self, sidecar: Sidecar, presets: IntakePresets) -> Sidecar:
         h = sidecar.header

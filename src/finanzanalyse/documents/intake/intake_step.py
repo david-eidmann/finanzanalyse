@@ -80,7 +80,8 @@ class IntakeStep:
                                     local_text=inspection.local_text, pages=inspection.pages,
                                     hints=p.source.hints, known_tags=self.known_tags,
                                     local_unreadable=inspection.locally_unreadable,
-                                    extracted=inspection.extracted)
+                                    extracted=inspection.extracted,
+                                    no_transcript=inspection.no_transcript if p.source.local else "")
 
     # --- after the call (main thread) ----------------------------------------------------------------
     def process(self, p: PlannedSource) -> IntakeFileResult:
@@ -180,6 +181,8 @@ class IntakeStep:
         if matches:
             akten = self.builder.akten(sidecar.header.akten, [m.akte for m in matches])
             sidecar = Sidecar(sidecar.header.replace(akten=akten), sidecar.text)
+        if r.bank_released and result.quelle == "api":
+            sidecar = Sidecar(self.builder.bank_released(sidecar.header), sidecar.text)
         slug = self.builder.slug(result, source.presets, source.original_name)
         doc = self.session.store.add(source.path, sidecar.header, sidecar.text, slug)
         self.session.index_document(doc)

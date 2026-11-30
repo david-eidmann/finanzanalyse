@@ -7,13 +7,17 @@
    its own (the same sha256 is never in flight twice);
 3. type, size, pages, text layer (FileInspection, through DocumentReader: a password-protected or
    broken PDF fails here and is never sent; a PDF only the local reader cannot open goes on without
-   a text layer - not for a lokal source, which would need that text);
+   a text layer). A lokal source without a local text - a scan, an image, a PDF the local reader
+   cannot open, a password-protected or broken file - is stored without a transcript
+   (FileInspection.no_transcript, NoTranscript; IntakeFileResult.no_transcript, counted in the preview);
 4. a file that would go to the API: below a whole bank folder or not a PDF in a mixed one (checked
    before the file is read), a copy of a bank file (BankCopies: same bytes as a file this run refuses
    as a bank document - those are found first - or as a raw file of the bank import), recognised by
    banking, looks like a statement, not checkable in a mixed bank folder (BankStatementGuard) -
    refused with BankStatementError, never sent; a file a mixed bank folder releases is marked
-   (IntakeFileResult.mixed_bank_folder, its own group in the preview);
+   (IntakeFileResult.mixed_bank_folder, its own group in the preview); a file whose content Gunnar
+   released ([freigabe] bankunterlagen_sha256, BankRule/BankRelease) passes every one of these rules
+   and is marked (IntakeFileResult.bank_released, its own group in the preview and the run);
 5. TextFingerprint of the local text: the same text as an archived document (ArchiveRepository.
    by_text_fingerprint; a hit that is itself a version leads to its main) or as an earlier source of
    this run -> a version follower, stored without an API call - only when the files are provably the
@@ -49,7 +53,7 @@ from ..archive.stored_name import StoredName
 from ..archive.text_fingerprint import TextFingerprint
 from ..transcription.document_limits import DocumentLimits
 from ..transcription.document_media_type import DocumentMediaType
-from ..transcription.errors import DocumentTooLongError
+from ..transcription.errors import DocumentTooLongError, UnreadableDocumentError
 from ..transcription.output_limit import OutputLimit
 from ..transcription.page_ranges import PageRanges
 from .bank_statement_error import BankStatementError
@@ -126,16 +130,18 @@ class IntakePlanner:
             self._check_unreadable_twin(p.sha256, source.path.name)
             if not source.local:            # the bank rules that need no reading first (review M3, MINOR 35)
                 intake.guard.check_path(source.path)
-                intake.bank_copies.check(p.sha256, source.path.name, source.path)
-            p.inspection = inspection = FileInspection.of(source.path, api=False)
+                intake.guard.check_copy(p.sha256, source.path.name, source.path)
+            p.inspection = inspection = self._inspect(source)
             result.kind, result.pages = inspection.kind, inspection.pages
-            if source.local and inspection.locally_unreadable:
-                raise intake.not_local(source.path.name)
-            if not source.local:
+            if source.local:
+                result.no_transcript = inspection.no_transcript
+            else:
                 intake.guard.check(source.path, inspection.local_text, source.original_name,
                                    inspection.locally_unreadable, extracted=inspection.extracted,
                                    container_name=source.container)
-                result.mixed_bank_folder = intake.rules.is_mixed_bank_path(source.path)    # released by it
+                result.bank_released = intake.guard.is_released(p.sha256)     # Gunnar's release list
+                if not result.bank_released:
+                    result.mixed_bank_folder = intake.rules.is_mixed_bank_path(source.path)    # released by it
             self._by_sha[p.sha256] = p
             if inspection.header_only:       # one header-only call on the extracted text, never zu_lang
                 p.header_chars = len(inspection.extracted.text)
@@ -164,6 +170,18 @@ class IntakePlanner:
             result.paid_failure = isinstance(e, PaidFailureError)
             result.left_out = p.failure.kind == NotFiledReason.LEFT_OUT     # no paper: not a failure
         return p
+
+    @staticmethod
+    def _inspect(source: IntakeSource) -> FileInspection:
+        """FileInspection.of; a file the local readers refuse (password, broken) fails here - unless it
+        is a lokal source: that one is archived without a transcript (its own papers, never sent)"""
+        try:
+            return FileInspection.of(source.path, api=False)
+        except UnreadableDocumentError as e:
+            if not source.local:
+                raise
+            log.info("%s: not readable locally (%s) - stored without transcript", source.path.name, type(e).__name__)
+            return FileInspection.unopened(source.path, e)
 
     @staticmethod
     def _calls(name: str, inspection: FileInspection, max_tokens: int) -> int:

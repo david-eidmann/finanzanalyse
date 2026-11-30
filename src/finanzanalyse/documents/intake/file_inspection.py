@@ -11,7 +11,11 @@ no bank content check, no text fingerprint), pages is the second reader's count 
 extracted: a file of a locally read type (DocumentMediaType.EXTRACTED: docx, xlsx, csv, html ...) -
 what its local reader got out of it (local_text is its text, pages None). Such a file goes to the
 API only as ONE header-only call on that text (header_only), never as bytes; the bank rule checks
-its tables. extension: the file's extension ('.xlsx') - the kind of such a file."""
+its tables. extension: the file's extension ('.xlsx') - the kind of such a file.
+
+no_transcript: why there is no local transcript (NoTranscript: a scan, an image, a PDF the local reader
+cannot open; "" = there is one). unopened() describes a file the local readers refuse (password,
+broken) for a local store only: such a file is archived without text, never sent."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -23,6 +27,7 @@ from ..transcription.document_limits import DocumentLimits
 from ..transcription.document_media_type import DocumentMediaType
 from ..transcription.document_reader import DocumentReader
 from ..transcription.local_text_extractor import LocalTextExtractor
+from ..transcription.no_transcript import NoTranscript
 
 
 @dataclass(frozen=True)
@@ -34,6 +39,7 @@ class FileInspection:
     locally_unreadable: bool = False
     extracted: ExtractedText | None = None
     extension: str = ""
+    no_transcript: str = ""
 
     @classmethod
     def of(cls, path: Path, api: bool, reader: DocumentReader | None = None) -> "FileInspection":
@@ -42,8 +48,18 @@ class FileInspection:
         reading = (reader or DocumentReader()).read(path)
         if api:
             DocumentLimits.check(path, media_type, reading.pages)
+        why = "" if reading.extracted is not None else NoTranscript.of_reading(media_type, reading.text,
+                                                                              reading.locally_unreadable)
         return cls(media_type, path.stat().st_size, reading.pages, reading.text, reading.locally_unreadable,
-                   reading.extracted, FileTypes.of(path).extension)
+                   reading.extracted, FileTypes.of(path).extension, why)
+
+    @classmethod
+    def unopened(cls, path: Path, error: Exception) -> "FileInspection":
+        """a file the local readers refused (error: password-protected, broken, unreadable) - only for a
+        local store, which archives it without a transcript (never for the API)"""
+        path = Path(path)
+        return cls(DocumentMediaType.of(path), path.stat().st_size, None, None,
+                   extension=FileTypes.of(path).extension, no_transcript=NoTranscript.of_error(error))
 
     @property
     def header_only(self) -> bool:

@@ -65,7 +65,7 @@ from ..archive.document_store import DocumentStore
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
 from ..notfiled.paid_failures import PaidFailures
-from ..transcription.errors import ApiKeyMissingError, UnreadableDocumentError
+from ..transcription.errors import ApiKeyMissingError
 from ..transcription.ranged_transcriber import Gate
 from ..transcription.model_catalog import ModelCatalog
 from ..transcription.transcriber import Transcriber
@@ -135,8 +135,8 @@ class Intake:
         self.store = DocumentStore(ctx.data_dir)
         self.location = SourceLocation(ctx.data_dir)
         self.rules = SourceRules.load(ctx)
-        self.guard = BankRule(BankStatementGuard(self.rules))     # the bank rule of every type
         self.bank_copies = BankCopies(BankingRepository(ctx.database))
+        self.guard = BankRule(BankStatementGuard(self.rules), self.bank_copies)     # the bank rule of every type
         self.paid_failures = PaidFailures(ctx.database)
         self._output_tokens_limit: int | None = None
         self._transcribers: dict[bool, Transcriber] = {}
@@ -274,7 +274,7 @@ class Intake:
                         gate: Gate | None = None) -> Transcriber:
         """the transcriber of this source for exactly this request - the last gate before anything is
         sent: a source below inbox/dokumente/lokal/ or marked local gets the local one, or nothing at
-        all (a PDF the local reader cannot open cannot be transcribed locally: refused); a source for
+        all (a file without a local text is stored by it without a transcript, NoTranscript); a source for
         the API passes the bank rule once more on what the request carries (its local text, the
         extracted text and tables of a locally read file - a locally read file without them is
         refused, BankRule -, local_unreadable: see FileInspection). gate: asked between the calls of a
@@ -285,8 +285,6 @@ class Intake:
         if self.location.in_local_zone(source.path) and not source.local:
             raise IntakeError(f"{source.path.name}: liegt unter inbox/dokumente/lokal/ und darf nicht an die "
                               "API - nichts gesendet")
-        if source.local and request.local_unreadable:
-            raise self.not_local(source.path.name)
         if not source.local:
             self.guard.check(source.path, request.local_text, source.original_name, request.local_unreadable,
                              extracted=request.extracted, container_name=source.container)
@@ -295,13 +293,6 @@ class Intake:
             raise IntakeError(f"{source.path.name}: darf nicht an die API - kein lokaler Transkribierer, "
                               "nichts gesendet")
         return TranscriberStack.gated(transcriber, gate)
-
-    @staticmethod
-    def not_local(name: str) -> UnreadableDocumentError:
-        """a local source whose PDF the local reader cannot open: no local transcript is possible, and
-        it never goes to the API"""
-        return UnreadableDocumentError(f"{name}: PDF lässt sich lokal nicht lesen - ohne Textschicht ist keine "
-                                       "lokale Abschrift möglich; nichts gesendet (die Datei geht nie an die API)")
 
     @property
     def output_tokens_limit(self) -> int:

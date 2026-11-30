@@ -25,9 +25,11 @@ class SourceRulesTest(IntakeCase):
         self.assertEqual(rules.excluded_folders, (".git", ".venv", "venv", "__pycache__", "site-packages",
                                                   "node_modules", "*_files", "*.files"))
         self.assertEqual(rules.excluded_senders, ())
+        self.assertEqual(rules.released_bank_files, (), "no bank document released: the normal state")
 
     MIXED = {"bankunterlagen_gemischt": []}
-    FULL = {"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["bank"], **MIXED, "ausschluss": []}}
+    FREE = {"freigabe": {"bankunterlagen_sha256": []}}
+    FULL = {"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["bank"], **MIXED, "ausschluss": []}, **FREE}
 
     def test_fails_closed_missing_file_missing_key_or_an_empty_bank_list_is_an_error(self):
         with self.assertRaisesRegex(IntakeError, "fehlt - ohne die Regeln"):
@@ -42,6 +44,14 @@ class SourceRulesTest(IntakeCase):
                                 "[ordner] bankunterlagen_gemischt fehlt"),
                                ({"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["b"], **mixed}},
                                 "[ordner] ausschluss fehlt"),
+                               ({**self.FULL, "freigabe": {}}, "[freigabe] bankunterlagen_sha256 fehlt"),
+                               ({k: v for k, v in self.FULL.items() if k != "freigabe"},
+                                "[freigabe] bankunterlagen_sha256 fehlt"),
+                               ({**self.FULL, "freigabe": {"bankunterlagen_sha256": ["ab" * 31]}},
+                                f"'{'ab' * 31}' ist keine sha256"),
+                               ({**self.FULL, "freigabe": {"bankunterlagen_sha256": ["g" * 64]}},
+                                "ist keine sha256 .64 Hex-Zeichen erwartet"),
+                               ({**self.FULL, "freigabe": {"bankunterlagen_sha256": "ab"}}, "Liste von Texten"),
                                ({**self.FULL, "ordner": {"bankunterlagen": [], **mixed, "ausschluss": []}},
                                 "bankunterlagen ist leer"),
                                ({**self.FULL, "ordner": {"bankunterlagen": ["b"], **mixed, "ausschluss": [],
@@ -58,6 +68,8 @@ class SourceRulesTest(IntakeCase):
         self.assertEqual(rules.bank_folders, (), "an empty bank list said on purpose is allowed")
         self.assertEqual(SourceRules.from_data(self.FULL).bank_folders, ("bank",))
         self.assertEqual(SourceRules.from_data(self.FULL).mixed_bank_folders, (), "an empty mixed list is allowed")
+        released = SourceRules.from_data({**self.FULL, "freigabe": {"bankunterlagen_sha256": ["AB" * 32, "ab" * 32]}})
+        self.assertEqual(released.released_bank_files, ("ab" * 32,), "lower case, once")
 
     def test_a_run_without_the_rules_file_stops_before_anything_is_sent(self):
         rules_dir = self.tmp / "regeln_ohne"

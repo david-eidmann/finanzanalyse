@@ -108,14 +108,18 @@ wird gelesen, nie verschoben oder geändert.
   Baum mit gemischtem Bankordner die Vorschau mit `--dry-run --ausfuehrlich` lesen: die Gruppe „aus gemischten
   Bankordnern für die API freigegeben“ nennt jede Datei, die von dort gesendet würde; Auffälliges Gunnar vorlegen.
   Außerhalb der Bankordner lässt sich ein Scan ohne Textebene nicht erkennen: in der Vorschau auf Bankdateien
-  achten. `regeln/archivquellen.toml` nur vorschlagen, nicht ändern.
+  achten. `regeln/archivquellen.toml` nur vorschlagen, nicht ändern. Einzige Ausnahme: `[freigabe]
+  bankunterlagen_sha256` - nur auf Gunnars ausdrückliche Anweisung für benannte Dateien deren SHA-256 eintragen
+  (mit Datum und Anlass als Kommentar), dann Vorschau (Gruppe „von Gunnar freigegebene Bankunterlage“), dann der Lauf.
 - Der Typ regelt den Weg (`documents/filetypes/file_types.py`, `docs/archiv.md` „Andere Dateitypen“); die Liste der
   Endungen nicht aus dem Kopf nennen. Echte API-Aufrufe, auch die kurzen Kopf-Aufrufe für lokal gelesene Typen, nur auf Gunnars
   Anweisung. Eine als `bankunterlage` abgelehnte Tabelle legt nur Gunnars Wort mit `--lokal` ab. Entpackte ZIP-Mitglieder
   (`daten\inbox\_entpackt\`) nie von Hand anfassen.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
-  ausdrücklich.
+  ausdrücklich. Mit `--lokal` werden auch Scans, Bilder, lokal unlesbare, geschützte und beschädigte Dateien
+  abgelegt - ohne Abschrift (`modell = "ohne Abschrift: <Grund>"`, Titel aus dem Dateinamen); die Vorschau zählt
+  sie („nur lokal ohne Abschrift abgelegt“). Gunnar so ein Papier mit Grund nennen, nicht von selbst transkribieren.
 - Ein Inhalt, für den die API schon bezahlt wurde und der nicht abgelegt werden konnte („schon bezahlt und
   gescheitert“, Grund `api_fehler`), wird nie von selbst noch einmal gesendet. `--nochmal` sendet ihn mit Absicht
   und **kostet wieder Geld**: nur auf Gunnars ausdrückliche Anweisung, wie jeder echte API-Aufruf; Kosten und

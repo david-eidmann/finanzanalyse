@@ -60,7 +60,8 @@ class Retranscription:
         owned = set(FieldFingerprint.MODEL_FIELDS) if self.replace_all else doc.sidecar.model_owned_fields()
         kept = [f for f in FieldFingerprint.MODEL_FIELDS if f not in owned]
         inspection = FileInspection.of(doc.original_path, api=True)
-        BankRule(BankStatementGuard(SourceRules.load(self.ctx))).check(
+        bank_rule = BankRule(BankStatementGuard(SourceRules.load(self.ctx)))
+        bank_rule.check(
             doc.original_path, inspection.local_text, old.original, locally_unreadable=inspection.locally_unreadable,
             extracted=inspection.extracted, container_name=self.containers(old.herkunft))
         # the old date is always a hint: it may come from the intake's hints (old file name, mail date)
@@ -84,6 +85,8 @@ class Retranscription:
         restore = {f: getattr(old, f) for f in kept if f != "text"}
         text = doc.text if "text" in kept else fresh.text
         header = fresh.header.replace(**restore)
+        if bank_rule.is_released(doc.sha256):
+            header = builder.bank_released(header)
         matches = [m for m in AkteMatcher(self.ctx.database).match(header.referenzen) if m.akte not in header.akten]
         if matches:
             header = header.replace(akten=builder.akten(header.akten, [m.akte for m in matches]))

@@ -42,6 +42,8 @@ class IntakeFileResult:
     header_only: bool = False          # read locally (docx, xlsx, csv ...): the API only fills the header
     no_text_pages: int = 0             # for the API: pages without text layer - not checkable for a statement
     mixed_bank_folder: str | None = None   # for the API: released by this mixed bank folder (checked, no statement)
+    bank_released: bool = False        # for the API: its content is on Gunnar's release list (BankRelease)
+    no_transcript: str = ""            # lokal: stored without a transcript, and why (NoTranscript)
     estimated_usd: Decimal | None = None   # estimate of its API call(s) (files that need one)
     calls: int | None = None           # API calls its transcription needs (> 1: page ranges); None: no call
     estimate_from_size: bool = False   # page count unknown (PDF not readable locally): estimate from the size
@@ -79,6 +81,7 @@ class IntakeFileResult:
                 "bezahlt_gescheitert": self.paid_failure, "ausgelassen": self.left_out,
                 "abschrift": self.transcript, "nur_kopf_api": self.header_only and self.route == "api",
                 "seiten_ohne_text": self.no_text_pages, "gemischter_bankordner": self.mixed_bank_folder,
+                "freigegebene_bankunterlage": self.bank_released, "ohne_abschrift": self.no_transcript or None,
                 "aufrufe": self.calls, "schaetzung_aus_groesse": self.estimate_from_size,
                 "vorschau": self.preview,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001")))

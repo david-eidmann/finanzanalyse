@@ -11,7 +11,10 @@ line per file, the "Zu tun" list capped at TODO_CAP, the refused bank statements
 few names; every other failure is still named. --json always has everything.
 
 The files left out as Beipack (BoilerplateNames: shop AGB, Widerruf, Datenschutz) are one group line
-with the count, in a preview and in a run; their names only with --ausfuehrlich. Never a failure."""
+with the count, in a preview and in a run; their names only with --ausfuehrlich. Never a failure.
+
+The bank documents Gunnar released for the API (BankRelease, [freigabe] bankunterlagen_sha256) are a
+group of their own in a preview and in a run, every file with its path - also when compact."""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -19,6 +22,7 @@ from decimal import Decimal
 from ..archive.deadline_entry import DeadlineEntry
 from ..archive.deadline_list import DeadlineList
 from ..versions.version_report_text import VersionReportText
+from .bank_release import BankRelease
 from .boilerplate_names import BoilerplateNames
 from .cost_estimate import CostEstimate
 from .intake_file_result import IntakeFileResult
@@ -45,6 +49,7 @@ class IntakeReportText:
         lines = [self._summary()]
         if r.dry_run:
             lines += self._preview()
+        lines += self._bank_released()
         lines += self._boilerplate()
         if not self.compact:
             for result in r.results:
@@ -137,6 +142,7 @@ class IntakeReportText:
                              "'--budget USD' angeben.")
         lines += self._without_text()
         lines += self._mixed_released()
+        lines += self._without_transcript()
         too_long = [x for x in r.results if x.preview == S.P_TOO_LONG]
         if too_long:
             lines.append(f"  {S.P_TOO_LONG} (nichts gesendet; teilen, --lokal oder max_output_tokens erhöhen): "
@@ -194,6 +200,26 @@ class IntakeReportText:
         if not self.compact:
             lines += [f"    {x.source}" for x in files]
         return lines
+
+    def _without_transcript(self) -> list[str]:
+        """lokal files that would be stored without a transcript - counted, named in detail"""
+        files = self.report.without_transcript
+        if not files:
+            return []
+        lines = [f"  nur lokal ohne Abschrift abgelegt (Scan, Bild, unlesbar oder geschützt - das Original liegt im "
+                 f"Archiv, nie an die API): {len(files)} Datei(en)" + (" ('--ausfuehrlich' nennt sie)"
+                                                                     if self.compact else ":")]
+        if not self.compact:
+            lines += [f"    {x.source} ({x.no_transcript})" for x in files]
+        return lines
+
+    def _bank_released(self) -> list[str]:
+        """the bank documents Gunnar released for the API - always named one by one, preview and run"""
+        files = self.report.bank_released
+        if not files:
+            return []
+        return ([f"{BankRelease.LABEL} ({BankRelease.WHERE}), trotz Bankregel für die API: "
+                 f"{len(files)} Datei(en):"] + [f"  {x.source}" for x in files])
 
     def _budget_origin(self) -> str:
         return " (Standard, mehr nur mit --budget USD)" if self.report.budget_default else " (--budget)"

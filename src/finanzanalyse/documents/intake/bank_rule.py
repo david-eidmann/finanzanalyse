@@ -24,7 +24,15 @@ e. the file name, tables or text look like account turnover (TableTurnoverCheck)
 PDFs and images get only a and b: the guard reads PDFs with banking itself, and the marker words
 (camt.053 ...) may well appear in an ordinary bank letter.
 Fail closed: an exception in d or e refuses the file. A refused file can still be stored with --lokal
-(never an API call) and lands on the list 'nicht aufgenommen' as 'bankunterlage'."""
+(never an API call) and lands on the list 'nicht aufgenommen' as 'bankunterlage'.
+
+check_copy: the bytes rule (BankCopies - a copy of a file this run refuses as a bank document, or of a
+raw file of the bank import), asked through here so that every bank refusal has one decision point.
+
+The one exception: Gunnar's release list (BankRelease, [freigabe] bankunterlagen_sha256). Every
+refusal of every entry point goes through _decide, which lets a released file pass (logged) - no rule
+asks the list itself. is_refused_bank_file is False for a released file, so its copies are no bank
+copies either."""
 from __future__ import annotations
 
 import logging
@@ -35,7 +43,9 @@ from ..filetypes.file_types import FileTypes
 from ..localtext.csv_reader import CsvReader
 from ..localtext.extracted_text import ExtractedText
 from ..localtext.text_decoding import TextDecoding
+from .bank_copies import BankCopies
 from .bank_export_sniff import BankExportSniff
+from .bank_release import BankRelease
 from .bank_statement_error import BankStatementError
 from .bank_statement_guard import BankStatementGuard
 from .statement_suspicion import StatementSuspicion
@@ -47,20 +57,39 @@ log = logging.getLogger("finanzanalyse.documents.intake")
 class BankRule:
     ONLY_LOCAL = BankStatementGuard.ONLY_LOCAL
 
-    def __init__(self, guard: BankStatementGuard):
+    def __init__(self, guard: BankStatementGuard, copies: BankCopies | None = None):
+        """copies: the bytes rule of an intake run (None: a single archived file, e.g. a re-transcription)"""
         self.guard = guard
+        self.copies = copies
+        self.release = BankRelease(guard.rules.released_bank_files)
 
     @property
     def rules(self):
         return self.guard.rules
 
+    def is_released(self, sha256: str | None) -> bool:
+        """the content is on Gunnar's release list (for the output and the sidecar note)"""
+        return self.release.covers_sha(sha256)
+
     def check_path(self, path: Path) -> None:
-        self.guard.check_path(path)
+        try:
+            self.guard.check_path(path)
+        except BankStatementError as e:
+            self._decide(e, path)
+
+    def check_copy(self, sha256: str, name: str, path: Path) -> None:
+        if self.copies is None:
+            return
+        try:
+            self.copies.check(sha256, name, path)
+        except BankStatementError as e:
+            self._decide(e, path, sha256)
 
     def is_refused_bank_file(self, path: Path, original_name: str = "") -> bool:
         """the guard's (for BankCopies): only PDFs pass check_path in a mixed bank folder, and for a PDF
-        check() adds nothing to the guard but the container name, which a file on disk has not"""
-        return self.guard.is_refused_bank_file(path, original_name)
+        check() adds nothing to the guard but the container name, which a file on disk has not. A
+        released file is no refused bank file: its copies are not refused for it"""
+        return self.guard.is_refused_bank_file(path, original_name) and not self.release.covers(path)
 
     def check(self, path: Path, local_text: str | None, original_name: str = "",
               locally_unreadable: bool = False, *, extracted: ExtractedText | None = None,
@@ -68,6 +97,21 @@ class BankRule:
         """local_text: the text the guard checks (for a LOCAL_TEXT file: extracted.text); extracted: what
         the local reader got out of the file; container_name: the zip the file was unpacked from"""
         path = Path(path)
+        try:
+            self._check(path, local_text, original_name, locally_unreadable, extracted, container_name)
+        except BankStatementError as e:
+            self._decide(e, path)
+
+    def _decide(self, refusal: BankStatementError, path: Path, sha256: str | None = None) -> None:
+        """the one place a bank refusal is decided: raised unless Gunnar released the content"""
+        released = self.release.covers_sha(sha256) if sha256 else self.release.covers(path)
+        if released:
+            log.info("%s: released by %s despite the bank rule (%s)", Path(path).name, BankRelease.WHERE, refusal)
+            return
+        raise refusal
+
+    def _check(self, path: Path, local_text: str | None, original_name: str, locally_unreadable: bool,
+               extracted: ExtractedText | None, container_name: str) -> None:
         self.guard.check(path, local_text, original_name, locally_unreadable)
         name = path.name
         if container_name:

@@ -35,3 +35,15 @@ woerter = ["agb", "geschäftsbedingungen", "nutzungsbedingungen", "lieferbedingu
            "datenschutz hinweise", "terms of service", "terms and conditions"]
 # namen: the words are the whole name ('Datenschutz.pdf' yes, 'Datenschutz-Auskunft.pdf' no).
 namen = ["datenschutz"]
+[freigabe]
+# Bankunterlagen, die Gunnar ausdrücklich für die API freigegeben hat: je Datei die sha256 (64 Hex-Zeichen),
+# dahinter als Kommentar Datum und Anlass. Nur der Inhalt zählt, nie Name oder Ordner: eine Datei mit dieser
+# sha256 (auch jede Kopie) geht an keiner Bankregel mehr hängen (Bankordner, gemischter Bankordner, Kopie,
+# Bankimport erkennt sie, sieht aus wie ein Auszug, BankRule) und geht den normalen Weg zur API; Budget, Grenzen
+# und alles andere gelten wie sonst. Vorschau und Lauf nennen sie als eigene Gruppe "von Gunnar freigegebene
+# Bankunterlage", die Begleitdatei vermerkt die Freigabe. Pflichtschlüssel; die leere Liste ist der Normalfall.
+# Einträge nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (docs/archiv.md, "Freigabe").
+# sha256: PowerShell 'Get-FileHash <datei>' oder 'py -3 -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],
+# 'rb').read()).hexdigest())" <datei>'. Beispiel einer Zeile:
+#   "0123…cdef",   # 2026-11-30 Kontoauszug 03/2016, altes Konto, Gunnar freigegeben
+bankunterlagen_sha256 = []

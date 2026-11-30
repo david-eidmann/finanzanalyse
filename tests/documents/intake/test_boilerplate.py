@@ -14,7 +14,8 @@ from finanzanalyse.documents.intake.source_rules import SourceRules
 from finanzanalyse.documents.mailsource.attachment_filter import AttachmentFilter
 REPO = Path(__file__).resolve().parents[3]
 FULL = {"mail": {"ohne_absender": []}, "ordner": {"bankunterlagen": ["bank"], "bankunterlagen_gemischt": [],
-                                                    "ausschluss": []}}
+                                                    "ausschluss": []},
+        "freigabe": {"bankunterlagen_sha256": []}}
 LABEL = BoilerplateNames.LABEL
 SHOP = "Beispiel Shop <bestellung@shop.beispiel.example>"
 

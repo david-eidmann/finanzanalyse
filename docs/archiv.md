@@ -133,7 +133,7 @@ Beispielwerke GmbH …
 | `nicht_fassung_von` | Liste von `id`s: Gunnar hat entschieden, dass es nicht dasselbe Papier ist (`dubletten trennen`); der Abgleich (`dubletten`, `dubletten suchen`, Eingang) schlägt das Paar nie wieder vor. |
 | `[[referenzen]]` | `art` und `wert`: Rechnungsnummer, Kundennummer, Aktenzeichen, Vertragsnummer, was auf dem Papier steht. |
 | `[[herkunft]]` | Wo die Datei gefunden wurde, eine Tabelle je Fundort (siehe „Quellen“): `art` = `mail`, `datei` oder `eingang`. Bei `mail`: `datum`, `absender`, `betreff`, `anhang` (Name in der Mail), `message_id` (Message-ID ohne `<>`, überlebt einen Neuaufbau des Mail-Index), `mail_id` (Nummer im Mail-Index, nur Bequemlichkeit). Bei `datei` und `eingang`: `pfad` (Pflicht; bei `eingang` der Name im Eingang) und `geaendert` (Änderungszeit, Ortszeit, Sekunden). Jede andere Angabe für die `art` ist ein Fehler. |
-| `[transkription]` | `quelle` (`api` oder `lokal`), `modell` (`""` bei lokal), `prompt_version` (0 bei lokal), `datum`, `input_tokens`, `output_tokens`, optional `kosten_usd` (Dezimaltext in USD, z. B. `"0.123456"`: die gemessenen Kosten aller Aufrufe dieser Abschrift, jeder zu Modell- und Cache-Preis; nur bei neuen API-Abschriften, ältere Begleitdateien ohne den Schlüssel bleiben gültig und byteidentisch). Bei einem langen PDF in mehreren Aufrufen stehen hier die Summen aller Aufrufe. |
+| `[transkription]` | `quelle` (`api` oder `lokal`), `modell` (`""` bei lokal; `"ohne Abschrift: <Grund>"` bei einer lokalen Ablage ohne Text, siehe „Lokal ohne Abschrift“), `prompt_version` (0 bei lokal), `datum`, `input_tokens`, `output_tokens`, optional `kosten_usd` (Dezimaltext in USD, z. B. `"0.123456"`: die gemessenen Kosten aller Aufrufe dieser Abschrift, jeder zu Modell- und Cache-Preis; nur bei neuen API-Abschriften, ältere Begleitdateien ohne den Schlüssel bleiben gültig und byteidentisch). Bei einem langen PDF in mehreren Aufrufen stehen hier die Summen aller Aufrufe. |
 | `[transkription.stand]` | Fingerabdrücke der zuletzt vom Modell geschriebenen Felder (siehe „Neu transkribieren“); Gunnar fasst die Tabelle nicht an. |
 
 Der Kopf wird streng gelesen wie `akte.toml`: unbekannter oder fehlender Schlüssel, falscher Typ, ungültiges
@@ -254,6 +254,23 @@ alten Akten-Dokumente.
   Titelvorschlag kommen als Hinweis aus dem JSON; die Datei wird verschoben, das JSON danach entfernt.
 - `--lokal`: gilt wie ein Ablegen in `lokal/`.
 
+**Lokal ohne Abschrift.** Mit `--lokal` (und in `lokal/`, auch bei `dokumente mails --lokal`) wird auch eine
+Datei abgelegt, von der es keinen lokalen Text gibt: ein Scan ohne Textschicht, ein Bild (Foto eines
+Papiers), ein PDF, das der lokale Leser nicht öffnet, ein PDF mit Passwortschutz, eine beschädigte Datei. Das
+sind gerade die Papiere, die nie an die API sollen (Steuerbescheide von Angehörigen, Urkunden), aber ins Archiv
+gehören: Original unverändert, Begleitdatei ohne Abschrift, Titel aus dem Dateinamen (die Suche findet ihn),
+Datum wie bei jeder lokalen Ablage (bei einem Mail-Anhang das Mail-Datum, sonst keines: Name und Jahresordner
+nach dem Eingangstag, die Änderungszeit der Datei steht in der Herkunft), Herkunft vollständig, Akte und Schlagwörter wie sonst; die Ansicht zeigt das Original. Kein API-Aufruf, auch nicht für
+die Grenzen der API (Seiten, Bytes gelten für eine lokale Ablage nicht). Kenntlich in `[transkription]`:
+`quelle = "lokal"`, `modell = "ohne Abschrift: <Grund>"` mit dem Grund „Scan ohne Textschicht“, „Bild“, „PDF
+lokal nicht lesbar“, „passwortgeschützt“ oder „nicht lesbar oder beschädigt“ (`transcription/no_transcript.py`);
+der Index führt das in `transcription_model` (Liste: `transcription_model LIKE 'ohne Abschrift:%'`), keine neue
+Spalte. Die Vorschau zählt sie als Gruppe „nur lokal ohne Abschrift abgelegt“ (mit Grund je Datei; JSON:
+`ohne_abschrift`, je Datei `ohne_abschrift`); von der Liste „nicht aufgenommen“ verschwindet die Datei, sobald sie
+abgelegt ist. Gibt Gunnar so ein Papier später frei, füllt `finanz dokumente transkribieren <id> --api-erlauben`
+die Abschrift nach (ein Scan, ein Bild, ein lokal unlesbares PDF; ein geschütztes oder beschädigtes nicht) - die
+Markierung ist danach weg. Ohne `--lokal` ändert sich nichts.
+
 - Eine Datei im Archiv (`daten/dokumente/`) wird abgelehnt („liegt schon im Archiv“ - zuordnen mit
   `dokumente akte`, `dokumente tag`); das abgelegte Original selbst wird nie gelöscht.
 - Ein unerwarteter Fehler bei einer Datei (beschädigtes PDF, Abbruch der Verbindung) ist ein benannter
@@ -308,8 +325,8 @@ alten Akten-Dokumente.
    Seitenzahl kommt von PDFium, sonst ist sie unbekannt (ein Aufruf, die Kosten werden aus der Dateigröße geschätzt,
    eine Seite je 50 kB, bewusst hoch, und die Vorschau sagt es). Der Inhalt lässt sich dann nicht auf Bankunterlage
    prüfen (Ordner-, Datei-Name und gleiche Bytes gelten weiter; Vorschau-Gruppe „ohne Textschicht - nicht auf
-   Bankunterlage prüfbar“). Mit `--lokal` oder in `lokal/` scheitert so eine Datei (geprüft im Planer und im letzten Tor, `Intake.transcriber_for`) („PDF lässt sich
-   lokal nicht lesen … nichts gesendet“, Liste `nicht_lesbar`): ohne Textebene gibt es keine lokale Abschrift. Lehnt
+   Bankunterlage prüfbar“). Mit `--lokal` oder in `lokal/` wird so eine Datei **ohne Abschrift** abgelegt (siehe
+   unten „Lokal ohne Abschrift“), ebenso ein PDF mit Passwortschutz oder ein beschädigtes. Lehnt
    die API so ein PDF mit 400 ab (nichts berechnet), steht es als `nicht_lesbar` da, ohne bezahlten Fehlschlag, und
    zählt nicht zu den fünf API-Fehlern in Folge.
 3. `--limit N`: höchstens N Transkriptionen, der Rest steht als „wartet“ für den nächsten Lauf; jeder Lauf hat
@@ -562,8 +579,8 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 |---|---|---|
 | `gescheitert` (Gunnar wollte es ablegen, es ging nicht) | `zu_lang` | nicht teilbar: eine lange `.txt` oder eine einzelne Seite, die allein über der Ausgabegrenze eines Aufrufs liegt (siehe „Eingang“, Schritt 2) |
 | | `zu_gross` | über den Grenzen der API (600 Seiten, etwa 23,6 MB, Bildgröße), über den Grenzen der lokalen Leser (60 MB) oder ein ZIP-Archiv über den Grenzen von `ZipLimits` (ein Eintrag für das Archiv) |
-| | `nicht_lesbar` | Datei kaputt (auch PDFium kann sie nicht öffnen, nicht gesendet), PDF ohne lokalen Leser bei `--lokal`/`lokal/`, von der API mit 400 abgelehntes PDF (nichts berechnet), Mail oder Ordner nicht lesbar (dann wurden seine Dateien nicht gesehen) |
-| | `passwort` | PDF mit Passwortschutz (erkannt von PDFium, siehe „Eingang“, Schritt 2), Office-Datei oder ZIP-Archiv mit Passwort; wird nie gesendet; Gunnar entfernt den Schutz und legt die Datei in den Eingang |
+| | `nicht_lesbar` | Datei kaputt (auch PDFium kann sie nicht öffnen, nicht gesendet; mit `--lokal` wird sie ohne Abschrift abgelegt), von der API mit 400 abgelehntes PDF (nichts berechnet), Mail oder Ordner nicht lesbar (dann wurden seine Dateien nicht gesehen) |
+| | `passwort` | PDF mit Passwortschutz (erkannt von PDFium, siehe „Eingang“, Schritt 2), Office-Datei oder ZIP-Archiv mit Passwort; wird nie gesendet; Gunnar entfernt den Schutz und legt die Datei in den Eingang, oder legt sie mit `--lokal` ohne Abschrift ab |
 | | `dateityp` | Typ wird hier nicht gelesen (`.rtf`, `.tiff`, `.eml`, `.7z`, `.xlsb`, Unbekanntes …; Abschnitt „Andere Dateitypen“); der Text der Zeile nennt, wie die Datei hineinkommt; aus Ordnern, Mail-Anhängen und ZIP-Mitgliedern |
 | | `api_fehler` | nach einem bezahlten Aufruf gescheitert, oder wegen eines solchen früher nicht erneut gesendet (siehe „Bezahlt und gescheitert“) |
 | | `bankunterlage` | als Bankunterlage abgelehnt, geht nie an die API; auch eine Tabelle, die nach Kontoumsätzen aussieht (nur mit `--lokal` ablegen, und nur auf Gunnars Wort) |
@@ -721,7 +738,7 @@ Gilt für `intake`, `uebernehmen` und `mails`.
 ## Kontoauszüge gehen nie an die API
 
 Der Eingang des Archivs ist von dem der Bankimporte getrennt; trotzdem können Kontoauszüge in Ordnerbäumen
-und Mail-Anhängen stecken. Fünf Regeln halten sie von der API fern (`intake/bank_statement_guard.py`,
+und Mail-Anhängen stecken. Fünf Regeln (und eine ausdrückliche Ausnahme, siehe unten) halten sie von der API fern (`intake/bank_statement_guard.py`,
 `intake/bank_copies.py`); für die lokal gelesenen Typen (Tabellen, Office, XML …) und ZIP-Mitglieder kommt davor
 `BankRule` (`intake/bank_rule.py`, Abschnitt „Andere Dateitypen“): eine abgelehnte Datei heißt ebenfalls `bankunterlage`
 und geht nur mit `--lokal`. `BankRule` steht überall dort, wo der Wächter steht (Planer, letztes Tor, Neu-Transkription, Übernahme).
@@ -778,7 +795,8 @@ und geht nur mit `--lokal`. `BankRule` steht überall dort, wo der Wächter steh
 Geprüft wird im ersten Durchgang für jede Quelle, die an die API ginge (alle Wege), ein zweites Mal im
 letzten Tor (`Intake.transcriber_for`) und bei `dokumente transkribieren`. Eine abgelehnte Datei ist ein
 benannter Fehler dieser Datei (`kontoauszug_abgelehnt`; in der Vorschau „würde scheitern“), der Lauf geht
-weiter; sie lässt sich nur mit `--lokal` ablegen (nur Textebene). Auf der Liste „nicht aufgenommen“ steht sie
+weiter; sie lässt sich nur mit `--lokal` ablegen (Textebene, sonst ohne Abschrift) - oder Gunnar gibt sie
+ausdrücklich frei (siehe „Ausnahme“ unten). Auf der Liste „nicht aufgenommen“ steht sie
 mit Grund `bankunterlage`; der Text nennt, welche Regel griff (ganz gesperrter Bankordner, als Kontoauszug
 erkannt, gemischter Bankordner nicht prüfbar, Kopie).
 
@@ -786,6 +804,24 @@ erkannt, gemischter Bankordner nicht prüfbar, Kopie).
 die API freigegeben“ mit Zahl und - mit `--ausfuehrlich` oder bis 40 Dateien - jeder Datei einzeln; JSON:
 `aus_gemischtem_bankordner` (Liste der Quellen) und je Datei `gemischter_bankordner` (das Muster). Diese Liste
 vor dem echten Lauf lesen.
+
+**Ausnahme: von Gunnar freigegebene Bankunterlagen.** In `regeln/archivquellen.toml` steht der Pflichtschlüssel
+`[freigabe] bankunterlagen_sha256` (die leere Liste ist der Normalfall). Eine Datei, deren SHA-256 dort steht,
+lehnt **keine** Bankregel ab - Bankordner, gemischter Bankordner, vom Bankimport erkannt, sieht aus wie ein
+Auszug, Kopie (auch einer vom Bankimport abgelegten Datei), `BankRule` für Tabellen und Exporte -, sie geht den
+normalen Weg; Budget, Grenzen, Beipack und alles andere gelten wie sonst. Es zählt nur der Inhalt, nie Name oder
+Ordner: jede Kopie mit denselben Bytes ist ebenso freigegeben, und eine freigegebene Datei macht ihre Kopien
+anderswo nicht zu „Kopien einer Bankunterlage“. Entschieden wird an **einer** Stelle (`BankRule._decide` fragt
+`intake/bank_release.py`), nicht in jeder Regel; ein ZIP-Mitglied unter einem Bankordner **im** Archiv lässt sich
+vor dem Entpacken nicht hashen und bleibt abgelehnt (erst entpacken). Vorschau und Lauf nennen jede solche Datei
+mit Pfad als eigene Gruppe „von Gunnar freigegebene Bankunterlage“ (JSON: `freigegebene_bankunterlagen`, je Datei
+`freigegebene_bankunterlage`); ihre Begleitdatei bekommt oben die Kommentarzeile `# von Gunnar freigegebene
+Bankunterlage: trotz Bankregel an die API (…), <Datum>` (auch bei `dokumente transkribieren`). Ein Eintrag, der
+keine 64 Hex-Zeichen hat, oder ein fehlender Schlüssel hält jeden Lauf an. **Eintragen:** die SHA-256 der Datei
+bilden (PowerShell `Get-FileHash <datei>`), als Text in die Liste schreiben, dahinter als Kommentar Datum und
+Anlass, dann `finanz dokumente intake <datei> --dry-run --ausfuehrlich` (die Gruppe muss sie nennen) und erst
+dann ohne `--dry-run`. **Agenten tragen nur auf Gunnars ausdrückliche Anweisung für benannte Dateien ein** - nie
+eine Datei, weil sie abgelehnt wurde, nie einen ganzen Ordner.
 
 **Grenzen:** `banking` kennt nur Sparkasse-Layouts; für andere Banken trägt allein die Regel 3, ein reines
 Stichwortverfahren (ein Fehlalarm lässt sich mit `--lokal` ablegen). Ein **Scan ohne Textebene** ist am
@@ -999,11 +1035,15 @@ ohne_absender = []       # Firmen-Domains, nie Privatpersonen: 'dokumente mails'
 bankunterlagen = ["Beispiel Bank"]           # Ordnernamen (Muster): nur Auszüge, der ganze Ordner geht nie an die API
 bankunterlagen_gemischt = ["*kontoausz*"]    # Auszüge und andere Papiere: jede Datei wird am Inhalt geprüft
 ausschluss = [".git", ".venv", "node_modules", "*_files"]   # Ordnernamen: nie gelesen
+[freigabe]
+bankunterlagen_sha256 = []   # SHA-256 von Bankunterlagen, die Gunnar ausdrücklich für die API freigegeben hat
 ```
 
 `bankunterlagen`, `bankunterlagen_gemischt` und `ausschluss` sind Muster für einzelne Ordnernamen (NFC,
 Groß-/Kleinschreibung egal, `fnmatch`), `ohne_absender` Teile einer Adresse. Was die beiden Bank-Listen
-bewirken, steht unter „Kontoauszüge gehen nie an die API“ (Regeln 1, 4 und 5).
+bewirken, steht unter „Kontoauszüge gehen nie an die API“ (Regeln 1, 4 und 5). `[freigabe]
+bankunterlagen_sha256` ist Pflicht (leer ist der Normalfall), je Eintrag 64 Hex-Zeichen, dahinter als Kommentar
+Datum und Anlass; was sie bewirkt, steht dort unter „Ausnahme“.
 
 **`[beipack]`** (freiwillig: fehlt die Tabelle oder ein Schlüssel, gibt es keine Muster und alles geht hinein;
 was dasteht, wird so streng geprüft wie der Rest): Dateinamen von Shop-Beipack, das nicht ins Archiv muss

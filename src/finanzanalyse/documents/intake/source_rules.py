@@ -11,6 +11,8 @@ one the analysis module reads its rules from - RulesRoot: <repo>/regeln, or sett
     [beipack]                 # optional: shop enclosures left out by file name (BoilerplateNames)
     woerter = [...]           # words anywhere in the name ('agb', 'widerrufsbelehrung')
     namen = [...]             # the whole name ('datenschutz')
+    [freigabe]
+    bankunterlagen_sha256 = [...]     # sha256 of bank documents Gunnar released for the API (BankRelease)
 
 The file is required and read strictly, failing closed (it guards the bank folders): a missing or
 unreadable file, an unknown or a missing table or key, or a value that is not a list of texts is an
@@ -19,7 +21,9 @@ convenience list, so a missing table or key means "no patterns" (everything goes
 direction); what stands there is checked as strictly as the rest. An empty list is a decision written into
 the file: 'ohne_absender = []' and 'ausschluss = []' as they stand; 'bankunterlagen = []' only together
 with 'keine_bankunterlagen = true' in [ordner] (and that flag with a non-empty list is an error too);
-'bankunterlagen_gemischt = []' as it stands (no mixed folders).
+'bankunterlagen_gemischt = []' as it stands (no mixed folders); 'bankunterlagen_sha256 = []' as it stands
+(no bank document released - the normal state). Each entry of bankunterlagen_sha256 must be 64 hex
+characters (stored lower case); anything else stops the run with the entry named.
 
 A file below a folder of both lists counts as below a whole bank folder (the stricter rule).
 
@@ -29,6 +33,7 @@ from __future__ import annotations
 
 import fnmatch
 import os
+import re
 import tomllib
 import unicodedata
 from dataclasses import dataclass
@@ -44,7 +49,7 @@ from .intake_error import IntakeError
 class SourceRules:
     FILE_NAME = "archivquellen.toml"
     TABLES = {"mail": ("ohne_absender",), "ordner": ("bankunterlagen", "bankunterlagen_gemischt", "ausschluss"),
-              "beipack": ("woerter", "namen")}
+              "beipack": ("woerter", "namen"), "freigabe": ("bankunterlagen_sha256",)}
     OPTIONAL_TABLES = ("beipack",)                 # absent: no patterns (see the module docstring)
     NO_BANK_FOLDERS = "keine_bankunterlagen"      # [ordner]: the one way to say 'bankunterlagen = []' on purpose
 
@@ -53,6 +58,7 @@ class SourceRules:
     mixed_bank_folders: tuple[str, ...] = ()       # statements and other papers: judged per file (BankStatementGuard)
     excluded_folders: tuple[str, ...] = ()
     boilerplate: BoilerplateNames = BoilerplateNames()
+    released_bank_files: tuple[str, ...] = ()     # sha256 Gunnar released from the bank rule (BankRelease)
 
     # --- loading -------------------------------------------------------------------------------------
     @classmethod
@@ -114,7 +120,16 @@ class SourceRules:
             raise IntakeError(f"{where}: {e}") from None
         return cls(excluded_senders=values["ohne_absender"], bank_folders=values["bankunterlagen"],
                    mixed_bank_folders=values["bankunterlagen_gemischt"], excluded_folders=values["ausschluss"],
-                   boilerplate=boilerplate)
+                   boilerplate=boilerplate, released_bank_files=cls._hashes(values["bankunterlagen_sha256"], where))
+
+    @staticmethod
+    def _hashes(values: tuple[str, ...], where: str) -> tuple[str, ...]:
+        """[freigabe] bankunterlagen_sha256: each a sha256 (64 hex characters), lower case"""
+        for value in values:
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", value):
+                raise IntakeError(f"{where}: [freigabe] bankunterlagen_sha256: '{value}' ist keine sha256 "
+                                  "(64 Hex-Zeichen erwartet)")
+        return tuple(dict.fromkeys(v.lower() for v in values))
 
     # --- matching ------------------------------------------------------------------------------------
     @staticmethod
