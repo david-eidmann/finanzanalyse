@@ -11,10 +11,12 @@ from banking.bank_files import CAMT_HEADER, LEGACY_HEADER, camt_row, write_spark
 from banking.pdf.invented_statement import InventedStatement
 from banking.pdf.statement_pdf_writer import StatementPdfWriter
 from documents.intake.intake_case import IntakeCase
+from documents.intake.scan_pdf_writer import ScanPdfWriter
 from documents.mailsource.mails_case import MailsCase
 from finanzanalyse.banking.pdf.layout_detector import LayoutDetector
 from finanzanalyse.documents.intake.bank_statement_error import BankStatementError
 from finanzanalyse.documents.intake.bank_statement_guard import BankStatementGuard
+from finanzanalyse.documents.intake.scan_page_probe import ScanPageProbe
 from finanzanalyse.documents.intake.source_rules import SourceRules
 from finanzanalyse.documents.intake.statement_suspicion import StatementSuspicion
 
@@ -167,7 +169,7 @@ class MixedBankFolderTest(IntakeCase):
         self.assertEqual(refused, {"auszug.pdf", "scan.pdf", "foto.jpg", "scan_kopie.pdf"})
         self.assertIn("ist ein Kontoauszug (vom Bankimport erkannt)", files["auszug.pdf"]["grund"])
         self.assertIn("liegt im gemischten Bankordner '*kontoausz*'", files["scan.pdf"]["grund"])
-        self.assertIn("keine Textschicht", files["scan.pdf"]["grund"])
+        self.assertIn("Seite 1 ohne Textschicht", files["scan.pdf"]["grund"])
         self.assertIn("Dateityp '.jpg'", files["foto.jpg"]["grund"])
         self.assertIn("Kopie einer Bankunterlage", files["scan_kopie.pdf"]["grund"])
         self.assertEqual(files["angebot.pdf"]["gemischter_bankordner"], "*kontoausz*")
@@ -189,11 +191,15 @@ class MixedBankFolderTest(IntakeCase):
         with self.assertRaisesRegex(BankStatementError, "PDF lässt sich lokal nicht lesen"):
             guard.check(path, None, locally_unreadable=True)
         (self.outside / "Kontoauszüge").mkdir()
-        half = StatementPdfWriter().write(self.outside / "Kontoauszüge" / "halb.pdf",
-                                          [[(50, 50, "Erfundener Brief der Beispielbank")], []])
+        half = ScanPdfWriter().write(self.outside / "Kontoauszüge" / "halb.pdf",
+                                     [(LETTER, 0), ((), 1.0)])        # page 2: an image only
         self.assertTrue(guard.is_refused_bank_file(half), "a page without text layer: not checkable")
-        with self.assertRaisesRegex(BankStatementError, r"1 Seite\(n\) ohne Textschicht"):
-            guard.check(half, "Erfundener Brief der Beispielbank\n[kein Text auf dieser Seite]")
+        with self.assertRaisesRegex(BankStatementError, "Seite 2 ohne Textschicht"):
+            guard.check(half, "<!-- Seite 1 -->\n\n" + " ".join(LETTER) + "\n\n<!-- Seite 2 -->\n\n"
+                        "[kein Text auf dieser Seite]\n")
+        blank = StatementPdfWriter().write(self.outside / "Kontoauszüge" / "leer.pdf",
+                                           [[(50, 50 + 20 * i, t) for i, t in enumerate(LETTER)], []])
+        self.assertFalse(guard.is_refused_bank_file(blank), "a truly empty page is no reason to refuse")
         broken = self.put(self.outside / "Kontoauszüge" / "kaputt.pdf", b"%PDF-1.4 kein echtes pdf")
         self.assertTrue(guard.is_refused_bank_file(broken), "what cannot be read cannot be released")
         self.assertFalse(guard.is_refused_bank_file(self.outside / "anderswo" / "kaputt.pdf"),
@@ -201,14 +207,20 @@ class MixedBankFolderTest(IntakeCase):
 
     def test_a_scan_whose_text_layer_is_only_a_footer_is_not_checkable_there(self):
         guard = BankStatementGuard(SourceRules(mixed_bank_folders=("*kontoausz*",)))
-        footer = self.pdf(self.outside / "Kontoauszuege" / "scan.pdf", "Gescannt mit ErfundenScan")
-        letter = self.pdf(self.outside / "Kontoauszuege" / "brief.pdf", *LETTER)
+        footer = ScanPdfWriter().write(self.outside / "Kontoauszuege" / "scan.pdf",
+                                       [(("Gescannt mit ErfundenScan",), 0.95)])    # page image + footer
+        short = self.pdf(self.outside / "Kontoauszuege" / "anschreiben.pdf", "Erfundene Beispielbank eG",
+                         "Anbei erhalten Sie die gewuenschten Unterlagen.")            # born digital, 9 words
         self.assertTrue(guard.is_refused_bank_file(footer))
-        self.assertFalse(guard.is_refused_bank_file(letter), "a normal letter is still released")
-        with self.assertRaisesRegex(BankStatementError, "zu wenig Text auf Seite 1 zum Prüfen: 3 Wörter, mindestens 40"):
+        self.assertFalse(guard.is_refused_bank_file(short), "a short born-digital letter is checkable: released")
+        with self.assertRaisesRegex(BankStatementError, "Seite 1 ist ein Scan mit zu wenig Text zum Prüfen: "
+                                                        "3 Wörter, mindestens 40"):
             guard.check(footer, FOOTER_ONLY)
-        outside = self.pdf(self.outside / "anderswo" / "scan.pdf", "Gescannt mit ErfundenScan")
+        outside = ScanPdfWriter().write(self.outside / "anderswo" / "scan.pdf",
+                                        [(("Gescannt mit ErfundenScan",), 0.95)])
         guard.check(outside, FOOTER_ONLY)       # outside mixed folders: as before, not refused
+        with mock.patch.object(ScanPageProbe, "pages", side_effect=RuntimeError("kaputt")):
+            self.assertTrue(guard.is_refused_bank_file(short), "page images not readable: refused")
 
 
 class SuspicionTest(IntakeCase):

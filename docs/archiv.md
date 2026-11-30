@@ -611,9 +611,13 @@ und Mail-Anhängen stecken. Fünf Regeln halten sie von der API fern (`intake/ba
    wie überall, dazu: **was sich nicht prüfen lässt, wird abgelehnt** (Grund „liegt im gemischten Bankordner
    '…' … und lässt sich nicht als Kontoauszug ausschließen (…)“): jeder Typ außer PDF (Bilder, `.txt`/CSV,
    alles andere; ohne Lesen), ein PDF, das der lokale Leser nicht öffnet, ein PDF mit einer Seite ohne
-   Textebene oder mit einer Seite, deren Textebene weniger als 40 Wörter hat (`PaperShape.MIN_WORDS_PER_PAGE`;
-   etwa ein Scan mit nur der Fußzeile der Scan-App - Grund „zu wenig Text auf Seite N zum Prüfen“), ein
-   unlesbares oder passwortgeschütztes PDF. Nur ein Text-PDF, das die Prüfung besteht, geht wie
+   Textebene (eine wirklich leere Seite - kein Text, kein Bild, keine Zeichnung - ist kein Grund), ein PDF mit
+   einer **Scan-Seite** mit weniger als 40 Wörtern Textebene (`PaperShape.MIN_WORDS_PER_PAGE`; Grund „Seite N
+   ist ein Scan mit zu wenig Text zum Prüfen“ - etwa nur die Fußzeile der Scan-App), ein unlesbares oder
+   passwortgeschütztes PDF. Scan-Seite heißt: Rasterbilder bedecken mindestens **die Hälfte** der Seitenfläche
+   (`ScanPageProbe.MIN_COVERAGE` = 0,5; Bildflächen auf die Seite beschnitten und addiert). Eine digital
+   erzeugte Seite mit wenig Text (kurzes Anschreiben, zweite Seite eines Angebots) ist prüfbar: ihre Textebene
+   ist alles, was sie zeigt. Lassen sich die Bilder einer Seite nicht lesen, wird die Datei abgelehnt. Nur ein Text-PDF, das die Prüfung besteht, geht wie
    jedes andere Dokument an die API. Das Muster `*kontoausz*` ist absichtlich weit (echte Ordner heißen
    „kontoauszügge matchen“ u. ä.). Liegt eine Datei unter Ordnern beider Listen, gilt Regel 1.
 5. **Gleiche Bytes:** geprüft wird der Inhalt, nicht nur der Pfad. Bei einem Ordnerlauf werden zuerst alle
@@ -644,7 +648,9 @@ an die API gehen darf (siehe „Eingang“, Schritt 2): Regel 2 entfällt für e
 Bankordner nicht abgelehnt, nur weil sich sein Inhalt nicht prüfen lässt; die Regeln 1, 3, 4 und 5 gelten.
 Ein Scan, dessen Textebene nur eine Fußzeile der Scan-App ist, hat zwar Text auf jeder Seite, doch Regel 3
 sieht nur diese Fußzeile: außerhalb gemischter Bankordner geht er wie bisher durch; in einem gemischten
-Bankordner wird er abgelehnt (Regel 4, „zu wenig Text auf Seite N zum Prüfen“). Die Vorschau führt
+Bankordner wird er abgelehnt, wenn das Seitenbild mindestens die Hälfte der Seite bedeckt (Regel 4, „Seite N
+ist ein Scan mit zu wenig Text zum Prüfen“). Ein kleineres Bild mit wenig Text gilt als digital erzeugte Seite
+und geht durch. Die Vorschau führt
 solche Dateien als eigene Gruppe „ohne Textschicht - nicht auf Bankunterlage prüfbar“ (PDFs mit mindestens einer
 Seite ohne Textebene, PDFs, die der lokale Leser nicht öffnet, Bilder; mit Zahl, Seiten und Pfaden): Gunnar sieht vor dem echten Lauf, was davon an die
 API ginge. Bankordner gehören deshalb in `regeln/archivquellen.toml`.

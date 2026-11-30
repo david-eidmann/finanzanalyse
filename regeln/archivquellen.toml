@@ -8,8 +8,10 @@ ohne_absender = []                # company domains (never private persons): 'do
 # bankunterlagen_gemischt: folders that hold statements AND other papers (bank letters, invoices), same matching;
 # required, an empty list is allowed. Each file there is judged by its content: refused when the bank import
 # recognises it, when it looks like a statement, or when it cannot be checked (not a PDF - images, csv, txt, any
-# other type -, a PDF not readable locally, a page without text layer or with under 40 words of it, e.g. a scan
-# whose text is only the scan app's footer); only a text PDF that passes goes to the API like any other document. Only the refused files protect their copies elsewhere. '*kontoausz*' is
+# other type -, a PDF not readable locally, a non-empty page without text layer, or a scan page - images cover at
+# least half of it - with under 40 words of text, e.g. only the scan app's footer); a born-digital page with little
+# text is checkable. Only a text PDF that passes goes to the API like any other document. Only the refused files
+# protect their copies elsewhere. '*kontoausz*' is
 # deliberately wide: real folder names are spelled inconsistently ('kontoauszügge matchen'). A folder in both
 # lists counts as a whole bank folder. The preview ('--dry-run --ausfuehrlich') names every file a mixed folder
 # releases.

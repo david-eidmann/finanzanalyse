@@ -14,9 +14,12 @@
 4. the file lies below a folder named in [ordner] bankunterlagen_gemischt (statements and other
    papers in one folder) and cannot be checked by rules 2 and 3: anything but a PDF (refused by
    check_path before it is read: images, .txt/CSV exports, any other type), a PDF the local reader
-   cannot open, a PDF with a page without a text layer, or with a page of fewer than
-   PaperShape.MIN_WORDS_PER_PAGE words (a scan whose text layer is only a scan-app footer). A mixed folder is the normal guard plus
-   "uncheckable = refused"; only a text PDF that passes rules 2 and 3 goes on (fail closed).
+   cannot open, a PDF with a page without a text layer (a truly empty page - ScanPageProbe.blank -
+   aside), or with a scan page (ScanPageProbe.scan: images cover at least half of it) of fewer than
+   PaperShape.MIN_WORDS_PER_PAGE words - a scan whose text layer is only a scan-app footer. A
+   born-digital page with little text is checkable: its text layer is all it shows. Page images that
+   cannot be read: refused. A mixed folder is the normal guard plus "uncheckable = refused"; only a
+   text PDF that passes rules 2 and 3 goes on (fail closed).
 
 The bytes are protected as well (BankCopies: a copy of a file the run refuses as a bank document -
 every file below a whole bank folder, the refused files of a mixed one, is_refused_bank_file - or of
@@ -53,6 +56,7 @@ from ..transcription.page_markers import PageMarkers
 from .bank_statement_error import BankStatementError
 from .file_inspection import FileInspection
 from .paper_shape import PaperShape
+from .scan_page_probe import ScanPageProbe
 from .source_rules import SourceRules
 from .statement_suspicion import StatementSuspicion
 
@@ -121,25 +125,39 @@ class BankStatementGuard:
             self._refuse_unchecked(path, "kein PDF")
         if locally_unreadable:
             self._refuse_unchecked(path, "PDF lässt sich lokal nicht lesen")
-        if local_text is None:
-            self._refuse_unchecked(path, "keine Textschicht")
-        empty = local_text.count(LocalTextExtractor.EMPTY_PAGE)
-        if empty:
-            self._refuse_unchecked(path, f"{empty} Seite(n) ohne Textschicht")
-        for number, words in self._words_per_page(local_text):
-            if words < PaperShape.MIN_WORDS_PER_PAGE:
-                self._refuse_unchecked(path, f"zu wenig Text auf Seite {number} zum Prüfen: {words} Wörter, "
-                                             f"mindestens {PaperShape.MIN_WORDS_PER_PAGE} - etwa ein Scan, dessen "
-                                             "Textschicht nur eine Fußzeile ist")
+        short = [(n, text) for n, text in self._pages(local_text)
+                 if text == LocalTextExtractor.EMPTY_PAGE or len(text.split()) < PaperShape.MIN_WORDS_PER_PAGE]
+        if local_text is not None and not short:
+            return
+        try:
+            looks = ScanPageProbe.pages(path)
+        except Exception as e:      # noqa: BLE001 - fail closed: what cannot be looked at is not sent
+            log.warning("%s: page images not readable", path.name, exc_info=e)
+            self._refuse_unchecked(path, f"Bilder der Seiten nicht lesbar ({type(e).__name__})")
+        if local_text is None:      # no text layer on any page: only a wholly empty PDF may go on
+            short = [(n, LocalTextExtractor.EMPTY_PAGE) for n in range(1, len(looks) + 1)]
+        for number, text in short:
+            if not 1 <= number <= len(looks):
+                self._refuse_unchecked(path, f"Seite {number} nicht gefunden")
+            look = looks[number - 1]
+            if text == LocalTextExtractor.EMPTY_PAGE:
+                if not look.blank:
+                    self._refuse_unchecked(path, f"Seite {number} ohne Textschicht")
+            elif look.scan:
+                self._refuse_unchecked(path, f"Seite {number} ist ein Scan mit zu wenig Text zum Prüfen: "
+                                             f"{len(text.split())} Wörter, mindestens "
+                                             f"{PaperShape.MIN_WORDS_PER_PAGE} - etwa nur die Fußzeile der Scan-App")
 
     @staticmethod
-    def _words_per_page(local_text: str) -> list[tuple[int, int]]:
-        """(page number, words) of the local text, page by page along its markers (none: one page)"""
+    def _pages(local_text: str | None) -> list[tuple[int, str]]:
+        """(page number, its text) along the page markers of the local text (no marker: one page)"""
+        if local_text is None:
+            return []
         matches = list(PageMarkers.PATTERN.finditer(local_text))
         if not matches:
-            return [(1, len(local_text.split()))]
+            return [(1, local_text.strip())]
         ends = [m.start() for m in matches[1:]] + [len(local_text)]
-        return [(int(m.group(1)), len(local_text[m.end():end].split())) for m, end in zip(matches, ends)]
+        return [(int(m.group(1)), local_text[m.end():end].strip()) for m, end in zip(matches, ends)]
 
     def _refuse_unchecked(self, path: Path, why: str) -> None:
         folder = self.rules.is_mixed_bank_path(path)
