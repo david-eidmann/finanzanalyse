@@ -74,6 +74,51 @@ class CorrespondentSelectionTest(unittest.TestCase):
         self.assertEqual(("keine_regel", ""), self.judge(entry, rules=rules))
 
 
+class SenderOnlyCorrespondentTest(unittest.TestCase):
+    """'von:' entries: only the sender (From) counts - the sent mail of one of Gunnar's own mailboxes"""
+    BOX = "buero@familienbetrieb.example"
+
+    def setUp(self):
+        self.rules = replace(S.rules(), private_correspondents=CorrespondentList(
+            ["von:" + self.BOX, "von:werkstatt.example", "!von-nie@werkstatt.example"]))
+
+    def judge(self, entry):
+        return MailTextSelection(self.rules, AddressExclusion(()), frozenset()).judge(entry, self.rules.is_own(entry))
+
+    def test_sent_from_the_address_is_taken_whatever_the_subject(self):
+        for subject in ("Fenster und Türen", "Angebot Dachfenster", "Ihr Paket ist unterwegs"):
+            with self.subTest(subject):
+                self.assertEqual((None, "korrespondent_privat_von"),
+                                 self.judge(S.mail(subject, sender=f"Büro <{self.BOX}>", to="kunde@privat.example")))
+        self.assertEqual(("korrespondent_privat_von", "von:" + self.BOX),
+                         self.rules.correspondent(S.mail("Termin", sender=self.BOX.upper())))
+
+    def test_mail_received_at_the_address_is_not_taken(self):
+        for entry in (S.mail("Fenster und Türen", sender="kunde@privat.example", to=self.BOX),
+                      S.mail("Fenster und Türen", sender="kunde@privat.example", to=f"x@privat.example, {self.BOX}"),
+                      S.mail("Fenster und Türen", sender="kunde@privat.example", to="lager@werkstatt.example")):
+            with self.subTest(entry.to_addrs):
+                self.assertEqual(("keine_regel", ""), self.judge(entry))
+
+    def test_domain_form_and_exception(self):
+        self.assertEqual((None, "korrespondent_privat_von"),
+                         self.judge(S.mail("Fenster", sender="meister@team.werkstatt.example")))
+        self.assertEqual(("keine_regel", ""), self.judge(S.mail("Fenster", sender="von-nie@werkstatt.example")))
+
+    def test_generic_list_and_plain_entries(self):
+        rules = replace(S.rules(), correspondents=CorrespondentList(["von:werkstatt.example", "planungsbuero.example"]))
+        self.assertEqual(("korrespondent_von", "von:werkstatt.example"),
+                         rules.correspondent(S.mail("Fenster", sender="a@werkstatt.example")))
+        self.assertEqual(("korrespondent", "planungsbuero.example"),
+                         rules.correspondent(S.mail("Fenster", sender="a@privat.example", to="b@planungsbuero.example")))
+
+    def test_bad_syntax_fails(self):
+        for entry in ("von:", "von:kein eintrag", "!von:werkstatt.example", "von werkstatt.example"):
+            with self.subTest(entry), self.assertRaises(MailTextError) as caught:
+                CorrespondentList([entry], "settings.toml [mailtexte] korrespondenten")
+            self.assertIn(repr(entry), str(caught.exception))
+
+
 class CorrespondentSettingsTest(unittest.TestCase):
     def test_private_list_is_read_from_settings(self):
         ctx = SimpleNamespace(config=Config.from_dict({"mailtexte": {"korrespondenten": PRIVATE}}))

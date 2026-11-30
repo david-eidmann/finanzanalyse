@@ -3,12 +3,12 @@ words and lists from regeln/mailtexte.toml (MailTextRules).
 
 A mail is a seed when it is not deleted, no attachment of it is archived (by message key), no
 address of it is excluded ([mail] ohne_adresse - AddressExclusion) and its kind is taken - or, when
-the subject would not take it, an address of it (sender, To or Cc) is a listed correspondent
-(MailTextRules.correspondent: settings.toml [mailtexte] korrespondenten, then [korrespondenten]
+the subject would not take it, an address of it (sender, To or Cc; for a 'von:' entry only the sender)
+is a listed correspondent (MailTextRules.correspondent: settings.toml [mailtexte] korrespondenten, then [korrespondenten]
 adressen); that rescue beats the advertising words, the kinds that are not taken and the mass senders,
 never a marketing sender (unless Gunnar wrote the mail). Each seed carries the rule that took it (the
-kind's name, korrespondenz, korrespondent or korrespondent_privat). Every other
-mail gets ONE reason: adresse_ausgeschlossen, geloescht, anhang_im_archiv, werbung, the kind's name,
+kind's name, korrespondenz, korrespondent or korrespondent_privat, each + '_von' for a 'von:' entry).
+Every other mail gets ONE reason: adresse_ausgeschlossen, geloescht, anhang_im_archiv, werbung, the kind's name,
 massenabsender, korrespondenz (when [korrespondenz] aufnehmen = false) or keine_regel.
 
 The pool for grouping holds every mail that is not deleted and not address-excluded (seeds and the

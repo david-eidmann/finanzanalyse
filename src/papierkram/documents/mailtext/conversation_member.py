@@ -13,7 +13,7 @@ class ConversationMember:
     entry: MailCatalogEntry
     seed: bool
     own: bool
-    rule: str = ""                 # seed: the kind's name, korrespondenz, korrespondent(_privat); companion: ""
+    rule: str = ""                 # seed: the kind's name, korrespondenz, korrespondent(_privat)(_von); companion: ""
 
     @property
     def when(self) -> datetime | None:

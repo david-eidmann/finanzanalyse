@@ -59,7 +59,9 @@ absender = ["check24.de", "gmxnet.de", "audible.de", "studentensteuererklaerung.
 #   korrespondenten = ["name@firma.de", "firma.de", "!newsletter@firma.de"]
 # Eine Zeile ist eine ganze Adresse oder eine Domain (gilt auch für ihre Unterdomains); '!' davor: diese Adresse
 # (oder Domain) zählt nie, auch wenn ihre Domain auf der Liste steht. Geprüft wird jede Adresse der Mail
-# (Absender, An, Cc) - deine eigene Mail an eine solche Gegenseite zählt also mit.
+# (Absender, An, Cc) - deine eigene Mail an eine solche Gegenseite zählt also mit. 'von:' davor ('von:buero@firma.de',
+# 'von:firma.de'): zählt nur als Absender - für ein eigenes Postfach, dessen gesendete Mails du willst, nicht alles,
+# was dort ankam; Regel dann "korrespondent_von" bzw. "korrespondent_privat_von".
 adressen = ["bafa.de", "bafa.bund.de", "bafa.noreply@formular-versendung.de", "kfw.de", "elster.de", "bzst.de",
             "deutsche-rentenversicherung.de"]
 

@@ -1157,6 +1157,10 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
     Ein Eintrag ist eine ganze Adresse oder eine Domain (samt Unterdomains, `@firma.de` gilt wie `firma.de`); `!` davor:
     diese Adresse oder Domain zählt nie (Newsletter, Umfragen derselben Firma). Geprüft wird **jede** Adresse der Mail
     (Absender, An, Cc): auch Gunnars eigene Mail an eine solche Gegenseite wird aufgenommen, egal ob sie Finanzmail ist.
+    `von:` vor dem Eintrag (`von:buero@firma.de`, `von:firma.de`) zählt nur den **Absender** (From): so kommt alles,
+    was Gunnar aus einem eigenen Postfach geschrieben hat, ins Archiv, nicht aber, was dort nur ankam (Adresse nur in
+    An oder Cc); Regel `korrespondent_privat_von` bzw. `korrespondent_von`. `!` gilt weiter für jede Adresse der Mail
+    und schlägt beide Arten von Einträgen (`!von:` gibt es nicht).
     Die Liste greift, wo der Betreff die Mail **nicht** aufnehmen würde (Werbewort, Art mit `aufnehmen = false`, keine
     Regel, Massenabsender); eine Art, die aufnimmt, behält ihren Namen. Nie gilt sie für eine Mail von einem
     Werbeabsender (`[werbung] absender_muster`/`absender`, außer Gunnar hat sie geschrieben). Gelöschte Mails, Mails mit
@@ -1168,7 +1172,7 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   Gunnar bearbeitet die Datei im Editor (Agenten schlagen Zeilen vor); nach einer Änderung zeigt `--dry-run` sofort,
   was sich ändert. Die Vorschau nennt auch die Zahl der Dokumente nach der Regel der ersten Studie (Vergleich).
   **Welche Regel genommen hat:** Jede ausgewählte Mail trägt die Regel, die sie aufnahm (Name der Art, `korrespondenz`,
-  `korrespondent` für `[korrespondenten]`, `korrespondent_privat` für Gunnars Liste). Der Kopf nennt „Ausgewählt je
+  `korrespondent` für `[korrespondenten]`, `korrespondent_privat` für Gunnars Liste, je mit `_von` für einen `von:`-Eintrag). Der Kopf nennt „Ausgewählt je
   Regel: …“ (JSON `mailtexte.auswahl.regeln`), jede Gesprächszeile „Regel …“ (JSON je Gespräch `regeln`). In der
   Begleitdatei des Dokuments steht die Regel nicht.
 - **Nicht ausgewählte Mails ansehen** (`--nicht-ausgewaehlt`): nicht ausgewählte Mails werden gezählt und nie als Zeile der
@@ -1674,7 +1678,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `[akten] verzeichnis` | Ort von `akten/` (für die Übernahme und die Akten-Prüfung) |
 | `[eingang] ordner` | voller Pfad des schnellen Eingangs für `papierkram eingang` (`""` schaltet ihn ab); ohne Angabe `<Repo>/inbox`, nur beim Standard-Datenverzeichnis |
 | `[privat] nur_lokal`, `familienname` | Namen, deren Träger nie an die API gehen (siehe „Private Namen“) |
-| `[mailtexte] korrespondenten` | Gunnars persönliche Gegenseiten (Adresse, Domain, `!` = Ausnahme), deren Mails `dokumente mailtexte` immer aufnimmt (siehe „Mail-Texte als Dokumente“, Auswahl) |
+| `[mailtexte] korrespondenten` | Gunnars persönliche Gegenseiten (Adresse, Domain, `von:` = nur als Absender, `!` = Ausnahme), deren Mails `dokumente mailtexte` immer aufnimmt (siehe „Mail-Texte als Dokumente“, Auswahl) |
 
 Alle Schlüssel sind optional; Standardwerte stehen im Code.
 

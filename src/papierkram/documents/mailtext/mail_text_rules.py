@@ -58,6 +58,7 @@ class MailTextRules:
     private_correspondents: CorrespondentList = CorrespondentList()   # settings.toml (load() only)
 
     CORRESPONDENT, PRIVATE_CORRESPONDENT = "korrespondent", "korrespondent_privat"    # the rules' names
+    SENDER_ONLY_SUFFIX = "_von"           # a 'von:' entry took it: korrespondent_von, korrespondent_privat_von
 
     # --- loading -------------------------------------------------------------------------------------
     @classmethod
@@ -200,12 +201,14 @@ class MailTextRules:
 
     def correspondent(self, entry: MailCatalogEntry) -> tuple[str, str] | None:
         """(rule name, entry as written) when an address of the mail (sender, To, Cc) is a listed
-        correspondent - the private list first; None otherwise"""
+        correspondent, for a 'von:' entry only the sender (rule name + '_von') - the private list first;
+        None otherwise"""
         for name, listed in ((self.PRIVATE_CORRESPONDENT, self.private_correspondents),
                              (self.CORRESPONDENT, self.correspondents)):
-            hit = listed.match(entry.addresses)
+            hit = listed.match(entry.addresses, entry.from_addr)
             if hit is not None:
-                return name, hit
+                written, sender_only = hit
+                return name + (self.SENDER_ONLY_SUFFIX if sender_only else ""), written
         return None
 
     def is_mass_sender(self, domain: str) -> bool:

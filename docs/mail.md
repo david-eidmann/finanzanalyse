@@ -90,7 +90,7 @@ Der Mail-Index wird nur gelesen. Alles Weitere: `docs/archiv.md`, Abschnitt „M
 **Der Ein-Schritt-Weg für Mail-Texte:** `papierkram dokumente mailtexte` legt nicht die Anhänge, sondern den Schriftwechsel selbst
 ab: Es liest den ganzen Index über `MailCatalog`, wählt die Mails nach `regeln/mailtexte.toml` (Betreff-Arten und
 `[korrespondenten]`) und Gunnars Korrespondentenliste (`[mailtexte] korrespondenten` in settings.toml, Absender oder
-Empfänger), fasst sie zu Gesprächen
+Empfänger; `von:` vor dem Eintrag: nur als Absender), fasst sie zu Gesprächen
 zusammen und legt jedes Gespräch als ein Dokument ins Archiv (Mails werden dafür über `MessageReader`/`MessageParser`
 gelesen, der Index nur gelesen). Zuerst `--dry-run`; ein echter Lauf schickt die Lesefassungen an die Claude-API und kostet
 Geld, Gunnars Wort vorausgesetzt. Mails von oder an gemeinsame Postfächer (`[mail] ohne_adresse`) legt weder dieses noch

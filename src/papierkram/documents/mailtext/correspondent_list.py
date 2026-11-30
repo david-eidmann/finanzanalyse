@@ -11,8 +11,13 @@ Two lists, one format:
 An entry is
     'name@firma.de'    exactly this address;
     'firma.de'         every address at this domain or a sub-domain of it ('@firma.de' is the same);
+    'von:name@firma.de' / 'von:firma.de'
+                       sender only: counts when the address is the SENDER (From) of the mail, never when it
+                       merely stands in To or Cc - for one of Gunnar's own mailboxes, whose sent mail he wants
+                       but not everything it received;
     '!name@firma.de'   this address never counts as a correspondent (also '!news.firma.de'): an exception
-                       inside a listed domain, e.g. its newsletter address; it wins over every entry of the list.
+                       inside a listed domain, e.g. its newsletter address; it wins over every entry of the list
+                       (both kinds) and applies to every address of the mail ('!von:' does not exist).
 Case does not matter. A wrong entry is a MailTextError naming the file and the entry."""
 from __future__ import annotations
 
@@ -28,18 +33,22 @@ class CorrespondentList:
     SETTINGS_SECTION, SETTINGS_KEY = "mailtexte", "korrespondenten"
     ADDRESS = re.compile(r"[^@\s!,;<>]+@[^@\s!,;<>]+\.[^@\s!,;<>]+")
     DOMAIN = re.compile(r"[^@\s!,;<>]+\.[^@\s!,;<>]+")
+    SENDER_ONLY = "von:"
 
     def __init__(self, entries: Iterable[str] = (), where: str = "korrespondenten"):
         self.entries: tuple[str, ...] = tuple(e.strip() for e in entries)
         include, exclude = [], []
         for entry in self.entries:
             folded = self.fold(entry)
-            target = exclude if folded.startswith("!") else include
-            folded = folded.lstrip("!").lstrip("@")
-            if not (self.ADDRESS.fullmatch(folded) or self.DOMAIN.fullmatch(folded)):
+            excepted = folded.startswith("!")
+            folded = folded.lstrip("!")
+            sender_only = folded.startswith(self.SENDER_ONLY)
+            folded = folded.removeprefix(self.SENDER_ONLY).strip().lstrip("@")
+            if not (self.ADDRESS.fullmatch(folded) or self.DOMAIN.fullmatch(folded)) or (excepted and sender_only):
                 raise MailTextError(f"{where}: {entry!r} ist weder eine Adresse ('name@firma.de') noch eine Domain "
-                                    "('firma.de'); eine Ausnahme beginnt mit '!'")
-            target.append((entry, folded))
+                                    "('firma.de'); 'von:' davor: nur als Absender, eine Ausnahme beginnt mit '!' "
+                                    "(ohne 'von:')")
+            (exclude if excepted else include).append((entry, folded, sender_only))
         self._include = tuple(include)
         self._exclude = tuple(exclude)
 
@@ -64,14 +73,20 @@ class CorrespondentList:
     def __bool__(self) -> bool:
         return bool(self._include)
 
-    def match(self, addresses: Iterable[str]) -> str | None:
-        """the entry (as written) that one of the addresses hits; an address an exception hits never counts"""
+    def match(self, addresses: Iterable[str], sender: str = "") -> tuple[str, bool] | None:
+        """(the entry as written, sender-only?) of the first entry that one of the addresses (sender, To, Cc)
+        hits - a sender-only entry only by the sender; an address an exception hits never counts"""
         if not self._include:
             return None
+        every, senders = self._usable(addresses), self._usable([sender])
+        return next(((entry, sender_only) for entry, pattern, sender_only in self._include
+                     if any(self._hits(pattern, a) for a in (senders if sender_only else every))), None)
+
+    def _usable(self, addresses: Iterable[str]) -> list[str]:
+        """the bare addresses, folded, without those an exception hits"""
         folded = [found for a in addresses if a and a.strip()
                   for found in (AddressExclusion.ADDRESS.findall(self.fold(a)) or [self.fold(a)])]
-        folded = [a for a in folded if not any(self._hits(pattern, a) for _, pattern in self._exclude)]
-        return next((entry for entry, pattern in self._include if any(self._hits(pattern, a) for a in folded)), None)
+        return [a for a in folded if not any(self._hits(pattern, a) for _, pattern, _ in self._exclude)]
 
     @staticmethod
     def _hits(pattern: str, address: str) -> bool:
