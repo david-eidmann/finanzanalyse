@@ -120,6 +120,7 @@ class IntakePlanner:
                 return p
             removed = self._removed().get(p.sha256)
             if removed is not None:         # Gunnar took this content out of the archive: left out
+                result.removed = True
                 raise RemovedDocumentError(source.path.name, removed)
             leader = self._by_sha.get(p.sha256)
             if leader is not None:

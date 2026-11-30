@@ -39,6 +39,7 @@ class IntakeFileResult:
     too_long: bool = False             # refused: the transcript would not fit into one answer (OutputLimit)
     paid_failure: bool = False         # refused: the content failed after a paid call before (PaidFailures)
     left_out: bool = False             # no paper (a type left out on purpose, a decoration html): not a failure
+    removed: bool = False              # left out: Gunnar removed this content (removal record), with left_out
     header_only: bool = False          # read locally (docx, xlsx, csv ...): the API only fills the header
     no_text_pages: int = 0             # for the API: pages without text layer - not checkable for a statement
     mixed_bank_folder: str | None = None   # for the API: released by this mixed bank folder (checked, no statement)

@@ -42,6 +42,17 @@ Nicht gesichert: `mail_index.db` (Cache, neu aufbaubar), das Log, `inbox\` (der 
   jeder Aktenzuordnung. Eine geänderte Begleitdatei wird **ohne Warnung** erneut hochgeladen, ihr früherer
   SHA-256 bleibt in `replaced` des Manifests und die frühere Kopie in der Cloud. Bei einer Bankdatei
   warnt der Lauf weiterhin.
+- **Entfernte Dokumente** (`finanz dokumente entfernen --ja`, `docs/archiv.md`, „Entfernen“): die einzige Ausnahme vom
+  „Manifest wächst nur“. Jeder `backup run` liest den Vermerk `daten\dokumente\entfernt.toml` (Klasse
+  `RemovedDocuments`) und löscht aus der Cloud-Kopie die Manifest-Einträge jedes dort genannten, nicht wieder
+  zugelassenen Dokuments (über den Pfad von Original und Begleitdatei oder den SHA-256 von Original und Begleitdatei,
+  samt früherer Stände in `replaced`): erst das neue Manifest, dann die Blobs, die kein anderer Eintrag mehr nennt.
+  Liegt lokal wieder eine Datei unter dem Pfad, bleibt ihr Eintrag. Die Ausgabe nennt es („N entfernte Dokumente aus
+  der Sicherung gelöscht“). Nur der Vermerk löst das aus: eine bloß fehlende Datei behält ihren Eintrag
+  (`missing_since`). Ist der Vermerk unlesbar, wird nichts gelöscht und der Lauf warnt. Die lokalen Sicherungen
+  (`daten\backups`) enthalten keine Archivdateien, nur DB-Stände; deren Indexzeilen verschwinden mit der Rotation.
+  Ein wieder zugelassenes Dokument wird wie jede Datei neu gesichert, sobald es wieder im Archiv liegt. Der Vermerk
+  selbst wird mitgesichert.
 - **Sicherheitskopien:** vor jeder Schema-Migration einer bestehenden DB
   (`finanz-before-migration-…db`) und vor jedem Restore (`finanz-before-restore-…db`), je die neuesten 5. Dazu `finanz-before-damaged-…db`:
   Bytekopie einer Datenbank, die beim Restore nicht mehr lesbar war und ersetzt wurde (nie rotiert).
@@ -132,7 +143,10 @@ wird als Problem gemeldet (das Cloud-Ziel schlägt fehl); jeder Teil wird für s
 **fehlen** (jede Kopie wird gegen ihren SHA-256 geprüft). Eine vorhandene Datei mit anderem Inhalt wird nie
 überschrieben; der Lauf vermerkt sie („lokal anders als in der Sicherung, später geändert?“). Eine fehlende
 Datei, deren Inhalt lokal unter einem anderen Pfad liegt (von Hand verschoben), kommt nicht ein zweites Mal
-zurück. Beim Sichern wird eine Datei, die zwischen Auflisten und Hochladen verschwindet, übergangen (der
+zurück. Ein Dokument im Vermerk `entfernt.toml` (nicht wieder zugelassen) kommt nie zurück, auch wenn ein älteres
+Manifest es noch nennt: der Vermerk wird zuerst zurückgeholt und dann gelesen, der Bericht nennt die Zahl („N von
+Gunnar entfernte(s) Dokument(e) nicht zurückgeholt“); ist er unlesbar, ist das ein Problem und nichts wird
+zurückgehalten. Beim Sichern wird eine Datei, die zwischen Auflisten und Hochladen verschwindet, übergangen (der
 nächste Lauf vermerkt sie als fehlend), statt den ganzen Baum scheitern zu lassen. Kamen Dateien
 zurück, weist er darauf hin, dass `finanz dokumente reindex` nur nötig ist, wenn die Datenbank älter ist als
 die zurückgeholten Dateien (der Index ist ein Spiegel der Begleitdateien, `docs/archiv.md`).
@@ -195,9 +209,5 @@ Werkzeug: `age` (<https://github.com/FiloSottile/age/releases>, eine einzelne `a
 - Alte Stände geänderter Begleitdateien (Blobs in `dokumente\`) werden nie aufgeräumt.
 - Eine Begleitdatei, die seit dem letzten `backup run` geändert wurde, meldet `verify` als „noch nicht
   gesichert“, bis der nächste `backup run` sie hochgeladen hat.
-- Mit `finanz dokumente entfernen --ja` entfernte Dokumente (`docs/archiv.md`, „Entfernen“) bleiben in der Cloud:
-  ihre Manifest-Einträge bekommen `missing_since`, die Blobs bleiben, `verify` ist stimmig. `restore --dokumente` holt
-  sie als „fehlend“ wieder zurück. Ein Abgleich mit dem Vermerk `entfernt.toml` (in der Cloud löschen bzw. beim
-  Restore auslassen) ist noch nicht gebaut.
 - Ein älterer Stand einer Begleitdatei lässt sich nur von Hand zurückholen (Manifest, `replaced`, Schritt 5);
   `restore` bringt nur fehlende Dateien zurück und nie einen früheren Stand.

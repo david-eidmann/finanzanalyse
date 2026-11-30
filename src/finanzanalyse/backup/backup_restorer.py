@@ -22,6 +22,7 @@ from .backup_layout import BackupLayout
 from .backup_report import BackupReport
 from .backup_service import BackupService
 from .mirrored_tree import MirroredTree
+from .removed_documents import RemovedDocuments
 
 log = logging.getLogger("finanzanalyse.backup.restore")
 
@@ -180,7 +181,17 @@ class BackupRestorer:
         manifest = self.service.load_manifest(cipher, tree)
         restored = present = 0
         local: set[str] | None = None     # sha256 of every local file, read when first needed
-        for rel, entry in manifest.entries.items():
+        removed: RemovedDocuments | None = None
+        skipped: set[str] = set()
+        # the removal record first: what it names must not come back (an older manifest may still list it)
+        entries = sorted(manifest.entries.items(), key=lambda item: item[0] != RemovedDocuments.RECORD_NAME)
+        for rel, entry in entries:
+            if tree.name == RemovedDocuments.TREE and rel != RemovedDocuments.RECORD_NAME:
+                if removed is None:
+                    removed = self._removed(report)
+                if removed.blocks(rel, entry):
+                    skipped.add(removed.paths.get(rel) or removed.shas[entry.sha256])
+                    continue
             try:
                 target = tree.local_path(rel)
             except BackupError as e:
@@ -217,5 +228,18 @@ class BackupRestorer:
                 continue
             restored += 1
         report.note(f"{tree.label_plural} ({tree.name}): {restored} wiederhergestellt, {present} waren schon da.")
+        if skipped:
+            report.note(f"{len(skipped)} von Gunnar entfernte(s) Dokument(e) nicht zurückgeholt (Vermerk "
+                        f"{RemovedDocuments.RECORD_NAME}; wieder zulassen: 'finanz dokumente entfernen "
+                        "--wiederzulassen <id>').")
         if restored and tree.restore_hint:
             report.note(tree.restore_hint)
+
+    def _removed(self, report: BackupReport) -> RemovedDocuments:
+        """the removal record as it lies now (restored first); unreadable: a problem, and nothing is held
+        back - a document that has to be removed again is better than one that is lost"""
+        try:
+            return RemovedDocuments.load(self.data_dir)
+        except BackupError as e:
+            report.problem(str(e))
+            return RemovedDocuments()

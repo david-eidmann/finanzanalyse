@@ -24,6 +24,9 @@ class RemovalIntakeTest(IntakeCase):
         self.assertEqual(self.store_files(), [RemovalRecord.FILE_NAME])
 
         again = self.drop("brief_nochmal.txt", LETTER)
+        preview = self.ok("dokumente", "intake", "--dry-run", "--ausfuehrlich")
+        self.assertIn("bewusst ausgelassen (von Gunnar entfernt)", preview)
+        self.assertNotIn("keine Unterlage):", preview)
         out = self.ok("dokumente", "intake")
         self.assertIn("von Gunnar entfernt", out)
         self.assertEqual(self.indexed(), [], "the next run does not bring it back")

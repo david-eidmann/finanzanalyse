@@ -234,7 +234,7 @@ class IntakeReportText:
             facts = ", ".join(t for t in (x.kind, self._size(x.size_bytes),
                                           f"{x.pages} S." if x.pages else None, x.route) if t)
             if x.left_out:
-                verdict = f"{self.LEFT_OUT}: {x.reason}"
+                verdict = f"{'bewusst ausgelassen (von Gunnar entfernt)' if x.removed else self.LEFT_OUT}: {x.reason}"
             elif x.reason:
                 verdict = f"würde scheitern: {x.reason}"
             elif x.preview == S.P_TWIN:

@@ -62,8 +62,8 @@ class DokumenteEntfernenCommand(Command):
             ctx.output.info(f"  Fassungen von {i.sha256[:8]}: Hauptdokument ist jetzt {i.new_main.sha256[:8]} "
                             f"{i.new_main.file_name}")
         ctx.output.info("Der nächste Eingang lässt diese Dateien aus ('entfernt' auf der Liste 'nicht aufgenommen'); "
-                        "zurück mit 'finanz dokumente entfernen --wiederzulassen <id>'. Die Cloud-Sicherung behält "
-                        "ihre Kopien (siehe docs/archiv.md, „Entfernen“).")
+                        "zurück mit 'finanz dokumente entfernen --wiederzulassen <id>'. Der nächste "
+                        "'finanz backup run' löscht sie auch aus der Cloud-Sicherung.")
         return 0
 
     # --- selection and preview -----------------------------------------------------------------------

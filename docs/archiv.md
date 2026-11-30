@@ -1234,13 +1234,13 @@ finanz dokumente entfernen --wiederzulassen <id>
 - **Weg zurück:** `--wiederzulassen <id>` (mindestens 8 Zeichen) markiert den Eintrag mit `wieder_zugelassen_am` und
   `_von`; er bleibt als Geschichte stehen, hält die Datei aber nicht mehr fern. Der nächste Eingang, der die Datei
   sieht, legt sie neu ab (mit neuer Abschrift und Herkunft; Schlagwörter, Akten und Verknüpfungen von früher stehen im
-  Vermerk und werden nicht von selbst wiederhergestellt). Liegt die Datei nirgends mehr, holt man Original und
-  Begleitdatei von Hand aus der Cloud-Sicherung (`docs/backup.md`, „Von Hand“: die Blobs heißen nach `id` und
-  `begleitdatei`) und legt das Original in den Eingang.
-- **Sicherung:** der Vermerk liegt im Archivordner und wird mitgesichert. Die Cloud-Sicherung **behält** die
-  entfernten Dateien (das Manifest vermerkt sie als `missing_since`, die Blobs bleiben); `backup verify` ist danach
-  stimmig. Achtung: `backup restore --dokumente` holt fehlende Dateien zurück, also auch entfernte; danach liegen sie
-  wieder im Archiv (der Vermerk hält nur den Eingang fern) und müssen erneut entfernt werden.
+  Vermerk und werden nicht von selbst wiederhergestellt). Die Datei muss dafür noch irgendwo liegen (Mail, Ordner):
+  die Cloud-Sicherung hat sie nach dem nächsten `backup run` nicht mehr.
+- **Sicherung:** der Vermerk liegt im Archivordner und wird mitgesichert. Der nächste `backup run` löscht entfernte
+  Dokumente auch aus der Cloud-Kopie (Manifest-Einträge und Blobs von Original und Begleitdatei; „N entfernte
+  Dokumente aus der Sicherung gelöscht“), `backup verify` ist davor und danach stimmig, und `backup restore
+  --dokumente` holt ein Dokument aus dem Vermerk nie zurück, auch nicht aus einem älteren Manifest (`docs/backup.md`).
+  Bis zu diesem Lauf liegen sie noch in der Cloud.
 - Agenten führen `--ja` nur auf Gunnars ausdrückliche Anweisung für benannte Dokumente oder eine benannte Auswahl aus
   (`CLAUDE.md`).
 
@@ -1322,8 +1322,8 @@ Alle Schlüssel sind optional; Standardwerte stehen im Code.
 
 `daten/dokumente/` ist ein zweiter gespiegelter Baum der Cloud-Sicherung: je Datei einmal, verschlüsselt,
 unter dem SHA-256. Eine geänderte Begleitdatei (Schlagwort, Neu-Transkription) wird erneut hochgeladen;
-der frühere Stand bleibt in der Cloud. Der Vermerk `entfernt.toml` wird mitgesichert; entfernte Dokumente bleiben in
-der Cloud (siehe „Entfernen“). Einzelheiten und Wiederherstellung: `docs/backup.md`.
+der frühere Stand bleibt in der Cloud. Der Vermerk `entfernt.toml` wird mitgesichert; entfernte Dokumente löscht der
+nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiederherstellung: `docs/backup.md`.
 
 ## Grenzen
 

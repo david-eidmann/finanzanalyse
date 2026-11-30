@@ -26,6 +26,7 @@ from .cloud_identity import CloudIdentity
 from .database_snapshot import DatabaseSnapshot
 from .key_store import KeyStore
 from .mirrored_tree import MirroredTree
+from .removed_documents import RemovedDocuments
 from .target_result import TargetResult
 from .tree_manifest import TreeManifest
 
@@ -247,8 +248,28 @@ class BackupService:
             t.warnings.append(f"{tree.label} {rel} hat einen anderen Inhalt als bei der letzten Sicherung "
                               f"({tree.label_plural} sollen unverändert bleiben); der frühere Stand bleibt "
                               f"als {tree.name}\\{before}.age erhalten")
+        purged, blobs = self._purge_removed(tree, manifest, set(current), t)
         AtomicWriter(self.layout.cloud_tree_manifest(tree)).write_bytes(cipher.encrypt_bytes(manifest.to_json()))
+        for sha in sorted(blobs):       # only after the manifest no longer names them
+            self.layout.cloud_tree_blob(tree, sha).unlink(missing_ok=True)
+        if purged:
+            t.documents_purged += purged
+            log.info("%d removed document(s) deleted from the backup (%d blob(s))", purged, len(blobs))
         return uploaded
+
+    def _purge_removed(self, tree: MirroredTree, manifest: TreeManifest, present: set[str],
+                       t: TargetResult) -> tuple[int, set[str]]:
+        """the archive tree only: entries and blobs of documents on the removal record (RemovedDocuments);
+        an unreadable record purges nothing and is a warning"""
+        if tree.name != RemovedDocuments.TREE:
+            return 0, set()
+        try:
+            removed = RemovedDocuments.load(self.data_dir)
+        except BackupError as e:
+            log.warning("%s", e)
+            t.warnings.append(str(e))
+            return 0, set()
+        return removed.purge(manifest, present) if removed else (0, set())
 
     def _upload(self, cipher: AgeCipher, tree: MirroredTree, rel: str, sha: str) -> tuple[str, int]:
         """encrypts the file into <tree>/<sha>.age and hashes it again afterwards: a file that

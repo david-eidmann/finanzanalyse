@@ -1,10 +1,12 @@
 """'finanz dokumente entfernen' end to end with invented documents in a temp data dir: the preview changes
 nothing, --ja needs a reason, an address selection spares a document with another provenance, version
-links are repaired, booking links go into the record, a backup run after a removal is consistent."""
+links are repaired, booking links go into the record, a backup run after a removal deletes it from the
+cloud copy, a restore skips it, a re-admitted document is backed up again."""
 import datetime as dt
-import hashlib
 
 from documents.archive.archive_case import ArchiveCase
+from finanzanalyse.backup.backup_report import BackupReport
+from finanzanalyse.backup.backup_restorer import BackupRestorer
 from finanzanalyse.backup.backup_service import BackupService
 from finanzanalyse.backup.backup_verifier import BackupVerifier
 from finanzanalyse.backup.key_store import KeyStore
@@ -112,11 +114,38 @@ class RemovalTest(ArchiveCase):
         self.assertTrue(service.run(dt.date(2026, 11, 29)).ok)
         code, out, err = self.entfernen(self.private.sha256[:8], "--ja", "--grund", "Test")
         self.assertEqual(code, 0, out + err)
-        self.assertTrue(service.run(dt.date(2026, 11, 30)).ok)
-        report = BackupVerifier(service).verify(full=True)
-        self.assertTrue(report.ok, report.problems)
-        manifest = service.load_manifest(keys.cipher(), service.tree("dokumente"))
+        tree = service.tree("dokumente")
+        old_manifest = service.layout.cloud_tree_manifest(tree).read_bytes()
+        blobs = [service.layout.cloud_tree_blob(tree, s) for s in (self.private.sha256, self.private.sidecar_sha256)]
+        self.assertTrue(all(b.is_file() for b in blobs))
+        self.also_file.original_path.unlink()       # merely missing (no record): stays in the backup
+        result = service.run(dt.date(2026, 11, 30))
+        self.assertTrue(result.ok, result.errors)
+        self.assertIn("1 entfernte Dokumente aus der Sicherung gelöscht", result.targets[1].describe())
+        self.assertFalse(any(b.is_file() for b in blobs), "blobs of the removed document are gone")
+        manifest = service.load_manifest(keys.cipher(), tree)
         self.assertIsNone(manifest.entries[RemovalRecord.FILE_NAME].missing_since, "the record is backed up")
         removed = self.private.index_path.removeprefix("dokumente/")
-        self.assertEqual(manifest.entries[removed].missing_since, "2026-11-30",
-                         "the backup keeps the removed file as missing (by design, docs/backup.md)")
+        self.assertNotIn(removed, manifest.entries)
+        self.assertNotIn(removed.rsplit(".", 1)[0] + ".md", manifest.entries)
+        missing = self.also_file.index_path.removeprefix("dokumente/")
+        self.assertEqual(manifest.entries[missing].missing_since, "2026-11-30", "only the record purges")
+        report = BackupVerifier(service).verify(full=True)
+        self.assertTrue(report.ok, report.problems)
+
+        # an older manifest still listing the removed document: restore skips it
+        service.layout.cloud_tree_manifest(tree).write_bytes(old_manifest)
+        report = BackupReport()
+        BackupRestorer(service)._restore_tree(report, tree)
+        self.assertFalse(self.private.original_path.exists())
+        self.assertTrue(self.also_file.original_path.exists(), "a merely missing file comes back")
+        self.assertIn("1 von Gunnar entfernte(s) Dokument(e) nicht zurückgeholt", " ".join(report.lines))
+        self.assertEqual(report.problems, [])
+
+        # re-admitted: backed up again like any other file
+        self.assertEqual(self.entfernen("--wiederzulassen", self.private.sha256[:8])[0], 0)
+        again = self.put(b"%PDF erfunden D", slug="d", name="d.pdf")
+        self.assertTrue(service.run(dt.date(2026, 12, 1)).ok)
+        manifest = service.load_manifest(keys.cipher(), tree)
+        self.assertEqual(manifest.entries[again.index_path.removeprefix("dokumente/")].sha256, self.private.sha256)
+        self.assertTrue(service.layout.cloud_tree_blob(tree, self.private.sha256).is_file())
