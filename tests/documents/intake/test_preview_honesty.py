@@ -50,7 +50,7 @@ class CompactPreviewTest(IntakeCase):
         code, out, err = self.finanz("dokumente", "intake", str(self.outside), "--dry-run")
         self.assertEqual(code, 1, out + err)
         self.assertNotIn("notiz_00.txt", out, "still compact")
-        self.assertRegex(out, r"kaputt\.pdf: .*PDF lässt sich nicht lesen")
+        self.assertRegex(out, r"kaputt\.pdf: .*PDF ist beschädigt")
         self.assertIn("    abgelehnt: auszug.txt - '--ausfuehrlich' nennt alle mit Grund", out)
 
 

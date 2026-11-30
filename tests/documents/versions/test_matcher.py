@@ -110,7 +110,7 @@ class LookAlikeTest(VersionsCase):
         report = self.linker().listing()
         self.assertEqual(report.pending, [], [v.reason for v in report.pending])
         searched = self.linker().search()
-        self.assertEqual(searched.links, [])
+        self.assertEqual(searched.pending, [])
         return report.possible
 
     def test_two_orders_of_one_shop_on_one_day(self):

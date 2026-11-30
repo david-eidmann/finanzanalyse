@@ -1,4 +1,4 @@
-"""One link made (or, in a dry run, that would be made): this version now points at that main document
+"""One link made by hand ('dubletten verknuepfen'): this version now points at that main document
 (fassung_von), and why. A link is a pointer only - nothing is taken over between the two sidecars."""
 from __future__ import annotations
 

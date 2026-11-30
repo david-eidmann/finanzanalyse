@@ -1,6 +1,7 @@
 """Documents too long for one API answer (review M2): refused locally before any call - preview label
-'zu lang für einen Aufruf' - and a paid answer cut off at max_tokens is remembered per sha256, so the next
-run does not pay again; a higher [dokumente] max_output_tokens asks for another try. Invented data only."""
+'zu lang für einen Aufruf' - and a paid answer cut off at max_tokens is remembered per sha256 as a paid
+failure (preview 'schon bezahlt und gescheitert'), so the next run does not pay again; a higher
+[dokumente] max_output_tokens asks for another try. Invented data only."""
 import json
 
 from documents.intake.intake_case import IntakeCase
@@ -36,10 +37,11 @@ class TooLongIntakeTest(IntakeCase):
         self.run_fails("dokumente", "intake")
         self.assertEqual(self.api_names(), ["lang.txt"])
         out, _ = self.run_fails("dokumente", "intake")                   # the second run sends nothing
-        self.assertIn("schon einmal bezahlt und an der Grenze von 64000 Ausgabe-Tokens abgebrochen", out)
+        self.assertIn("schon einmal an die API geschickt und bezahlt", out)
+        self.assertIn("an der Grenze von 64000 Ausgabe-Tokens abgebrochen", out)
         self.assertEqual(self.api_names(), ["lang.txt"])
         code, out, _ = self.finanz("dokumente", "intake", "--dry-run", "--json")
-        self.assertEqual(json.loads(out)["dateien"][0]["vorschau"], "zu lang für einen Aufruf")
+        self.assertEqual(json.loads(out)["dateien"][0]["vorschau"], "schon bezahlt und gescheitert")
         settings = self.data / "settings.toml"
         settings.write_bytes(settings.read_bytes() + b"\n[dokumente]\nmax_output_tokens = 128000\n")
         del self.api.results["lang.txt"]

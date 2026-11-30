@@ -33,7 +33,8 @@ class DokumenteTranskribierenCommand(Command):
                     ctx.output.line(json.dumps({"fehler": str(e), **RetranscriptionResult.usage_dict(e.usage)},
                                                ensure_ascii=False, indent=1))
                 else:
-                    ctx.output.line(f"Kosten des fehlgeschlagenen Aufrufs: {e.usage.cost_text()}.")
+                    calls = f"der {e.usage.calls} fehlgeschlagenen Aufrufe" if e.usage.calls > 1 else                         "des fehlgeschlagenen Aufrufs"
+                    ctx.output.line(f"Kosten {calls}: {e.usage.cost_text()}.")
             raise
         ctx.backup_if_due()
         if args.json:

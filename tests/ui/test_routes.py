@@ -60,7 +60,7 @@ class RoutesTest(UiCase):
         self.assertIn("x", data["fehler"])
 
     # --- /api/nicht_aufgenommen --------------------------------------------------------------------------
-    def test_not_filed_lists_the_index_problems_and_the_placeholder(self):
+    def test_not_filed_lists_the_index_problems_and_the_sources(self):
         problems = (ArchiveProblem("begleitdatei", "dokumente/2026/a_b_12345678.md", "Kopf kaputt <script>"),
                     ArchiveProblem("name", "dokumente/2026/irgendwas.pdf", "passt nicht"))
         self.start_server(IndexState(dt.datetime(2026, 11, 29, 9, 30), problems=problems))
@@ -71,11 +71,10 @@ class RoutesTest(UiCase):
             "art": "begleitdatei", "art_text": ArchiveProblem.KIND_LABELS["begleitdatei"],
             "pfad": "dokumente/2026/a_b_12345678.md", "text": "Kopf kaputt <script>", "versteckt": True})
         self.assertFalse(data["index"]["probleme"][1]["versteckt"])
-        self.assertEqual(data["quellen"]["verfuegbar"], False)
-        self.assertEqual(data["quellen"]["eintraege"], [])
-        self.assertTrue(data["quellen"]["hinweis"])
+        self.assertEqual((data["quellen"]["verfuegbar"], data["quellen"]["eintraege"]), (True, []))
         _, app = self.json("/api/app")
         self.assertEqual((app["index"]["probleme"], app["index"]["versteckt"]), (2, 1))
+        self.assertEqual(app["nicht_aufgenommen"], {"gescheitert": 0})
 
     # --- /original/<id> --------------------------------------------------------------------------------
     def test_originals_by_type(self):

@@ -30,7 +30,21 @@ class UnsupportedDocumentError(TranscriptionError):
 
 
 class UnreadableDocumentError(TranscriptionError):
-    """the file claims a supported type but cannot be read (broken or encrypted PDF, bad image)"""
+    """the file claims a supported type but cannot be read locally (broken or encrypted PDF, bad
+    image). reader_error: the class name of the PDF reader's own exception ('' unknown) - PdfProbe
+    reads it to tell an encrypted file from a damaged one"""
+
+    def __init__(self, message: str, reader_error: str = ""):
+        super().__init__(message)
+        self.reader_error = reader_error
+
+
+class PasswordProtectedDocumentError(UnreadableDocumentError):
+    """a PDF that opens only with a password: never sent (the API cannot read it either)"""
+
+
+class BrokenDocumentError(UnreadableDocumentError):
+    """no PDF at all, or a PDF that no reader can open: never sent"""
 
 
 class DocumentTooLargeError(TranscriptionError):
@@ -62,6 +76,11 @@ class InvalidTranscriptionResponseError(TranscriptionError):
 class TranscriptionIncompleteError(TranscriptionError):
     """the transcript lacks page markers of pages the file has: it would look complete, so nothing is
     stored"""
+
+
+class TranscriptionStoppedError(TranscriptionError):
+    """a document transcribed in page ranges was stopped between two calls (the run's budget said no):
+    nothing is stored; usage holds every call made for it"""
 
 
 class ApiCallError(TranscriptionError):

@@ -39,7 +39,7 @@ class DokumenteIntakeCommand(Command):
             if not args.dry_run:
                 collector.ensure_zone()
             sources = collector.drop_zone()
-        report = intake.run(sources, collector.notes, collector.boilerplate)
+        report = intake.run(sources, collector.notes, collector.boilerplate, collector.not_filed)
         return IntakeOutput.finish(ctx, report, args.json,
                                    f"Gunnar, der Eingang {ctx.data_dir.documents_inbox} ist leer "
                                    "(Dateien für die API dorthin, vertrauliche nach lokal/).", args.ausfuehrlich)

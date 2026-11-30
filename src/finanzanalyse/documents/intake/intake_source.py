@@ -15,6 +15,8 @@ from pathlib import Path
 
 from ..archive.provenance import Provenance
 from ..mail_inbox_item import MailInboxItem
+from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_reason import NotFiledReason
 from ..transcription.transcription_hints import TranscriptionHints
 from .intake_presets import IntakePresets
 
@@ -33,6 +35,12 @@ class IntakeSource:
     mail_item: MailInboxItem | None = None
     provenance: Provenance | None = None
     explicit_move: bool = False
+    same_name_index: int = 1         # mail: the n-th attachment of this name in its mail (NotFiledKey)
+
+    def not_filed(self, reason: NotFiledReason, reason_text: str, sha256: str = "") -> NotFiledEntry:
+        """this source as an entry of the list 'nicht aufgenommen' (its key: source_key of the entry)"""
+        return NotFiledEntry.of_path(self.provenance, self.path, reason, reason_text, sha256=sha256,
+                                     same_name_index=self.same_name_index)
 
     def __post_init__(self):
         object.__setattr__(self, "path", Path(self.path))

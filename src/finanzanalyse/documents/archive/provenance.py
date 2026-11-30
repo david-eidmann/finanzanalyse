@@ -19,6 +19,9 @@ class Provenance:
     KINDS = (MAIL, FILE, INBOX)
     MAIL_KEYS = ("datum", "absender", "betreff", "anhang", "message_id", "mail_id")
     PATH_KEYS = ("pfad", "geaendert")
+    # the provenance columns of a table row (document_origin; document_not_filed names the first 'origin_kind')
+    COLUMNS = ("kind", "mail_date", "sender", "subject", "attachment", "message_key", "mail_id", "path",
+               "modified_at")
 
     art: str
     datum: dt.date | None = None            # mail: day of the mail
@@ -99,6 +102,21 @@ class Provenance:
         if self.anhang:
             text += f", Anhang {self.anhang}"
         return text
+
+    # --- table columns (document_origin, document_not_filed: the one mapping) -----------------------
+    def columns(self) -> tuple:
+        """the values for COLUMNS, in that order (dates ISO, missing ones None)"""
+        iso = lambda v: v.isoformat() if v is not None else None
+        return (self.art, iso(self.datum), self.absender, self.betreff, self.anhang, self.message_id,
+                self.mail_id, self.pfad, iso(self.geaendert))
+
+    @classmethod
+    def of_columns(cls, row, kind_column: str = "kind") -> "Provenance":
+        """from a row holding COLUMNS (kind_column: the name of the column holding the art)"""
+        return cls(row[kind_column], datum=dt.date.fromisoformat(row["mail_date"]) if row["mail_date"] else None,
+                   absender=row["sender"], betreff=row["subject"], anhang=row["attachment"],
+                   message_id=row["message_key"], mail_id=row["mail_id"], pfad=row["path"],
+                   geaendert=dt.datetime.fromisoformat(row["modified_at"]) if row["modified_at"] else None)
 
     def to_dict(self) -> dict:
         """art and the keys of this art (dates ISO, missing values None)"""

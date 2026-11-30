@@ -22,10 +22,12 @@ wird gelesen, nie verschoben oder geändert.
 ## Ablauf
 
 1. **Eingang ansehen:** `finanz dokumente intake --dry-run` (mit einem Ordner: `intake <ordner> --dry-run`).
-   Die Vorschau sendet nichts: Dateien, schon im Archiv, gleicher Text (kommt als Fassung ohne API), neu mit
+   Die Vorschau sendet nichts und legt nichts ab (sie frischt nur die Liste „nicht aufgenommen“ auf): Dateien, schon im Archiv, gleicher Text (kommt als Fassung ohne API), neu mit
    Seiten und geschätzten Kosten, was scheitern würde (dann Exit-Code 1 - kein Programmfehler, die Gründe
-   stehen in der Vorschau), was als Kontoauszug abgelehnt würde, was „zu lang für einen Aufruf“ ist und
-   welche Dateien „ohne Textschicht“ nicht auf Kontoauszug prüfbar sind (diese Gunnar nennen). Nennen, was
+   stehen in der Vorschau), was als Kontoauszug abgelehnt würde, was „zu lang für einen Aufruf“ ist (nur noch Nichtteilbares: lange `.txt`, einzelne Seite), was „schon bezahlt und
+   gescheitert“ ist (wird nicht erneut gesendet), welche PDFs in mehreren Aufrufen (Seitenbereichen) laufen und
+   wo die Seitenzahl unbekannt ist („Kosten aus der Dateigröße geschätzt“), und welche Dateien „ohne Textschicht“ nicht auf
+   Kontoauszug prüfbar sind (diese Gunnar nennen). Nennen, was
    wartet, wie viele Seiten insgesamt, welche Dateien an die API gingen und die geschätzten Kosten. Liegt nichts im Eingang, weiter mit Schritt 4. Fehlt der
    API-Schlüssel, sagt der Lauf, wohin er gehört (`.env`); den Schlüssel nie anzeigen.
 2. **Ablegen:** nur wenn Gunnar die Routine gestartet hat (oder ausdrücklich darum bat), ohne `--dry-run`:
@@ -33,17 +35,31 @@ wird gelesen, nie verschoben oder geändert.
    den Betrag genannt hat; `--parallel N` bleibt beim Standard 3). **Ein Ordnerbaum oder ein Rückstau nur
    nach Gunnars ausdrücklichem Ja zu genau dieser Vorschau** (Dateien, Seiten, Kosten, Budget).
    Meldet der Lauf „es läuft schon ein Archivlauf“, nicht die Sperrdatei löschen: Gunnar fragen.
+   **Lange PDFs** (über 37 Seiten) laufen von selbst in mehreren Aufrufen (Seitenbereichen, eine Begleitdatei) und
+   kosten mehr als eine einfache Seitenrechnung (jeder Aufruf liest das ganze PDF); vor dem echten Lauf die
+   Schätzung der Vorschau („geschätzt X USD in N Aufrufen“) nennen. Wird ein langes Dokument zwischen zwei Aufrufen
+   vom Budget angehalten, ist es bezahlt gescheitert (`budget`): Gunnar fragen, nur er entscheidet über `--nochmal`
+   und ein höheres `--budget`.
    Stoppt das Budget, steht der Rest als „wartet (Budget)“ da: berichten und Gunnar fragen, nicht selbst
    erhöhen. Das ist ein echter API-Aufruf und
    kostet Geld; Gunnars Start der Routine gilt als Anweisung, ein bloßes Nachfragen nach dem Stand nicht.
+   **Danach die Liste zeigen:** `finanz dokumente nicht-aufgenommen` (die letzte Zeile des Laufs nennt die Zahlen).
+   Die **gescheiterten** Quellen einzeln Gunnar nennen, mit Grund und dem, was er tun kann: `passwort` (Gunnar entfernt den Schutz
+   und legt die Datei in den Eingang), `zu_lang` (eine Seite allein zu lang bzw. lange `.txt`: von Hand teilen oder `--lokal`), `zu_gross` (über 600 Seiten oder
+   23,6 MB: teilen, verkleinern oder `--lokal`), `dateityp` (nicht
+   transkribierbar), `nicht_lesbar` (Datei prüfen oder neu besorgen), `bankunterlage` (nur Gunnar entscheidet über
+   `--lokal`), `api_fehler` (schon bezahlt, siehe Regeln), `nicht_versucht` (der nächste Lauf nimmt sie mit),
+   `fehler` (Text nennen). Die **ausgelassenen** (Beipack, Absender, Bilder, Ordnermuster) nur als Zahlen je Grund;
+   einzeln nur auf Wunsch (`--art ausgelassen`, `--grund <code>`).
 3. **Je neues Dokument berichten:** Was es ist (Absender, Titel, Datum, Betrag), was Gunnar bis wann tun
    muss (`handlungsbedarf`, `frist`, `faellig`), welche Akte erkannt wurde. Details: `finanz dokumente
    zeige <ref>` (`--text` nur, wenn die Abschrift gebraucht wird). Dubletten („schon da“) sind kein Fehler.
    Auch nennen: Dateien, die als **Fassung** (gleicher Text wie ein Archivdokument, ohne API) abgelegt wurden,
    und die sicheren und möglichen Dubletten aus dem Bericht (der Eingang verknüpft nie, er listet nur). Für mögliche Paare im ganzen Archiv:
-   `finanz dokumente dubletten` (Liste), `dubletten suchen --dry-run`, erst auf Gunnars Wort `suchen` oder
-   `verknuepfen <haupt> <fassung>` bzw. `trennen <a> <b>`; Fassungen zeigt `liste`/`suche` nur mit
-   `--mit-fassungen`.
+   `finanz dokumente dubletten` (Liste) oder `dubletten suchen` (ergänzt höchstens fehlende Textabdrücke,
+   **verknüpft nichts**, listet sichere und mögliche Paare mit dem Befehl je Paar). Die Paare Gunnar vorlegen
+   und erst auf sein Wort den Befehl der Liste ausführen: `verknuepfen <haupt> <fassung>` bzw. `trennen <a> <b>`;
+   Fassungen zeigt `liste`/`suche` nur mit `--mit-fassungen`.
 4. **Alles Offene:** `finanz dokumente fristen` (nach Datum, Überfälliges zuerst nennen; `--alle` nur auf
    Wunsch). Die Fristen der Verträge liefert `finanz akten list`.
 5. **Akten zuordnen**, wo es eindeutig ist: `finanz dokumente akte <ref> <bereich/akte>`. Gibt es für
@@ -58,10 +74,12 @@ wird gelesen, nie verschoben oder geändert.
 
 ## Bericht an Gunnar (deutsch, knapp)
 
-- Eine Zeile: wie viele Dokumente abgelegt, wie viele schon da (davon als Fassung abgelegt oder verknüpft),
+- Eine Zeile: wie viele Dokumente abgelegt, wie viele schon da (davon als Fassung abgelegt),
   wie viele fehlgeschlagen, ob das Budget gestoppt hat.
 - **Handeln** nach Dringlichkeit: was, bis wann, Betrag, Überfälliges zuerst.
 - **Neu abgelegt:** je Dokument eine Zeile (Absender, Titel, Akte).
+- **Nicht aufgenommen:** die gescheiterten Quellen einzeln mit Grund und dem, was Gunnar tun kann; die
+  ausgelassenen als Zahlen je Grund (`finanz dokumente nicht-aufgenommen`).
 - **Fehlgeschlagen:** welche Datei, warum; sie bleibt im Eingang liegen. Ein als Kontoauszug abgelehntes
   Dokument wird gemeldet und nie erzwungen (kein `--lokal`, nicht umbenennen oder verschieben); ob es mit
   `--lokal` abgelegt werden soll, entscheidet Gunnar.
@@ -81,6 +99,10 @@ wird gelesen, nie verschoben oder geändert.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
   ausdrücklich.
+- Ein Inhalt, für den die API schon bezahlt wurde und der nicht abgelegt werden konnte („schon bezahlt und
+  gescheitert“, Grund `api_fehler`), wird nie von selbst noch einmal gesendet. `--nochmal` sendet ihn mit Absicht
+  und **kostet wieder Geld**: nur auf Gunnars ausdrückliche Anweisung, wie jeder echte API-Aufruf; Kosten und
+  Grund des ersten Fehlschlags vorher nennen.
 - Scheitert eine Datei, bleibt sie im Eingang: sagen, welche und warum (Typ, zu groß, nicht lesbar,
   API-Fehler, Verweigerung, abgeschnittene Antwort). Nichts von Hand ins Archiv kopieren.
 - Opus (`--modell claude-opus-5-5`, teurer) nur für Handschrift oder schlechte Scans und erst nach Rückfrage:

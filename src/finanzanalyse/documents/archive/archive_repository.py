@@ -27,6 +27,7 @@ import logging
 import re
 import sqlite3
 from collections import Counter
+from decimal import Decimal
 from typing import Iterable
 
 from ...db.database import Database
@@ -303,11 +304,19 @@ class ArchiveRepository:
         return result
 
     def api_tokens_by_model(self) -> list[tuple[str, int, int]]:
-        """(model, input tokens, output tokens) summed over the documents transcribed by the API"""
+        """(model, input tokens, output tokens) summed over the documents transcribed by the API whose
+        sidecar holds no measured cost (transkription.kosten_usd - all sidecars written before it)"""
         return [(r["model"], int(r["input"] or 0), int(r["output"] or 0)) for r in self.db.query(
             "SELECT transcription_model AS model, SUM(input_tokens) AS input, SUM(output_tokens) AS output "
-            "FROM document WHERE transcription_source = 'api' GROUP BY transcription_model "
-            "ORDER BY transcription_model")]
+            "FROM document WHERE transcription_source = 'api' AND transcription_cost_usd IS NULL "
+            "GROUP BY transcription_model ORDER BY transcription_model")]
+
+    def api_measured_usd(self) -> Decimal:
+        """the measured cost (transkription.kosten_usd) summed over the API documents that hold one -
+        summed as decimals in Python, never as SQLite floats"""
+        return sum((Decimal(r["cost"]) for r in self.db.query(
+            "SELECT transcription_cost_usd AS cost FROM document WHERE transcription_source = 'api' "
+            "AND transcription_cost_usd IS NOT NULL")), Decimal(0))
 
     # --- tags ----------------------------------------------------------------------------------------
     def tag_spellings(self) -> dict[str, Counter]:
@@ -399,7 +408,7 @@ class ArchiveRepository:
                 refs.setdefault(r["sha256"], []).append(Reference(r["kind"], r["value"]))
             for r in self.db.query(f"SELECT * FROM document_origin WHERE sha256 IN ({marks}) "
                                    "ORDER BY sha256, position", part):
-                origins.setdefault(r["sha256"], []).append(self._origin(r))
+                origins.setdefault(r["sha256"], []).append(Provenance.of_columns(r))
             for r in self.db.query(f"SELECT sha256, other_sha256 FROM document_distinct WHERE sha256 IN ({marks}) "
                                    "ORDER BY rowid", part):
                 distinct.setdefault(r["sha256"], []).append(r["other_sha256"])
@@ -419,13 +428,6 @@ class ArchiveRepository:
                 versions.setdefault(v.main_sha, []).append(v)
         return [dataclasses.replace(d, version_files=tuple(versions[d.sha256])) if d.sha256 in versions else d
                 for d in docs]
-
-    @staticmethod
-    def _origin(r) -> Provenance:
-        return Provenance(
-            r["kind"], datum=dt.date.fromisoformat(r["mail_date"]) if r["mail_date"] else None, absender=r["sender"],
-            betreff=r["subject"], anhang=r["attachment"], message_id=r["message_key"], mail_id=r["mail_id"],
-            pfad=r["path"], geaendert=dt.datetime.fromisoformat(r["modified_at"]) if r["modified_at"] else None)
 
     @staticmethod
     def _document(r, tags, akten, refs, origins, distinct) -> ArchivedDocument:

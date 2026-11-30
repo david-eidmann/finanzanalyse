@@ -1,4 +1,6 @@
-"""The German text of a VersionReport, for 'dokumente dubletten' and the end of an intake report."""
+"""The German text of a VersionReport, for 'dokumente dubletten' and the end of an intake report.
+Nothing is ever linked automatically: every certain or possible pair names the exact commands
+(PairVerdict.commands) that link or separate it by hand."""
 from __future__ import annotations
 
 from .pair_verdict import PairVerdict
@@ -6,27 +8,20 @@ from .version_report import VersionReport
 
 
 class VersionReportText:
-    LINK_HINT = "'finanz dokumente dubletten verknuepfen <haupt> <fassung>'"
-    SEPARATE_HINT = "'finanz dokumente dubletten trennen <a> <b>'"
-
     def __init__(self, report: VersionReport):
         self.report = report
 
     def run_lines(self) -> list[str]:
-        """a search or the check after an intake: what was linked (the intake never links), what is
-        certain but not linked, what is possible, what failed"""
+        """a search or the check after an intake: fingerprints back-filled, what is certain, what is
+        possible (both only listed), what failed"""
         r = self.report
         lines = []
         if r.fingerprints:
             lines.append(f"Textabdruck aus der Textebene des Originals {'würde ergänzt' if r.dry_run else 'ergänzt'}: "
                          f"{len(r.fingerprints)} Dokument(e).")
-        if r.links:
-            lines.append(f"Fassungen {'würden verknüpft' if r.dry_run else 'verknüpft'} ({len(r.links)}) - beide "
-                         "Dateien bleiben unverändert, gezeigt wird das Papier einmal:")
-            lines += [f"  {link.line()}" for link in r.links]
         lines += self._pending()
         lines += self._possible()
-        lines += [f"Nicht verknüpft: {f}" for f in r.failures]
+        lines += [f"Fehlgeschlagen: {f}" for f in r.failures]
         lines += [f"Textebene nicht lesbar: {u}" for u in r.unreadable]
         return lines
 
@@ -54,16 +49,21 @@ class VersionReportText:
         r = self.report
         if not r.pending:
             return []
-        return [f"Sicher dasselbe Papier, noch nicht verknüpft ({len(r.pending)}) - 'finanz dokumente dubletten "
-                f"suchen' verknüpft sie, {self.SEPARATE_HINT} wenn nicht:"] + self._pairs(r.pending)
+        return [f"Sicher dasselbe Papier, noch nicht verknüpft ({len(r.pending)}) - nichts verknüpft. Bitte prüfen; "
+                "dasselbe Papier: den Befehl 'verknüpfen' unter dem Paar, verschieden: 'trennen':"] + self._pairs(r.pending)
 
     def _possible(self) -> list[str]:
         r = self.report
         if not r.possible:
             return []
         return [f"Mögliche Dubletten ({len(r.possible)}) - nur aufgelistet, nichts verknüpft. Dasselbe Papier: "
-                f"{self.LINK_HINT}; verschieden: {self.SEPARATE_HINT}:"] + self._pairs(r.possible)
+                "den Befehl 'verknüpfen' unter dem Paar, verschieden: 'trennen':"] + self._pairs(r.possible)
 
     @staticmethod
     def _pairs(verdicts: list[PairVerdict]) -> list[str]:
-        return [f"  {line}" for v in verdicts for line in v.line().split("\n")]
+        lines = []
+        for v in verdicts:
+            commands = v.commands()
+            lines += [f"  {line}" for line in v.line().split("\n")]
+            lines += [f"      verknüpfen: {commands['verknuepfen']}", f"      trennen:    {commands['trennen']}"]
+        return lines

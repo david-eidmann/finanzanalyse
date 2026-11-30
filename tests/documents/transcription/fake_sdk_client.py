@@ -1,6 +1,6 @@
 """A stand-in for anthropic.Anthropic: client.beta.messages.stream(**params) records the params and
 returns a context manager whose get_final_message() gives a canned message or raises a canned
-SDK exception. No network. Plus builders for messages and SDK exceptions."""
+SDK exception - the same outcome for every call, or (a list) one outcome per call in order. No network. Plus builders for messages and SDK exceptions."""
 from __future__ import annotations
 
 import json
@@ -35,6 +35,10 @@ class FakeMessages:
 
     def stream(self, **params):
         self.calls.append(params)
+        if isinstance(self.outcome, list):
+            if len(self.calls) > len(self.outcome):
+                raise AssertionError(f"call {len(self.calls)} was not expected")
+            return FakeStream(self.outcome[len(self.calls) - 1])
         return FakeStream(self.outcome)
 
 
@@ -61,13 +65,17 @@ def answer(**fields) -> dict:
 
 def message(data: dict | str | None = None, stop_reason: str = "end_turn", model: str = "claude-sonnet-5-5",
             input_tokens: int = 3000, output_tokens: int = 800, cache_read: int = 0, cache_write: int = 0,
-            blocks: list | None = None, category: str | None = None):
+            blocks: list | None = None, category: str | None = None, cache_write_1h: int = 0,
+            iterations: list | None = None):
     text = data if isinstance(data, str) else json.dumps(answer() if data is None else data, ensure_ascii=False)
     content = blocks if blocks is not None else [SimpleNamespace(type="thinking", thinking=""),
                                                 SimpleNamespace(type="text", text=text)]
     details = SimpleNamespace(type="refusal", category=category, explanation=None) if stop_reason == "refusal" else None
     usage = SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens,
-                            cache_creation_input_tokens=cache_write, cache_read_input_tokens=cache_read)
+                            cache_creation_input_tokens=cache_write, cache_read_input_tokens=cache_read,
+                            cache_creation=SimpleNamespace(ephemeral_1h_input_tokens=cache_write_1h,
+                                                           ephemeral_5m_input_tokens=cache_write - cache_write_1h),
+                            iterations=iterations)
     return SimpleNamespace(stop_reason=stop_reason, stop_details=details, content=content, usage=usage, model=model)
 
 

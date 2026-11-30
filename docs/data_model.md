@@ -19,7 +19,7 @@ Schemaänderungen nur über `src/finanzanalyse/db/migrations/NNNN_name.sql`. Num
 |---|---|
 | 0001-0099 | Fundament (Kerntabellen) |
 | 0100-0199 | banking |
-| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen) |
+| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen, `0202` nicht aufgenommen, bezahlt gescheitert, gemessene Kosten je Abschrift) |
 | 0300-0399 | analysis |
 | 0400-0499 | contracts |
 | 0500-0599 | depot |
@@ -37,7 +37,8 @@ Bereits angewandte Dateien werden nie geändert; Korrekturen kommen als neue Dat
 |---|---|---|
 | Wahrheitstabellen | `account`, `account_iban`, `import_file`, `bank_transaction`, `transaction_source`, `balance_checkpoint`, `category`, `category_rule`, `transaction_category`, `document_link`, `contract_transaction`, `security`, `depot_snapshot`, `depot_position` | Hier steht die Information zuerst; Verlust ist nur über das Backup behebbar. Die Depottabellen lassen sich nicht aus Rohdateien zurückholen, wenn die archivierten Exporte fehlen; jeder Snapshot ist eine Momentaufnahme. |
 | Index-Tabellen (Akten) | `contract`, `contract_payee`, `contract_premium`, `contract_note` | Spiegel von `akten/` (Ordnerbaum plus `akte.toml`). Jederzeit leerbar; `finanz akten sync` baut sie neu auf. |
-| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` (nicht `document_truncated_call`, siehe unten) | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `finanz dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
+| Index-Tabellen (Archiv) | `document`, `document_tag`, `document_akte`, `document_reference`, `document_fts`, `document_origin`, `document_distinct` | Spiegel der Begleitdateien in `daten/dokumente/` (Original plus `.md`). Jederzeit leerbar; `finanz dokumente reindex` baut sie neu auf, jeder lesende Befehl frischt sie vorher auf. |
+| Gedächtnis-Tabellen (Archiv) | `document_paid_failure`, `document_not_filed` | Kein Spiegel: sie betreffen Dateien, die **nicht** im Archiv liegen, und haben keine Begleitdatei. Nur in der DB, von `reindex` unberührt, ohne Fremdschlüssel auf `document`. `document_not_filed` stellt ein Lauf oder eine Vorschau über dieselben Quellen wieder her; `document_paid_failure` ist bezahltes Geld und wird nie automatisch gelöscht. |
 | Index-Tabelle (banking) | `booking_acknowledgement` | Angewandte Form der Entscheidungen aus `state.toml` (`[[banking.decisions]]`); wird bei jedem Import und von `finanz booking derive` komplett neu aufgebaut. |
 
 Damit eine Neuaufbau der Index-Tabellen nichts zerstört, verweist **keine Wahrheitstabelle per Fremdschlüssel
@@ -456,7 +457,7 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 - `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`; `ON DELETE SET NULL` auf `transaction_id`.
 - Der Vergleich `akte` gegen `buchung` deckt Beitragserhöhungen und Abweichungen zu den Unterlagen auf.
 
-## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` und `0201`, leerbar)
+## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` bis `0202`, leerbar)
 
 Die Wahrheit liegt in den Dateien unter `daten/dokumente/` (`docs/archiv.md`): je Dokument das Original und
 die Begleitdatei `<name>.md` mit TOML-Kopf und Abschrift. Diese Tabellen sind nur ein Index davon;
@@ -465,8 +466,9 @@ Begleitdateien lesen, verschwundene entfernen). Die Migration `0200` hat die alt
 der Dateien in `akten/`) gelöscht und neu angelegt: ein Index, es ging nichts verloren. Die Migration `0201`
 (nach `0200`) ergänzt zwei Spalten von `document` und die Tabellen `document_origin` und `document_distinct`;
 auch sie sind nur ein Spiegel der Begleitdateien (`[[herkunft]]`, `textabdruck`, `fassung_von`,
-`nicht_fassung_von`). Dazu kommt `document_truncated_call` - kein Spiegel, sondern ein Gedächtnis des
-Eingangs (siehe dort).
+`nicht_fassung_von`). Die Migration `0202` bringt `document_paid_failure` und `document_not_filed` - kein Spiegel, sondern das
+Gedächtnis des Eingangs (siehe dort); sie ergänzt `document.transcription_cost_usd`; `document_paid_failure` ersetzt die Tabelle `document_truncated_call` aus
+`0201` (die Zeilen werden mit Grund `abgeschnitten` übernommen, die alte Tabelle gelöscht).
 
 ### document
 
@@ -497,6 +499,7 @@ Ein Dokument je Zeile. Die Spalten entsprechen den Kopfschlüsseln der Begleitda
 | transcribed_on | TEXT | ja | Tag der Transkription (`[transkription] datum`). |
 | input_tokens | INTEGER | ja | Eingabe-Tokens, >= 0. |
 | output_tokens | INTEGER | ja | Ausgabe-Tokens, >= 0. |
+| transcription_cost_usd | TEXT | nein | Gemessene Kosten aller API-Aufrufe der Abschrift in USD als Dezimaltext (`[transkription] kosten_usd`; Migration `0202`, `ALTER TABLE`); `NULL` bei `lokal`, ohne bekannten Preis und bei Begleitdateien, die vor dem Schlüssel geschrieben wurden. `ArchiveCost` summiert die Spalte und rechnet nur für API-Dokumente ohne Wert aus den Tokens. Index-Spalte: `reindex` füllt sie neu. |
 | indexed_at | TEXT | ja | Zeitpunkt der Indizierung (UTC). |
 | text_fingerprint | TEXT | ja | `textabdruck`: Fingerabdruck der lokalen Textebene (64 Hex-Zeichen), `''` = keiner (Migration `0201`, Default `''`). |
 | version_of | TEXT | ja | `fassung_von`, wie die Begleitdatei es nennt: `id` des Hauptdokuments, `''` = kein Verweis (Migration `0201`, Default `''`). |
@@ -579,8 +582,8 @@ der jeweils anderen Art bleiben `''` bzw. `NULL`.
 
 ### document_distinct
 
-Entscheidungen „nicht dasselbe Papier“ (`nicht_fassung_von`): eine Zeile je Eintrag. `dubletten suchen` schlägt
-ein solches Paar nie vor.
+Entscheidungen „nicht dasselbe Papier“ (`nicht_fassung_von`): eine Zeile je Eintrag. Der Abgleich (`dubletten`,
+`dubletten suchen`, Eingang) schlägt ein solches Paar nie vor.
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
@@ -590,20 +593,57 @@ ein solches Paar nie vor.
 - PK `(sha256, other_sha256)`; `ON DELETE CASCADE` auf `sha256`. **Kein FK auf `other_sha256`:** das andere
   Dokument kann fehlen.
 
-### document_truncated_call
+### document_paid_failure
 
-Dateien, deren API-Aufruf an der Ausgabegrenze endete (`max_tokens`; bezahlt, nichts gespeichert): der nächste
-Eingang sendet sie nicht noch einmal („zu lang für einen Aufruf“), erst wenn die Ausgabegrenze des Modells über
-der vermerkten liegt (`intake/truncated_calls.py`, `docs/archiv.md`). **Nur in der DB** (die Datei ist ja nicht
-im Archiv), von `reindex` unberührt; geht sie verloren, kostet das höchstens einen Aufruf je Datei noch einmal.
+Was die API für eine Datei berechnet hat, die **nicht** im Archiv liegt: jeder Fehlschlag nach einem bezahlten
+Aufruf (abgelehnt, an der Ausgabegrenze abgeschnitten, Antwort nicht lesbar, Seiten fehlen, Ablage nach guter Antwort
+gescheitert, Budgetstopp nach bezahlten Aufrufen). Der nächste Eingang sendet den Inhalt nicht noch einmal, außer mit
+`--nochmal` (bei einem abgeschnittenen Aufruf auch, sobald die Ausgabegrenze über der vermerkten liegt;
+`notfiled/paid_failures.py`, `docs/archiv.md` „Bezahlt und gescheitert“). **Nur in der DB** (die Datei ist ja nicht im
+Archiv), von `reindex` unberührt, Zeilen werden nie automatisch gelöscht; `ArchiveCost` zählt sie zu den Kosten. Eine
+verlorene Zeile kostet höchstens einen Aufruf je Datei noch einmal. Ersetzt `document_truncated_call` (`0201`).
 
 | Spalte | Typ | Pflicht | Bedeutung |
 |---|---|---|---|
 | sha256 | TEXT PK | ja | SHA-256 der Quelldatei, 64 kleine Hex-Zeichen. Kein FK: die Datei ist nicht im Archiv. |
-| max_tokens | INTEGER | ja | Ausgabegrenze des abgeschnittenen Aufrufs, > 0. |
-| output_tokens | INTEGER | ja | Ausgabe-Tokens dieses Aufrufs, >= 0. |
-| cost_usd | TEXT | nein | Kosten des Aufrufs als Dezimaltext; `NULL` = Modell ohne Preis. |
-| failed_at | TEXT | ja | Tag des Aufrufs (`date(x) IS x`). |
+| reason | TEXT | ja | `abgeschnitten`, `abgelehnt`, `antwort_unlesbar`, `unvollstaendig`, `ablage`, `budget`, `abbruch` oder `sonstiges` (der letzte Fehlschlag). |
+| reason_text | TEXT | ja | Text des letzten Fehlschlags. |
+| max_tokens | INTEGER | ja | Ausgabegrenze des letzten fehlgeschlagenen Aufrufs, > 0. |
+| calls | INTEGER | ja | Bezahlte Aufrufe bisher, alle Fehlschläge zusammen, >= 1. |
+| cost_usd | TEXT | nein | Summe der Kosten als Dezimaltext; `NULL` = nichts bepreist (Modell ohne Preis). |
+| first_failed | TEXT | ja | Tag des ersten Fehlschlags (`date(x) IS x`). |
+| last_failed | TEXT | ja | Tag des letzten Fehlschlags (`date(x) IS x`). |
+
+- `CHECK`: `sha256` 64 kleine Hex-Zeichen, `reason` in den acht Werten, `max_tokens` und `calls` Integer.
+
+### document_not_filed
+
+Die Liste „nicht aufgenommen“ (`docs/archiv.md`): eine Zeile je Quelle (Ort), die ein Lauf von `intake`, `mails`,
+`uebernehmen` oder `akten add` angesehen und nicht abgelegt hat. **Nur in der DB**, kein FK auf `document`
+(`reindex` leert `document`), von `reindex` unberührt; ein Lauf oder eine Vorschau über dieselben Quellen füllt sie
+neu. Gelesen wird sie nur über `NotFiledListing`, das Zeilen ausblendet, deren Inhalt oder Ort inzwischen im Archiv
+liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
+
+| Spalte | Typ | Pflicht | Bedeutung |
+|---|---|---|---|
+| id | INTEGER PK | ja | Technischer Schlüssel. |
+| source_key | TEXT | ja | Der Ort, eindeutig: `mail:<Message-ID>:<Anhang>` (ohne Message-ID `#<Mail-Nr>`, ohne beides `?<Datum>\|<Absender>\|<Betreff>`; ein weiterer Anhang gleichen Namens in derselben Mail mit angehängtem `#2`, `#3` …), `datei:<absoluter Pfad, Windows-Schreibweise klein>` oder `eingang:<absoluter Pfad, klein>`. Nicht leer. |
+| sha256 | TEXT | ja | SHA-256 der Datei, wenn sie gelesen wurde, sonst `''` (ausgelassen, nie gezogener Mail-Anhang, unlesbar); Vorgabe `''`. Verbindet mit `document_paid_failure`. |
+| name | TEXT | ja | Dateiname bzw. Anhangname bzw. Ordnername. |
+| size_bytes | INTEGER | nein | Größe; `NULL` = unbekannt, >= 0. |
+| file_type | TEXT | ja | Endung klein mit Punkt (`.xlsx`), `''` ohne Endung, `ordner` für einen ausgelassenen Ordner. |
+| kind | TEXT | ja | `gescheitert` oder `ausgelassen`. |
+| reason | TEXT | ja | Grundcode (`zu_lang`, `zu_gross`, `nicht_lesbar`, `passwort`, `dateityp`, `api_fehler`, `bankunterlage`, `nicht_versucht`, `fehler`, `beipack`, `absender`, `bild`, `ordnermuster`; Bedeutung in `docs/archiv.md`). Nur `<> ''` geprüft: die Liste der Codes steht im Code (`NotFiledReason`), neue Codes brauchen keine Migration. |
+| reason_text | TEXT | ja | Text des Laufs zu diesem Grund. |
+| origin_kind, mail_date, sender, subject, attachment, message_key, mail_id, path, modified_at | | | Fundort, genau wie `document_origin` (`kind` heißt hier `origin_kind`; bei `eingang` ist `path` der Name im Eingang, der volle Pfad steht nur im `source_key`). |
+| first_seen | TEXT | ja | Tag, an dem ein Lauf oder eine Vorschau die Quelle zuerst sah (`date(x) IS x`). |
+| last_seen | TEXT | ja | Tag, an dem zuletzt (`date(x) IS x`). |
+| tries | INTEGER | ja | Echte Läufe, die die Quelle unabgelegt sahen (Vorschauen zählen nicht), >= 0; Vorgabe 0. |
+
+- `UNIQUE (source_key)`. Teilindex `ix_document_not_filed_sha` (`sha256`) für nicht leere Werte, Index
+  `ix_document_not_filed_reason` (`kind`, `reason`).
+- `CHECK`: `kind` in den zwei Werten, `origin_kind` in den drei Werten, `sha256` leer oder 64 kleine Hex-Zeichen,
+  `mail_date` und `modified_at` wie in `document_origin`, `size_bytes`, `mail_id`, `tries` Integer >= 0.
 
 ## Verknüpfungen (überleben einen Index-Neuaufbau)
 

@@ -1,7 +1,9 @@
 """Test base for the intake: an initialised data dir and an akten/ tree below the temp dir (never the
 real daten/), TranscriberFactory.create patched - an API FakeTranscriber for local=False and a
-recording LocalTranscriber for local=True - so no test reaches the network or reads a key; the
-back-off of RetryingTranscriber records its sleeps instead of waiting."""
+recording LocalTranscriber for local=True - so no test reaches the network. No test reads a real key
+either: the preview asks TranscriberFactory.key_source() directly (not through create), and that is
+answered with an invented key by KeyIsolation (installed by TempDirTestCase). The back-off of
+RetryingTranscriber records its sleeps instead of waiting."""
 import datetime as dt
 import hashlib
 from pathlib import Path

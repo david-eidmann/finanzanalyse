@@ -4,8 +4,9 @@ Windows-1252); images have no text layer (None, 1 page).
 
 A PDF the parser cannot read - whatever pdfplumber/pdfminer raise on a damaged file, which is more
 than their own exception classes - is an UnreadableDocumentError naming the exception type and
-message (traceback in the log); the intake reports it for that file and goes on. An error of
-close() on such a file never replaces that result (_close).
+message (traceback in the log) and carrying pdfminer's own exception class in reader_error (an
+encrypted file: 'PDFPasswordIncorrect'). DocumentReader then takes a second look (PdfProbe). An
+error of close() on such a file never replaces that result (_close).
 
 Not banking's PdfTextExtractor: that one returns positioned words tuned for statement columns,
 drops rotated text and raises BankFileError; a document wants pdfplumber's reading-order text."""
@@ -77,20 +78,39 @@ class LocalTextExtractor:
     @staticmethod
     def _close(pdf, path: Path) -> None:
         """close the parser; on a damaged file close() itself can raise - the text (or the reason it
-        could not be read) is already known then, so that error must not replace it"""
+        could not be read) is already known then, so that error must not replace it. pdfplumber's
+        close() closes the pages first and the file last: when a broken page raises there, the file
+        itself is closed here - an open handle locks the file on Windows (no move, no delete)"""
         if pdf is None:
             return
         try:
             pdf.close()
         except Exception as e:      # noqa: BLE001 - a damaged PDF raises nearly anything, also here
             log.debug("%s: closing the PDF failed (%s: %s)", Path(path).name, type(e).__name__, e)
+            stream = getattr(pdf, "stream", None)
+            if stream is not None and not getattr(pdf, "stream_is_external", True):
+                stream.close()
 
-    @staticmethod
-    def _unreadable(path: Path, error: Exception) -> UnreadableDocumentError:
+    @classmethod
+    def _unreadable(cls, path: Path, error: Exception) -> UnreadableDocumentError:
         log.warning("%s: PDF not readable", Path(path).name, exc_info=error)
         detail = str(error).strip()
         return UnreadableDocumentError(f"{Path(path).name}: PDF lässt sich nicht lesen ({type(error).__name__}"
-                                       + (f": {detail[:200]}" if detail else "") + ")")
+                                       + (f": {detail[:200]}" if detail else "") + ")",
+                                       reader_error=cls._reader_error(error))
+
+    @staticmethod
+    def _reader_error(error: BaseException) -> str:
+        """the class name of pdfminer's own exception: pdfplumber wraps it as the first argument of a
+        PdfminerException (an encrypted file: PdfminerException(PDFPasswordIncorrect()))"""
+        seen = set()
+        while id(error) not in seen:
+            seen.add(id(error))
+            inner = error.args[0] if error.args and isinstance(error.args[0], BaseException) else error.__cause__
+            if inner is None:
+                break
+            error = inner
+        return type(error).__name__
 
     @staticmethod
     def _text(path: Path) -> str | None:

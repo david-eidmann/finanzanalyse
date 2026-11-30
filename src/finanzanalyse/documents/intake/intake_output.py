@@ -23,7 +23,11 @@ class IntakeOutput:
         if as_json:
             out.line(json.dumps({**report.to_dict(), **(extra or {})}, ensure_ascii=False, indent=1))
         else:
-            out.lines([*head, *IntakeReportText(report, empty_text, detailed).lines(), *tail], prefix="")
+            last = [report.not_filed.line()] if report.not_filed is not None else []
+            out.lines([*head, *IntakeReportText(report, empty_text, detailed).lines(), *tail, *last], prefix="")
+        if report.not_filed is not None and report.not_filed.lost:
+            out.error(f"Gunnar, die Liste 'nicht aufgenommen' wurde nicht geschrieben ({report.not_filed.problem}) - "
+                      "was dieser Lauf nicht abgelegt hat, steht dort nicht; den Lauf wiederholen.")
         if report.aborted:
             out.error(f"Gunnar, Lauf abgebrochen: {report.aborted}")
         if report.would_fail:
@@ -31,6 +35,6 @@ class IntakeOutput:
                       "Vorschau, JSON 'wuerde_scheitern') - sie blieben, wo sie sind.")
         if report.failed:
             out.error(f"{len(report.failed)} Datei(en) nicht abgelegt - sie bleiben, wo sie sind.")
-        if not report.ok:
+        if not report.ok or (report.not_filed is not None and report.not_filed.lost):
             return 1
         return 0

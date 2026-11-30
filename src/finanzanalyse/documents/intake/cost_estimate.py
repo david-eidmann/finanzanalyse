@@ -4,7 +4,16 @@ Per page: ModelCatalog.cost(model, 3850, 1420) - the tokens per page measured on
 Sonnet 5.5 (docs/archiv.md), about 0.02 USD. A file counts max(1, pages) pages; a .txt has no pages:
 one page per TXT_CHARS_PER_PAGE characters of its text. Once calls of this run are measured
 (observe), the rate per page is the larger of the default and the observed mean - the estimate
-never gets cheaper than the probe, only dearer when the run's documents are."""
+never gets cheaper than the probe, only dearer when the run's documents are.
+
+A document in page ranges (calls > 1, PageRanges): every call sends the whole PDF - the first writes
+it into the 1-hour cache, the others read it - and the output is the whole transcript once:
+ModelCatalog.ranged_cost(model, pages x 3850, pages x 1420, calls), scaled by the same observed rate.
+Its measured cost is observed per page of a single call (divided by that ranged factor), so a
+ranged document does not make the next short one look dearer. rest(): the estimate of the parts of
+a document still to call (they read the cache) - the question RunBudget.gate asks between calls.
+
+Not thread-safe by itself: RunBudget calls it under its lock."""
 from __future__ import annotations
 
 import math
@@ -42,8 +51,27 @@ class CostEstimate:
             return self.default_per_page
         return max(self.default_per_page, self._measured_cost / self._measured_pages)
 
-    def of(self, pages: int) -> Decimal:
-        return self.per_page * max(1, pages)
+    def of(self, pages: int, calls: int = 1) -> Decimal:
+        """the estimate of a document of `pages` pages sent in `calls` calls (1: one ordinary call)"""
+        return self.per_page * max(1, pages) * self._ranged_factor(pages, calls)
+
+    def rest(self, document_pages: int, rest_pages: int, rest_calls: int) -> Decimal:
+        """the estimate of the last rest_calls calls of a document in page ranges, writing rest_pages
+        pages: each reads the whole document (document_pages) from the cache"""
+        if rest_calls < 1:
+            return Decimal(0)
+        one_copy = self.INPUT_TOKENS_PER_PAGE * max(1, document_pages)
+        cost = ModelCatalog.cost(self.model, one_copy * rest_calls, self.OUTPUT_TOKENS_PER_PAGE * max(1, rest_pages),
+                                 cache_read_tokens=one_copy * rest_calls)
+        return cost * self.per_page / self.default_per_page
+
+    def _ranged_factor(self, pages: int, calls: int) -> Decimal:
+        """what `calls` calls of a document cost against one call of it (1 for one call)"""
+        if calls <= 1:
+            return Decimal(1)
+        pages = max(1, pages)
+        tokens = (self.INPUT_TOKENS_PER_PAGE * pages, self.OUTPUT_TOKENS_PER_PAGE * pages)
+        return ModelCatalog.ranged_cost(self.model, *tokens, calls) / ModelCatalog.cost(self.model, *tokens)
 
     @staticmethod
     def text(usd: Decimal | None) -> str:
@@ -52,9 +80,10 @@ class CostEstimate:
             return "ohne Preis"
         return Money.format(int((usd * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP)), "USD")
 
-    def observe(self, cost: Decimal | None, pages: int) -> None:
-        """a call of this run was measured (also a failed one with tokens)"""
+    def observe(self, cost: Decimal | None, pages: int, calls: int = 1) -> None:
+        """a document of this run was measured (also a failed one with tokens); calls: the calls it was
+        planned in - its cost counts as that of one call (see above)"""
         if cost is None:
             return
-        self._measured_cost += cost
+        self._measured_cost += cost / self._ranged_factor(pages, calls)
         self._measured_pages += max(1, pages)

@@ -3,7 +3,8 @@ intake' with the tests' FakeTranscriber, no network, no key), then linked, ticke
 commands. About 40 papers: several senders and years, tags, Akten, amounts, open / overdue / done deadlines, all
 three provenance kinds (inbox drop, a folder file, a mail attachment), a linked version pair, a possible
 duplicate pair, a three-page transcript with a table, a transcript with <script> and <img onerror>, PDF, PNG and
-.txt originals. Invented names only.
+.txt originals, and a few sources on the list 'nicht aufgenommen' (NOT_FILED: failed - one with a paid call - and
+left out; written with the documents module's own NotFiledList). Invented names only.
 
 Tests use DemoArchive(data_dir).build(); by hand (only ever into a fresh temporary folder):
 
@@ -27,8 +28,15 @@ from finanzanalyse.cli.main import Cli
 from finanzanalyse.cli.output import Output
 from finanzanalyse.core.data_dir import DataDir
 from finanzanalyse.core.file_hash import FileHash
+from finanzanalyse.db.database import Database
+from finanzanalyse.documents.archive.provenance import Provenance
 from finanzanalyse.documents.intake.retrying_transcriber import RetryingTranscriber
+from finanzanalyse.documents.notfiled.not_filed_entry import NotFiledEntry
+from finanzanalyse.documents.notfiled.not_filed_list import NotFiledList
+from finanzanalyse.documents.notfiled.not_filed_reason import NotFiledReason
+from finanzanalyse.documents.notfiled.paid_failures import PaidFailures
 from finanzanalyse.documents.transcription.transcriber_factory import TranscriberFactory
+from finanzanalyse.documents.transcription.transcription_usage import TranscriptionUsage
 from support.fake_keyring import FakeKeyring
 from support.fake_transcriber import FakeTranscriber
 
@@ -116,7 +124,35 @@ class DemoArchive:
             self.cli("dokumente", "akte", self.ids[name][:8], "haus/beispiel_strom")
         for name in ("kfz_2026", "kfz_2025"):
             self.cli("dokumente", "akte", self.ids[name][:8], "versicherung/beispiel_kfz")
+        self.not_filed()
         return self
+
+    # --- the list 'nicht aufgenommen' --------------------------------------------------------------------
+    NOT_FILED = ("Kontouebersicht.xlsx", "Vertrag_geschuetzt.pdf", "Jahresbericht_lang.pdf", "logo.png")
+    LONG_SHA = "d" * 64
+
+    def not_filed(self) -> None:
+        """what a run would have left on the list: a type that is not transcribed and a left-out logo from the
+        demo mail, a password-protected folder file, a file that failed after a paid call"""
+        mail = lambda name: Provenance.mail(datum=D(2026, 11, 20), absender="Beispiel Versicherung AG "
+                                            "<service@versicherung.example>", betreff="Ihre Beitragsrechnung 2027",
+                                            anhang=name, message_id="demo-1@versicherung.example", mail_id=7)
+        folder = self.work / "Ablage"
+        entries = [
+            NotFiledEntry.of(mail(self.NOT_FILED[0]), NotFiledReason.FILE_TYPE,
+                             "Dateityp '.xlsx' wird nicht transkribiert", size_bytes=18_432),
+            NotFiledEntry.of(Provenance(Provenance.FILE, pfad=str(folder / self.NOT_FILED[1])), NotFiledReason.PASSWORD,
+                             "PDF mit Passwort geschützt - nicht gesendet", size_bytes=245_760),
+            NotFiledEntry.of(Provenance(Provenance.FILE, pfad=str(folder / self.NOT_FILED[2])),
+                             NotFiledReason.API_FAILURE, "Antwort an der Grenze der Ausgabe-Tokens abgeschnitten",
+                             sha256=self.LONG_SHA, size_bytes=3_145_728),
+            NotFiledEntry.of(mail(self.NOT_FILED[3]), NotFiledReason.IMAGE, "Bild unter der Mindestgröße",
+                             size_bytes=4_096),
+        ]
+        with Database(DataDir(self.data).db_path) as db:
+            PaidFailures(db).record(self.LONG_SHA, "abgeschnitten", "abgeschnitten", 64000,
+                                    TranscriptionUsage("claude-sonnet-5-5", 52_000, 64_000), self.today)
+            NotFiledList(db).record(entries, [], real_run=True, today=self.today)
 
     def cli(self, *argv: str) -> str:
         out, err = io.StringIO(), io.StringIO()

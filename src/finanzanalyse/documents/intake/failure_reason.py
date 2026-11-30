@@ -1,0 +1,42 @@
+"""The one mapping from a per-file failure of the intake (the exception where it happened) to its class
+on the list 'nicht aufgenommen' (NotFiledReason) - by the exception's type, never by its text, so a
+planner or transcriber that raises another error class for the same case needs no change here:
+
+- PaidFailureError (blocked: failed after a paid call before) and every error carrying the usage of
+  a paid call (refused, cut off, unreadable or incomplete answer, a stop between page ranges) ->
+  api_fehler;
+- BankStatementError -> bankunterlage; PasswordProtectedDocumentError -> passwort; Broken/Unreadable
+  DocumentError -> nicht_lesbar; DocumentTooLargeError -> zu_gross; DocumentTooLongError -> zu_lang;
+  UnsupportedDocumentError -> dateityp;
+- anything else (file error, store failure without payment, API error without usage, unexpected)
+  -> fehler.
+The states of a run that never tried a file (budget, --limit, abort, a twin whose leader failed) are
+'nicht_versucht'; the intake sets them itself (NOT_TRIED)."""
+from __future__ import annotations
+
+from ..notfiled.not_filed_reason import NotFiledReason
+from ..transcription.errors import (DocumentTooLargeError, DocumentTooLongError, PasswordProtectedDocumentError,
+                                    UnreadableDocumentError, UnsupportedDocumentError)
+from ..transcription.transcription_usage import TranscriptionUsage
+from .bank_statement_error import BankStatementError
+from .paid_failure_error import PaidFailureError
+
+
+class FailureReason:
+    NOT_TRIED = NotFiledReason.NOT_TRIED
+    # checked in this order: the first matching class wins (a subclass before its base)
+    _BY_TYPE = ((PaidFailureError, NotFiledReason.API_FAILURE), (BankStatementError, NotFiledReason.BANK),
+                (PasswordProtectedDocumentError, NotFiledReason.PASSWORD),
+                (UnreadableDocumentError, NotFiledReason.UNREADABLE),       # BrokenDocumentError included
+                (DocumentTooLargeError, NotFiledReason.TOO_LARGE), (DocumentTooLongError, NotFiledReason.TOO_LONG),
+                (UnsupportedDocumentError, NotFiledReason.FILE_TYPE))
+
+    @classmethod
+    def of(cls, error: BaseException, paid: bool = False) -> NotFiledReason:
+        """paid: the failure came after a paid API call (also a store failure after a good paid answer)"""
+        if paid or isinstance(getattr(error, "usage", None), TranscriptionUsage):
+            return NotFiledReason.API_FAILURE
+        for error_type, reason in cls._BY_TYPE:
+            if isinstance(error, error_type):
+                return reason
+        return NotFiledReason.ERROR

@@ -17,6 +17,7 @@ from __future__ import annotations
 import datetime as dt
 import logging
 from collections import Counter
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable, Mapping
 
 from ..archive.archived_document import ArchivedDocument
@@ -36,6 +37,7 @@ log = logging.getLogger("finanzanalyse.documents.intake")
 
 class HeaderBuilder:
     FALLBACK_SLUG = "dokument"
+    COST_STEP = Decimal("0.000001")     # transkription.kosten_usd: a millionth of a USD
 
     def __init__(self, catalog: TagCatalog, today: dt.date, spellings: Mapping[str, Counter] | None = None):
         self.catalog = catalog
@@ -61,10 +63,12 @@ class HeaderBuilder:
         return Sidecar(header, result.text).stamped()
 
     def transcribed(self, base: DocumentHeader, result: TranscriptionResult) -> Sidecar:
-        """every model-owned field from the result, everything else from base; stamped"""
+        """every model-owned field from the result, everything else from base; stamped. An API result
+        records its measured cost (all calls of a document in page ranges, each part at its model and
+        cache price - TranscriptionResult.usage), rounded to a millionth of a USD"""
         info = TranscriptionInfo(quelle=result.quelle, modell=result.modell, prompt_version=result.prompt_version,
                                  datum=self.today, input_tokens=result.input_tokens,
-                                 output_tokens=result.output_tokens)
+                                 output_tokens=result.output_tokens, kosten_usd=self._cost(result))
         header = base.replace(
             datum=result.datum, absender=self._text(result.absender), titel=self._text(result.titel),
             zusammenfassung=self._text(result.zusammenfassung), tags=self.tags(self._model_tags(result.tags)),
@@ -74,6 +78,13 @@ class HeaderBuilder:
                         if self._text(a) and self._text(w)],
             seiten=result.seiten if result.seiten is not None else base.seiten, transkription=info)
         return Sidecar(header, result.text).stamped()
+
+    @classmethod
+    def _cost(cls, result: TranscriptionResult) -> Decimal | None:
+        if result.quelle != "api":
+            return None
+        cost = result.usage.cost()
+        return cost.quantize(cls.COST_STEP, rounding=ROUND_HALF_UP) if cost is not None else None
 
     def with_presets(self, sidecar: Sidecar, presets: IntakePresets) -> Sidecar:
         h = sidecar.header

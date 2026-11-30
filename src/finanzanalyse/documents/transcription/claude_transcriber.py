@@ -19,7 +19,19 @@ so neither __cause__ nor __context__ holds the SDK exception (whose request head
 
 A call that was made is billed even when its answer is not used: refusal, max_tokens, an unusable
 answer and a transcript with missing pages raise a TranscriptionError carrying the usage. The page
-markers of the transcript are checked against the page count known locally (PageMarkers)."""
+markers of the transcript are checked against the page count known locally (PageMarkers).
+
+A call for a page range (request.page_range, set by RangedTranscriber for a long document): the
+whole PDF is the document block, the user text names the range, the output check is the range's
+(OutputLimit.check_range), the markers carry the page numbers of the whole document and every page
+of the range must be there - pages outside it are cut off (logged), the part that owns them writes
+them. Only such a call caches with the 1-hour TTL, on the system block AND the document block (the
+calls of one document start minutes apart, each generation counts against the TTL; a longer TTL
+must come before a shorter one, so both carry it; 2 of the 4 breakpoints). A call without a range
+sends exactly today's request.
+
+A locally unreadable PDF (request.local_unreadable) with no page count is never opened again here:
+only the size limit applies and the transcript must have the markers 1..k without a gap (seiten = k)."""
 from __future__ import annotations
 
 import base64
@@ -50,6 +62,9 @@ class ClaudeTranscriber(Transcriber):
     MAX_TOKENS_LIMIT = 128_000           # model output maximum (Sonnet 5.5 / Opus 5.5)
     EFFORT = "medium"                     # transcription is reading, not reasoning; tune in the trial
     FALLBACK_BETA = "server-side-fallback-2026-07-01"
+    RANGE_CACHE_TTL = "1h"                # cache_control ttl of a page-range call (system + document block)
+    INCOMPLETE_ADVICE = ("nichts gespeichert, die Datei bleibt liegen; erneut versuchen, bei schwierigen Vorlagen "
+                         f"mit --modell {ModelCatalog.SELECTABLE[-1]}")
 
     def __init__(self, client, model: str, max_tokens: int = DEFAULT_MAX_TOKENS,
                  scrubber: SecretScrubber | None = None, extractor: LocalTextExtractor | None = None,
@@ -75,10 +90,15 @@ class ClaudeTranscriber(Transcriber):
         model = request.model or self._model
         pages = self._pages(request)
         DocumentLimits.check(request.path, request.media_type, pages)
-        OutputLimit.check(name, pages, request.local_text, self.max_tokens)    # never pay for a cut-off answer
+        part = request.page_range
+        if part is None:      # never pay for a cut-off answer
+            OutputLimit.check(name, pages, request.local_text, self.max_tokens)
+        else:
+            OutputLimit.check_range(name, part, pages, request.local_text, self.max_tokens)
         prompt = TranscriptionPrompt(request.known_tags)
         params = self.build_params(request, prompt, model, pages)
-        log.info("%s: transcribing with %s (%s pages)", name, model, pages if pages is not None else "?")
+        log.info("%s: transcribing with %s (%s pages%s)", name, model, pages if pages is not None else "?",
+                 f", {part.label()}" if part is not None else "")
         message = self._call(name, params)
         answered_by = getattr(message, "model", None) or model
         if answered_by != model:
@@ -92,11 +112,11 @@ class ClaudeTranscriber(Transcriber):
                 text, seiten=pages, quelle=self.source, modell=answered_by,
                 prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
-            self._check_pages(name, result.text, pages)
+            result = self._checked_pages(name, result, request, pages)
         except TranscriptionError as e:
             raise e.with_usage(usage)
         result = dataclasses.replace(result, cache_write_tokens=usage.cache_write_tokens,
-                                     cache_read_tokens=usage.cache_read_tokens)
+                                     cache_read_tokens=usage.cache_read_tokens, usage_detail=usage)
         if result.datum is None and request.hints.date is not None:
             # the paper names no date: the hint (old file name, mail date, Gunnar) beats the intake date
             log.info("%s: no date on the paper - date from the hints", name)
@@ -107,11 +127,16 @@ class ClaudeTranscriber(Transcriber):
     def build_params(self, request: TranscriptionRequest, prompt: TranscriptionPrompt, model: str,
                      pages: int | None) -> dict:
         """the keyword arguments of client.beta.messages.stream (public for tests)"""
-        content = [self._document_block(request), {"type": "text", "text": prompt.user_text(request, pages)}]
+        document = self._document_block(request)
+        cache = {"type": "ephemeral"}
+        if request.page_range is not None:      # the same prefix is read by the next part, minutes later
+            cache = {"type": "ephemeral", "ttl": self.RANGE_CACHE_TTL}
+            document["cache_control"] = dict(cache)
+        content = [document, {"type": "text", "text": prompt.user_text(request, pages)}]
         params = {
             "model": model,
             "max_tokens": self.max_tokens,
-            "system": [{"type": "text", "text": prompt.system_text(), "cache_control": {"type": "ephemeral"}}],
+            "system": [{"type": "text", "text": prompt.system_text(), "cache_control": cache}],
             "messages": [{"role": "user", "content": content}],
             "output_config": {"effort": self.EFFORT,
                               "format": {"type": "json_schema", "schema": prompt.schema()}},
@@ -136,21 +161,46 @@ class ClaudeTranscriber(Transcriber):
         if request.pages is not None:
             return request.pages
         if request.media_type == DocumentMediaType.PDF:
+            if request.local_unreadable:        # the local reader failed already: pages unknown
+                return None
             return self._extractor.page_count(request.path)
         if DocumentMediaType.is_image(request.media_type):
             return 1
         return None
 
-    @staticmethod
-    def _check_pages(name: str, text: str, pages: int | None) -> None:
-        if not pages:
-            return
-        missing = PageMarkers.missing(text, pages)
+    @classmethod
+    def _checked_pages(cls, name: str, result: TranscriptionResult, request: TranscriptionRequest,
+                       pages: int | None) -> TranscriptionResult:
+        """the result whose markers cover every page it must have (TranscriptionIncompleteError
+        otherwise): all pages; the pages of the range (outside ones cut off); or 1..k when the page
+        count of a PDF is unknown (seiten = k)"""
+        part = request.page_range
+        if part is not None:
+            cls._raise_missing(name, PageMarkers.missing_in(result.text, part), pages, f" ({part.label()})")
+            outside = PageMarkers.outside(result.text, part)
+            if outside:
+                log.info("%s: the answer for %s also wrote page(s) %s - cut off", name, part.label(),
+                         ", ".join(map(str, outside)))
+                result = dataclasses.replace(result, text=PageMarkers.within(result.text, part))
+            return result
+        if pages is None and request.media_type == DocumentMediaType.PDF:
+            found = PageMarkers.contiguous(result.text)
+            if found is None:
+                raise TranscriptionIncompleteError(
+                    f"{name}: Abschrift unvollständig oder ohne lückenlose Seitenmarker (Seitenzahl lokal "
+                    f"unbekannt, gefunden: {sorted(PageMarkers.found(result.text)) or 'keine'}) - "
+                    f"{cls.INCOMPLETE_ADVICE}")
+            return dataclasses.replace(result, seiten=found)
+        if pages:
+            cls._raise_missing(name, PageMarkers.missing(result.text, pages), pages, "")
+        return result
+
+    @classmethod
+    def _raise_missing(cls, name: str, missing: list[int], pages: int, where: str) -> None:
         if missing:
             raise TranscriptionIncompleteError(
-                f"{name}: Abschrift unvollständig: Seite(n) {', '.join(map(str, missing))} von {pages} fehlen - "
-                "nichts gespeichert, die Datei bleibt liegen; erneut versuchen, bei schwierigen Vorlagen mit "
-                f"--modell {ModelCatalog.SELECTABLE[-1]}")
+                f"{name}: Abschrift unvollständig{where}: Seite(n) {', '.join(map(str, missing))} von {pages} "
+                f"fehlen - {cls.INCOMPLETE_ADVICE}")
 
     # --- call ---------------------------------------------------------------------------
     def _call(self, name: str, params: dict):

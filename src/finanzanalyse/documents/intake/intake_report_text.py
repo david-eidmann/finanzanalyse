@@ -2,7 +2,8 @@
 duplicates among the stored files - only listed, never linked (VersionReportText) -, what he has to
 do and by when, what it cost, what failed - in this order. A dry run adds the preview: what is archived already,
 what is text-identical, what is new with pages and estimated cost, with --budget how much fits,
-what would fail, the refused bank statements, and what the archive has cost so far.
+what would fail, the refused bank statements, and what the archive has cost so far. The line about
+the list 'nicht aufgenommen' (NotFiledRecord.line) is added last by IntakeOutput, after the caller's tail.
 
 Above COMPACT_ABOVE files the text is compact unless detailed (--ausfuehrlich): counts instead of a
 line per file, the "Zu tun" list capped at TODO_CAP, the refused bank statements as one line with a
@@ -71,10 +72,12 @@ class IntakeReportText:
             parts = [f"{counts[S.P_NEW] + counts[S.P_VERSION]} würde(n) gespeichert"]
             for label, n in (("schon im Archiv", counts[S.P_KNOWN]), ("doppelt in diesem Lauf", counts[S.P_TWIN]),
                              ("würden scheitern", counts[S.P_FAIL]),
-                             (f"{S.P_TOO_LONG} (würden scheitern)", counts[S.P_TOO_LONG]), *self._waiting_counts()):
+                             (f"{S.P_TOO_LONG} (würden scheitern)", counts[S.P_TOO_LONG]),
+                             (f"{S.P_PAID} (nicht erneut gesendet)", counts[S.P_PAID]), *self._waiting_counts()):
                 if n:
                     parts.append(f"{n} {label}")
-            return f"Gunnar, Probelauf ohne API und ohne Schreiben: {len(r.results)} Datei(en) - {', '.join(parts)}."
+            return (f"Gunnar, Probelauf ohne API und ohne Ablage: {len(r.results)} Datei(en) - "
+                    f"{', '.join(parts)}.")
         parts = [f"{len(r.with_status(S.STORED))} neu im Archiv"]
         for label, n in (("schon im Archiv", len(r.with_status(S.KNOWN))), *self._waiting_counts(),
                          ("fehlgeschlagen", len(r.with_status(S.FAILED)))):
@@ -106,6 +109,14 @@ class IntakeReportText:
         pages = sum(x.pages or 1 for x in api)
         lines.append(f"  neu: {len(new)}, davon an die API {len(api)} mit {pages} Seite(n), geschätzt "
                      f"{usd(sum((x.estimated_usd or Decimal(0) for x in api), Decimal(0)))}")
+        ranged = [x for x in api if x.calls and x.calls > 1]
+        if ranged:
+            lines.append(f"  davon in Seitenbereichen (lange PDFs, mehrere Aufrufe je Dokument): {len(ranged)} mit "
+                         f"zusammen {sum(x.calls for x in ranged)} Aufrufen, geschätzt "
+                         f"{usd(sum((x.estimated_usd or Decimal(0) for x in ranged), Decimal(0)))}")
+        guessed = [x for x in api if x.estimate_from_size]
+        if guessed:
+            lines.append(f"  davon {self.SIZE_GUESS}: {len(guessed)}")
         budget_wait = [x for x in r.with_status(S.WAITING) if x.wait_reason == S.WAIT_BUDGET]
         if r.budget is not None:
             lines.append(f"  mit Budget {usd(r.budget)}{self._budget_origin()}: {len(api)} passen, "
@@ -119,17 +130,23 @@ class IntakeReportText:
         if too_long:
             lines.append(f"  {S.P_TOO_LONG} (nichts gesendet; teilen, --lokal oder max_output_tokens erhöhen): "
                          f"{len(too_long)}")
+        paid = [x for x in r.results if x.preview == S.P_PAID]
+        if paid:
+            lines.append(f"  {S.P_PAID} (nichts gesendet; erneut senden mit --nochmal - kostet wieder): {len(paid)}")
         failing = [x for x in r.results if x.preview == S.P_FAIL]
         bank = [x for x in failing if x.bank_refused]
         lines.append(f"  würden scheitern: {len(failing) - len(bank)}; als Kontoauszug abgelehnt (nie an die API): "
                      f"{len(bank)}")
         if self.compact:            # MINOR 10: the compact preview names them too (no line per file there)
-            lines += [f"    {x.source}: {x.reason}" for x in [*too_long, *failing] if not x.bank_refused]
+            lines += [f"    {x.source}: {x.reason}" for x in [*too_long, *paid, *failing] if not x.bank_refused]
             if bank:
                 lines.append(f"    abgelehnt: {self._some_names(bank)} - '--ausfuehrlich' nennt alle mit Grund")
         if r.archive_cost_usd is not None:
-            lines.append(f"Archiv bisher: höchstens {usd(r.archive_cost_usd)} (aus den Tokens der Begleitdateien, "
-                         "Cache-Lesen zum vollen Eingabepreis; ohne fehlgeschlagene Aufrufe).")
+            failed = (f"; davon {usd(r.archive_failed_usd)} für bezahlte Aufrufe, deren Datei nicht im Archiv liegt"
+                      if r.archive_failed_usd else "")
+            lines.append(f"Archiv bisher: höchstens {usd(r.archive_cost_usd)} (gemessene Kosten aus den Begleitdateien, "
+                         "bei älteren aus den Tokens mit Cache-Lesen zum vollen Eingabepreis, dazu die bezahlten "
+                         f"gescheiterten Aufrufe{failed}).")
         return lines
 
     def _boilerplate(self) -> list[str]:
@@ -174,8 +191,7 @@ class IntakeReportText:
                 target = x.note or f"Dokument {x.version_of[:8]}"
                 verdict = f"würde als Fassung abgelegt ({target}, ohne API)"
             else:
-                verdict = "würde gespeichert" + (f", geschätzt {CostEstimate.text(x.estimated_usd)}"
-                                                  if x.estimated_usd is not None else "") + (f" ({x.note})" if x.note else "")
+                verdict = "würde gespeichert" + self._estimate(x) + (f" ({x.note})" if x.note else "")
             return [f"  {x.source} ({facts}) - {verdict}"]
         id8 = (x.sha256 or "")[:8]
         if x.status == S.KNOWN:
@@ -195,6 +211,21 @@ class IntakeReportText:
             lines.append(f"              Fassung von {x.version_of[:8]} (gleicher Text, ohne API)")
         lines += [f"              Akte erkannt: {m}" for m in x.matched_akten]
         return lines
+
+    # the per-file estimate of the preview: the calls of a document in page ranges, and a page count
+    # guessed from the size (PDF the local reader cannot open)
+    SIZE_GUESS = "Seitenzahl unbekannt, Kosten aus der Dateigröße geschätzt"
+
+    @classmethod
+    def _estimate(cls, x: IntakeFileResult) -> str:
+        if x.estimated_usd is None:
+            return ""
+        text = f", geschätzt {CostEstimate.text(x.estimated_usd)}"
+        if x.calls and x.calls > 1:
+            text += f" in {x.calls} Aufrufen (Seitenbereiche)"
+        if x.estimate_from_size:
+            text += f" ({cls.SIZE_GUESS})"
+        return text
 
     # --- to do, cost, failures -----------------------------------------------------------------------
     def _todo(self) -> list[str]:

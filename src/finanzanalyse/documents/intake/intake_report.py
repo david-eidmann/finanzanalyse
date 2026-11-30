@@ -9,6 +9,7 @@ from decimal import Decimal
 from ..archive.deadline_entry import DeadlineEntry
 from ..versions.version_report import VersionReport
 from .intake_file_result import IntakeFileResult
+from .not_filed_record import NotFiledRecord
 
 
 @dataclasses.dataclass
@@ -22,9 +23,11 @@ class IntakeReport:
     budget_default: bool = False     # the cap is the default (no --budget given)
     budget_stop: str | None = None   # how far the run got before the budget stopped it
     archive_cost_usd: Decimal | None = None   # dry-run: estimated cost of everything archived so far
+    archive_failed_usd: Decimal | None = None   # dry-run: of it, paid calls whose file is not archived
     retries: int = 0                 # API calls retried after a rate limit / server / network error
     versions: VersionReport | None = None    # real run: VersionLinker.after_intake (only listed, never linked)
     boilerplate: list[str] = dataclasses.field(default_factory=list)   # left out as Beipack (BoilerplateNames)
+    not_filed: NotFiledRecord | None = None  # what the run did to the list 'nicht aufgenommen' (NotFiledRun)
 
     def with_status(self, status: str) -> list[IntakeFileResult]:
         return [r for r in self.results if r.status == status]
@@ -42,8 +45,10 @@ class IntakeReport:
 
     @property
     def would_fail(self) -> list[IntakeFileResult]:
-        """dry run: the files the run would not store (preview 'würde scheitern', bank refusals included)"""
-        return [r for r in self.results if r.preview in (IntakeFileResult.P_FAIL, IntakeFileResult.P_TOO_LONG)]
+        """dry run: the files the run would not store (preview 'würde scheitern', bank refusals included,
+        'zu lang', 'schon bezahlt und gescheitert')"""
+        S = IntakeFileResult
+        return [r for r in self.results if r.preview in (S.P_FAIL, S.P_TOO_LONG, S.P_PAID)]
 
     @property
     def ok(self) -> bool:
@@ -102,6 +107,9 @@ class IntakeReport:
                 "budget_standard": self.budget_default, "budget_stopp": self.budget_stop,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001"))),
                 "archiv_bisher_usd": str(self.archive_cost_usd.quantize(Decimal("0.0001")))
-                if self.archive_cost_usd is not None else None, "wiederholungen": self.retries,
+                if self.archive_cost_usd is not None else None,
+                "archiv_bisher_gescheitert_usd": str(self.archive_failed_usd.quantize(Decimal("0.0001")))
+                if self.archive_failed_usd is not None else None, "wiederholungen": self.retries,
                 "fassungen": self.versions.to_dict() if self.versions is not None else None,
-                "beipack_ausgelassen": list(self.boilerplate)}
+                "beipack_ausgelassen": list(self.boilerplate),
+                "nicht_aufgenommen": self.not_filed.to_dict() if self.not_filed is not None else None}

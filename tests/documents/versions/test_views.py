@@ -13,7 +13,8 @@ class ViewsTest(VersionsCase):
         self.digital, self.scan = self.digital_and_scan(
             tags=("rechnung",), akten=("haus/beispiel_strom",), faellig=dt.date(2026, 12, 20),
             handlungsbedarf="Abschlag prüfen")
-        code, _, err = self.finanz("dokumente", "dubletten", "suchen")
+        code, _, err = self.finanz("dokumente", "dubletten", "verknuepfen", self.digital.sha256[:8],
+                                   self.scan.sha256[:8])
         self.assertEqual(code, 0, err)
 
     def test_liste_shows_the_paper_once_with_a_note(self):
@@ -75,13 +76,19 @@ class DublettenCommandTest(VersionsCase):
         digital, scan = self.digital_and_scan()
         listing = self.run_json("dubletten")
         self.assertEqual(len(listing["sicher_noch_nicht_verknuepft"]), 1)
-        code, out, err = self.finanz("dokumente", "dubletten", "suchen", "--dry-run")
+        command = f"finanz dokumente dubletten verknuepfen {digital.sha256[:8]} {scan.sha256[:8]}"
+        for argv in (("suchen", "--dry-run"), ("suchen",)):
+            code, out, err = self.finanz("dokumente", "dubletten", *argv)
+            self.assertEqual(code, 0, err)
+            self.assertIn("nichts verknüpft", out)
+            self.assertIn("Sicher dasselbe Papier, noch nicht verknüpft (1)", out)
+            self.assertIn(command, out, "names the exact command to link by hand")
+            self.assertFalse(self.doc(scan).is_version, "suchen never links")
+        searched = self.run_json("dubletten", "suchen")
+        self.assertIn("nichts verknüpft", searched["hinweis"])
+        self.assertEqual([p["befehle"]["verknuepfen"] for p in searched["sicher_noch_nicht_verknuepft"]], [command])
+        code, out, err = self.finanz(*command.split()[1:])
         self.assertEqual(code, 0, err)
-        self.assertIn("würden verknüpft (1)", out)
-        self.assertFalse(self.doc(scan).is_version)
-        code, out, err = self.finanz("dokumente", "dubletten", "suchen")
-        self.assertEqual(code, 0, err)
-        self.assertIn("verknüpft (1)", out)
         code, out, _ = self.finanz("dokumente", "dubletten")
         self.assertIn("Papiere mit Fassungen (1)", out)
         code, out, err = self.finanz("dokumente", "dubletten", "trennen", scan.sha256[:8], digital.sha256[:8])
@@ -109,9 +116,11 @@ class DublettenCommandTest(VersionsCase):
         before = {p: p.read_bytes() for p in (first.sidecar_path, second.sidecar_path)}
         dry = self.run_json("dubletten", "suchen", "--dry-run")
         self.assertEqual(len(dry["textabdruck_ergaenzt"]), 2)
-        self.assertEqual(len(dry["verknuepft"]), 1)
+        self.assertEqual(len(dry["sicher_noch_nicht_verknuepft"]), 1)
         self.assertEqual({p: p.read_bytes() for p in before}, before, "--dry-run writes nothing")
         real = self.run_json("dubletten", "suchen")
-        self.assertEqual([l["grund"].split(",")[0] for l in real["verknuepft"]], ["gleicher Textabdruck"])
+        self.assertEqual([v["grund"].split(",")[0] for v in real["sicher_noch_nicht_verknuepft"]],
+                         ["gleicher Textabdruck"])
+        self.assertFalse(self.doc(second).is_version, "only the textabdruck is written, nothing linked")
         self.assertTrue(self.doc(first).text_fingerprint)
         self.assertEqual(self.doc(first).text_fingerprint, self.doc(second).text_fingerprint)

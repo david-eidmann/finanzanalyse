@@ -4,7 +4,9 @@
    the second pass);
 2. the same bytes as an earlier source of this run -> a twin: it waits for that one, never a call of
    its own (the same sha256 is never in flight twice);
-3. type, size, pages, text layer (FileInspection);
+3. type, size, pages, text layer (FileInspection, through DocumentReader: a password-protected or
+   broken PDF fails here and is never sent; a PDF only the local reader cannot open goes on without
+   a text layer - not for a lokal source, which would need that text);
 4. a file that would go to the API: below a bank folder (checked before the file is read), a copy of
    a bank file (BankCopies: same bytes as a file below a bank folder of this run - hashed first - or
    as a raw file of the bank import), recognised by banking, looks like a statement
@@ -16,10 +18,14 @@
    layer on both - PaperShape.MIN_WORDS_PER_PAGE words per page on average -, same annotations)
    and Gunnar has not separated any two documents of that text (nicht_fassung_von); else the normal
    way (review M6, M7);
-6. the API limits (size, pages, pixels) for a file that is sent; whether its transcript fits into one
-   answer (OutputLimit) and whether the same content was already paid for and cut off at the output
-   limit (TruncatedCalls) - both "zu lang für einen Aufruf", nothing sent; and the pages its API call
-   is charged for (CostEstimate.pages).
+6. the API limits (size, pages, pixels) for a file that is sent; how many calls its transcript needs
+   (PageRanges: a long PDF in page ranges, the same plan RangedTranscriber calls; what cannot be
+   split - a long .txt, one page alone too long - is "zu lang für einen Aufruf"); whether the same
+   content already failed after a
+   paid call (PaidFailures: refused, cut off, unreadable answer, store failure ... - "schon bezahlt und
+   gescheitert" unless --nochmal, or a cut-off one with a higher output limit now) - nothing sent; and
+   the pages its API calls are charged for (CostEstimate.pages; a PDF whose page count is unknown:
+   PageRanges.pages_from_size, said so in the preview).
 A failure is named for that file (PlannedSource.error); the others go on."""
 from __future__ import annotations
 
@@ -35,12 +41,15 @@ from ..transcription.document_limits import DocumentLimits
 from ..transcription.document_media_type import DocumentMediaType
 from ..transcription.errors import DocumentTooLongError
 from ..transcription.output_limit import OutputLimit
+from ..transcription.page_ranges import PageRanges
 from .bank_statement_error import BankStatementError
 from .cost_estimate import CostEstimate
+from .failure_reason import FailureReason
 from .file_inspection import FileInspection
 from .intake_error import IntakeError
 from .intake_file_result import IntakeFileResult
 from .intake_source import IntakeSource
+from .paid_failure_error import PaidFailureError
 from .paper_shape import PaperShape
 from .planned_source import PlannedSource
 
@@ -93,31 +102,46 @@ class IntakePlanner:
             if not source.local:            # the bank rules that need no reading first (review M3, MINOR 35)
                 intake.guard.check_path(source.path)
                 intake.bank_copies.check(p.sha256, source.path.name)
-            p.inspection = FileInspection.of(source.path, api=False)
-            result.kind, result.pages = p.inspection.kind, p.inspection.pages
+            p.inspection = inspection = FileInspection.of(source.path, api=False)
+            result.kind, result.pages = inspection.kind, inspection.pages
+            if source.local and inspection.locally_unreadable:
+                raise intake.not_local(source.path.name)
             if not source.local:
-                intake.guard.check(source.path, p.inspection.local_text, source.original_name)
+                intake.guard.check(source.path, inspection.local_text, source.original_name,
+                                   inspection.locally_unreadable)
             self._by_sha[p.sha256] = p
             p.fingerprint = TextFingerprint.of(p.inspection.local_text)
             self._follow_text(p)
             if p.needs_api:         # the API limits only for a file that is sent
-                DocumentLimits.check(source.path, p.inspection.media_type, p.inspection.pages)
-                limit = intake.output_tokens_limit       # one answer must hold the transcript (review M2)
-                OutputLimit.check(source.path.name, p.inspection.pages, p.inspection.local_text, limit)
-                intake.truncated.check(p.sha256, source.path.name, limit)
+                DocumentLimits.check(source.path, inspection.media_type, inspection.pages)
+                limit = intake.output_tokens_limit       # every answer must hold its part (review M2)
+                p.calls = result.calls = self._calls(source.path.name, inspection, limit)
+                intake.paid_failures.check(p.sha256, source.path.name, limit, intake.retry_paid)
                 # what has no text layer cannot be checked for being a statement: shown as its own group
-                result.no_text_pages = p.inspection.pages_without_text
-            p.charged_pages = CostEstimate.pages(p.inspection.pages, p.inspection.local_text,
-                                                 p.inspection.media_type == DocumentMediaType.TEXT)
-        except BankStatementError as e:
-            p.error = intake.failure(e, source.path)
-            result.bank_refused = True
-        except DocumentTooLongError as e:
-            p.error = intake.failure(e, source.path)
-            result.too_long = True
+                result.no_text_pages = inspection.pages_without_text
+            if inspection.media_type == DocumentMediaType.PDF and inspection.pages is None:
+                p.charged_pages = PageRanges.pages_from_size(inspection.size_bytes)    # page count unknown
+                result.estimate_from_size = True
+            else:
+                p.charged_pages = CostEstimate.pages(inspection.pages, inspection.local_text,
+                                                     inspection.media_type == DocumentMediaType.TEXT)
         except Exception as e:      # noqa: BLE001 - named per file, traceback in the log (Intake.failure)
-            p.error = intake.failure(e, source.path)
+            p.error, p.failure = intake.failure(e, source.path), FailureReason.of(e)
+            result.bank_refused = isinstance(e, BankStatementError)
+            result.too_long = isinstance(e, DocumentTooLongError)
+            result.paid_failure = isinstance(e, PaidFailureError)
         return p
+
+    @staticmethod
+    def _calls(name: str, inspection: FileInspection, max_tokens: int) -> int:
+        """the API calls of a file: a PDF with a known page count in page ranges (PageRanges.plan, the
+        plan RangedTranscriber will call - raises DocumentTooLongError only for a page alone too
+        long); anything else in one call, which must hold the whole transcript (OutputLimit). A PDF
+        whose page count is unknown goes in one call (it cannot be split)."""
+        if inspection.media_type == DocumentMediaType.PDF and inspection.pages:
+            return len(PageRanges.plan(name, inspection.pages, inspection.local_text, max_tokens))
+        OutputLimit.check(name, inspection.pages, inspection.local_text, max_tokens)
+        return 1
 
     def _follow_text(self, p: PlannedSource) -> None:
         if not p.fingerprint:

@@ -14,7 +14,7 @@ Abfragen stehen im Modul `documents`. Das Modul `ui` hat keine eigenen Tabellen 
 | Dokument | Angaben, Abschrift (gelesen oder roh), Original (PDF, Bild, Text) daneben, Herkunft, Fassungen, Einträge zu Fristen, Verknüpfungen mit Buchungen |
 | Fristen | dieselbe Liste wie `dokumente fristen` (`alle`, `stichtag`) |
 | Mögliche Dubletten | vorhandene Fassungen und ungültige Verknüpfungen sofort; mögliche und sichere Paare nach „Jetzt berechnen“ |
-| Nicht aufgenommen | Probleme des Index vom Start; die Liste nicht aufgenommener Quellen kommt später |
+| Nicht aufgenommen | Probleme des Index vom Start und die Liste der Quellen, die nicht ins Archiv kamen (gescheitert nach Grund; bewusst ausgelassene zugeklappt), Filter nach Grund und Quelle, Seiten |
 
 Geändert wird hier nichts: Wo eine Handlung nötig ist, zeigt die Seite den Befehl zum Kopieren (z. B. für
 Dubletten); getan wird er im Terminal.
@@ -109,7 +109,7 @@ jeweiligen Klasse unter `src/finanzanalyse/ui/routes/`; Schlüssel deutsch, Fehl
 | Pfad | Parameter | Antwort |
 |---|---|---|
 | `/` | – | die Seite (`PageRoute`, `page.html`) |
-| `/api/app` | – | Titel, heute, Bereiche in Reihenfolge, Index-Stand (`AppRoute`) |
+| `/api/app` | – | Titel, heute, Bereiche in Reihenfolge, Index-Stand, `nicht_aufgenommen: {gescheitert: n}` für die Zahl am Reiter (`null`, solange es die Liste in der Datenbank noch nicht gibt) (`AppRoute`) |
 | `/api/uebersicht` | – | Zahlen, Verteilungen, neueste Papiere, „zu tun“, Kosten (`OverviewRoute`) |
 | `/api/filter` | – | alle Auswahlwerte der Filter mit Anzahl Papiere (`FilterRoute`) |
 | `/api/dokumente` | `q`, `tag` (mehrfach, UND), `akte`, `absender` (Schlüssel aus `/api/filter`), `jahr`, `von`, `bis` (JJJJ-MM-TT), `herkunft` (`mail`, `datei`, `eingang`, `ohne`), `frist=1`, `zu_tun=1`, `status` (`offen`, `ueberfaellig`, `erledigt`), `sort` (`relevanz`, `datum_ab`, `datum_auf`, `eingang_ab`), `seite`, `groesse` (10 bis 100, Standard 25) | eine Seite Papiere; Treffer mit `ausschnitt` (Stücke mit `treffer`-Kennzeichen) und `gefunden_in_fassung`; `suche` nennt Stufe und Hinweise zu Schlagwörtern (`DocumentsRoute`) |
@@ -118,7 +118,7 @@ jeweiligen Klasse unter `src/finanzanalyse/ui/routes/`; Schlüssel deutsch, Fehl
 | `/api/fristen` | `alle=0\|1`, `stichtag` | genau `dokumente fristen`, gleiche Reihenfolge (`DeadlinesRoute`) |
 | `/api/dubletten` | – | Zustand der Berechnung, Gruppen, ungültige Verknüpfungen, Ergebnis (`DuplicatesRoute`) |
 | `/api/dubletten/berechnen` | – | startet die Berechnung, falls keine läuft, Antwort wie oben (`DuplicatesStartRoute`) |
-| `/api/nicht_aufgenommen` | – | Probleme des Index und Quellen (`NotFiledRoute`) |
+| `/api/nicht_aufgenommen` | – | Probleme des Index und die Liste „nicht aufgenommen“, vollständig (die Seite filtert und blättert selbst) (`NotFiledRoute`) |
 
 `<id>` ist der SHA-256 (64 Hex-Zeichen), auch einer Fassung. Ohne Text ist `q` leer und die Schlagwörter sind
 ein einfacher Filter; mit Text gelten die vier Suchstufen von `docs/archiv.md`, die übrigen Filter in jeder Stufe.
@@ -138,11 +138,31 @@ der Regel von `MainChoice` Hauptdokument würde.
 
 ## Nicht aufgenommen
 
-Heute: die **Probleme des Index** vom Start (`ArchiveProblem`: Art, Pfad, Text; zuerst die, die ein Dokument
-verstecken, weil seine Begleitdatei nicht lesbar ist). Die Liste der **Quellen, die nicht ins Archiv kamen**
-(Mail-Anhänge, Ordnerdateien) ist ein späteres Paket: Dafür ist `NotFiledSources` ein Platzhalter
-(`available = False`, Hinweis auf `finanz dokumente intake --dry-run`); der spätere Anbieter liefert dieselbe Form
-(`verfuegbar`, `eintraege`, `hinweis`).
+Zwei Teile. Erstens die **Probleme des Index** vom Start (`ArchiveProblem`: Art, Pfad, Text; zuerst die, die ein
+Dokument verstecken, weil seine Begleitdatei nicht lesbar ist). Zweitens die Liste der **Quellen, die nicht ins
+Archiv kamen** (`docs/archiv.md`, „Nicht aufgenommen“): `NotFiledSources` liest sie über `NotFiledListing`
+(Modul `documents`) auf der nur lesenden Verbindung der Anfrage, die Frist von 5 s gilt. Gezeigt wird, was Läufe von
+`dokumente intake` und `dokumente mails` angesehen und nicht abgelegt haben; was seither auf irgendeinem Weg ins Archiv
+kam, blendet das Lesen aus. Es sind dieselben Daten wie bei `finanz dokumente nicht-aufgenommen --json`.
+
+- **Antwort** `/api/nicht_aufgenommen`: `index` (Probleme) und `quellen` mit `verfuegbar` (bool), `hinweis`
+  (Text oder `null`), `anzahl` (`NotFiledListing.counts`: je Art `{Grundcode: n}`), `gruende` (jeder Grund in fester
+  Reihenfolge mit `grund`, `art`, `text`, `anzahl`, auch bei 0) und `eintraege`. Ein Eintrag ist, was
+  `nicht-aufgenommen --json` je Eintrag ausgibt (`schluessel`, `id`, `name`, `groesse`, `typ`, `art`, `grund`,
+  `grund_text`, `text`, `herkunft`, `zuerst_gesehen`, `zuletzt_gesehen`, `versuche`, `bezahlt_aufrufe`, `bezahlt_usd`)
+  plus `id_kurz` (8 Zeichen), `fundort` (eine Zeile), `bezahlt_text` und `hilfe` (nur wo die Handlung sicher ist:
+  `passwort`, `api_fehler`, `nicht_versucht`; sonst `null`). Reihenfolge wie beim Lesen (Art, Grund, zuletzt gesehen
+  zuerst); `NotFiledJson` baut die Form.
+- **Seite:** zuerst „Gescheitert / nicht möglich“, nach Grund gruppiert (Überschrift mit Zahl); je Eintrag Name, Typ,
+  Größe, Kennzeichen „bezahlt: n Aufrufe, x USD“, Fundort, der Text des Laufs, gesehen von/bis, Versuche, kurze id und
+  der Hinweis. Dann „Bewusst ausgelassen“: eine Zeile je Grund mit Zahl, „zeigen“ klappt einen Grund auf. Filter nach
+  Grund und Quelle (Mail, Datei, Eingang); ein ausgelassener Grund als Filter klappt sich auf. Gefiltert und geblättert
+  (50 je Seite) wird im Browser, der Zustand steht im Hash der Adresse (`grund`, `quelle`, `offen`, `seite` für die
+  Probleme, `gseite` und `aseite`). Nur Links, keine Knöpfe, die schreiben.
+- **Zahl am Reiter:** Probleme des Index plus gescheiterte Quellen (ausgelassene zählen nicht); sie wird beim Laden der
+  Ansicht neu geholt.
+- **Datenbank ohne Migration `0202`:** `verfuegbar: false`, `hinweis` („einmal 'finanz dokumente nicht-aufgenommen'
+  aufrufen, dann neu laden“), `/api/app` meldet `gescheitert: null`.
 
 ## Erweitern
 

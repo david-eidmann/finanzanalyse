@@ -21,7 +21,8 @@ Datenhaltung und Modulgrenzen.
    Archiv `daten/dokumente/` (Original plus Begleitdatei mit Kopf und Abschrift): **Dateien sind die
    Wahrheit, die DB führt darüber nur einen neu aufbaubaren Index** (`finanz akten sync`, `finanz
    dokumente reindex`). Nur in der DB steht die Wahrheit der Verknüpfungen (`document_link`,
-   `contract_transaction`).
+   `contract_transaction`) und das Gedächtnis des Eingangs über Dateien, die nicht im Archiv liegen
+   (`document_not_filed`, `document_paid_failure`).
 3. **Module mit klaren Grenzen.** Jedes Fachgebiet ist ein Unterpaket mit eigenen Tabellen, eigenen
    Kommandos und eigenen Tests. Ein Modul greift auf ein anderes nur über dessen Klassen zu, nicht
    über dessen Tabellen.
@@ -35,7 +36,11 @@ Datenhaltung und Modulgrenzen.
    `daten/inbox/dokumente/` ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`). Die API sieht nur, was
    ausdrücklich zu ihr geht: `lokal/` und `--lokal` bleiben auf dem Rechner, Kontoauszüge nie
-   (`docs/archiv.md`). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text). Endpunkt fest
+   (`docs/archiv.md`). Dieselbe Datei wird nie zweimal abgeschrieben (gleicher Hash, gleicher Text); ein Inhalt, für den die API schon
+   bezahlt wurde und der nicht abgelegt werden konnte, wird nicht von selbst noch einmal gesendet (`--nochmal`
+   auf Gunnars Wort). **Nichts, was ein Lauf ansah, fällt still weg:** was nicht ins Archiv kam, steht mit Grund
+   auf der Liste „nicht aufgenommen“ (`finanz dokumente nicht-aufgenommen`, gescheitert oder bewusst
+   ausgelassen). Endpunkt fest
    `https://api.anthropic.com`, nur über die optionale Einstellung `[dokumente] api_url` änderbar.
 6. **Python-Regeln:** objektbasiert, eine Klasse pro Datei, Exceptions mit knapper Fallinfo statt
    Loggen-und-Weitermachen, `logging` statt `print`, Dateien als `temp_<name>` schreiben und atomar
@@ -214,9 +219,10 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | `akten sync`, `list`, `new`, `missing` | documents, contracts | Akten indexieren und auflisten (`list --json`: `nicht_uebernommen`), Akte anlegen, Fehlliste |
 | `akten add` | documents | Dokument ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`) |
-| `dokumente intake`, `uebernehmen` | documents | Eingang, Dateien, Ordnerbäume bzw. alte Akten-Dokumente transkribieren und ablegen (`--dry-run` Vorschau, `--budget`, `--parallel`) |
+| `dokumente intake`, `uebernehmen` | documents | Eingang, Dateien, Ordnerbäume bzw. alte Akten-Dokumente transkribieren und ablegen (`--dry-run` Vorschau: nichts gesendet, nichts abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; `--budget`, `--parallel`, `--nochmal`) |
 | `dokumente mails` | documents | Dokument-Anhänge ausgewählter Mails über den Mail-Index ins Archiv legen (Vorschau mit `--dry-run`) |
-| `dokumente dubletten` | documents | dasselbe Papier in zwei Dateien (Fassungen) zeigen, suchen, verknüpfen, trennen |
+| `dokumente nicht-aufgenommen` | documents | was ein Lauf ansah und nicht ablegte: gescheiterte und bewusst ausgelassene Quellen mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
+| `dokumente dubletten` | documents | dasselbe Papier in zwei Dateien (Fassungen) zeigen, `suchen` (listet nur), von Hand verknüpfen, trennen |
 | `dokumente transkribieren` | documents | ein Dokument neu transkribieren, Handänderungen bleiben |
 | `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen (`--mit-fassungen`); offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |

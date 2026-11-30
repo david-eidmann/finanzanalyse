@@ -1,8 +1,8 @@
-"""Turns LINK verdicts into version groups to write (union-find over the archive): the existing
-valid links are the starting groups; each verdict joins two groups unless Gunnar separated any file of
-the one from any file of the other (refused, named). Every changed group gets its main (MainChoice,
-or the one Gunnar named by hand) and is flattened: every other member points straight at the main -
-a version never points to a version."""
+"""Turns the pair Gunnar links by hand ('dubletten verknuepfen', a LINK verdict) into the version
+groups to write (union-find over the archive): the existing valid links are the starting groups; each
+verdict joins two groups unless Gunnar separated any file of the one from any file of the other
+(refused, named). Every changed group gets its main (MainChoice, or the one Gunnar named by hand) and
+is flattened: every other member points straight at the main - a version never points to a version."""
 from __future__ import annotations
 
 from typing import Iterable
@@ -16,9 +16,8 @@ from .planned_group import PlannedGroup
 class VersionPlan:
     REPOINTED = "Hauptdokument der Gruppe gewechselt"
 
-    def __init__(self, documents: Iterable[ArchivedDocument], fingerprints: dict[str, str] | None = None):
+    def __init__(self, documents: Iterable[ArchivedDocument]):
         self.documents = {d.sha256: d for d in documents}
-        self.fingerprints = fingerprints or {}
         self._parent = {sha: sha for sha in self.documents}
         self._members = {sha: {sha} for sha in self.documents}
         self.refused: list[tuple[PairVerdict, ArchivedDocument, ArchivedDocument]] = []
@@ -55,7 +54,7 @@ class VersionPlan:
             main = self.documents[forced]
         else:
             mains = [m for m in members if m.version_count and not m.main_sha]
-            main = MainChoice.of(members, mains[0] if len(mains) == 1 else None, self.fingerprints)
+            main = MainChoice.of(members, mains[0] if len(mains) == 1 else None)
         group = PlannedGroup(main)
         for m in members:
             if m.sha256 != main.sha256 and m.version_of != main.sha256:

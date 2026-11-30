@@ -25,6 +25,8 @@ from ..archive.document_store import DocumentStore
 from ..archive.provenance import Provenance
 from ..documents_error import DocumentsError
 from ..mail_inbox_item import MailInboxItem
+from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_reason import NotFiledReason
 from ..transcription.transcription_hints import TranscriptionHints
 from .intake_error import IntakeError
 from .intake_presets import IntakePresets
@@ -47,6 +49,9 @@ class SourceCollector:
         self.location = SourceLocation(data_dir)
         self.notes: list[str] = []
         self.boilerplate: list[str] = []          # files left out as Beipack (folder walks, mail attachments)
+        # entries of the list 'nicht aufgenommen' left out before the intake (folder walks, drop-zone
+        # sub-folders, mail attachments) - the caller hands them to Intake.run(left_out=...)
+        self.not_filed: list[NotFiledEntry] = []
 
     @property
     def zone(self) -> Path:
@@ -71,8 +76,10 @@ class SourceCollector:
                     continue
                 if entry.is_dir():
                     if entry != self.local_zone:
-                        self.notes.append(f"{self._shown(entry)}/: Unterordner werden nicht gelesen - "
-                                          "Dateien direkt in den Eingang (oder nach lokal/) legen")
+                        text = "Unterordner werden nicht gelesen - Dateien direkt in den Eingang (oder nach lokal/) legen"
+                        self.notes.append(f"{self._shown(entry)}/: {text}")
+                        self.not_filed.append(NotFiledEntry.folder(entry, NotFiledReason.FOLDER_PATTERN, text,
+                                                                   self._provenance(entry, Provenance.inbox, True)))
                     continue
                 sources.append(self._zone_source(entry, local))
         return sources
@@ -98,6 +105,7 @@ class SourceCollector:
                 sources += self.files([text])
         self.notes += folders.notes
         self.boilerplate += folders.left_out
+        self.not_filed += folders.not_filed
         return sources
 
     def files(self, paths: list[str], move: bool = False) -> list[IntakeSource]:
@@ -137,7 +145,13 @@ class SourceCollector:
                             hints=merged, presets=self.presets, mail_item=item, provenance=item.provenance())
 
     @staticmethod
-    def _provenance(path: Path, make) -> Provenance | None:
+    def _provenance(path: Path, make, folder: bool = False) -> Provenance | None:
+        """None for a missing file (or a folder whose time cannot be read: folder=True)"""
+        if folder:
+            try:
+                return make(path)
+            except DocumentsError:
+                return None
         return make(path) if path.is_file() else None
 
     def _in_mail_inbox(self, path: Path) -> bool:

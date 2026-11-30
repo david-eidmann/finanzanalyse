@@ -10,13 +10,12 @@ a nicht_fassung_von naming a member.
 - after_intake(shas): the matcher for the documents an intake just stored, against the archive -
   only lists certain and possible pairs, never links (the end of every real intake run); a failure
   of the check is a line in the report, never the loss of the run's report;
-- search(dry_run): the whole archive - back-fills missing textabdruck first (FingerprintBackfill) and
-  links the certain pairs ('dubletten suchen');
+- search(dry_run): the whole archive ('dubletten suchen') - back-fills missing textabdruck first
+  (FingerprintBackfill: the only write, into the sidecars; none in a dry run), then only lists certain
+  and possible pairs - it never links: linking is by hand only (Gunnar decides, 'verknuepfen');
 - listing(): existing groups, links that point nowhere, possible pairs and certain pairs not yet
   linked - nothing written;
 - link(main, version, force): by hand; the named main stays main, chains are flattened;
-- point(main_sha, version_sha, reason): the same for code that knows both ids (the intake's
-  text-identical shortcut);
 - separate(a, b): unlink (or only record) 'not the same paper' (nicht_fassung_von)."""
 from __future__ import annotations
 
@@ -46,7 +45,7 @@ class VersionLinker:
     def __init__(self, session: ArchiveSession):
         self.session = session
 
-    # --- automatic -----------------------------------------------------------------------------------
+    # --- listing only ---------------------------------------------------------------------------------
     def after_intake(self, shas: Iterable[str]) -> VersionReport:
         """list (never link) what the stored documents may be versions of"""
         report = VersionReport(dry_run=True)
@@ -62,25 +61,10 @@ class VersionLinker:
         return report
 
     def search(self, dry_run: bool = False) -> VersionReport:
+        """back-fill textabdruck (not in a dry run), then list certain and possible pairs - never links"""
         report = VersionReport(dry_run=dry_run)
         fingerprints = FingerprintBackfill(self.session).run(self.session.repo.all(), dry_run, report)
-        documents = self.session.repo.all()
-        verdicts = self._listing().verdicts(documents, None, fingerprints, report)
-        report.possible = [v for v in verdicts if v.kind == PairVerdict.POSSIBLE]
-        plan = VersionPlan(documents, fingerprints)
-        groups = plan.groups(v for v in verdicts if v.kind == PairVerdict.LINK)
-        report.failures += [f"{a.sha256[:8]} und {b.sha256[:8]} nicht verknüpft ({v.reason}): {a.sha256[:8]} und "
-                            f"{b.sha256[:8]} sind als verschieden vermerkt (nicht_fassung_von)"
-                            for v, a, b in plan.refused]
-        for group in groups:
-            if dry_run:
-                report.links += [VersionLink(group.main, d, reason) for d, reason in group.joining]
-                continue
-            try:
-                report.links += self._write(group)
-            except DocumentsError as e:       # one group (a sidecar changed meanwhile, ...): named, run goes on
-                log.warning("version group of %s not written: %s", group.main.path, e)
-                report.failures.append(f"Gruppe um {group.main.sha256[:8]} nicht verknüpft: {e}")
+        self._listing().pairs_into(report, self.session.repo.all(), None, fingerprints)
         return report
 
     def listing(self) -> VersionReport:
@@ -94,18 +78,6 @@ class VersionLinker:
         """(links written, notes); [] when the version already belongs to that main"""
         main, version = self.session.document(main_ref), self.session.document(version_ref)
         return self._link(main, version, self.BY_HAND, force)
-
-    def point(self, main_sha: str, version_sha: str, reason: str) -> list[VersionLink]:
-        """version_sha becomes a version of main_sha (a main that is itself a version: of its main) -
-        only fassung_von is written. VersionsError (nothing written) for a separated pair, a cycle or an
-        id not in the index."""
-        repo = self.session.repo
-        main, version = repo.find_sha(main_sha), repo.find_sha(version_sha)
-        if main is None or version is None:
-            raise VersionsError(f"Gunnar, {(main_sha if main is None else version_sha)[:8]} steht nicht im Archiv-"
-                                "Index - nichts verknüpft")
-        links, _ = self._link(main, version, reason, force=False)
-        return links
 
     def _link(self, main: ArchivedDocument, version: ArchivedDocument, reason: str,
               force: bool) -> tuple[list[VersionLink], list[str]]:

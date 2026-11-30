@@ -22,6 +22,7 @@ import logging
 from pathlib import Path
 
 from ...core.data_dir import DataDir
+from ..notfiled.not_filed_entry import NotFiledEntry
 from .boilerplate_names import BoilerplateNames
 from .folder_walk import FolderWalk
 from .intake_error import IntakeError
@@ -46,6 +47,7 @@ class FolderSources:
         self.left_out: list[str] = []                  # boilerplate files not taken (paths)
         self.location = SourceLocation(data_dir)
         self.notes: list[str] = []
+        self.not_filed: list[NotFiledEntry] = []       # entries of the list 'nicht aufgenommen' (FolderWalk)
 
     def sources(self, folder: Path) -> list[IntakeSource]:
         folder = Path(folder)
@@ -61,5 +63,6 @@ class FolderSources:
         walk.run()
         self.notes.append(walk.note())
         self.left_out += walk.boilerplate
+        self.not_filed += walk.not_filed
         return walk.sources
 

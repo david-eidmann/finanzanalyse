@@ -1,5 +1,5 @@
 """The options every command that runs the intake shares ('dokumente intake', 'dokumente uebernehmen',
-'dokumente mails'): --lokal --modell --limit --budget --parallel --dry-run --ausfuehrlich --json -
+'dokumente mails'): --lokal --modell --limit --budget --parallel --dry-run --ausfuehrlich --json --nochmal -
 defined once here, and the Intake built from them (progress lines only for a real run without
 --json). add_boilerplate: --mit-beipack, for the commands that leave boilerplate out ('dokumente
 intake' for folder walks, 'dokumente mails'), and the patterns that apply (None with the flag)."""
@@ -29,10 +29,14 @@ class IntakeOptions:
                             help=f"gleichzeitige API-Aufrufe, 1 bis {Intake.MAX_PARALLEL} "
                                  f"(Standard {cls.DEFAULT_PARALLEL})")
         parser.add_argument("--dry-run", action="store_true",
-                            help="Vorschau: kein API-Aufruf, nichts geschrieben; Seiten und geschätzte Kosten")
+                            help="Vorschau: nichts gesendet, nichts abgelegt (nur die Liste 'nicht aufgenommen' "
+                                 "wird aufgefrischt); Seiten und geschätzte Kosten")
         parser.add_argument("--ausfuehrlich", action="store_true",
                             help="auch bei mehr als 40 Dateien eine Zeile je Datei")
         parser.add_argument("--json", action="store_true", help="Ergebnis als JSON (für Agenten)")
+        parser.add_argument("--nochmal", action="store_true",
+                            help="Dateien, die nach einem bezahlten API-Aufruf gescheitert sind, doch erneut "
+                                 "senden (kostet wieder)")
 
     @staticmethod
     def add_boilerplate(parser, where: str) -> None:
@@ -49,7 +53,7 @@ class IntakeOptions:
     def intake(ctx, args) -> Intake:
         progress = None if args.json or args.dry_run else ctx.output.line
         return Intake(ctx, model=args.modell, limit=args.limit, dry_run=args.dry_run, quiet=args.json,
-                      budget=args.budget, parallel=args.parallel, progress=progress)
+                      budget=args.budget, parallel=args.parallel, progress=progress, retry_paid=args.nochmal)
 
     @staticmethod
     def usd(text: str) -> Decimal:

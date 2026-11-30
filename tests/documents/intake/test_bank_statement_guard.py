@@ -86,10 +86,10 @@ class RecognisedStatementTest(IntakeCase):
         real = BankStatementGuard.check
         calls = []
 
-        def first_passes(guard, path, text, original_name=""):
+        def first_passes(guard, path, text, original_name="", locally_unreadable=False):
             calls.append(path.name)
             if len(calls) > 1:
-                real(guard, path, text, original_name)
+                real(guard, path, text, original_name, locally_unreadable)
 
         with mock.patch.object(BankStatementGuard, "check", autospec=True, side_effect=first_passes):
             out, _ = self.run_fails("dokumente", "intake", str(auszug))

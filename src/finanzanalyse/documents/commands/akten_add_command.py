@@ -51,7 +51,7 @@ class AktenAddCommand(Command):
             source = collector.mail(item, hints)
         else:
             source = collector.file(args.file, move=args.verschieben, hints=hints)
-        report = Intake(ctx, model=args.modell).run([source], collector.notes)
+        report = Intake(ctx, model=args.modell).run([source], collector.notes, left_out=collector.not_filed)
         return IntakeOutput.finish(ctx, report, False, "Gunnar, nichts abgelegt.")
 
     @staticmethod

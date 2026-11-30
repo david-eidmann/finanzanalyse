@@ -79,7 +79,9 @@ wie `search` (`--ids` für genau diese Mails), zieht deren Dokument-Anhänge (St
 finanzrelevanten Mails; `--bilder` auch JPEG/PNG) in einen eigenen Zwischenordner `inbox/mail/_archivlauf/<ID>/`
 und legt sie durch die Pipeline des Archivs ab; die Herkunft (Absender, Betreff, Anhang, Message-ID) steht
 danach in der Begleitdatei. Zuerst `--dry-run`: Vorschau mit Seiten, geschätzten Kosten und den häufigsten
-Absender-Domains, nichts wird gesendet. Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
+Absender-Domains, nichts wird gesendet und nichts abgelegt; aufgefrischt wird nur die Liste „nicht aufgenommen“, auf
+der jeder ausgelassene Anhang (Absender, Bild, Beipack, anderer Typ) und jede nicht lesbare Mail mit Grund steht
+(`finanz dokumente nicht-aufgenommen`). Ein echter Lauf schickt die Dokumente an die Claude-API und kostet
 Geld (`--budget USD` als Deckel). Absender lassen sich auslassen (`--ohne-absender`, `regeln/archivquellen.toml`).
 Der Mail-Index wird nur gelesen. Alles Weitere: `docs/archiv.md`, Abschnitt „Mail-Anhänge ablegen“.
 

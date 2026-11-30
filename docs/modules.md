@@ -93,7 +93,7 @@ Das Modul `ui` liefert über `ui/cli_commands.py` das Kommando `ui` (Unterlagen 
 `--kein-browser`, `--verknuepfung`, `--verknuepfung-ordner`, `docs/ui.md`) und braucht nichts vorab Registriertes.
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
-`dokumente` (`intake`, `mails`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
+`dokumente` (`intake`, `mails`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
 `fristen`, `tag`, `tags`, `akte`, `reindex`). `dubletten` ist ein Kommando mit Unterwort als Argument
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.

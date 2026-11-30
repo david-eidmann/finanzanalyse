@@ -67,7 +67,8 @@ class MailArchiveRun:
                     self._say(f"  [{number}/{len(hits)}] Mails gelesen, {len(sources)} Anhänge ausgewählt")
             if sources:
                 self._say(f"Prüfe {len(sources)} Anhänge (Prüfsumme, Seiten, Textebene, Archiv, Kontoauszug) ...")
-            intake_report = self.intake.run(sources, self.collector.notes, report.boilerplate)
+            intake_report = self.intake.run(sources, self.collector.notes, report.boilerplate,
+                                            self.collector.not_filed)
         log.info("dokumente mails: %d mails found, %d read, %d attachments, %d mail failures",
                  report.mails_found, report.mails_read, report.attachments, len(report.failures))
         return report, intake_report

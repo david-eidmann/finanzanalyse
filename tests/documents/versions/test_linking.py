@@ -1,6 +1,7 @@
-"""Linking writes only fassung_von into the version's sidecar (a pointer: nothing copied, the main
-untouched), flattens chains, refuses named errors; unlinking restores the exact previous sidecar; the
-index rebuilt from the sidecars equals the incremental one."""
+"""'dubletten suchen' never links, it lists the certain pair with the command; linking (by hand only)
+writes only fassung_von into the version's sidecar (a pointer: nothing copied, the main untouched),
+flattens chains, refuses named errors; unlinking restores the exact previous sidecar; the index rebuilt
+from the sidecars equals the incremental one."""
 import datetime as dt
 
 from finanzanalyse.core.file_hash import FileHash
@@ -10,15 +11,35 @@ from finanzanalyse.documents.versions.versions_error import VersionsError
 from documents.versions.versions_case import VersionsCase
 
 
-class SearchLinkTest(VersionsCase):
-    def test_search_links_the_scan_to_the_digital_original_as_a_pointer_only(self):
+class SearchListsOnlyTest(VersionsCase):
+    def test_search_lists_the_certain_pair_and_links_nothing_verknuepfen_and_trennen_still_work(self):
+        digital, scan = self.digital_and_scan()
+        sidecars = {p: p.read_bytes() for p in (digital.sidecar_path, scan.sidecar_path)}
+        report = self.linker().search()
+        self.assertEqual([set(v.shas) for v in report.pending], [{digital.sha256, scan.sha256}])
+        self.assertEqual({p: p.read_bytes() for p in sidecars}, sidecars, "no sidecar written")
+        self.assertNotIn("fassung_von", scan.sidecar_path.read_text(encoding="utf-8"))
+        self.assertEqual((self.doc(digital).version_count, self.doc(scan).is_version), (0, False))
+        command = report.pending[0].commands()["verknuepfen"]
+        self.assertEqual(command, f"finanz dokumente dubletten verknuepfen {digital.sha256[:8]} {scan.sha256[:8]}",
+                         "the born-digital file is named as main")
+        code, out, err = self.finanz(*command.split()[1:])
+        self.assertEqual(code, 0, err)
+        self.assertEqual(self.doc(scan).version_of, digital.sha256, "verknuepfen links")
+        code, out, err = self.finanz("dokumente", "dubletten", "trennen", scan.sha256[:8], digital.sha256[:8])
+        self.assertEqual(code, 0, err)
+        self.assertFalse(self.doc(scan).is_version, "trennen separates")
+
+
+class HandLinkPointerTest(VersionsCase):
+    def test_link_by_hand_is_a_pointer_only(self):
         digital, scan = self.digital_and_scan(tags=("rechnung", "erledigt"), akten=("haus/beispiel_strom",),
                                               frist=dt.date(2026, 10, 20), frist_text="zahlen bis 20.10.")
         originals = {p: FileHash.sha256(p) for p in (digital.original_path, scan.original_path)}
         main_sidecar = digital.sidecar_path.read_bytes()
         scan_header = self.store.open(scan.index_path).header
-        report = self.linker().search()
-        self.assertEqual([(l.main.sha256, l.version.sha256) for l in report.links], [(digital.sha256, scan.sha256)])
+        links, _ = self.linker().link(digital.sha256[:8], scan.sha256[:8])
+        self.assertEqual([(l.main.sha256, l.version.sha256) for l in links], [(digital.sha256, scan.sha256)])
         for path, sha in originals.items():
             self.assertEqual(FileHash.sha256(path), sha, "originals are never touched")
             self.assertTrue(path.with_suffix(".md").is_file())
@@ -31,26 +52,19 @@ class SearchLinkTest(VersionsCase):
         self.assertEqual((main.tag_keys, main.akten, main.deadline), ((), (), None), "the main keeps its own fields")
         self.assertEqual(set(main.paper_tag_keys), {"rechnung", "erledigt"}, "the paper shows the union")
         self.assertEqual(main.paper_akten, ("haus/beispiel_strom",))
-        self.assertEqual(self.linker().search().links, [], "a second run finds nothing new")
+        self.assertEqual(self.linker().search().pending, [], "a linked pair is no longer listed")
 
-    def test_hand_comment_in_the_main_survives_and_a_changed_sidecar_is_refused(self):
+    def test_hand_note_in_the_version_survives_and_a_changed_sidecar_is_refused(self):
         digital, scan = self.digital_and_scan()
-        text = digital.sidecar_path.read_text(encoding="utf-8")
-        digital.sidecar_path.write_text("# von Hand: bitte aufheben\n" + text, encoding="utf-8")
-        self.linker().search()
-        self.assertTrue(digital.sidecar_path.read_text(encoding="utf-8").startswith("# von Hand: bitte aufheben"))
+        text = scan.sidecar_path.read_text(encoding="utf-8")
+        scan.sidecar_path.write_text(text + "\nVon Hand: bitte aufheben.\n", encoding="utf-8")
+        self.linker().link(digital.sha256[:8], scan.sha256[:8])
+        self.assertIn("Von Hand: bitte aufheben.", scan.sidecar_path.read_text(encoding="utf-8"))
+        self.assertEqual(self.doc(scan).version_of, digital.sha256)
         stale = self.store.open(scan.index_path)
         scan.sidecar_path.write_text(scan.sidecar_path.read_text(encoding="utf-8") + "\nNachtrag.\n", encoding="utf-8")
         with self.assertRaises(DocumentsError):
             self.store.rewrite(stale, stale.header.replace(fassung_von=""))
-
-    def test_dry_run_writes_nothing(self):
-        digital, scan = self.digital_and_scan()
-        before = {p: FileHash.sha256(p) for p in (digital.sidecar_path, scan.sidecar_path)}
-        report = self.linker().search(dry_run=True)
-        self.assertEqual(len(report.links), 1)
-        self.assertEqual({p: FileHash.sha256(p) for p in before}, before)
-        self.assertFalse(self.doc(scan).is_version)
 
     def test_a_scan_main_gives_way_to_a_digital_newcomer_and_chains_are_flattened(self):
         digital, scan = self.digital_and_scan()
@@ -60,9 +74,13 @@ class SearchLinkTest(VersionsCase):
         links, _ = self.linker().link(scan.sha256[:8], third.sha256[:8])      # by hand: scan is main
         self.assertEqual(len(links), 1)
         self.assertEqual(self.doc(third).version_of, scan.sha256)
-        self.assertEqual(self.linker().after_intake([digital.sha256]).links, [], "an intake only lists")
-        report = self.linker().search()
-        self.assertEqual({(l.main.sha256, l.version.sha256) for l in report.links},
+        self.assertTrue(self.linker().after_intake([digital.sha256]).pending, "an intake only lists")
+        self.assertEqual(self.doc(scan).version_of, "")
+        pair = next(v for v in self.linker().search().pending if set(v.shas) == {digital.sha256, scan.sha256})
+        self.assertEqual([d.sha256 for d in pair.ordered()], [digital.sha256, scan.sha256],
+                         "the born-digital file takes over from the scan main")
+        links, _ = self.linker().link(digital.sha256[:8], scan.sha256[:8])
+        self.assertEqual({(l.main.sha256, l.version.sha256) for l in links},
                          {(digital.sha256, scan.sha256), (digital.sha256, third.sha256)})
         for d in (scan, third):
             self.assertEqual(self.doc(d).version_of, digital.sha256, "a version never points to a version")
@@ -132,10 +150,10 @@ class HandLinkTest(VersionsCase):
 class SeparatedNeverAgainTest(VersionsCase):
     def test_separated_pair_is_never_proposed_again(self):
         digital, scan = self.digital_and_scan()
-        self.linker().search()
+        self.linker().link(digital.sha256[:8], scan.sha256[:8])
         self.linker().separate(scan.sha256[:8], digital.sha256[:8])
         report = self.linker().search()
-        self.assertEqual((report.links, report.possible), ([], []))
+        self.assertEqual((report.pending, report.possible), ([], []))
         listing = self.linker().listing()
         self.assertEqual((listing.pending, listing.possible, listing.groups), ([], [], []))
 
@@ -144,7 +162,7 @@ class IndexTest(VersionsCase):
     def test_rebuild_gives_the_same_index_as_the_incremental_path(self):
         digital, scan = self.digital_and_scan(tags=("rechnung",))
         other = self.put(b"x", text="Anderes.", name="x.pdf")
-        self.linker().search()
+        self.linker().link(digital.sha256[:8], scan.sha256[:8])
         self.linker().separate(other.sha256[:8], digital.sha256[:8])
         incremental = self.table_dump()
         papers = [(d.sha256, d.main_sha, d.version_count) for d in self.repo.all()]

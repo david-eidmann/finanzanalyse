@@ -23,7 +23,8 @@ class RetranscriptionResult:
         if self.kept:
             lines.append(f"  behalten (von Hand gesetzt): {', '.join(self.kept)} - mit --alles auch ersetzen")
         lines += [f"  Akte erkannt: {m}" for m in self.matched_akten]
-        lines.append(f"  Kosten: {self.usage.cost_text()}.")
+        calls = f" ({self.usage.calls} Aufrufe, Seitenbereiche)" if self.usage.calls > 1 else ""
+        lines.append(f"  Kosten: {self.usage.cost_text()}{calls}.")
         return lines
 
     def to_dict(self) -> dict:
@@ -35,4 +36,4 @@ class RetranscriptionResult:
         """the cost fields of the JSON, also for a failed call"""
         cost = usage.cost()
         return {"modell": usage.model, "input_tokens": usage.input_tokens, "output_tokens": usage.output_tokens,
-                "kosten_usd": str(cost) if cost is not None else None}
+                "kosten_usd": str(cost) if cost is not None else None, "aufrufe": usage.calls}

@@ -3,7 +3,8 @@
 Reading: an unknown key, a missing key, a wrong type, a bad date or an id that is not 64 hex is a
 SidecarError naming the file and the key ('herkunft[2].pfad'). Writing: fixed key order, optional
 keys (datum, betrag_cent, faellig, frist, seiten, nur_lokal, textabdruck, fassung_von,
-nicht_fassung_von, referenzen, herkunft, transkription.stand; in a [[herkunft]] every key but art
+nicht_fassung_von, referenzen, herkunft, transkription.kosten_usd, transkription.stand; in a
+[[herkunft]] every key but art
 and pfad) omitted when empty, required text keys written as "" - so read -> write of an untouched
 sidecar is byte-identical.
 Comments ('#', on their own line or after a value) are read into DocumentHeader.kommentare and
@@ -14,6 +15,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import tomllib
+from decimal import Decimal
 
 from ...contracts.akte_layout import AkteLayout
 from ...core.toml_comments import TomlComments
@@ -35,6 +37,7 @@ class SidecarHeaderCodec:
     OPTIONAL = ("datum", "betrag_cent", "faellig", "frist", "seiten", "nur_lokal", "textabdruck", "fassung_von",
                 "nicht_fassung_von", "referenzen", "herkunft")
     TRANSCRIPTION_KEYS = ("quelle", "modell", "prompt_version", "datum", "input_tokens", "output_tokens")
+    COST = re.compile(r"^[0-9]{1,9}(\.[0-9]{1,12})?$")     # transkription.kosten_usd: decimal text, USD
     INT_MIN, INT_MAX = -2 ** 63, 2 ** 63 - 1   # what the index (SQLite INTEGER) can hold
 
     def __init__(self, source: str):
@@ -166,7 +169,7 @@ class SidecarHeaderCodec:
         if not isinstance(t, dict):
             raise self._error("transkription", "Tabelle [transkription] erwartet")
         p = "transkription."
-        self._check_keys(t, self.TRANSCRIPTION_KEYS, ("stand",), p)
+        self._check_keys(t, self.TRANSCRIPTION_KEYS, ("kosten_usd", "stand"), p)
         quelle = self._str(t, "quelle", p)
         if quelle not in TranscriptionInfo.SOURCES:
             raise self._error(p + "quelle", f"{quelle!r}: erlaubt {', '.join(TranscriptionInfo.SOURCES)}")
@@ -182,7 +185,16 @@ class SidecarHeaderCodec:
             prompt_version=self._opt_int(t, "prompt_version", 0, p), datum=self._date(t, "datum", p),
             input_tokens=self._opt_int(t, "input_tokens", 0, p),
             output_tokens=self._opt_int(t, "output_tokens", 0, p),
-            stand={k: stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in stand})
+            stand={k: stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in stand},
+            kosten_usd=self._cost(t, p))
+
+    def _cost(self, t: dict, prefix: str) -> Decimal | None:
+        if "kosten_usd" not in t:
+            return None
+        value = t["kosten_usd"]
+        if not isinstance(value, str) or not self.COST.match(value):
+            raise self._error(prefix + "kosten_usd", "Betrag in USD als Text erwartet, z. B. \"0.123456\"")
+        return Decimal(value)
 
     def _check_keys(self, data: dict, required: tuple, optional: tuple, prefix: str) -> None:
         unknown = sorted(set(data) - set(required) - set(optional))
@@ -258,6 +270,8 @@ class SidecarHeaderCodec:
         t = h.transkription
         table = {"quelle": t.quelle, "modell": t.modell, "prompt_version": t.prompt_version, "datum": t.datum,
                  "input_tokens": t.input_tokens, "output_tokens": t.output_tokens}
+        if t.kosten_usd is not None:
+            table["kosten_usd"] = str(t.kosten_usd)
         if t.stand:
             table["stand"] = {k: t.stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in t.stand}
         lines += [""] + TomlWriter.table("transkription", table)

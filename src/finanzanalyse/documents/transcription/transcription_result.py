@@ -2,7 +2,12 @@
 metadata the sidecar header is built from. Plain types only; unknown = None (dates, amount,
 seiten), "" (texts), () (lists). quelle 'api' | 'lokal'; modell "" and prompt_version 0 for
 'lokal'. referenzen: (art, wert) pairs in the order of the paper. input_tokens counts all input;
-cache_write_tokens and cache_read_tokens are the cached parts of it (for the cost, usage)."""
+cache_write_tokens and cache_read_tokens are the cached parts of it (for the cost, usage).
+
+usage_detail: the full usage when the flat token fields cannot price it alone - attempts on another
+model (refusal fallback) or several calls (a document in page ranges, RangedTranscriber); usage then
+returns it, so cost() prices every part at its own model and cache price and calls counts the paid
+API calls. The flat fields are its sums."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -34,8 +39,11 @@ class TranscriptionResult:
     output_tokens: int
     cache_write_tokens: int = 0
     cache_read_tokens: int = 0
+    usage_detail: TranscriptionUsage | None = None
 
     @property
     def usage(self) -> TranscriptionUsage:
+        if self.usage_detail is not None:
+            return self.usage_detail
         return TranscriptionUsage(self.modell, self.input_tokens, self.output_tokens, self.cache_write_tokens,
                                   self.cache_read_tokens)

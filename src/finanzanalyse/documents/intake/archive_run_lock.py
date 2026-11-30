@@ -10,8 +10,9 @@ that cannot be read is never taken away - the message says which file to delete 
 active.
 
 Re-entrant per process: 'dokumente mails' holds it and its Intake.run takes it again (a counter,
-the file is deleted when the outermost holder leaves). A dry run takes no lock - it writes nothing
-to the archive (its staging folder is its own, MailStaging).
+the file is deleted when the outermost holder leaves). A dry run writes nothing to the archive (its
+staging folder is its own, MailStaging); it takes the lock only for the moment it refreshes the list
+'nicht aufgenommen' (NotFiledRun) - busy: that refresh is skipped and said.
 
 The file is written directly, not through AtomicWriter: its exclusive creation is the lock itself."""
 from __future__ import annotations

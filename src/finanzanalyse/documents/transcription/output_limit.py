@@ -6,13 +6,16 @@ Estimate of the output tokens: the larger of
 - pages x TOKENS_PER_PAGE (the trial measured 1,420 to 1,568 output tokens per page; with a margin) and
 - characters of the local text layer / CHARS_PER_TOKEN (dense pages, a .txt without pages),
 plus RESERVE for the metadata of the answer and the thinking. Above max_tokens: DocumentTooLongError
-("zu lang für einen Aufruf"), nothing is sent. Transcribing such a file in page ranges is a separate
-step (not built); until then it can be stored with --lokal or split."""
+("zu lang für einen Aufruf"), nothing is sent - unless the document goes in page ranges (PageRanges,
+RangedTranscriber): then each part is checked on its own (check_range), page by page: a page needs
+the larger of TOKENS_PER_PAGE and its own characters / CHARS_PER_TOKEN (page_needs)."""
 from __future__ import annotations
 
 import math
 
 from .errors import DocumentTooLongError
+from .page_markers import PageMarkers
+from .page_range import PageRange
 
 
 class OutputLimit:
@@ -28,11 +31,30 @@ class OutputLimit:
         return max(by_pages, by_text) + cls.RESERVE
 
     @classmethod
+    def page_needs(cls, pages: int, local_text: str | None) -> list[int]:
+        """estimated output tokens of each page 1..pages (without the RESERVE of the call)"""
+        return [max(cls.TOKENS_PER_PAGE, math.ceil(n / cls.CHARS_PER_TOKEN))
+                for n in PageMarkers.page_lengths(local_text, pages)]
+
+    @classmethod
+    def range_estimate(cls, page_range: PageRange, pages: int, local_text: str | None) -> int:
+        needs = cls.page_needs(pages, local_text)
+        return sum(needs[page_range.first - 1:page_range.last]) + cls.RESERVE
+
+    @classmethod
     def check(cls, name: str, pages: int | None, local_text: str | None, max_tokens: int) -> None:
-        needed = cls.estimate(pages, local_text)
+        cls._raise_above(name, cls.estimate(pages, local_text), max_tokens, f" für {pages} Seiten" if pages else "")
+
+    @classmethod
+    def check_range(cls, name: str, page_range: PageRange, pages: int, local_text: str | None,
+                    max_tokens: int) -> None:
+        needed = cls.range_estimate(page_range, pages, local_text)
+        cls._raise_above(name, needed, max_tokens, f" für {page_range.label()} von {pages}")
+
+    @classmethod
+    def _raise_above(cls, name: str, needed: int, max_tokens: int, what: str) -> None:
         if needed > max_tokens:
             raise DocumentTooLongError(
-                f"{name}: {cls.LABEL} - geschätzt {needed} Ausgabe-Tokens"
-                + (f" für {pages} Seiten" if pages else "")
-                + f", eine Antwort hat höchstens {max_tokens}; nichts gesendet (PDF teilen, mit --lokal ablegen "
-                  "oder [dokumente] max_output_tokens erhöhen, höchstens 128000)")
+                f"{name}: {cls.LABEL} - geschätzt {needed} Ausgabe-Tokens{what}, eine Antwort hat höchstens "
+                f"{max_tokens}; nichts gesendet (PDF teilen, mit --lokal ablegen oder [dokumente] "
+                "max_output_tokens erhöhen, höchstens 128000)")

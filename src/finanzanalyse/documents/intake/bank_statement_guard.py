@@ -18,7 +18,14 @@ Run in the intake's first pass for every source that would go to the API, and ag
 gate (Intake.transcriber_for) and before 'dokumente transkribieren' sends an archived original.
 Rules 1 and 3 are cheap and always run again; rule 2 reads the PDF, so a "not a statement" verdict
 is remembered for the same file (path, size, mtime) within one guard - a file that changed is read
-again. A scan without a text layer can only be caught by rule 1, its name (rule 3) and the preview."""
+again. A scan without a text layer can only be caught by rule 1, its name (rule 3) and the preview.
+
+A PDF the local reader cannot open but that may go to the API (FileInspection.locally_unreadable:
+not password-protected, not broken) cannot be checked by its content either: rule 2 is skipped for
+it (the banking reader rests on the same pdfminer and cannot read it; it also keeps the file open
+when it fails, which would lock the file on Windows), so it is NOT refused for being unreadable -
+rule 1, its name (rule 3) and BankCopies still apply, and the preview shows it in the group without
+a text layer, like a scan. Every other PDF still fails closed."""
 from __future__ import annotations
 
 import logging
@@ -46,11 +53,14 @@ class BankStatementGuard:
         self.rules = rules
         self._cleared: set[tuple[str, int, int]] = set()
 
-    def check(self, path: Path, local_text: str | None, original_name: str = "") -> None:
-        """original_name: the name the file came with (a mail attachment's name), checked as well"""
+    def check(self, path: Path, local_text: str | None, original_name: str = "",
+              locally_unreadable: bool = False) -> None:
+        """original_name: the name the file came with (a mail attachment's name), checked as well;
+        locally_unreadable: the local reader could not open this PDF (FileInspection) - a banking
+        module that cannot read it either does not refuse it for that alone"""
         path = Path(path)
         self.check_path(path)
-        self._banking(path)
+        self._banking(path, locally_unreadable)
         names = tuple(dict.fromkeys(n for n in (path.name, original_name) if n))
         reason = StatementSuspicion.reason(local_text, names)
         if reason is not None:
@@ -66,7 +76,7 @@ class BankStatementGuard:
                                      f"regeln/{SourceRules.FILE_NAME}) - {self.ONLY_LOCAL}")
 
     # --- rule 2: the banking module ------------------------------------------------------------------
-    def _banking(self, path: Path) -> None:
+    def _banking(self, path: Path, locally_unreadable: bool) -> None:
         try:
             media_type = DocumentMediaType.of(path)
         except Exception:       # noqa: BLE001 - not a document type: it never goes anywhere
@@ -77,6 +87,9 @@ class BankStatementGuard:
         if key is not None and key in self._cleared:
             return
         if media_type == DocumentMediaType.PDF:
+            if locally_unreadable:      # content unknown, like a scan (see above); never cleared
+                log.info("%s: statement check impossible, PDF not readable locally", path.name)
+                return
             self._pdf(path)
         else:
             self._text(path)

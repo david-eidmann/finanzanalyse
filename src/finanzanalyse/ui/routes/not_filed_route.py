@@ -1,5 +1,6 @@
 """GET /api/nicht_aufgenommen - the index problems found at the start (documents that drop out of the index and
-other findings) and the not-filed sources (placeholder until a later package provides them)."""
+other findings) and the sources a run did not take into the archive (NotFiledSources, read on this request's
+read-only connection; complete - the page filters and pages it)."""
 from __future__ import annotations
 
 from ..json_response import JsonResponse
@@ -17,5 +18,6 @@ class NotFiledRoute(Route):
         self.services = services
 
     def handle(self, request: UiRequest) -> Response:
-        return JsonResponse.of({"index": self.services.index_state.problems_dict(),
-                                "quellen": self.services.not_filed.to_dict()})
+        with self.services.reader() as reader:
+            sources = self.services.not_filed.to_dict(reader.connection)
+        return JsonResponse.of({"index": self.services.index_state.problems_dict(), "quellen": sources})

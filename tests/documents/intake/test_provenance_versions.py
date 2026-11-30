@@ -70,10 +70,11 @@ class ProvenanceTest(IntakeCase):
         data = json.loads(out)
         self.assertEqual([f["vorschau"] for f in data["dateien"]], ["neu", "doppelt im Lauf", "würde scheitern"])
         self.assertEqual(data["vorschau"], {"neu": 1, "schon im Archiv": 0, "doppelt im Lauf": 1, "Fassung": 0,
-                                            "würde scheitern": 1, "zu lang für einen Aufruf": 0, "wartet": 0})
+                                            "würde scheitern": 1, "zu lang für einen Aufruf": 0,
+                                        "schon bezahlt und gescheitert": 0, "wartet": 0})
         self.assertEqual(data["wuerde_scheitern"], 1)
         self.assertEqual(code, 1, "a preview with a file that would fail must not look like success")
-        self.assertIn("kaputt.pdf: PDF lässt sich nicht lesen", data["dateien"][2]["grund"])
+        self.assertIn("kaputt.pdf: PDF ist beschädigt", data["dateien"][2]["grund"])
 
     def test_the_takeover_never_adds_a_place_to_an_existing_sidecar(self):
         given = self.put(self.outside / "a.txt", "Erfundener Brief.\n")

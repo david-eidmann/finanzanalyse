@@ -51,9 +51,12 @@ Ansehen im Browser: `finanz ui` (oder `unterlagen.cmd`, Verknüpfung mit `finanz
 nur lesende Seite „Unterlagen“: Übersicht, Suche mit Filtern, Dokument mit Abschrift und Original, Fristen, mögliche
 Dubletten (`docs/ui.md`).
 Ein API-Aufruf kostet Geld (rund 0,02 USD je Seite) und braucht den Schlüssel `CLAUDE_API_KEY` in `.env`;
-mit `--dry-run` sieht man vorher, was ginge (Seiten, geschätzte Kosten), jeder Lauf hat einen Kostendeckel (10 USD, mehr nur mit `--budget USD`).
+mit `--dry-run` sieht man vorher, was ginge (Seiten, geschätzte Kosten; nichts wird gesendet oder abgelegt), jeder Lauf hat einen Kostendeckel (10 USD, mehr nur mit `--budget USD`).
 Auch Ordnerbäume (`intake <ordner>`) und Mail-Anhänge (`dokumente mails`) laufen so ins Archiv; Kontoauszüge
-gehen nie an die API, dasselbe Papier in zwei Dateien wird als Fassung gezeigt (`dokumente dubletten`). Der Endpunkt ist fest `https://api.anthropic.com`; nur die
+gehen nie an die API, dasselbe Papier in zwei Dateien wird als Fassung gezeigt (`dokumente dubletten`; verknüpft wird nur von Hand).
+Was ein Lauf ansah und nicht ablegte (gescheitert oder bewusst ausgelassen), steht mit Grund auf der Liste „nicht aufgenommen“
+(`dokumente nicht-aufgenommen`, in `finanz ui` als Ansicht „Nicht aufgenommen“); ein Inhalt, für den schon bezahlt wurde und der
+scheiterte, wird nicht von selbst noch einmal gesendet (`--nochmal`). Der Endpunkt ist fest `https://api.anthropic.com`; nur die
 optionale Einstellung `[dokumente] api_url` ändert ihn. Fristen, die schon mehr als 90 Tage vor dem Eingang
 abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht offen, nur in
 `dokumente fristen --alle`. Einzelheiten: `docs/archiv.md`.
@@ -79,11 +82,12 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `findings` | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |
 | | `report` | Berichte erzeugen (`--json`, `--stichtag`) |
 | | `report --kategorie NAME` | Bericht zu einer Oberkategorie (z. B. Lebensmittel): pro Monat nach Unterkategorie, pro Jahr, letzte 12 Monate gegen die 12 davor, Gegenparteien, größte Buchungen, was nicht enthalten ist; HTML in `daten/reports/kategorie_<name>_<datum>.html`, `--json`, `--stichtag` |
-| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/`, Dateien oder Ordnerbäume transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`, `--budget` (Standard 10 USD), `--parallel`, `--ohne`) |
-| | `dokumente mails` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`, `--ids`, `--dry-run` zuerst, `--budget` (Standard 10 USD), `--ohne-absender`; AGB/Widerruf/Datenschutz-Beipack bleibt draußen, `--mit-beipack` nimmt es) |
-| | `dokumente dubletten` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen`, `verknuepfen`, `trennen` |
+| Dokumente | `dokumente intake` | Eingang `inbox/dokumente/`, Dateien oder Ordnerbäume transkribieren und ins Archiv ablegen (`--dry-run`, `--lokal`, `--akte`, `--tag`, `--limit`, `--budget` (Standard 10 USD), `--parallel`, `--ohne`, `--nochmal`) |
+| | `dokumente mails` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`, `--ids`, `--dry-run` zuerst, `--budget` (Standard 10 USD), `--ohne-absender`, `--nochmal`; AGB/Widerruf/Datenschutz-Beipack bleibt draußen, `--mit-beipack` nimmt es) |
+| | `dokumente nicht-aufgenommen` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ (`--art gescheitert\|ausgelassen`, `--grund`, `--quelle`, `--json`) |
+| | `dokumente dubletten` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur), `verknuepfen` (von Hand), `trennen` |
 | | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`); Handänderungen bleiben |
-| | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen (`--budget` (Standard 10 USD), `--parallel`, `--dry-run`) |
+| | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen (`--budget` (Standard 10 USD), `--parallel`, `--nochmal`, `--dry-run`) |
 | | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`, `--mit-fassungen`) |
 | | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |
 | | `dokumente suche` | Schlagwort- und Volltextsuche (`--mit-fassungen`) |

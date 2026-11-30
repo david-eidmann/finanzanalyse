@@ -134,8 +134,11 @@ class LockedCommandsTest(IntakeCase):
     def test_a_dry_run_is_not_blocked(self):
         self.drop("rechnung.pdf", self.pdf(self.tmp / "r.pdf", "Erfundene Rechnung 2").read_bytes())
         code, out, err = self.finanz("dokumente", "intake", "--dry-run")
-        self.assertNotIn("Archivlauf", out + err)
+        self.assertNotIn("es läuft schon ein Archivlauf", err)
         self.assertEqual(self.api.requests, [])
+        # only the refresh of the list 'nicht aufgenommen' is skipped - and said
+        self.assertIn("Liste nicht aufgefrischt (ein anderer Archivlauf läuft)", out)
+        self.assertTrue(self.lock_path.exists(), "the other run's lock is untouched")
 
 
 class SidecarWritingCommandsTest(IntakeCase):

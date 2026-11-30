@@ -2,7 +2,6 @@
 lokal/, explicit files, mail extracts, duplicates, Akte match, output, --limit, --dry-run."""
 import datetime as dt
 import json
-import os
 from unittest import mock
 
 from documents.intake.intake_case import TODAY, IntakeCase
@@ -154,8 +153,10 @@ class ReportTest(IntakeCase):
         data = json.loads(out)
         self.assertEqual(set(data), {"probelauf", "anzahl", "dateien", "zu_tun", "kosten", "hinweise", "fehlgeschlagen",
                                      "abgebrochen", "budget_usd", "budget_standard", "budget_stopp",
-                                     "geschaetzt_usd", "archiv_bisher_usd", "wiederholungen", "fassungen",
-                                     "vorschau", "wuerde_scheitern", "ohne_textschicht", "beipack_ausgelassen"})
+                                     "geschaetzt_usd", "archiv_bisher_usd", "archiv_bisher_gescheitert_usd",
+                                     "wiederholungen", "fassungen",
+                                     "vorschau", "wuerde_scheitern", "ohne_textschicht", "beipack_ausgelassen",
+                                     "nicht_aufgenommen"})
         self.assertEqual(data["anzahl"], {"fehlgeschlagen": 1, "gespeichert": 1})
         failed = next(f for f in data["dateien"] if f["status"] == "fehlgeschlagen")
         self.assertIn("kaputt.docx: Dateityp '.docx' wird nicht transkribiert", failed["grund"])
@@ -172,7 +173,7 @@ class LimitAndDryRunTest(IntakeCase):
         self.assertEqual(len(self.api.requests), 1)
         self.assertEqual(sorted(p.name for p in self.zone.glob("*.txt")), ["1.txt", "2.txt"])
 
-    def test_dry_run_writes_nothing_and_calls_nothing(self):
+    def test_dry_run_stores_nothing_calls_nothing_and_refreshes_only_the_list(self):
         self.pdf(self.zone / "brief.pdf", "Erfundener Brief")
         self.drop("tabelle.xlsx", "x")
         self.drop("geheim.txt", "Geheim.\n", local=True)
@@ -187,7 +188,11 @@ class LimitAndDryRunTest(IntakeCase):
         self.assertEqual(self.tree(), before)
         self.assertEqual(self.indexed(), rows)
         self.assertEqual(self.create_calls, [], "no transcriber, no API call")
-        self.assertIn("Probelauf ohne API und ohne Schreiben: 4 Datei(en)", out)
+        self.assertIn("Probelauf ohne API und ohne Ablage: 4 Datei(en)", out)
+        # the list: only the certain failure (type), not 'key missing'; the preview says it refreshed it
+        self.assertEqual(self.rows("SELECT name, reason, tries FROM document_not_filed"), [("tabelle.xlsx", "dateityp", 0)])
+        self.assertTrue(out.rstrip().endswith("zeigen mit 'finanz dokumente nicht-aufgenommen'."), out)
+        self.assertIn("Nicht aufgenommen (nur diese Liste aufgefrischt): 1 gescheitert, 0 ausgelassen", out)
         self.assertIn("inbox/dokumente/brief.pdf (pdf, 1 kB, 1 S., api) - würde scheitern: Gunnar, der Schlüssel", out)
         self.assertIn("tabelle.xlsx", out)
         self.assertIn("wird nicht transkribiert", out)
@@ -197,8 +202,10 @@ class LimitAndDryRunTest(IntakeCase):
     def test_dry_run_never_shows_the_key(self):
         self.drop("brief.txt", "Brief.\n")
         sentinel = "sk-erfunden-0123456789abcdef"
-        with mock.patch.dict(os.environ, {ApiKeySource.VARIABLE: sentinel}):
+        source = ApiKeySource(self.tmp / "keine.env", environ={ApiKeySource.VARIABLE: sentinel})
+        with mock.patch.object(TranscriberFactory, "key_source", return_value=source) as key_source:
             code, out, err = self.finanz("dokumente", "intake", "--dry-run", "--json")
+        self.assertTrue(key_source.called, "the preview asked for the key (the sentinel was there to leak)")
         self.assertEqual(code, 0, err)
         self.assertNotIn(sentinel, out + err)
         self.assertNotIn(sentinel, (self.data / "finanzanalyse.log").read_text(encoding="utf-8"))

@@ -11,15 +11,12 @@ from ..archive.archived_document import ArchivedDocument
 
 class MainChoice:
     @staticmethod
-    def rank(d: ArchivedDocument, fingerprints: dict[str, str] | None = None) -> tuple:
-        fingerprint = (fingerprints or {}).get(d.sha256, d.text_fingerprint)
-        return not fingerprint, d.received_on, d.sha256
+    def rank(d: ArchivedDocument) -> tuple:
+        return not d.text_fingerprint, d.received_on, d.sha256
 
     @classmethod
-    def of(cls, documents: Iterable[ArchivedDocument], current: ArchivedDocument | None = None,
-           fingerprints: dict[str, str] | None = None) -> ArchivedDocument:
-        """fingerprints: textabdruck values not yet in the index (a back-fill of 'dubletten suchen')"""
-        best = min(documents, key=lambda d: cls.rank(d, fingerprints))
-        if current is not None and cls.rank(current, fingerprints)[0] <= cls.rank(best, fingerprints)[0]:
+    def of(cls, documents: Iterable[ArchivedDocument], current: ArchivedDocument | None = None) -> ArchivedDocument:
+        best = min(documents, key=cls.rank)
+        if current is not None and cls.rank(current)[0] <= cls.rank(best)[0]:
             return current
         return best

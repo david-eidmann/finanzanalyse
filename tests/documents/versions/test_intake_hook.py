@@ -43,22 +43,21 @@ class IntakeHookTest(IntakeCase):
         self.api.results["scan.png"] = self.result(scan_text, (("Kundennummer", "K-000123"),))
         self.drop("rechnung.txt", layer)
         first = self.intake()
-        self.assertEqual(first["fassungen"]["verknuepft"], [])
+        self.assertEqual(first["fassungen"]["sicher_noch_nicht_verknuepft"], [])
         self.assertEqual(len(first["zu_tun"]), 1)
         sidecars = {p: p.read_bytes() for p in self.data.rglob("dokumente/*/*.md")}
         self.drop("scan.png", self.png())
         second = self.intake()
-        self.assertEqual(second["fassungen"]["verknuepft"], [], "an intake never links")
         pending = second["fassungen"]["sicher_noch_nicht_verknuepft"]
         self.assertEqual([set(p["dokumente"]) for p in pending], [{self.sha(layer.encode()), self.sha(self.png())}])
         self.assertEqual({p: p.read_bytes() for p in sidecars}, sidecars, "no archived sidecar was written")
         self.assertEqual(len(second["zu_tun"]), 1, "the stored scan's own payment is named")
         code, out, _ = self.finanz("dokumente", "fristen", "--json", "--stichtag", "2026-11-29")
         self.assertEqual(len(json.loads(out)), 2, "not linked: two files, two entries")
-        code, out, err = self.finanz("dokumente", "dubletten", "suchen")
+        code, out, err = self.finanz(*pending[0]["befehle"]["verknuepfen"].split()[1:])
         self.assertEqual(code, 0, err)
         code, out, _ = self.finanz("dokumente", "fristen", "--json", "--stichtag", "2026-11-29")
-        self.assertEqual(len(json.loads(out)), 1, "linked by 'dubletten suchen': the paper once")
+        self.assertEqual(len(json.loads(out)), 1, "linked by hand with the listed command: the paper once")
 
     def test_a_failing_check_keeps_the_report(self):
         self.api.results["a.txt"] = self.result(invoice("R-1", "01.10.2026", "S"), (("Rechnungsnummer", "R-1"),))

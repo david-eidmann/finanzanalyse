@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from ..archive.stored_document import StoredDocument
+from ..notfiled.not_filed_reason import NotFiledReason
 from ..transcription.transcription_result import TranscriptionResult
 from .file_inspection import FileInspection
 from .paper_shape import PaperShape
@@ -34,6 +35,7 @@ class PlannedSource:
     existing: StoredDocument | None = None
     inspection: FileInspection | None = None
     error: str | None = None
+    failure: NotFiledReason | None = None      # the class of its failure, set where it failed (FailureReason)
     waiting: bool = False                      # --limit
     fingerprint: str = ""                      # TextFingerprint of the local text ("" = none)
     shape: "PaperShape | None" = None          # pages, text layer, annotations - for the shortcut (PaperShape)
@@ -41,6 +43,7 @@ class PlannedSource:
     version_main: str = ""                     # id of the archived main document with the same text
     version_leader: "PlannedSource | None" = None
     charged_pages: int = 1                     # pages the cost estimate counts
+    calls: int = 1                             # API calls of its transcription (page ranges, PageRanges)
     call_state: str = NO_CALL
     outcome: TranscriptionResult | None = None
     outcome_error: Exception | None = None

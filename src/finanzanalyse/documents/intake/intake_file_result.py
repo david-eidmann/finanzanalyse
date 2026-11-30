@@ -11,9 +11,9 @@ class IntakeFileResult:
     # why a file waits (wait_reason)
     WAIT_LIMIT, WAIT_BUDGET, WAIT_LEADER = "--limit", "Budget", "andere Datei"
     # what the dry run expects for the file (preview, JSON 'vorschau')
-    PREVIEWS = (P_NEW, P_KNOWN, P_TWIN, P_VERSION, P_FAIL, P_TOO_LONG, P_WAIT) = (
+    PREVIEWS = (P_NEW, P_KNOWN, P_TWIN, P_VERSION, P_FAIL, P_TOO_LONG, P_PAID, P_WAIT) = (
         "neu", "schon im Archiv", "doppelt im Lauf", "Fassung", "würde scheitern", "zu lang für einen Aufruf",
-        "wartet")
+        "schon bezahlt und gescheitert", "wartet")
 
     source: str                        # the source path as given / found
     origin: str                        # IntakeSource.origin
@@ -33,8 +33,11 @@ class IntakeFileResult:
     version_of: str | None = None      # stored (or would be stored) as a version of this main document
     bank_refused: bool = False         # refused as a bank statement (never to the API)
     too_long: bool = False             # refused: the transcript would not fit into one answer (OutputLimit)
+    paid_failure: bool = False         # refused: the content failed after a paid call before (PaidFailures)
     no_text_pages: int = 0             # for the API: pages without text layer - not checkable for a statement
-    estimated_usd: Decimal | None = None   # estimate of its API call (files that need one)
+    estimated_usd: Decimal | None = None   # estimate of its API call(s) (files that need one)
+    calls: int | None = None           # API calls its transcription needs (> 1: page ranges); None: no call
+    estimate_from_size: bool = False   # page count unknown (PDF not readable locally): estimate from the size
     preview: str | None = None         # dry run only: one of PREVIEWS
     kind: str | None = None            # 'pdf', 'jpg', ...
     size_bytes: int | None = None
@@ -62,7 +65,9 @@ class IntakeFileResult:
                 "kosten_usd": str(self.cost_usd) if self.cost_usd is not None else None,
                 "wartet_wegen": self.wait_reason, "hinweis": self.note or None, "fassung_von": self.version_of,
                 "kontoauszug_abgelehnt": self.bank_refused, "zu_lang": self.too_long,
+                "bezahlt_gescheitert": self.paid_failure,
                 "seiten_ohne_text": self.no_text_pages,
+                "aufrufe": self.calls, "schaetzung_aus_groesse": self.estimate_from_size,
                 "vorschau": self.preview,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001")))
                 if self.estimated_usd is not None else None}

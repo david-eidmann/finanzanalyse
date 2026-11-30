@@ -31,4 +31,6 @@ COMMANDS = [
      "Dokumente aus akten/**/dokumente/ und akten/_unsortiert/ ins Archiv übernehmen (Quellen bleiben)"),
     ("dokumente dubletten", _P + "dokumente_dubletten_command:DokumenteDublettenCommand",
      "dasselbe Papier in zwei Dateien: Fassungen zeigen, suchen, verknüpfen, trennen (nichts wird gelöscht)"),
+    ("dokumente nicht-aufgenommen", _P + "dokumente_nicht_aufgenommen_command:DokumenteNichtAufgenommenCommand",
+     "was nicht ins Archiv kam: gescheiterte und ausgelassene Dateien, Anhänge und Ordner, mit Grund und Kosten"),
 ]

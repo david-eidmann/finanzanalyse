@@ -7,7 +7,12 @@ and nur_lokal are never touched (matched Akten are only added).
 A nur_lokal document is refused unless allow_api. A bank statement is refused always
 (BankStatementGuard on the archived original: recognised by banking or looking like one). Any failure happens before the rewrite, so the
 sidecar stays untouched; DocumentStore.rewrite itself refuses when the sidecar changed on disk
-while the transcription ran."""
+while the transcription ran.
+
+The API transcriber is layered as in the intake (TranscriberStack): a long PDF in page ranges, each
+call retried on its own. A PDF the local reader cannot open goes as in the intake (no bank content
+check possible, path and name checks still apply; local_unreadable on the request); a
+password-protected or broken one is refused before anything is sent."""
 from __future__ import annotations
 
 import datetime as dt
@@ -25,6 +30,7 @@ from .header_builder import HeaderBuilder
 from .intake_error import IntakeError
 from .retranscription_result import RetranscriptionResult
 from .source_rules import SourceRules
+from .transcriber_stack import TranscriberStack
 
 
 class Retranscription:
@@ -47,7 +53,8 @@ class Retranscription:
         owned = set(FieldFingerprint.MODEL_FIELDS) if self.replace_all else doc.sidecar.model_owned_fields()
         kept = [f for f in FieldFingerprint.MODEL_FIELDS if f not in owned]
         inspection = FileInspection.of(doc.original_path, api=True)
-        BankStatementGuard(SourceRules.load(self.ctx)).check(doc.original_path, inspection.local_text)
+        BankStatementGuard(SourceRules.load(self.ctx)).check(doc.original_path, inspection.local_text,
+                                                             locally_unreadable=inspection.locally_unreadable)
         # the old date is always a hint: it may come from the intake's hints (old file name, mail date)
         # when the paper only names a month - without it a re-transcription would lose it
         hints = TranscriptionHints(date=old.datum,
@@ -56,10 +63,12 @@ class Retranscription:
         transcriber = TranscriberFactory.create(self.ctx, self.model, local=False)
         if transcriber.source != "api":
             raise IntakeError(f"{name}: kein API-Transkribierer - nichts geändert")
+        transcriber = TranscriberStack.api(transcriber, TranscriberFactory.max_output_tokens(self.ctx))
         catalog = session.catalog
         request = TranscriptionRequest(doc.original_path, inspection.media_type, self.today, model=None,
                                        local_text=inspection.local_text, pages=inspection.pages, hints=hints,
-                                       known_tags=catalog.descriptions())
+                                       known_tags=catalog.descriptions(),
+                                       local_unreadable=inspection.locally_unreadable)
         result = transcriber.transcribe(request)
         builder = HeaderBuilder(catalog, self.today, session.repo.tag_spellings())
         fresh = builder.transcribed(old, result)

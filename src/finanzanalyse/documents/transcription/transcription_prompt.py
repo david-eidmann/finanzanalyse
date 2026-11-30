@@ -6,10 +6,13 @@ name, today, hints) comes last, after the document block. 'transkript' is the fi
 so the model reads and writes down the whole paper before it derives any metadata from it.
 
 VERSION goes into every sidecar ([transkription] prompt_version): raise it whenever the wording
-or the schema changes in a way that changes results."""
+or the schema changes in a way that changes results. A call for a page range (a long document in
+parts, RangedTranscriber) differs only in the closing line of the user text: system text, schema
+and the document block are the same in every call of the document, so they come from the cache."""
 from __future__ import annotations
 
 from .document_media_type import DocumentMediaType
+from .page_markers import PageMarkers
 from .transcription_request import TranscriptionRequest
 
 PURPOSE = """\
@@ -129,7 +132,15 @@ class TranscriptionPrompt:
                 lines.append(f"- Tags: {', '.join(hints.tags)}")
             if hints.note:
                 lines.append(f"- Notiz von Gunnar: {hints.note}")
-        lines.append("Schreib das Dokument vollständig ab und fülle die Felder.")
+        part = request.page_range
+        if part is None:
+            lines.append("Schreib das Dokument vollständig ab und fülle die Felder.")
+        else:       # only this closing line differs between the calls of one document (cache)
+            lines.append(
+                f"Dieser Auftrag ist ein Teil: schreib nur die Seiten {part.first} bis {part.last} von {pages} ab – "
+                "vollständig, jede mit ihrem Marker mit der Seitenzahl des ganzen Dokuments "
+                f"({PageMarkers.marker(part.first)} … {PageMarkers.marker(part.last)}), keine anderen Seiten. "
+                f"Die übrigen Felder beschreiben das ganze Dokument (alle {pages} Seiten).")
         return "\n".join(lines)
 
     @staticmethod

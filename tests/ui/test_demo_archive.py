@@ -54,7 +54,10 @@ class DemoArchiveTest(UiCase):
             headers, body = self.get(f"/original/{ids[name]}")
             self.assertEqual(self.header(headers, "Content-Type"), content_type)
             self.assertTrue(body)
-        self.assertIn(self.get("/api/nicht_aufgenommen")["quellen"]["verfuegbar"], (False,))
+        sources = self.get("/api/nicht_aufgenommen")["quellen"]
+        self.assertTrue(sources["verfuegbar"])
+        self.assertLessEqual(set(DemoArchive.NOT_FILED), {e["name"] for e in sources["eintraege"]})
+        self.assertGreaterEqual(self.get("/api/app")["nicht_aufgenommen"]["gescheitert"], 3)
         self.get("/api/dubletten/berechnen")
         deadline = time.monotonic() + 30
         while (state := self.get("/api/dubletten"))["status"] == "laeuft" and time.monotonic() < deadline:

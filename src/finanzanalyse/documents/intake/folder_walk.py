@@ -1,21 +1,32 @@
 """One walk of a folder tree for FolderSources (see there): the document files as IntakeSources and
-the counts of what was not read, for the note of this folder argument. Listing and stat() only.
+the counts of what was not read, for the note of this folder argument. Listing and stat() - only a
+file of another type is read, to hash it for the list 'nicht aufgenommen'.
 
 Nothing is left out silently: an excluded entry counts per pattern with its folders and the files
 below them (one '*_files' folder of 151 files is "1 Ordner, 151 Dateien"); names the store ignores
 (dot folders like '.venv' that no pattern names, desktop.ini, Thumbs.db, temp_*) are counted the
 same way as "ignoriert". The exclusion patterns are checked first, so '.venv' counts under its own
 pattern of [ordner] ausschluss. A document file whose name is boilerplate (owner.boilerplate, None
-with --mit-beipack) is listed in `boilerplate`, not taken; the intake report shows it as a group."""
+with --mit-beipack) is listed in `boilerplate`, not taken; the intake report shows it as a group.
+
+Besides the counts, every source left out becomes an entry of the list 'nicht aufgenommen'
+(`not_filed`): a file of another type one by one (hashed when readable; 'dateityp'), an excluded or
+ignored file one by one (not read; 'ordnermuster'), an excluded folder ONCE with the count of its
+files ('ordnermuster', type 'ordner'), a boilerplate file ('beipack'), a folder that cannot be
+listed ('nicht_lesbar', type 'ordner')."""
 from __future__ import annotations
 
 import os
 from collections import Counter
 from pathlib import Path
 
+from ...core.file_hash import FileHash
 from ..archive.document_store import DocumentStore
 from ..archive.provenance import Provenance
+from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_reason import NotFiledReason
 from ..transcription.document_media_type import DocumentMediaType
+from .boilerplate_names import BoilerplateNames
 from .intake_source import IntakeSource
 
 
@@ -35,6 +46,7 @@ class FolderWalk:
         self.links = 0
         self.unreadable: list[str] = []
         self.data_dir_skipped = False
+        self.not_filed: list[NotFiledEntry] = []         # the list 'nicht aufgenommen' (see above)
         try:
             self._data_stat = os.stat(owner.data_dir.root)
         except OSError:
@@ -48,7 +60,10 @@ class FolderWalk:
                 with os.scandir(folder) as it:
                     entries = sorted(it, key=lambda e: e.name)
             except OSError as e:
-                self.unreadable.append(f"{self._relative(Path(folder))} ({e.strerror or type(e).__name__})")
+                why = e.strerror or type(e).__name__
+                self.unreadable.append(f"{self._relative(Path(folder))} ({why})")
+                self.not_filed.append(NotFiledEntry.folder(Path(folder), NotFiledReason.UNREADABLE,
+                                                           f"Ordner nicht lesbar ({why}) - seine Dateien wurden nicht gesehen"))
                 continue
             subfolders = []
             for entry in entries:
@@ -65,8 +80,7 @@ class FolderWalk:
                 if pattern is None and DocumentStore.is_ignored(entry.name):
                     pattern = self.IGNORED
                 if pattern is not None:
-                    self.excluded[pattern] += self._files_below(path) if is_dir else 1
-                    self.excluded_dirs[pattern] += 1 if is_dir else 0
+                    self._exclude(path, pattern, is_dir)
                     continue
                 if is_dir:
                     if self._is_data_dir(path):
@@ -78,17 +92,47 @@ class FolderWalk:
             stack.extend(reversed(subfolders))      # name order, depth first
 
     @staticmethod
+    def _size(path: Path) -> int | None:
+        try:
+            return path.stat().st_size
+        except OSError:
+            return None
+
+    @staticmethod
     def _files_below(folder: Path) -> int:
         """the files below a folder left out (listing only, links not followed, unreadable parts skipped)"""
         return sum(len(files) for _, _, files in os.walk(folder, followlinks=False))
 
+    def _exclude(self, path: Path, pattern: str, is_dir: bool) -> None:
+        if is_dir:
+            files = self._files_below(path)
+            self.excluded[pattern] += files
+            self.excluded_dirs[pattern] += 1
+            self.not_filed.append(NotFiledEntry.folder(
+                path, NotFiledReason.FOLDER_PATTERN, f"Ordner ausgelassen ({pattern}): {files} Datei(en) darin nicht gelesen"))
+            return
+        self.excluded[pattern] += 1
+        self.not_filed.append(NotFiledEntry.of(NotFiledEntry.place(path), NotFiledReason.FOLDER_PATTERN,
+                                               f"ausgelassen ({pattern})", size_bytes=self._size(path)))
+
     def _file(self, path: Path) -> None:
         if path.suffix.lower() not in DocumentMediaType.BY_EXTENSION:
             self.skipped[path.suffix.lower() or self.NO_EXTENSION] += 1
+            try:
+                sha256 = FileHash.sha256(path)
+            except OSError:
+                sha256 = ""
+            self.not_filed.append(NotFiledEntry.of(
+                NotFiledEntry.place(path), NotFiledReason.FILE_TYPE,
+                f"Dateityp '{path.suffix.lower() or self.NO_EXTENSION}' wird nicht transkribiert",
+                sha256=sha256, size_bytes=self._size(path)))
             return
         owner = self.owner
         if owner.boilerplate is not None and owner.boilerplate.match(path.name) is not None:
             self.boilerplate.append(str(path))
+            self.not_filed.append(NotFiledEntry.of(
+                NotFiledEntry.place(path), NotFiledReason.BOILERPLATE,
+                f"{BoilerplateNames.LABEL} - mitnehmen mit {BoilerplateNames.FLAG}", size_bytes=self._size(path)))
             return
         self.sources.append(IntakeSource(path, IntakeSource.FILE, local=owner.local, remove_after=False,
                                          presets=owner.presets, provenance=Provenance.file(path)))

@@ -35,9 +35,14 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
    (Skill `/dokumente`) legt sie ins Archiv.
    **Ablegen anbieten:** Nach der Liste der wichtigen Mails bietet die Routine an, deren Anhänge ins Archiv zu
    legen, und zeigt die Vorschau: `finanz dokumente mails --ids <ID…> --dry-run` (Anhänge, Seiten, geschätzte
-   Kosten; nichts wird gesendet; Exit-Code 1 heißt dort: einige Anhänge würden scheitern). Der echte Lauf
+   Kosten (lange PDFs laufen in mehreren Aufrufen und sind teurer: die Schätzung „in N Aufrufen“ nennen); nichts wird gesendet oder abgelegt, nur die Liste „nicht aufgenommen“ wird aufgefrischt; Exit-Code 1
+   heißt dort: einige Anhänge würden scheitern). Der echte Lauf
    (`finanz dokumente mails --ids <ID…>`, gedeckelt auf 10 USD, mehr nur mit `--budget USD` auf Gunnars Betrag)
-   **nur auf Gunnars Wort**: er kostet API-Geld und schickt die Dokumente an die Claude-API. Zwischenablage
+   **nur auf Gunnars Wort**: er kostet API-Geld und schickt die Dokumente an die Claude-API. Danach
+   `finanz dokumente nicht-aufgenommen`: die gescheiterten Anhänge (Grund, was Gunnar tun kann; Näheres im Skill
+   `/dokumente`) einzeln nennen, die ausgelassenen (Beipack, Absender, Bilder) nur als Zahlen. Ein schon bezahlt
+   gescheiterter Anhang wird nicht von selbst erneut gesendet; `--nochmal` kostet wieder Geld und nur auf Gunnars
+   Anweisung. Zwischenablage
    `daten/inbox/mail/_archivlauf/` und die Laufsperre `daten/archivlauf.lock` fasst die Routine nicht an; Firmenabsender, die nie in Frage kommen, wären ein
    Vorschlag für `regeln/archivquellen.toml` (nicht ungefragt ändern).
 6. **Markieren:** Signal `preis` (Beitragsanpassung, Preiserhöhung) → alter und neuer Betrag, ab
@@ -54,6 +59,7 @@ Alles läuft über die CLI `finanz` im Repo `C:\data\privat\code\finanzanalyse`
 - **Abgelegt:** welche Dateien unter `daten/inbox/mail/` liegen oder (nach Gunnars Ja) ins Archiv kamen
   (Anbieter, Dokumentart, Datum); sonst die Frage, ob die Anhänge abgelegt werden sollen (mit Seiten und
   geschätzten Kosten aus der Vorschau).
+- **Nicht aufgenommen** (nach einem echten Lauf): gescheiterte Anhänge einzeln mit Grund, ausgelassene als Zahlen.
 - **Zur Kenntnis:** übrige Gruppen je eine Zeile.
 - Am Ende höchstens 3–5 konkrete Fragen („Soll ich den Kfz-Vertrag zum 26.12. kündigen?“,
   „Gehört Vertrag X noch zu dir?“) – keine allgemeinen.

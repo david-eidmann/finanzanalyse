@@ -12,6 +12,7 @@ dependencies = [
     "keyring>=25",     # Schlüssel in der Windows-Anmeldeinformationsverwaltung
     "pdfplumber>=0.11",  # Textextraktion mit Wortpositionen für PDF-Kontoauszüge
     "anthropic>=2.14",   # Claude-API: Transkription der Dokumente (documents/transcription)
+    "pypdfium2>=5.15",   # zweiter PDF-Leser: Passwort/beschädigt/Seitenzahl, wenn pdfplumber scheitert (PdfProbe)
 ]
 
 [project.scripts]

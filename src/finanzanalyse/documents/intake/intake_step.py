@@ -7,7 +7,11 @@ traceback in the log); the source is only ever deleted by SourceRelease after th
 verified.
 
 Cost: a successful call and a call whose answer was not used (TranscriptionError.usage) both
-count in the file's tokens and cost.
+count in the file's tokens and cost. Every failure after a paid call - an error that carries usage
+(refused, cut off, unreadable or incomplete answer, a stop between page ranges), or a good paid answer
+whose storing failed - is remembered at once for its content (PaidFailures; never for a lokal
+source): the next run does not send it again without --nochmal. A failure to remember it is named in
+the file's reason, never instead of the file's own failure.
 
 A source whose content is already archived is never transcribed again. Only explicit presets
 (--akte, --tag of this command) and its place of discovery (provenance, unless the same place is
@@ -28,12 +32,15 @@ import logging
 from ..archive.archive_session import ArchiveSession
 from ..archive.sidecar import Sidecar
 from ..archive.stored_document import StoredDocument
-from ..transcription.errors import TranscriptionError, TranscriptionTruncatedError
+from ..notfiled.paid_failure import PaidFailure
+from ..transcription.errors import TranscriptionTruncatedError
+from ..transcription.ranged_transcriber import Gate
 from ..transcription.transcriber import Transcriber
 from ..transcription.transcription_request import TranscriptionRequest
 from ..transcription.transcription_usage import TranscriptionUsage
 from .akte_matcher import AkteMatcher
 from .bank_statement_error import BankStatementError
+from .failure_reason import FailureReason
 from .header_builder import HeaderBuilder
 from .intake_error import IntakeError
 from .intake_file_result import IntakeFileResult
@@ -59,10 +66,12 @@ class IntakeStep:
         self.release = SourceRelease(session.repo, intake.location)
 
     # --- before the call (main thread) ---------------------------------------------------------------
-    def prepare(self, p: PlannedSource) -> tuple[TranscriptionRequest, Transcriber]:
-        """the request and the transcriber of a source that needs a call - through the last gate"""
+    def prepare(self, p: PlannedSource, gate: Gate | None = None) -> tuple[TranscriptionRequest, Transcriber]:
+        """the request and the transcriber of a source that needs a call - through the last gate;
+        gate: asked between the calls of a document in page ranges (RunBudget.gate)"""
         source, inspection = p.source, p.inspection
-        transcriber = self.intake.transcriber_for(source, inspection.local_text)
+        transcriber = self.intake.transcriber_for(source, inspection.local_text, inspection.locally_unreadable,
+                                                  gate=gate)
         request = self._request(p)
         return request, transcriber
 
@@ -70,7 +79,8 @@ class IntakeStep:
         inspection = p.inspection
         return TranscriptionRequest(p.source.path, inspection.media_type, self.intake.today, model=None,
                                     local_text=inspection.local_text, pages=inspection.pages,
-                                    hints=p.source.hints, known_tags=self.known_tags)
+                                    hints=p.source.hints, known_tags=self.known_tags,
+                                    local_unreadable=inspection.locally_unreadable)
 
     # --- after the call (main thread) ----------------------------------------------------------------
     def process(self, p: PlannedSource) -> IntakeFileResult:
@@ -91,11 +101,14 @@ class IntakeStep:
             else:
                 self._new(p)
         except Exception as e:      # noqa: BLE001 - named per file, traceback in the log (Intake.failure)
-            if isinstance(e, TranscriptionError) and e.usage is not None:
-                self._charge(r, e.usage)
-            if isinstance(e, TranscriptionTruncatedError) and not p.source.local:     # paid once, never again
-                self._remember_truncated(p, e)
+            usage = self._usage_of(e)
+            if usage is not None:
+                self._charge(r, usage)
             r.status, r.reason = IntakeFileResult.FAILED, self.intake.failure(e, p.source.path)
+            paid = usage or self._paid_answer(p)
+            p.failure = FailureReason.of(e, paid=paid is not None)
+            if paid is not None and not p.source.local:     # paid once: not sent again without --nochmal
+                self._remember_paid(p, e, paid)
         return r
 
     @staticmethod
@@ -103,6 +116,7 @@ class IntakeStep:
         """a source not tried because the run was stopped: it stays where it is"""
         r = p.result
         r.status, r.reason = IntakeFileResult.FAILED, "nicht versucht - der Lauf wurde abgebrochen (siehe unten)"
+        p.failure = FailureReason.NOT_TRIED
         return r
 
     @staticmethod
@@ -122,6 +136,7 @@ class IntakeStep:
         r = p.result
         r.status, r.reason = IntakeFileResult.FAILED, self.intake.failure(error, p.source.path)
         r.bank_refused = r.bank_refused or isinstance(error, BankStatementError)
+        p.failure = FailureReason.of(error)
         return r
 
     # --- the cases -----------------------------------------------------------------------------------
@@ -202,12 +217,39 @@ class IntakeStep:
                               "'finanz dokumente reindex' prüfen")
         return main
 
-    def _remember_truncated(self, p: PlannedSource, error: TranscriptionTruncatedError) -> None:
+    @staticmethod
+    def _usage_of(error: Exception) -> TranscriptionUsage | None:
+        """the tokens of the paid call(s) an error carries (TranscriptionError.usage), else None"""
+        usage = getattr(error, "usage", None)
+        return usage if isinstance(usage, TranscriptionUsage) else None
+
+    def _paid_answer(self, p: PlannedSource) -> TranscriptionUsage | None:
+        """the usage of a good API answer of this source whose content is not in the archive after the
+        failure (storing failed) - None when no API answer came or the document is archived (a failure
+        after storing, e.g. releasing the source, cost nothing that is lost)"""
+        result = p.outcome
+        if result is None or p.outcome_error is not None or result.quelle != "api":
+            return None
         try:
-            self.intake.truncated.record(p.sha256, error.max_tokens or self.intake.output_tokens_limit, error.usage,
-                                         self.intake.today)
-        except Exception as e:      # noqa: BLE001 - the file's own failure is the one to report
-            log.error("%s: truncated call not remembered", p.name, exc_info=e)
+            archived = self.session.store.find(p.sha256) is not None
+        except Exception as e:      # noqa: BLE001 - unknown: remember the payment rather than lose it
+            log.warning("%s: archive not checked after a failure (%s)", p.name, e)
+            archived = False
+        return None if archived else result.usage
+
+    def _remember_paid(self, p: PlannedSource, error: Exception, usage: TranscriptionUsage) -> None:
+        r = p.result
+        prefix = f"{p.name}: "
+        reason_text = r.reason[len(prefix):] if r.reason.startswith(prefix) else r.reason
+        limit = error.max_tokens if isinstance(error, TranscriptionTruncatedError) else None
+        try:
+            self.intake.paid_failures.record(p.sha256, PaidFailure.reason_of(error), reason_text,
+                                             limit or self.intake.output_tokens_limit, usage, self.intake.today,
+                                             calls=usage.calls)
+        except Exception as e:      # noqa: BLE001 - the file's own failure stays the one reported
+            log.error("%s: paid failure not remembered", p.name, exc_info=e)
+            r.reason += (f" - ACHTUNG: die Kosten dieses Aufrufs sind nicht vermerkt ({type(e).__name__}: {e}); "
+                         "ein nächster Lauf würde die Datei erneut senden und bezahlen")
 
     @staticmethod
     def _charge(r: IntakeFileResult, usage: TranscriptionUsage) -> None:

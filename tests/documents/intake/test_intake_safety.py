@@ -30,7 +30,9 @@ class StoreFailureTest(IntakeCase):
         self.assertIn("Fehlgeschlagen (die Dateien bleiben, wo sie sind):", out)
 
     def recovers(self):
-        out = self.run_ok("dokumente", "intake")
+        """the paid answer was lost: the next run does not pay again on its own, --nochmal does"""
+        self.assertIn("schon einmal an die API geschickt und bezahlt", self.run_fails("dokumente", "intake")[0])
+        out = self.run_ok("dokumente", "intake", "--nochmal")
         self.assertFalse(self.source.exists())
         self.assertEqual(self.indexed(), [self.sha256])
         stored = [n for n in self.store_files() if not n.split("/")[-1].startswith("temp_")]
@@ -86,7 +88,7 @@ class StoreFailureTest(IntakeCase):
         self.assert_kept(out, "liest sich nach dem Schreiben anders zurück")
         # caught before the rename: no sidecar written, the original stays alone for the next run
         self.assertEqual(len(self.store_files()), 1)
-        out = self.run_ok("dokumente", "intake")
+        out = self.run_ok("dokumente", "intake", "--nochmal")      # the paid answer was lost: only on purpose
         self.assertIn("neu", out)
         self.assertFalse(self.source.exists())
         self.assertEqual(len(self.store_files()), 2, "the leftover original is reused, never copied twice")
@@ -169,7 +171,7 @@ class NamedFailureTest(IntakeCase):
         failed = out[out.index("Fehlgeschlagen"):]
         for fragment in ("abgelehnt.txt: das Modell hat abgelehnt", "lang.txt: Antwort abgeschnitten",
                          "netz.txt: API nicht erreichbar", "tabelle.xlsx: Dateityp '.xlsx' wird nicht transkribiert",
-                         "kaputt.pdf: PDF lässt sich nicht lesen", "riesig.txt: 0.0 MB - für die API sind höchstens"):
+                         "kaputt.pdf: PDF ist beschädigt", "riesig.txt: 0.0 MB - für die API sind höchstens"):
             self.assertIn(fragment, failed)
         self.assertIn("6 Datei(en) nicht abgelegt", err)
         for path in files:

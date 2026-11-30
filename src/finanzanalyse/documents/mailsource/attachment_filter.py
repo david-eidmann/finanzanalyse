@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import PurePath
 
 from ..intake.boilerplate_names import BoilerplateNames
+from ..notfiled.not_filed_reason import NotFiledReason
 from .mail_source_error import MailSourceError
 
 
@@ -28,6 +29,9 @@ class AttachmentFilter:
     # skip reasons (counted in the report)
     OTHER_TYPE, IMAGE_NOT_ASKED, SMALL_IMAGE = "anderer Typ", "Bild (nur mit --bilder)", "kleines Bild"
     BOILERPLATE = BoilerplateNames.LABEL      # reported by name as its own group, not with the counts above
+    # skip reason -> its class on the list 'nicht aufgenommen'
+    NOT_FILED = {OTHER_TYPE: NotFiledReason.FILE_TYPE, IMAGE_NOT_ASKED: NotFiledReason.IMAGE,
+                 SMALL_IMAGE: NotFiledReason.IMAGE, BOILERPLATE: NotFiledReason.BOILERPLATE}
 
     def __init__(self, images: bool = False, image_min_kb: int = DEFAULT_IMAGE_MIN_KB,
                  boilerplate: BoilerplateNames | None = None):
