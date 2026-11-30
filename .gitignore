@@ -2,6 +2,8 @@
 # Kontodaten, Kontoauszüge, Datenbank, Mail-Index, Einstellungen und Schlüssel bleiben draußen.
 # Achtung: kein 'git clean -x' in diesem Repo - es löscht daten/.
 /daten
+# Gunnars schneller Eingang im Repo-Ordner: was er dort ablegt, sind Dokumente - nie in git.
+/inbox/
 /*.csv
 /*.CSV
 # versehentlich ins Wurzelverzeichnis gelegte Auszüge/Dokumente; Dokumente gehören ins Archiv daten/dokumente
