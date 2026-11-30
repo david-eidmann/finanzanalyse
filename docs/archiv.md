@@ -613,7 +613,8 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 
 **Ohne Zeile bleiben nur diese Ausnahmen:**
 - das Datenverzeichnis in einem Ordnerlauf: nur die Notiz im Bericht (gewollt, es wird nie gelesen);
-- Hilfsdateien `desktop.ini`, `Thumbs.db`, `.gitkeep`, `.DS_Store`: überall still übergangen;
+- Hilfsdateien `desktop.ini`, `Thumbs.db`, `.gitkeep`, `.DS_Store`: im Eingang, in `lokal/`, bei `uebernehmen` still
+  übergangen, in einem ZIP `.DS_Store`, `desktop.ini`, `Thumbs.db` und `__MACOSX/._*` (ein Ordnerlauf listet sie wie jeden ignorierten Namen als `ordnermuster`);
 - bei `mails`: Bilder unter `--bild-min-kb`, GIF/ICO sowie Signaturen und Kontaktkarten in einer Mail, in der sonst
   nichts verlangt ist;
 - bei `mailtexte`: nicht ausgewählte Mails (z. B. `keine_regel`, Werbung, Massenabsender). Sie werden gezählt, nie als
@@ -656,8 +657,10 @@ Mail-Anhang oder eine ausgeschlossene Datei) ihr Ort ist die Herkunft eines abge
 Mail und bei einer Datei nur, wenn der Schlüssel der einfache ist
 (kein `#2` usw.) **und** die Größe gleich der des abgelegten Dokuments ist; eine Zeile ohne Größe bleibt sichtbar
 (lieber eine Zeile zu viel als eine zu wenig). Restlücke: zwei Anhänge gleichen Namens **und** gleicher Größe in
-derselben Mail; wird einer abgelegt, verschwindet die Zeile des anderen mit. Das gilt beim Schreiben und beim Lesen: die Liste
-zeigt nie, was schon im Archiv liegt. **Veraltete Zeilen bleiben:** eine gelöschte oder umbenannte Datei oder ein
+derselben Mail; wird der zweite (`#2`) abgelegt, wird eine Zeile ohne SHA-256 des ersten mit ausgeblendet (umgekehrt
+nicht). Beim Schreiben löscht ein Lauf nur nach genauem Schlüssel (was er selbst ablegte) und nach SHA-256; das
+Ausblenden nach dem Ort geschieht nur beim Lesen (die Zeile bleibt in der Tabelle). So zeigt die Liste nie, was schon
+im Archiv liegt. **Veraltete Zeilen bleiben:** eine gelöschte oder umbenannte Datei oder ein
 Ordner, dessen Ausschluss entfernt wurde, steht weiter da, bis die Quelle abgelegt wird; es gibt keinen Befehl, der
 eine Zeile von Hand entfernt.
 
@@ -1392,9 +1395,10 @@ alte Dateiname (`quelle`-Angaben in `akte.toml` verweisen darauf). **Die Quellen
 Entfernen aus git ist ein eigener Schritt. Der Befehl ist idempotent: ein zweiter Lauf meldet alles als
 „schon da“. Optionen wie bei `intake` (`--lokal`, `--modell`, `--limit`, `--budget`, `--parallel`, `--dry-run`,
 `--ausfuehrlich`, `--json`). Was die Übernahme übergeht, steht als `ordnermuster` auf der Liste „nicht aufgenommen“:
-ignorierte Namen, Unterordner (je eine Zeile), der `dokumente/`-Ordner einer Akte mit ungültigem Schlüssel, eine Datei
-direkt in `akten/<bereich>/` und Dateien oder Ordner neben `dokumente/` außer `akte.toml` und `*.md`. Alle Pfade werden vor
-dem ersten Durchlauf geprüft und die Laufsperre vor dem Sammeln genommen.
+`temp_*` und Punktnamen in einem Dokumentordner (`desktop.ini`, `Thumbs.db`, `.gitkeep`, `.DS_Store` still), Unterordner (je eine Zeile), der `dokumente/`-Ordner einer Akte mit ungültigem Schlüssel, eine Datei
+direkt in `akten/<bereich>/` und Dateien oder Ordner neben `dokumente/` außer `akte.toml` und `*.md` (ignorierte Namen
+dort und auf Bereichsebene bleiben still). Der Befehl nimmt keine Pfade; die Laufsperre wird vor dem Sammeln genommen
+(belegt: Abbruch, bevor etwas gesammelt ist).
 `papierkram akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
 fehlen; `papierkram akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
 als Zahl `nicht_uebernommen`.
