@@ -2,13 +2,19 @@
 wanted (not only PDFs), mails with only logos or signatures are not looked at, left-out attachments
 of a read mail are listed with the table's reason, and every wanted type is staged as a file with
 the extension of its content type. Invented mails and data only; no network."""
+import datetime as dt
 import io
 import json
 import zipfile
 from unittest import mock
 
 from documents.mailsource.mails_case import MailsCase
+from papierkram.db.database import Database
+from papierkram.documents.archive.provenance import Provenance
 from papierkram.documents.intake.intake import Intake
+from papierkram.documents.notfiled.not_filed_entry import NotFiledEntry
+from papierkram.documents.notfiled.not_filed_list import NotFiledList
+from papierkram.documents.notfiled.not_filed_reason import NotFiledReason
 
 GEN = "Beispiel Versicherung <service@versicherung-beispiel.example>"
 SHOP = "Beispiel Shop <rechnung@shop.beispiel.example>"
@@ -164,3 +170,67 @@ class ArchiveByTypeTest(TypesCase):
                          [("pakete.zip!/skript.py",)])
         self.assertNotIn("pakete.zip", listed, "an unpacked archive gets no entry of its own")
         self.assert_no_staging()
+
+
+class StaleTypeEntriesTest(MailsCase):
+    """entries an earlier rule wrote ('dateityp', text 'anderer Typ': the PDF-only filter before the table
+    of file types) are refreshed by a run over the mails named with --ids: types read today are archived
+    (their entries go), signatures, contact cards and GIFs become 'ausgelassen' - also in a mail whose
+    attachments are all left out, which a search would no longer select"""
+    def setUp(self):
+        super().setUp()
+        self.xlsx = xlsx_bytes(("Leistung", "Betrag"), ("Wartung", "17,00"))
+        self.zip = zip_bytes({"rechnung.pdf": self.pdf_bytes("s.pdf"), "Rechnung.pdf.exe": b"MZ erfunden",
+                              "hilfe.vbs": "' erfunden\n"})
+        self.index(
+            self.mail("s1@example.de", "Ihre Rechnung Wartung", GEN,
+                      [self.attachment("Abrechnung.xlsx", self.xlsx, XLSX),
+                       self.attachment("smime.p7s", b"erfundene Signatur", "application/pkcs7-signature")]),
+            self.mail("s2@example.de", "Ihre Rechnung Gruss", GEN,
+                      [self.attachment("logo.gif", b"GIF89a erfunden", "image/gif"),
+                       self.attachment("karte.vcf", b"BEGIN:VCARD\r\nEND:VCARD\r\n", "text/vcard")]),
+            self.mail("s3@example.de", "Ihre Rechnung Paket", SHOP,
+                      [self.attachment("Rechnungen.zip", self.zip, "application/zip")]))
+        self.ids = [str(self.mail_id(k)) for k in ("s1@example.de", "s2@example.de", "s3@example.de")]
+        self._stale(("s1@example.de", "Abrechnung.xlsx"), ("s1@example.de", "smime.p7s"),
+                    ("s2@example.de", "logo.gif"), ("s2@example.de", "karte.vcf"), ("s3@example.de", "Rechnungen.zip"))
+
+    def _stale(self, *places: tuple[str, str]) -> None:
+        """the rows as the PDF-only filter wrote them"""
+        entries = [NotFiledEntry.of(Provenance.mail(datum=None, absender=GEN, betreff="", anhang=name, message_id=key),
+                                    NotFiledReason.FILE_TYPE, "anderer Typ", name=name) for key, name in places]
+        db = Database(self.data / "finanz.db")
+        try:
+            NotFiledList(db).record(entries, [], True, dt.date(2026, 11, 30))
+        finally:
+            db.close()
+
+    def listed(self) -> dict[str, tuple]:
+        return {r[0]: tuple(r[1:]) for r in self.rows("SELECT name, kind, reason FROM document_not_filed")}
+
+    def test_preview_refreshes_the_left_out_and_a_run_archives_the_rest(self):
+        data = self.mails_json("--dry-run", "--ids", *self.ids, code=0)
+        self.assertEqual(data["mails"]["mails_gefunden"], 3, "a named mail is looked at even with only a logo")
+        listed = self.listed()
+        self.assertEqual(listed["smime.p7s"], ("ausgelassen", "keine_unterlage"))
+        self.assertEqual(listed["logo.gif"], ("ausgelassen", "bild"))
+        self.assertEqual(listed["karte.vcf"], ("ausgelassen", "keine_unterlage"))
+        self.assertEqual(listed["Abrechnung.xlsx"], ("gescheitert", "dateityp"), "a preview never clears 'would be new'")
+        self.assertEqual(self.api_names(), [])
+
+        self.mails_json("--ids", *self.ids)
+        listed = self.listed()
+        for gone in ("Abrechnung.xlsx", "Rechnungen.zip", "rechnung.pdf"):
+            self.assertNotIn(gone, listed)
+        self.assertEqual(listed["Rechnung.pdf.exe"], ("ausgelassen", "keine_unterlage"))
+        self.assertEqual(listed["hilfe.vbs"], ("ausgelassen", "keine_unterlage"))
+        self.assertIn("ausführbare Datei", self.rows("SELECT reason_text FROM document_not_filed WHERE name = 'hilfe.vbs'")[0][0])
+        self.assertEqual(self.rows("SELECT count(*) FROM document_not_filed WHERE kind = 'gescheitert'"), [(0,)])
+        self.assertEqual(sorted(self.api_names()), ["Abrechnung.xlsx", "rechnung.pdf"])
+        self.sidecar(self.sha(self.xlsx))
+        self.assert_no_staging()
+
+    def test_a_search_still_skips_a_mail_with_only_left_out_attachments(self):
+        data = self.mails_json("--dry-run")
+        self.assertEqual(data["mails"]["mails_gefunden"], 2)
+        self.assertEqual(self.listed()["logo.gif"], ("gescheitert", "dateityp"), "only --ids refreshes it")

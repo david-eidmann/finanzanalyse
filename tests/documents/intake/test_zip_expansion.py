@@ -196,6 +196,29 @@ class HostileNamesTest(ZipCase):
         [unusable] = result.not_filed
         self.assertEqual(unusable.reason.code, "nicht_lesbar")
 
+    def test_executables_are_listed_never_extracted(self):
+        """what Windows runs on a double click, also behind a document extension or with trailing dots
+        and spaces: 'keine Unterlage (ausführbare Datei)', not a failure, never written to the staging"""
+        names = ("Rechnung.pdf.exe", "Mahnung.PDF.scr", "info.js", "hilfe.vbs", "x.hta", "y.wsf", "z.pif",
+                 "start.bat", "run.cmd", "p.ps1", "a.lnk", "b.jar", "c.msi", "d.com", "e.vbe", "Zahlung.exe. .")
+        data = zip_bytes([(name, b"MZ erfunden") for name in names] + [("rechnung.pdf", PDF)], zipfile.ZIP_DEFLATED)
+        result = self.expand(self.file_source("Inkasso.zip", data))
+        self.assertEqual([s.original_name for s in result.sources], ["rechnung.pdf"])
+        self.assertEqual({p.name for p in self.staged_files()}, {"rechnung.pdf"}, "no executable ever on disk")
+        self.assertEqual(len(result.not_filed), len(names))
+        for entry in result.not_filed:
+            self.assertEqual((entry.reason.code, entry.failed), ("keine_unterlage", False), entry.name)
+            self.assertIn("keine Unterlage (ausführbare Datei)", entry.reason_text)
+
+    def test_a_zip_of_executables_only_is_no_paperwork(self):
+        data = zip_bytes([("Rechnung.pdf.exe", b"MZ erfunden"), ("Rechnung.js", b"erfunden")])
+        result = self.expand(self.file_source("Rechnung.zip", data))
+        [container] = result.containers
+        self.assertIsNone(container.refusal)
+        self.assertEqual(result.sources, [])
+        self.assertEqual(self.staged_files(), set())
+        self.assertFalse(any(e.failed for e in result.not_filed))
+
 
 class RefusedArchiveTest(ZipCase):
     def assert_refused(self, result, code: str) -> None:

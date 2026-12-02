@@ -5,7 +5,8 @@ mails unless --alle-mails, deleted mails never, no limit on count or years - or 
 AttachmentFilter selects (an attachment wanted, boilerplate, of a type nothing reads, held back, or an
 image not asked for from the minimum size on - judged on the index's attachment list, no mail is read
 for it); the others (only logos, signatures, images below the minimum size) are not looked at and
-leave nothing on the list 'nicht aufgenommen'.
+leave nothing on the list 'nicht aufgenommen' - except a mail named by --ids: Gunnar asked for it, so
+every attachment of it is judged and the left-out ones are listed (nothing is read for them).
 
 Only through the mail module's public classes: MailSearch.search(SearchQuery) and MailSearch.hit.
 Cost: the query keeps mails with an attachment (index column), then two indexed lookups per such
@@ -65,11 +66,13 @@ class MailSelection:
 
     def hits(self, search: MailSearch, attachment_filter: AttachmentFilter) -> list[SearchHit]:
         """the selected mails with their attachment lists, newest first (--ids: in the order given) -
-        only those with an attachment the filter wants (AttachmentFilter.selects)"""
+        only those with an attachment the filter wants (AttachmentFilter.selects); a mail named by --ids
+        is looked at whenever it has an attachment: each one left out gets its entry with today's
+        reason (an entry of an earlier rule - 'dateityp' for a signature - is refreshed that way)"""
         if self.ids:
             found = [search.hit(i, with_attachments=True) for i in dict.fromkeys(self.ids)]
-        else:
-            found = search.search(self.query(), with_attachments=True)
+            return [hit for hit in found if hit.attachments]
+        found = search.search(self.query(), with_attachments=True)
         return [hit for hit in found if attachment_filter.selects(hit.attachments)]
 
     def describe(self) -> str:

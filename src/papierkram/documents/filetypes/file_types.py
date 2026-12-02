@@ -43,6 +43,7 @@ class FileTypes:
         return [FileType(e, FileCategory.UNSUPPORTED, label, reason="dateityp", hint=hint) for e in extensions]
 
     NO_PAPER = "keine Unterlage, bewusst ausgelassen"
+    EXECUTABLE = "keine Unterlage (ausführbare Datei)"
     ROWS: tuple[FileType, ...] = tuple(
         _transcribed("PDF", "application/pdf", ".pdf")
         + _transcribed("Bild (JPG)", "image/jpeg", ".jpg", ".jpeg")
@@ -67,14 +68,18 @@ class FileTypes:
         # --- containers ---------------------------------------------------------------------------------
         + [FileType(".zip", FileCategory.ARCHIVE, "ZIP-Archiv")]
         # --- no paperwork: left out on purpose --------------------------------------------------------
-        + _left_out("Programmcode", NO_PAPER, ".py", ".pyc", ".pyw", ".ipynb", ".js", ".ts", ".css", ".java", ".c",
-                    ".cpp", ".h", ".cs", ".go", ".rs", ".php", ".rb", ".sh", ".bat", ".cmd", ".ps1", ".sql", ".r")
+        # what Windows runs on a double click (also as the last part of 'Rechnung.pdf.exe'): never
+        # extracted from a ZIP, never opened, never sent
+        + _left_out(EXECUTABLE, "nie geöffnet, nie gesendet; bewusst ausgelassen", ".exe", ".scr", ".com", ".pif",
+                    ".msi", ".msp", ".bat", ".cmd", ".ps1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh", ".hta",
+                    ".jar", ".lnk", ".cpl", ".scf", ".reg")
+        + _left_out("Programmcode", NO_PAPER, ".py", ".pyc", ".pyw", ".ipynb", ".ts", ".css", ".java", ".c",
+                    ".cpp", ".h", ".cs", ".go", ".rs", ".php", ".rb", ".sh", ".sql", ".r")
         + _left_out("Konfigurations- oder Datendatei eines Programms", NO_PAPER, ".json", ".yaml", ".yml", ".toml",
                     ".ini", ".cfg", ".conf", ".lock", ".log", ".map")
-        + _left_out("Programmdatei", NO_PAPER, ".exe", ".dll", ".msi", ".sys", ".so", ".jar", ".class", ".apk",
-                    ".com", ".scr")
+        + _left_out("Programmdatei", NO_PAPER, ".dll", ".sys", ".so", ".class", ".apk")
         + _left_out("Schriftart", NO_PAPER, ".ttf", ".otf", ".woff", ".woff2", ".eot")
-        + _left_out("Verknüpfung oder Systemdatei", NO_PAPER, ".lnk", ".url", ".tmp", ".bak", ".db", ".sqlite")
+        + _left_out("Verknüpfung oder Systemdatei", NO_PAPER, ".url", ".tmp", ".bak", ".db", ".sqlite")
         + _left_out("digitale Signatur", "Signatur einer Mail, keine Unterlage; bewusst ausgelassen",
                     ".p7s", ".sig", ".asc")
         + _left_out("Kontaktkarte", NO_PAPER, ".vcf")
@@ -119,8 +124,9 @@ class FileTypes:
     @classmethod
     def of(cls, name) -> FileType:
         """the row for a file name or path (extension compared in lower case); an unknown extension
-        gets an UNSUPPORTED row of its own - of() never fails"""
-        extension = PurePath(str(name or "")).suffix.lower()
+        gets an UNSUPPORTED row of its own - of() never fails. Trailing dots and spaces are not part
+        of the extension (Windows drops them: 'Rechnung.exe .' is run as 'Rechnung.exe')"""
+        extension = PurePath(str(name or "").rstrip(". ")).suffix.lower()
         row = cls.BY_EXTENSION.get(extension)
         if row is not None:
             return row

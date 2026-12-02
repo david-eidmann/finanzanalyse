@@ -545,7 +545,7 @@ nichts fällt still weg):
 | lokal gelesen, nur der Kopf über die API | Word, Excel, PowerPoint (auch die alten Formate `.doc`, `.xls`, `.ppt`), OpenDocument, CSV, HTML, XML, Kalendereinträge (`.ics`), Wallet-Karten (`.pkpass`) | ein Leser auf diesem Rechner schreibt die Abschrift, die API füllt nur den Kopf |
 | lokal gelesen, nur der Kopf über die API | Mail-Schriftwechsel (`.mailtext`) | nur von `dokumente mailtexte` erzeugt (nie von Hand abgelegt, eine `.eml` bleibt „nicht unterstützt“); der Leser macht aus dem Gespräch die Lesefassung (Abschnitt „Mail-Texte als Dokumente“) |
 | Archiv | `.zip` | wird entpackt, jedes Mitglied ist eine Quelle für sich (unten) |
-| bewusst ausgelassen | Code, Konfiguration, Programme, Schriften, Verknüpfungen, Signaturen (`.p7s`), Kontaktkarten, Geodaten; GIF und ICO | Liste „nicht aufgenommen“, Art `ausgelassen`, Grund `keine_unterlage` (GIF/ICO: `bild`), kein Fehler, Exit-Code 0 |
+| bewusst ausgelassen | ausführbare Dateien (`.exe`, `.scr`, `.com`, `.pif`, `.msi`, `.bat`, `.cmd`, `.ps1`, `.vbs`, `.js`, `.wsf`, `.hta`, `.jar`, `.lnk` …, maßgeblich ist die letzte Endung: `Rechnung.pdf.exe`, Punkte und Leerzeichen am Ende zählen nicht; Text „keine Unterlage (ausführbare Datei)“, nie geöffnet, nie aus einem ZIP entpackt, nie gesendet), Code, Konfiguration, Programme, Schriften, Verknüpfungen, Signaturen (`.p7s`), Kontaktkarten, Geodaten; GIF und ICO | Liste „nicht aufgenommen“, Art `ausgelassen`, Grund `keine_unterlage` (GIF/ICO: `bild`), kein Fehler, Exit-Code 0 |
 | nicht unterstützt | weitere Bildformate (TIFF, BMP, WebP, HEIC, SVG), RTF, Markdown, Mails (`.eml`, `.msg`), `winmail.dat`, 7z/RAR/TAR, Apple-Formate, `.xlsb`, alles Unbekannte | Liste „nicht aufgenommen“, Art `gescheitert`, Grund `dateityp`; der Text nennt, wie die Datei hineinkommt (meist: als PDF speichern oder drucken) |
 
 In „bewusst ausgelassen“ steht nur, was nie eine Unterlage für sich ist; im Zweifel ist ein Typ „nicht
@@ -629,7 +629,7 @@ lokalen Archiv), ein Mitglied unter einem Bankordner steht als `bankunterlage` a
 (unter einem gemischten Bankordner im Archiv jedes Mitglied, auch ein PDF - Regel 4 im Abschnitt „Kontoauszüge“);
 Ausschlussmuster (`--ohne`, `[ordner] ausschluss`, gelten für die Mitglieder **jedes** Archivs, auch aus dem Eingang und aus Mails)
 `ordnermuster`; Beipack nach Namen, nur für Archive aus Ordnerläufen und Mails, `beipack`;
-dann die Typentabelle (ausgelassen: ihr Grund, nicht unterstützt: `dateityp`, ein ZIP darin: eine Ebene tiefer, ein
+dann die Typentabelle (ausgelassen: ihr Grund, auch eine ausführbare Datei, die so nie auf die Platte kommt; nicht unterstützt: `dateityp`, ein ZIP darin: eine Ebene tiefer, ein
 Mitglied, das kein einfacher Datei-Eintrag ist, etwa eine Verknüpfung: `dateityp`). Ein Mitglied, das so nicht zur Quelle
 wird, hat seine eigene Zeile mit seiner Herkunft und ist im Bericht eine Dateizeile wie eine lose Datei: gescheiterte oder
 als Bankunterlage abgelehnte zählen als Fehler (Exit-Code 1), bewusst ausgelassene stehen als „ausgelassen“ (Exit-Code 0);
@@ -692,7 +692,7 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 - Hilfsdateien `desktop.ini`, `Thumbs.db`, `.gitkeep`, `.DS_Store`: im Eingang, in `lokal/`, bei `uebernehmen` still
   übergangen, in einem ZIP `.DS_Store`, `desktop.ini`, `Thumbs.db` und `__MACOSX/._*` (ein Ordnerlauf listet sie wie jeden ignorierten Namen als `ordnermuster`);
 - bei `mails`: Bilder unter `--bild-min-kb`, GIF/ICO sowie Signaturen und Kontaktkarten in einer Mail, in der sonst
-  nichts verlangt ist;
+  nichts verlangt ist (nicht bei einer mit `--ids` genannten Mail);
 - bei `mailtexte`: nicht ausgewählte Mails (z. B. `keine_regel`, Werbung, Massenabsender). Sie werden gezählt, nie als
   Zeile geführt, aber einzeln einsehbar: `papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE]` (siehe
   „Mail-Texte als Dokumente“); die Zählung steht am Ende von `nicht-aufgenommen` (JSON `mailtexte_nicht_ausgewaehlt`);
@@ -738,7 +738,11 @@ nicht). Beim Schreiben löscht ein Lauf nur nach genauem Schlüssel (was er selb
 Ausblenden nach dem Ort geschieht nur beim Lesen (die Zeile bleibt in der Tabelle). So zeigt die Liste nie, was schon
 im Archiv liegt. **Veraltete Zeilen bleiben:** eine gelöschte oder umbenannte Datei oder ein
 Ordner, dessen Ausschluss entfernt wurde, steht weiter da, bis die Quelle abgelegt wird; es gibt keinen Befehl, der
-eine Zeile von Hand entfernt.
+eine Zeile von Hand entfernt. Eine Zeile einer früheren Regel (etwa `dateityp` „anderer Typ“ für einen Mail-Anhang aus der
+Zeit, als `mails` nur PDF und Bilder nahm) bekommt den heutigen Grund, sobald ein Lauf denselben Ort wieder ansieht; für
+Mails geht das gezielt mit `dokumente mails --ids <Nummern>` (die Nummern stehen in `nicht-aufgenommen --json` unter
+`herkunft.mail_id`): eine Vorschau macht aus Signaturen, Kontaktkarten und GIFs `ausgelassen`, ein echter Lauf legt die
+heute lesbaren Typen ab.
 
 **Nicht aus den Begleitdateien herstellbar:** was nicht im Archiv liegt, hat keine Begleitdatei, die Liste ist also
 kein Spiegel, und `reindex` lässt sie unberührt. Sie stellt sich aber wieder her, weil die Quellen nie verändert werden
@@ -1095,7 +1099,10 @@ papierkram dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL]
   unbekannten Typ (er steht dann mit dem Hinweis als `dateityp` auf der Liste, aus dem Index), oder ein Bild, das nicht
   verlangt ist (kein `--bilder`), aber mindestens `--bild-min-kb` groß ist (Zeile `bild`, ebenfalls aus dem Index, die Mail wird
   nicht gelesen), auch mit `--ids`; Mails, deren Anhänge alle bewusst ausgelassen sind (Logos, Signaturen, Kontaktkarten),
-  nur kleine Bilder oder nur GIF/ICO haben, werden nicht gelesen und hinterlassen keine Zeilen auf der Liste. Ein
+  nur kleine Bilder oder nur GIF/ICO haben, werden nicht gelesen und hinterlassen keine Zeilen auf der Liste - außer
+  einer mit `--ids` genannten Mail: sie wird mit jedem Anhang beurteilt, die ausgelassenen bekommen ihre Zeile mit dem
+  heutigen Grund (nichts davon wird gelesen). So frischt `--ids` auch Zeilen einer früheren Regel auf (Abschnitt
+  „Nicht aufgenommen“, „Veraltete Zeilen“). Ein
   gewollter Anhang, den der Mail-Index nennt und die Mail nicht mehr enthält, steht als `nicht_lesbar`
   auf der Liste. `--alle-mails` hebt den Vorfilter auf. Die Filter (Wörter, `--fts`, `--from`, `--subject`,
   `--since`, `--until`, `--account`, `--folder`, `--class`, `--level`) gelten wie bei `mail search`. `--ids`
