@@ -1140,7 +1140,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       if (!s) { card.appendChild(h('p', { class: 'muted' }, 'Keine Scan-Stapel im Speicher.')); return card; }
       if (s.fehler) { card.appendChild(h('p', { class: 'notice' }, s.fehler)); return card; }
       const parts = [['in Dokumenten', s.in_dokumenten, 'q1'], ['leer', s.leer, 'qg'], ['Sichtschutz', s.sichtschutz, 'q3'],
-        ['Trennzettel', s.trenner, 'q2'], ['Dubletten', s.dubletten, 'qg'], ['unklar', s.unklar, 'hatch']]
+        ['Trennzettel', s.trenner, 'q2'], ['Dubletten', s.dubletten, 'qg'], ['unklar', s.unklar, 'hatch'],
+        ['von Gunnar entfernt', s.entfernt || 0, 'qg']]
         .map(([titel, anzahl, c]) => ({ titel, anzahl, c }));
       const m = { titel: 'Seiten', basis: s.seiten, teile: parts };
       const share = (n) => (s.seiten ? fmt.pct(n / s.seiten) : '–');
@@ -1155,6 +1156,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
           fmt.count(s.dokumente, 'Dokument', 'Dokumente') + (s.geordnet ? '' : ' - noch nicht geordnet')),
         bar, StatsView.segList(parts, parts.map((t) => t.c), share),
         h('p', { class: 'small' + (s.bilanz_stimmt ? ' muted' : '') }, (s.bilanz_stimmt ? 'Bilanz stimmt: jede Seite genau einmal.' : 'Die Seitenbilanz stimmt nicht.') +
+          (s.entfernte_dokumente ? ' Von Gunnar aus dem Archiv entfernt: ' + fmt.count(s.entfernte_dokumente, 'Dokument', 'Dokumente') + ' (kein Fehler).' : '') +
           (s.fehlende_seiten ? ' Fehlende Seiten laut Gruppierung: ' + fmt.num(s.fehlende_seiten) + '.' : '') +
           (s.probleme ? ' Probleme: ' + fmt.num(s.probleme) + '.' : '')),
         h('p', { class: 'chart-note' }, 'Seitenbilanz ohne Filter; im Terminal: ', h('code', null, s.befehl)));

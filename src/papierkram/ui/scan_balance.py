@@ -1,6 +1,7 @@
 """The page accounting of the scanner stacks for the overview - exactly what 'papierkram scan stand' reports in
 its section 'Ordnung' (GroupingStatus on the scan store under the data dir: the cache only, no API, nothing
-written). None when no stack was ever read in; a store that cannot be read is a 'fehler' text (details in the
+written), including the pages of documents Gunnar took out of the archive ('entfernt', with their document
+count), so the classes add up to 'seiten' exactly as there. None when no stack was ever read in; a store that cannot be read is a 'fehler' text (details in the
 log), never a failure of the overview."""
 from __future__ import annotations
 
@@ -34,5 +35,6 @@ class ScanBalance:
         return {"fehler": None, "befehl": self.COMMAND, "geordnet": bool(status.plan.origin or status.plan.documents),
                 "stapel": s.feeds, "seiten": s.pages, "dokumente": s.documents, "in_dokumenten": s.document_pages,
                 "leer": s.empty, "sichtschutz": s.privacy, "trenner": s.separators, "dubletten": s.duplicates,
-                "unklar": s.unclear, "fehlende_seiten": s.missing_pages, "bilanz_stimmt": s.balanced,
+                "unklar": s.unclear, "entfernt": s.removed_pages, "entfernte_dokumente": s.removed_documents,
+                "fehlende_seiten": s.missing_pages, "bilanz_stimmt": s.balanced,
                 "probleme": len(status.accounting.problems)}

@@ -15,6 +15,7 @@ import datetime as dt
 
 from ...cli.command import Command
 from ..archive.archive_session import ArchiveSession
+from ..archive.provenance import Provenance
 from ..documents_error import DocumentsError
 from ..intake.archive_run_lock import ArchiveRunLock
 from ..removal.document_removal import DocumentRemoval
@@ -142,4 +143,7 @@ class DokumenteEntfernenCommand(Command):
                                                          DocumentRemoval.user())
         ctx.output.info(f"Gunnar, {entry.short()} ist wieder zugelassen: der nächste Eingang nimmt die Datei, wenn "
                         "sie dort liegt (der Vermerk bleibt als Geschichte).")
+        if any(p.art == Provenance.SCAN for p in entry.herkunft):
+            ctx.output.info("Es stammt aus einem Scan-Stapel: der nächste 'papierkram scan lauf' legt es wieder ab "
+                            "(aus dem Scan-Speicher, ohne API-Aufruf).")
         return 0

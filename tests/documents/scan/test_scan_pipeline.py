@@ -262,6 +262,7 @@ class PipelineTest(ScanSpineCase):
 
         code, out, err = self.cli("dokumente", "entfernen", "--wiederzulassen", gone.sha256[:8])
         self.assertEqual(0, code, out + err)
+        self.assertIn("der nächste 'papierkram scan lauf' legt es wieder ab", out + err)
         data, reading, grouping, header = self.run_all()
         self.assertEqual(([], [], []), (reading.requests, grouping.calls, header.requests), "back without a call")
         self.assertEqual(1, data["ablegen"]["zahlen"]["wieder zugelassen"])

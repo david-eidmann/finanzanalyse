@@ -168,3 +168,25 @@ class DemoStatisticsTest(StatisticsCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScanBalanceTest(unittest.TestCase):
+    """the page balance of the overview is GroupingStatus' summary, the removed pages included: the classes add up"""
+
+    def test_removed_pages_complete_the_balance(self):
+        from types import SimpleNamespace
+        from unittest import mock
+        from papierkram.documents.scan.grouping.accounting_summary import AccountingSummary
+        from papierkram.ui.scan_balance import ScanBalance
+        summary = AccountingSummary(feeds=2, pages=12, documents=3, document_pages=6, empty=1, privacy=1,
+                                    separators=1, duplicates=0, missing_pages=0, unclear=0, open_documents=0,
+                                    problems=0, removed_documents=2, removed_pages=3)
+        status = SimpleNamespace(summary=summary, plan=SimpleNamespace(origin=None, documents=[1]),
+                                 accounting=SimpleNamespace(problems=[]))
+        store = SimpleNamespace(feeds=lambda: ["erfunden"])
+        with mock.patch("papierkram.ui.scan_balance.ScanStore", return_value=store), \
+                mock.patch("papierkram.ui.scan_balance.GroupingStatus", return_value=status):
+            data = ScanBalance(DataDir("unbenutzt")).to_dict()
+        classes = ("in_dokumenten", "leer", "sichtschutz", "trenner", "dubletten", "unklar", "entfernt")
+        self.assertEqual(data["seiten"], sum(data[k] for k in classes))
+        self.assertEqual((data["entfernt"], data["entfernte_dokumente"], data["bilanz_stimmt"]), (3, 2, True))

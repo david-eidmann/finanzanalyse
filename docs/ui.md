@@ -171,7 +171,8 @@ Liste; die Seite baut nie einen eigenen Filter.
 - **Nicht aufgenommen:** je Grund die Zahl der Quellen (`nicht_aufgenommen` in `/api/statistik`, wie `NotFiledSources.summary`);
   der Link geht auf die Ansicht „Nicht aufgenommen“.
 - **Seitenabrechnung der Scan-Stapel** (`seiten`, `ScanBalance`): dieselbe Rechnung wie der Abschnitt „Ordnung“ von
-  `papierkram scan stand` (`docs/scan.md`); `null`, wo es keinen Scan-Speicher gibt.
+  `papierkram scan stand` (`docs/scan.md`), auch die Seiten der von Gunnar aus dem Archiv entfernten Dokumente (`entfernt`,
+  `entfernte_dokumente`; kein Fehler), so dass die Klassen genau `seiten` ergeben; `null`, wo es keinen Scan-Speicher gibt.
 
 ## Mögliche Dubletten
 

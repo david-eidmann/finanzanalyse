@@ -143,7 +143,9 @@ class RemovalTest(ArchiveCase):
         self.assertEqual(report.problems, [])
 
         # re-admitted: backed up again like any other file
-        self.assertEqual(self.entfernen("--wiederzulassen", self.private.sha256[:8])[0], 0)
+        code, out, err = self.entfernen("--wiederzulassen", self.private.sha256[:8])
+        self.assertEqual(code, 0)
+        self.assertNotIn("scan lauf", out + err, "not from a scan stack: no hint to 'scan lauf'")
         again = self.put(b"%PDF erfunden D", slug="d", name="d.pdf")
         self.assertTrue(service.run(dt.date(2026, 12, 1)).ok)
         manifest = service.load_manifest(keys.cipher(), tree)
