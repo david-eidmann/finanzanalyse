@@ -1,0 +1,76 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Vertragsbestätigungen 01.09.2023 (8782a43f) und 08.09.2023 (1df22d73), Mitteilung Bankverbindung
+# 07.09.2023 (ac074240); spätere Abschläge nur aus den Bankbuchungen (kein Schreiben im Archiv, siehe notizen.md).
+titel = "Strom ENTEGA Ökostrom eco, Vertragskonto 2004092484 (Groß-Umstädter Str. 20)"
+anbieter = "ENTEGA Plus GmbH"
+art = "strom"
+vertragsnummer = "2004092484"        # Vertragskonto; Zähler 1EMH0007220966 (MaLo 51186721060) und 1ISK0083695315 (MaLo 51186721200)
+status = "aktiv"                     # Abschläge laufen (zuletzt 23.11.2026); kein Kündigungs- oder Endschreiben
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2023-09-01                  # Bestätigungen: "Lieferbeginn: 01.09.2023"
+dauer = "12 Monate"                  # "Mindestvertragslaufzeit von 12 Monaten", Preisgarantie 12 Monate ab Lieferbeginn
+erstes_ende = 2024-08-31
+verlaengerung = ""                   # was nach 08/2024 gilt, steht in keinem Papier
+kuendigungsfrist = ""                # nicht in den Bestätigungen; Vertragsbedingungen/Auftragsbestätigung fehlen
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "monatlich"              # Abschlag monatlich per SEPA-Lastschrift; Jahresrechnung im März/April
+
+[[zahlungsempfaenger]]
+name_muster = "entega"
+glaeubiger_id = "DE29ZZZ00000219734" # Gläubiger-ID laut 8782a43f und 1df22d73 (Mandat 101200001978965 seit der Bankänderung)
+
+[[beitrag]]
+ab = 2023-09-01
+betrag = "70,00"
+festgesetzt = 2023-09-01
+quelle = "2023-09-01_entega-plus-gmbh-vertragsbestaetigung-stromliefervertrag_8782a43f.pdf"
+notiz = "Abschlag 1 Zähler (1EMH0007220966), erste Abbuchung 21.09.2023; 26,47 ct/kWh, Grundpreis 176,76 €/Jahr brutto"
+
+[[beitrag]]
+ab = 2023-10-23
+betrag = "140,00"
+festgesetzt = 2023-09-08
+quelle = "2023-09-08_entega-plus-gmbh-vertragsbestaetigung-zweier_1df22d73.pdf"
+notiz = "2 Zähler je 70,00 € (1EMH0007220966, 1ISK0083695315), gleiche Preise; Abschlagsplan bis 21.02.2024"
+
+[[beitrag]]
+ab = 2024-04-22
+betrag = "179,00"
+quelle = ""
+notiz = "nur Bankbuchungen (ab 22.04.2024), nach Rechnung vom 28.03.2024 (Nachzahlung 434,55 €); kein Schreiben im Archiv"
+
+[[beitrag]]
+ab = 2025-04-22
+betrag = "150,00"
+quelle = ""
+notiz = "nur Bankbuchungen (ab 22.04.2025), nach Rechnung vom 07.04.2025 (Guthaben 194,58 €); kein Schreiben im Archiv"
+
+[[beitrag]]
+ab = 2026-04-21
+betrag = "305,00"
+quelle = ""
+notiz = "nur Bankbuchungen (ab 21.04.2026), nach Rechnung vom 08.04.2026 (Nachzahlung 1.672,03 €); kein Schreiben im Archiv"
+
+[[termin]]
+datum = 2026-12-21
+art = "hinweis"
+text = "Nächste Abschlagsabbuchung 305,00 € erwartet (Muster der Bankbuchungen, kein Abschlagsplan im Archiv)"
+quelle = ""
+
+[[termin]]
+datum = 2027-02-28
+art = "frist"
+text = "PV-Einspeisung (e-netz, nicht ENTEGA): Zählerstand zum 31.12.2026 bis 28.02. melden (e-netz-Schreiben 18.10.2024, Dokument 09e605fe, keiner Akte zugeordnet)"
+quelle = ""
+
+[[termin]]
+datum = 2027-04-01
+art = "hinweis"
+text = "Jahresrechnung 2027 erwartet (bisher 28.03.2024, 07.04.2025, 08.04.2026); diesmal das Papier ins Archiv holen"
+quelle = ""
