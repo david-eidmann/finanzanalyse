@@ -92,6 +92,11 @@ class MailTextRunText:
         calls, spent, _, stopped = r.classification
         lines = [f"Namen aus [privat] nur_lokal: {r.name_read} Gespräch(e) lokal gelesen, "
                  f"{len(r.local_only)} gehen nur lokal ins Archiv (nie an die API, ohne zweiten Lauf)."]
+        if r.pseudonymised:
+            lines.append(f"  mit Namen, pseudonymisiert über die API ([pseudonym] familiengespraeche_zur_api; nur der "
+                         f"Text mit Platzhaltern, keine Einordnung): {len(r.pseudonymised)} - "
+                         + ", ".join(f"„{c.subject or '(ohne Betreff)'}“ ('{pattern}')"
+                                     for (c, pattern, _), _ in r.pseudonymised))
         certain, classified, pending, unchecked = (r.local_group(g)
                                                    for g in (R.CERTAIN, R.CLASSIFIED, R.PENDING, R.UNCHECKED))
         if unchecked:

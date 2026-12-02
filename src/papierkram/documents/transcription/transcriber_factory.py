@@ -8,6 +8,9 @@ belong to the rest of the documents module and are left alone):
     api_url = "https://api.anthropic.com"   # the endpoint; only this setting changes it
 A model given by the caller (--modell) wins over the setting.
 
+Every API transcriber gets the run's Pseudonymiser (settings.toml [pseudonym] and [privat]; a broken table
+gives one that refuses every text call - documents/pseudonym).
+
 The client is built with the key and the endpoint given explicitly: ANTHROPIC_BASE_URL and
 ANTHROPIC_API_KEY in the environment (papierkram may run as a child of a tool that sets them) never
 redirect the documents or the key."""
@@ -16,6 +19,7 @@ from __future__ import annotations
 import logging
 
 from ...core.data_dir import DataDir
+from ..pseudonym.pseudonymiser import Pseudonymiser
 from .api_key_source import ApiKeySource
 from .claude_transcriber import ClaudeTranscriber
 from .errors import TranscriptionSettingsError
@@ -48,7 +52,7 @@ class TranscriberFactory:
         client = anthropic.Anthropic(api_key=key, base_url=url)
         log.debug("Claude transcriber: %s, max_tokens %d, endpoint %s", chosen, max_tokens, url)
         return ClaudeTranscriber(client, chosen, max_tokens=max_tokens, scrubber=SecretScrubber(key),
-                                 key_location=source.where())
+                                 key_location=source.where(), pseudonymiser=Pseudonymiser.from_config(ctx.config))
 
     @classmethod
     def chosen_model(cls, ctx, model: str | None) -> str:

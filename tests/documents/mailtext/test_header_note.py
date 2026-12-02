@@ -8,6 +8,7 @@ from documents.mailtext.conversation_samples import CONVERSATIONS, mail
 from documents.transcription.fake_sdk_client import FakeSdkClient, answer, message
 from papierkram.documents.mailtext.conversation_file import ConversationFile
 from papierkram.documents.mailtext.conversation_text import ConversationText
+from papierkram.documents.pseudonym.pseudonymiser import Pseudonymiser
 from papierkram.documents.transcription import header_prompt
 from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
 from papierkram.documents.transcription.document_media_type import DocumentMediaType
@@ -20,6 +21,12 @@ TAGS = (("rechnung", "jede Rechnung"),)
 
 
 class HeaderNoteTest(TempDirTestCase):
+    @staticmethod
+    def masked(text: str) -> str:
+        """the text as the pseudonymised call sends it (patterns only: no term list in a test; the mail
+        addresses of the samples are the first finds of the call, so the numbering is the same)"""
+        return Pseudonymiser().session("test").mask(text)
+
     def call(self, name: str, data: bytes, extracted) -> dict:
         path = self.tmp / name
         path.write_bytes(data)
@@ -47,7 +54,7 @@ class HeaderNoteTest(TempDirTestCase):
         self.assertIn(header_prompt.MAIL_CONVERSATION_NOTE, text)
         self.assertNotIn(header_prompt.EXTRACTION_NOTE, text)
         self.assertIn(ConversationText.OWN_LINE, header_prompt.MAIL_CONVERSATION_NOTE)
-        self.assertTrue(text.endswith(extracted.text.rstrip("\n")))
+        self.assertTrue(text.endswith(self.masked(extracted.text).rstrip("\n")))
         self.assertIn(header_prompt.EXTRACTION_NOTE, xlsx_call["messages"][0]["content"][0]["text"])
 
     def test_extraction_note_unchanged_and_version(self):
@@ -76,5 +83,5 @@ class HeaderNoteTest(TempDirTestCase):
         shown = HeaderPrompt.shown_of(extracted)
         self.assertTrue(shown.startswith("## Mail "), "cut at a mail heading")
         cut = (f"[… gekürzt: die letzten {sent:,} von {extracted.total_chars:,} Zeichen]").replace(",", ".")
-        self.assertIn(cut + "\n\n" + shown.rstrip("\n"), text)
+        self.assertIn(cut + "\n\n" + self.masked(shown).rstrip("\n"), text)
         self.assertIn(f"aus den letzten {sent:,} von".replace(",", "."), HeaderPrompt.notes(extracted)[-1])

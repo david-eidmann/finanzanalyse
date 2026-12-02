@@ -157,7 +157,7 @@ class ReportTest(IntakeCase):
                                      "wiederholungen", "fassungen",
                                      "vorschau", "wuerde_scheitern", "ohne_textschicht", "aus_gemischtem_bankordner",
                                      "freigegebene_bankunterlagen", "ohne_abschrift", "nur_lokal_wegen_name",
-                                     "beipack_ausgelassen",
+                                     "beipack_ausgelassen", "pseudonymisiert",
                                      "nicht_aufgenommen"})
         self.assertEqual(data["anzahl"], {"fehlgeschlagen": 1, "gespeichert": 1})
         failed = next(f for f in data["dateien"] if f["status"] == "fehlgeschlagen")

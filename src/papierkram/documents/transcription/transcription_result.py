@@ -7,7 +7,10 @@ cache_write_tokens and cache_read_tokens are the cached parts of it (for the cos
 usage_detail: the full usage when the flat token fields cannot price it alone - attempts on another
 model (refusal fallback) or several calls (a document in page ranges, RangedTranscriber); usage then
 returns it, so cost() prices every part at its own model and cache price and calls counts the paid
-API calls. The flat fields are its sums."""
+API calls. The flat fields are its sums.
+
+pseudonymised: the call sent only text and that text was pseudonymised (documents/pseudonym): the number
+of replacements made (0 = nothing to replace); None for a call that was not (PDF, image, local)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -40,6 +43,7 @@ class TranscriptionResult:
     cache_write_tokens: int = 0
     cache_read_tokens: int = 0
     usage_detail: TranscriptionUsage | None = None
+    pseudonymised: int | None = None      # replacements of a pseudonymised text call; None = not one
 
     @property
     def usage(self) -> TranscriptionUsage:

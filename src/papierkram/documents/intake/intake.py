@@ -77,6 +77,7 @@ from ..transcription.ranged_transcriber import Gate
 from ..transcription.model_catalog import ModelCatalog
 from ..transcription.transcriber import Transcriber
 from ..transcription.transcriber_factory import TranscriberFactory
+from ..pseudonym.pseudonymiser import Pseudonymiser
 from ..transcription.header_prompt import HeaderPrompt
 from ..transcription.transcription_request import TranscriptionRequest
 from ..versions.version_linker import VersionLinker
@@ -187,6 +188,7 @@ class Intake:
                     report.results = self._dry(planned)
                     cost = ArchiveCost(self.ctx.database)
                     report.archive_cost_usd, report.archive_failed_usd = cost.total(), cost.failed_usd
+                    report.notes.append(self.pseudonym_note())
                 else:
                     self._run_locked(report, sources, planned)
                     self._release(zips, planned, report, originals)
@@ -195,6 +197,17 @@ class Intake:
                 return report
             finally:        # a preview records only certain states; a real run under its lock, also when aborted
                 report.not_filed = not_filed.record(sources, planned, real_run=not self.dry_run)
+
+    def pseudonym_note(self) -> str:
+        """the preview's line about the text calls (documents/pseudonym): pseudonymised, how many terms -
+        counts only"""
+        pseudonymiser = Pseudonymiser.from_config(self.ctx.config)
+        if pseudonymiser.broken:
+            return (f"Textaufrufe: die Pseudonymisierung kann nicht laufen ({pseudonymiser.broken}) - jeder reine "
+                    "Textaufruf würde abgelehnt (nichts gesendet).")
+        return (f"Textaufrufe (Kopf lokal gelesener Dateien und Mail-Gespräche, .txt, Einordnung der Namen) gehen "
+                f"pseudonymisiert an die API: {pseudonymiser.term_count} geschützte Begriffe ([pseudonym], [privat]) "
+                "und die Muster (Mailadressen, IBAN, Telefon, Steuer- und Versicherungsnummern, lange Nummern).")
 
     def _run_locked(self, report: IntakeReport, sources: list[IntakeSource],
                     planned: list[PlannedSource]) -> IntakeReport:

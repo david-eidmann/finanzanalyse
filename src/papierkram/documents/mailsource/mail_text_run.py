@@ -6,7 +6,9 @@
    read and judged (ConversationContentCheck, ConversationNames) - after the run lock, before anything
    is staged; the read mails are kept for the stager (ConversationReader, each mail read once). A hit
    (also a forward of such a mail) is no hold: the conversation is staged as a local source in this
-   run (full text, never sent) and named in its own group (report.local_only);
+   run (full text, never sent) and named in its own group (report.local_only) - unless the switch
+   [pseudonym] familiengespraeche_zur_api is on: then it goes the normal, pseudonymised header call
+   (report.pseudonymised; NameClassification);
 2. every conversation judged against the archive by message keys (ConversationArchive): a known one is
    never rendered, staged or paid again; one that shares a mail with a conversation document Gunnar
    removed ('dokumente entfernen', the removal record) is never read either - also not when it grew -
@@ -48,6 +50,7 @@ from ..mailtext.mail_text_planner import MailTextPlanner
 from ..mailtext.mail_text_rules import MailTextRules
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
+from ..pseudonym.pseudonym_terms import PseudonymTerms
 from ..removal.removal_record import RemovalRecord
 from ..transcription.transcriber_factory import TranscriberFactory
 from .address_exclusion import AddressExclusion
@@ -108,7 +111,8 @@ class MailTextRun:
             decision = NameClassification(self.names, NameVerdictStore(self.ctx.data_dir),
                                           lambda: self.intake.transcriber(local=False),
                                           TranscriberFactory.chosen_model(self.ctx, self.intake.model),
-                                          self.intake.dry_run, self.intake.budget)
+                                          self.intake.dry_run, self.intake.budget,
+                                          to_api=PseudonymTerms.switch_on(self.ctx.config))
             # --lokal (also --nur-zurueckgehaltene): everything is stored locally anyway - no name check, no call
             needed = self.names and not self.local and not self.held_only
             check = ConversationContentCheck(decision, archive, reader, self.progress) if needed else None
@@ -130,6 +134,9 @@ class MailTextRun:
             report.cleared = [(decision.cleared[id(s.conversation)], s) for s in free
                               if id(s.conversation) in decision.cleared and id(s.conversation) not in private
                               and s.taken and not self.held_only]
+            report.pseudonymised = [(decision.pseudonymised[id(s.conversation)], s) for s in free
+                                    if id(s.conversation) in decision.pseudonymised
+                                    and id(s.conversation) not in private and s.taken and not self.held_only]
             report.classification = (decision.calls, decision.spent, decision.estimate_per_call, decision.stopped)
             report.classify_only = self.classify_only
             if self.classify_only:              # the numbers for Gunnar before the big run: nothing staged or stored
@@ -167,6 +174,17 @@ class MailTextRun:
         log.info("dokumente mailtexte: %d judged, %d staged, %d unreadable, %d linked", len(judged), len(staged),
                  len(report.unreadable), len(report.links))
         return report, intake_report
+
+    def held_message_keys(self) -> frozenset[str]:
+        """the message keys of every conversation held back today (the planner over the whole index, with
+        the holds of the rules and the call, the shared mailboxes and the spread over the same subject) - no
+        name check, no lock, nothing staged or sent (NameCatchUp leaves their documents local)"""
+        with MailContext(self.ctx).open_index() as index:
+            repo = ArchiveSession(self.ctx, quiet=True).repo
+            planner = MailTextPlanner(self.rules, self.hold_back, AddressExclusion(self.intake.rules.excluded_addresses),
+                                      repo.mail_attachment_keys(), None, None, ())
+            plan = planner.plan(MailCatalog(index).entries(), None)
+        return frozenset(k for h in plan.held_back for k in h.conversation.message_keys)
 
     def _stage(self, targets: list[ConversationStanding], stager: ConversationStager, report: MailTextRunReport,
                left_out: list[NotFiledEntry], staged: list[StagedConversation],

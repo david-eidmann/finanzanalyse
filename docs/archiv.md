@@ -534,6 +534,8 @@ nichts fällt still weg):
 In „bewusst ausgelassen“ steht nur, was nie eine Unterlage für sich ist; im Zweifel ist ein Typ „nicht
 unterstützt“, damit Gunnar es sieht.
 
+Der Kopf-Aufruf für einen lokal gelesenen Typ und die Abschrift einer `.txt` gehen **pseudonymisiert** an die API (Abschnitt „Pseudonymisierte Textaufrufe“); PDF und Bilder nicht.
+
 **Lokal gelesen.** Das Original wird unverändert abgelegt. Die Abschrift in der Begleitdatei ist der Text, den ein
 Leser aus `src/papierkram/documents/localtext/` mit der Standardbibliothek herausholt: vollständig,
 deterministisch, kostenlos; Tabellen als Markdown-Tabellen, Tabellenblätter und Folien mit den Marken
@@ -1146,6 +1148,7 @@ Kommando, kein Schalter von `dokumente mails`.
 papierkram dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]…
   [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--ohne-inhalt MUSTER]… [--nur-zurueckgehaltene] [--nur-einordnen]
   [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--dry-run] [--ausfuehrlich] [--json] [--nochmal]
+papierkram dokumente mailtexte --namen-nachholen [--dry-run] [--budget USD] [--limit N] [--parallel N] [--modell ID] [--ausfuehrlich] [--json]
 papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-MM-TT] [--until JJJJ-MM-TT] [--ausfuehrlich] [--json]
 ```
 
@@ -1246,7 +1249,7 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   der Einordnungsaufruf, siehe „Private Namen im Gespräch“). Ist sie länger, sieht der Aufruf den
   **neuesten** Teil, nicht den Anfang: die letzten 60.000 Zeichen ab einer Mail-Überschrift, davor die Zeile „[… gekürzt:
   die letzten N von M Zeichen]“; die Begleitdatei vermerkt „Kopfdaten (...) aus den letzten N von M Zeichen erstellt.“
-  (andere Dateitypen senden weiter die ersten 60.000). Der Aufruf sagt dem Modell, dass
+  (andere Dateitypen senden weiter die ersten 60.000). Der Text geht **pseudonymisiert** hinaus (Namen, Adressen, Nummern als Platzhalter, die Antwort wird vor dem Speichern zurückübersetzt; Abschnitt „Pseudonymisierte Textaufrufe“). Der Aufruf sagt dem Modell, dass
   es ein Mailgespräch in Datumsreihenfolge ist, welche Zeilen von Gunnar stammen und dass Datum, Titel, Zusammenfassung,
   Frist und Handlungsbedarf den **Stand nach der letzten Mail** beschreiben sollen. Hinweise des Laufs: Datum = letzte
   Mail, Titel = Betreff, Absender = Gegenseite; sie stehen auch mit `--lokal` (kein Aufruf) im Kopf. `--lokal` legt ein
@@ -1340,6 +1343,15 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   `betreff`), `einordnung` (`aufrufe`, `kosten_usd`, `geschaetzt_offen_usd`, `gestoppt`, `nur_einordnen`) und in `anzahl`
   `nur_lokal_wegen_name`, `auf_namen_gelesen`, `einordnungen`. Das Zurückhalten (`[zurueckhalten]`, `--ohne-*`,
   `--nur-zurueckgehaltene --lokal`) bleibt unverändert und ist ein anderer Griff.
+
+  **Der Schalter `[pseudonym] familiengespraeche_zur_api`** (Standard `false`, nur Gunnar): Ist er an, wird ein Gespräch mit
+  einem Treffer aus `[privat]` (eindeutig oder unklar) **nicht** lokal abgelegt, sondern nimmt den normalen, pseudonymisierten
+  Kopf-Aufruf; einen Einordnungsaufruf gibt es dann nicht mehr (er änderte nichts). Gruppe „mit Namen, pseudonymisiert über die
+  API“ (JSON `mailtexte.pseudonymisiert_wegen_name[]`, `anzahl.pseudonymisiert_wegen_name`). Lokal bleiben weiter: bei der
+  Prüfung nicht lesbare Gespräche, Treffer von `--ohne-inhalt`, zurückgehaltene Gespräche, `--lokal`, Dateinamen-Treffer von
+  Dokumentdateien; nie gehen Bilder oder `lokal/`-Ordner an die API. Schon lokal abgelegte Gespräche holt
+  `papierkram dokumente mailtexte --namen-nachholen` nach (ein pseudonymisierter Kopf-Aufruf je Dokument, nur mit dem Schalter;
+  Einzelheiten im Abschnitt „Pseudonymisierte Textaufrufe“). Ohne den Schalter ändert sich an dieser Regel nichts.
 - **Gemeinsame Postfächer** (`[mail] ohne_adresse` in `regeln/archivquellen.toml`, siehe dort): Mails von oder an diese
   Adressen gibt es für beide Kommandos nicht (auch nicht mit `--lokal`). Bei `mailtexte` sind sie weder Saat noch
   Begleitmail, werden vor dem Gruppieren verworfen und gezählt (`adresse_ausgeschlossen`) und erscheinen nicht auf der
@@ -1457,7 +1469,7 @@ und schreibt nie etwas; `papierkram ui` entscheidet damit, ob es beim Start den 
 `papierkram dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben]` transkribiert ein
 archiviertes Dokument noch einmal, etwa mit `--modell claude-opus-5-5` bei Handschrift oder schlechtem
 Scan. Bei einem lokal gelesenen Typ (Abschnitt „Andere Dateitypen“) liest es das abgelegte Original neu und fragt
-noch einmal nur den Kopf (ein Aufruf). Es nutzt dasselbe Gespann wie der Eingang (lange PDFs in Seitenbereichen, Wiederholung bei Überlastung); die
+noch einmal nur den Kopf (ein Aufruf; wie jeder reine Textaufruf pseudonymisiert, auch bei einer `.txt`, und mit dem Vermerk `# Pseudonymisiert: …` in der Begleitdatei). Es nutzt dasselbe Gespann wie der Eingang (lange PDFs in Seitenbereichen, Wiederholung bei Überlastung); die
 Ausgabe nennt bei mehr als einem Aufruf „Kosten: X (k Aufrufe, Seitenbereiche)“, beim Fehlschlag „Kosten der k
 fehlgeschlagenen Aufrufe: X“, JSON `aufrufe`. Handänderungen gehen dabei nicht verloren:
 
@@ -1625,7 +1637,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `eingang [--dry-run] [--lokal] [--budget USD] [--limit N] [--parallel N] [--modell ID] [--nochmal] [--ausfuehrlich] [--json]` | alles aus `inbox/` einsortieren: Bankdateien importieren, Dokumente ablegen; zuerst `--dry-run` (Abschnitt „Der Eingang für alles“) |
 | `dokumente intake [pfade…] [--akte K] [--tag T]… [--ohne MUSTER]… [--mit-beipack] [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Eingang, Dateien oder Ordnerbäume transkribieren und ablegen; Vorschau mit `--dry-run` (nichts gesendet, nichts abgelegt; nur die Liste „nicht aufgenommen“ wird aufgefrischt) |
 | `dokumente mails [wörter…] [Filter] [--alle-mails] [--ids ID…] [--bilder] [--ohne-absender TEIL]… [--ohne-anhang MUSTER]… \| [--nur-anhang MUSTER]… [--mit-beipack] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Dokument-Anhänge ausgewählter Mails ins Archiv (Filter wie `mail search`) |
-| `dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]… [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Mail-Schriftwechsel (der Text der Mails nach `regeln/mailtexte.toml`) als Dokumente, ein Gespräch je Dokument; Vorschau, Zurückhalten, `--limit` als Probe (Abschnitt „Mail-Texte als Dokumente“) |
+| `dokumente mailtexte [--since D] [--until D] [--ids ID…] [--ohne-id ID…] [--ohne-betreff MUSTER]… [--ohne-absender TEIL]… [--ohne-konto TEIL]… [--nur-zurueckgehaltene] [--namen-nachholen] [--akte K] [--tag T]… [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | Mail-Schriftwechsel (der Text der Mails nach `regeln/mailtexte.toml`) als Dokumente, ein Gespräch je Dokument; Vorschau, Zurückhalten, `--limit` als Probe (Abschnitt „Mail-Texte als Dokumente“) |
 | `dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since D] [--until D] [--ausfuehrlich] [--json]` | nicht ausgewählte Mails einsehen (Zahl je Grund, die Mails eines Grundes, Standard `keine_regel`, neueste zuerst); nur lesend, ohne Sperre und API |
 | `dokumente nicht-aufgenommen [--art gescheitert\|ausgelassen] [--grund CODE] [--quelle mail\|datei\|eingang] [--json]` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten [liste\|suchen\|verknuepfen <haupt> <fassung>\|trennen <a> <b>] [--dry-run] [--trotzdem] [--json]` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur, verknüpft nie), von Hand verknüpfen, trennen |
@@ -1659,14 +1671,14 @@ papierkram dokumente entfernen --wiederzulassen <id>
   Dokument selbst (PDF, Bild; eine `.txt` als Text), bei einem lokal gelesenen Typ (Word, Excel, CSV, HTML …) **nur der
   lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen (bei einem Mail-Gespräch `.mailtext` die letzten
   60.000), nie die Datei, der Dateiname mit der Typbezeichnung (beim Abschreiben auch die Seitenzahl), der Katalog der
-  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). **Nie** an die API gehen
+  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). Aufrufe, die **nur Text** senden (Kopf-Aufruf auf lokal gelesenem Text, `.txt`, Einordnung), gehen pseudonymisiert hinaus (Abschnitt „Pseudonymisierte Textaufrufe“). **Nie** an die API gehen
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
   `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft; der Eingangslauf liest nur die Dateien direkt
   in `lokal/`, eine tiefer liegende Datei kommt nur als ausdrücklicher Dateipfad hinein und ist dann immer lokal, ein
   Ordner unter `daten/inbox/` als Pfad wird abgelehnt), Dateien mit `--lokal` und
   Dokumente mit `nur_lokal = true`
   (Textebene lokal, keine Metadaten geraten), Dateien mit einem Namen aus `[privat] nur_lokal` im Dateinamen und
-  Mail-Gespräche mit einem solchen Namen (siehe „Private Namen“; nur für unklare Gespräche gehen Betreff, Beteiligte,
+  Mail-Gespräche mit einem solchen Namen (siehe „Private Namen“; mit `[pseudonym] familiengespraeche_zur_api = true` gehen sie pseudonymisiert durch den Kopf-Aufruf, siehe „Pseudonymisierte Textaufrufe“; nur für unklare Gespräche gehen Betreff, Beteiligte,
   getroffene Vornamen, Familienname und Ausschnitte um den Namen an die API, um sie einzuordnen). Entschieden wird nach der Identität der Ordner, nicht nach
   der Schreibweise: auch `\\?\C:\…`, ein UNC-Pfad auf denselben Ordner, eine Verknüpfung (Junction) in
   `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
@@ -1701,6 +1713,8 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `[akten] verzeichnis` | Ort von `akten/` (für die Übernahme und die Akten-Prüfung) |
 | `[eingang] ordner` | voller Pfad des schnellen Eingangs für `papierkram eingang` (`""` schaltet ihn ab); ohne Angabe `<Repo>/inbox`, nur beim Standard-Datenverzeichnis |
 | `[privat] nur_lokal`, `familienname` | Namen, deren Träger nie an die API gehen (siehe „Private Namen“) |
+| `[pseudonym] personen`, `orte`, `firmen`, `sonstiges` | Begriffe, die kein Textaufruf im Klartext zeigt (siehe „Pseudonymisierte Textaufrufe“) |
+| `[pseudonym] familiengespraeche_zur_api` | Schalter, Standard `false`: Gespräche mit privatem Namen pseudonymisiert über die API statt nur lokal |
 | `[mailtexte] korrespondenten` | Gunnars persönliche Gegenseiten (Adresse, Domain, `von:` = nur als Absender, `!` = Ausnahme), deren Mails `dokumente mailtexte` immer aufnimmt (siehe „Mail-Texte als Dokumente“, Auswahl) |
 
 Alle Schlüssel sind optional; Standardwerte stehen im Code.
@@ -1730,7 +1744,72 @@ Liste leer und nichts ändert sich. Agenten schlagen die Zeilen nur vor, Gunnar 
   lässt sich vorher nicht lesen, und Gunnars eigene Papiere nennen seine Familie ständig. `dokumente mails` kennt nur die
   Dateinamen-Regel.
 - **Mail-Schriftwechsel** (`dokumente mailtexte`): siehe dort („Private Namen im Gespräch“). Lässt sich ein Gespräch bei
-  der Prüfung nicht lesen, gilt es als Treffer (fail closed): lokal, nie an die API.
+  der Prüfung nicht lesen, gilt es als Treffer (fail closed): lokal, nie an die API. Mit dem Schalter `[pseudonym] familiengespraeche_zur_api = true` geht ein Gespräch mit Treffer stattdessen pseudonymisiert durch den Kopf-Aufruf (siehe „Pseudonymisierte Textaufrufe“); unlesbare bleiben lokal.
+
+## Pseudonymisierte Textaufrufe (`[pseudonym]` in `settings.toml`)
+
+Jeder API-Aufruf, der **nur Text** sendet, geht pseudonymisiert hinaus: der Kopf-Aufruf auf lokal gelesenem Text (Office,
+Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt` und der Einordnungsaufruf der privaten Namen.
+**PDF- und Bild-Aufrufe nicht** (nicht Teil dieser Stufe; ihr Systemtext nennt weiter Gunnar). Code:
+`src/papierkram/documents/pseudonym/` (die Modul-Docstrings sind die Beschreibung).
+
+- **Ablauf:** Vor dem Aufruf werden empfindliche Zeichenfolgen zu Platzhaltern `[ART-n]`: `VORNAME`, `NACHNAME`, `PERSON`,
+  `FIRMA`, `ORT`, `BEGRIFF` (aus der Liste), `MAIL`, `IBAN`, `BIC`, `TEL`, `STEUER`, `SVNR`, `KVNR`, `GEBURT`, `KFZ`,
+  `NUMMER` (aus Mustern), `TEXT` (ein Platzhalter, der schon im Text stand). Die Nummerierung gilt **je Aufruf** (keine
+  dauerhafte Tabelle: zwei Aufrufe lassen sich über keinen Platzhalter verbinden); dieselbe Zeichenfolge bekommt im Aufruf
+  denselben Platzhalter. Das Modell bekommt einen Hinweis, Platzhalter wörtlich zu übernehmen und nie zu raten. Der
+  Systemtext (Programmtext, Gunnars Name) wird nur mit den Begriffen der Liste maskiert. Die Antwort (alle Felder) wird
+  vor dem Speichern zurückübersetzt: das Archiv hält immer den echten Text. Eine Antwort mit einem Platzhalter, den der
+  Aufruf nie sandte, oder mit einem geschützten Begriff, den die Anfrage nicht enthielt (geraten), wird abgelehnt: nichts
+  gespeichert, der Aufruf ist bezahlt (bezahlter Fehlschlag wie eine unbrauchbare Antwort). Kann der Pseudonymisierer nicht
+  laufen (kaputte Tabelle `[pseudonym]`/`[privat]`, interner Fehler), geht der Textaufruf nicht hinaus und die Datei steht
+  als gescheitert; PDF- und Bild-Aufrufe laufen weiter.
+- **Begriffsliste** (nur in Gunnars `settings.toml`, nie im Repo; Agenten schlagen Zeilen nur vor):
+
+  ```
+  [pseudonym]
+  personen  = ["Vorname", "Nachname"]
+  orte      = ["Musterstraße", "12345", "Musterstadt"]
+  firmen    = ["Arbeitgeber GmbH"]
+  sonstiges = ["eigene-domain.de"]
+  familiengespraeche_zur_api = false
+  ```
+
+  `[privat] nur_lokal` (als `VORNAME`) und `familienname` (als `NACHNAME`) zählen automatisch. **Treffer:** ganze Wörter,
+  ohne Groß-/Kleinschreibung, `ä` = `ae`, `ö` = `oe`, `ü` = `ue`, `ß` = `ss`, Akzente egal; `*`/`?` wie bei `[privat]`;
+  Leerraum, Satzzeichen und Zeilenumbruch in einem Begriff aus mehreren Wörtern treffen jede Folge davon; der Genitiv
+  (`Eidmanns`, `Thomas'`, `Müller's`) wird gefunden, das `s` bleibt außerhalb des Platzhalters; ein Begriff auf `-straße`
+  findet auch `-str.` und `-strasse` mit oder ohne Bindestrich. Jedes Wort eines Namens einzeln eintragen, dann sind auch
+  `Nachname, Vorname` und `vorname.nachname@` gedeckt. Fehlt die Tabelle: keine eigenen Begriffe (nur die Muster); ein anderer
+  Schlüssel oder ein falscher Typ: der Pseudonymisierer lehnt jeden Textaufruf ab (fail closed).
+- **Muster ohne Liste** (`sensitive_patterns.py`): der lokale Teil jeder Mailadresse (die Domain bleibt lesbar), IBAN, BIC
+  neben einer IBAN oder nach BIC/SWIFT, Telefonnummern, Steuernummer/Steuer-ID, SV- und KV-Nummer, das Datum nach
+  geb./geboren/Geburtsdatum, Kfz-Kennzeichen, lange Kennungen (ab 6 Ziffern; Buchstaben mit mindestens 4 Ziffern und
+  7 Zeichen; Ziffernblöcke ab 8 Ziffern; der Wert nach Kundennummer/Vertragsnr./Aktenzeichen u. ä. mit mindestens 3 Ziffern).
+  Daten, Beträge, Prozente, Jahre und Jahresspannen bleiben lesbar.
+- **Bericht:** Der Lauf nennt „Pseudonymisiert: N Textaufruf(e) mit zusammen M Ersetzung(en) …“ (JSON `pseudonymisiert` mit
+  `aufrufe`, `ersetzungen`; je Datei `pseudonymisiert`), nie einen Begriff. `--dry-run` weist darauf hin, dass Textaufrufe
+  pseudonymisiert hinausgehen, und wie viele Begriffe eingetragen sind (oder dass der Pseudonymisierer nicht laufen kann).
+  Die Begleitdatei bekommt einen Kommentar `# Pseudonymisiert: Kopf aus pseudonymisiertem Text erstellt (N Ersetzungen),
+  JJJJ-MM-TT` (jede Transkription erneuert ihn, eine nicht pseudonymisierte entfernt ihn). `prompt_version` bleibt
+  (der Platzhalter-Hinweis ist ein eigener Block vor dem Text).
+- **Der Schalter `familiengespraeche_zur_api`** (Standard `false`; Wirkung auf Gespräche mit privatem Namen: siehe „Mail-Texte
+  als Dokumente“, „Private Namen im Gespräch“). Aus: an der Regel „privater Name = lokal“ ändert sich nichts.
+- **Nachholen** (`papierkram dokumente mailtexte --namen-nachholen [--dry-run] [--budget USD] [--limit N] [--parallel N]
+  [--modell ID] [--ausfuehrlich] [--json]`): nur mit dem Schalter (sonst Fehler, nichts gelesen oder gesendet); nicht
+  kombinierbar mit `--lokal`, `--nur-zurueckgehaltene`, `--nur-einordnen`, `--ohne-inhalt`, `--ids`, `--since`, `--until`,
+  `--akte`, `--tag`. Genommen werden archivierte Dokumente, deren Original eine `.mailtext` ist, mit `nur_lokal = true`,
+  `[transkription] quelle = lokal`, ohne Fassung, deren Text einen Treffer in `[privat]` hat und von deren Mails keine zu einem
+  heute zurückgehaltenen Gespräch gehört. Je Dokument **ein** pseudonymisierter Kopf-Aufruf (wie `dokumente transkribieren
+  --api-erlauben`: Felder des Modells ersetzt, Handänderungen bleiben, alter Titel und Absender als Hinweis, Bankregel
+  geprüft); nichts wird neu abgelegt, Datei, id, Text und Akten bleiben, `nur_lokal = true` bleibt (andere Wege behandeln es
+  weiter als lokal; ein späteres `transkribieren` braucht weiter `--api-erlauben`). Neueste zuerst, `--limit` nimmt die N
+  neuesten; das Budget wird vor jedem Aufruf geprüft (gemessen plus Schätzung der laufenden; Standarddeckel 10 USD);
+  `--parallel` Aufrufe gleichzeitig; setzt fort (ein nachgeholtes Dokument hat `quelle` api). Die Vorschau zeigt Zahlen
+  (lokale Gespräche ohne API-Kopf, davon ohne Namen = aus anderem Grund lokal, zurückgehalten) und die Schätzung. Ein
+  abgelehnter oder fehlender Schlüssel stoppt den Lauf, andere Fehler werden genannt (Exit-Code 1). Echter Aufruf: kostet Geld,
+  nur auf Gunnars Anweisung, zuerst `--dry-run`. Unter der Laufsperre; danach Sicherung, wenn fällig. JSON-Schlüssel
+  `namen_nachholen`.
 
 ## Sicherung
 
@@ -1778,3 +1857,12 @@ nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiede
   PDF-Mails; mit der erweiterten Auswahl ist es mehr, nicht gemessen).
 - Lokal gelesene Typen: Grenzen und Lücken der Leser (gegen echte Office-Dateien geprüft; Kommentare und Diagramme ungelesen, Kopf aus den
   ersten 60.000 Zeichen, Bankregel mit Fehlalarmen und Lücken) stehen im Abschnitt „Andere Dateitypen“.
+- Pseudonymisierte Textaufrufe (Abschnitt „Pseudonymisierte Textaufrufe“) schützen nur, was auf der Liste steht oder ein Muster trifft:
+  - Namen und Orte außerhalb der Liste bleiben lesbar (Gegenseiten, ein Spitzname, ein Tippfehler, eine nicht gelistete
+    Straße, ein Ort nur als nicht gelistete Postleitzahl); Domains von Mailadressen bleiben lesbar (die eigene nur, wenn
+    gelistet); der Dateiname `Schriftwechsel <Betreff>.mailtext` wird wie der Text maskiert, ein nicht gelistetes Wort im
+    Betreff bleibt aber lesbar.
+  - Thema, Beträge, Daten und seltene Gegenseiten können einen Fall erkennbar machen; Platzhalter verraten Aufbau (ein `VORNAME`
+    neben `NACHNAME` ist ein Familienmitglied).
+  - PDF- und Bild-Aufrufe sind nicht pseudonymisiert, und ihr Systemtext nennt weiter Gunnar; der Schlagwortkatalog geht
+    unverändert hinaus; Gunnars Vorname in den Programmtexten wird nur maskiert, wenn er unter `personen` steht.

@@ -105,6 +105,12 @@ class IntakeReport:
         return sum((r.cost_usd for r in self.results if r.cost_usd is not None), Decimal(0))
 
     @property
+    def pseudonymised(self) -> tuple[int, int]:
+        """(text calls that went out pseudonymised, replacements in them) - counts only, never a term"""
+        made = [r.pseudonymised for r in self.results if r.pseudonymised is not None]
+        return len(made), sum(made)
+
+    @property
     def unpriced_models(self) -> list[str]:
         return sorted({r.model for r in self.results if r.output_tokens and r.cost_usd is None})
 
@@ -131,6 +137,7 @@ class IntakeReport:
                 "kosten": {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                            "usd": str(self.cost_usd.quantize(Decimal("0.0001"))), "modelle": self.models,
                            "ohne_preis": self.unpriced_models},
+                "pseudonymisiert": dict(zip(("aufrufe", "ersetzungen"), self.pseudonymised)),
                 "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed),
                 "wuerde_scheitern": len(self.would_fail) if self.dry_run else None,
                 "ohne_textschicht": [r.source for r in self.without_text],

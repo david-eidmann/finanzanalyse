@@ -15,7 +15,16 @@ A preview (dry_run) makes no call: an ambiguous conversation without a remembere
 The calls are paid from the run's budget (budget: what is left of --budget): a call whose estimate
 would cross it is not made (local, 'fehler'); a refused key or a missing key stops asking (every
 further ambiguous one is local). Nothing of the excerpts is logged or reported - only pattern and
-verdict."""
+verdict.
+
+The switch ([pseudonym] familiengespraeche_zur_api, to_api - default off): with it on, every name hit
+(certain or ambiguous) takes the normal path, i.e. the PSEUDONYMISED header call (documents/pseudonym: the
+listed names become placeholders), and no classification call is made - its only use was to decide local or
+API, which no longer changes anything (to_api conversations are collected in pseudonymised, for the
+report). Never for a hit of a pattern given on the command line (--ohne-inhalt: Gunnar's "local" for this
+call, unknown to the pseudonymiser) - that one is decided as before. With the switch off nothing here changes. A conversation that could not be read for the check never
+reaches decide() (ConversationContentCheck: local, fail closed) - switch or not; holds of [zurueckhalten]
+and --ohne-* are decided before and stay local."""
 from __future__ import annotations
 
 import logging
@@ -28,6 +37,7 @@ from ..mailtext.conversation_mail import ConversationMail
 from ..mailtext.conversation_names import ConversationNames
 from ..mailtext.held_back import HeldBack
 from ..name_finding import NameFinding
+from ..private_names import PrivateNames
 from ..transcription.errors import ApiAuthenticationError, ApiKeyMissingError, TranscriptionError
 from ..transcription.model_catalog import ModelCatalog
 from ..transcription.name_prompt import NamePrompt
@@ -43,7 +53,7 @@ class NameClassification:
     PENDING, FAILED = "offen", "fehler"
 
     def __init__(self, names: ConversationNames, store: NameVerdictStore, transcriber: Callable[[], Transcriber],
-                 model: str, dry_run: bool, budget: Decimal | None):
+                 model: str, dry_run: bool, budget: Decimal | None, to_api: bool = False):
         self.names = names
         self.store = store
         self.transcriber = transcriber          # the run's API stack, made on the first call (needs the key)
@@ -55,11 +65,17 @@ class NameClassification:
         self.calls = 0
         self.stopped = ""                       # why no further call is made (key refused or missing)
         self.cleared: dict[int, tuple[Conversation, str, str]] = {}   # id -> (conversation, pattern, first name)
+        self.to_api = to_api
+        self._call_names: ConversationNames | None = None
+        self.pseudonymised: dict[int, tuple[Conversation, str, str]] = {}   # id -> (conversation, pattern, '')
 
     def decide(self, conversation: Conversation, mails: tuple[ConversationMail, ...]) -> HeldBack | None:
         """the HeldBack (handle 'name') for the local path, None for the normal path"""
         finding = self.names.find(conversation, mails)
         if finding is None:
+            return None
+        if self.to_api and not self._call_hit(conversation, mails):   # the switch: pseudonymised header call
+            self.pseudonymised[id(conversation)] = (conversation, finding.pattern.written, "")
             return None
         if finding.certain:
             return self.names.held(conversation, finding)
@@ -74,6 +90,14 @@ class NameClassification:
             return self.names.held(conversation, finding, self.FAILED)
         self.store.put(key, verdict.verdict, verdict.first_name, verdict.usage.cost() if verdict.usage else None)
         return self._verdict(conversation, finding, verdict.verdict, verdict.first_name)
+
+    def _call_hit(self, conversation: Conversation, mails: tuple[ConversationMail, ...]) -> bool:
+        """a pattern of THIS call (--ohne-inhalt) hits: Gunnar asked to keep it local, and the pseudonymiser
+        does not know it (only settings.toml) - the switch never applies to it"""
+        if self._call_names is None:
+            written = [p.written for p in self.names.patterns if p.origin == PrivateNames.CALL]
+            self._call_names = ConversationNames(PrivateNames(call_patterns=written))
+        return bool(self._call_names) and self._call_names.find(conversation, mails) is not None
 
     def _verdict(self, conversation: Conversation, finding: NameFinding, verdict: str,
                  first_name: str) -> HeldBack | None:

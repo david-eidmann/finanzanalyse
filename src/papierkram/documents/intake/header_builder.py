@@ -43,6 +43,7 @@ log = logging.getLogger("papierkram.documents.intake")
 class HeaderBuilder:
     FALLBACK_SLUG = "dokument"
     COST_STEP = Decimal("0.000001")     # transkription.kosten_usd: a millionth of a USD
+    PSEUDONYM_LABEL = "Pseudonymisiert"
 
     def __init__(self, catalog: TagCatalog, today: dt.date, spellings: Mapping[str, Counter] | None = None):
         self.catalog = catalog
@@ -81,8 +82,18 @@ class HeaderBuilder:
             frist_text=self._text(result.frist_text), handlungsbedarf=self._text(result.handlungsbedarf),
             referenzen=[Reference(self._text(a), self._text(w)) for a, w in result.referenzen
                         if self._text(a) and self._text(w)],
-            seiten=result.seiten if result.seiten is not None else base.seiten, transkription=info)
+            seiten=result.seiten if result.seiten is not None else base.seiten, transkription=info,
+            kommentare=self._pseudonym_note(base.kommentare, result.pseudonymised))
         return Sidecar(header, result.text).stamped()
+
+    def _pseudonym_note(self, comments: tuple[str, ...], replacements: int | None) -> tuple[str, ...]:
+        """the header comment of a header made from pseudonymised text (documents/pseudonym): one line,
+        renewed by every transcription, dropped by one that was not pseudonymised - counts only, no term"""
+        kept = tuple(c for c in comments if not c.startswith(f"# {self.PSEUDONYM_LABEL}:"))
+        if replacements is None:
+            return kept
+        return (*kept, f"# {self.PSEUDONYM_LABEL}: Kopf aus pseudonymisiertem Text erstellt ({replacements} "
+                       f"Ersetzungen), {self.today.isoformat()}")
 
     @classmethod
     def _cost(cls, result: TranscriptionResult) -> Decimal | None:

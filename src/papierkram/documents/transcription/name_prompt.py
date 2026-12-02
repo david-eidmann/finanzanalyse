@@ -6,7 +6,12 @@ listed first name it refers to. A three-way classification of a few lines: effor
 claude-api skill: classification does well at low), MAX_TOKENS covers the short JSON plus thinking.
 INPUT_TOKENS / OUTPUT_TOKENS: the size of one call for the cost estimate of a preview (system text,
 up to NameExcerpts.MAX_EXCERPTS excerpts of NameExcerpts.MAX_CHARS characters, the frame; the answer
-with thinking)."""
+with thinking).
+
+The call is pseudonymised like every text call (ClaudeTranscriber, documents/pseudonym): the listed first
+names become [VORNAME-n], the family name [NACHNAME-n], other protected persons [PERSON-n]; a surname that is
+not on any list stays readable - so the model still sees 'a listed first name next to another surname'. The
+system text says so; the answer's vorname (a placeholder) is mapped back before parse()."""
 from __future__ import annotations
 
 import json
@@ -29,7 +34,13 @@ Versicherte, Sch체ler, Empf채nger, mit dem Familiennamen oder als Gunnars Angeh�
 eine Signatur einer Firma, ein anderer Nachname).
 - unklar: der Zusammenhang reicht nicht f체r eine sichere Entscheidung.
 Im Zweifel: unklar. Antworte nur mit dem JSON nach dem Schema; vorname ist der aufgef체hrte Vorname, um \
-den es geht."""
+den es geht.
+
+Namen sind durch Platzhalter ersetzt: [VORNAME-n] ist ein Vorname aus der Familienliste (die aufgef체hrten \
+Vornamen), [NACHNAME-n] der Familienname, [PERSON-n] eine andere Person, die Gunnar gesch체tzt hat (auch \
+Gunnar selbst); [FIRMA-n], [ORT-n], [MAIL-n], [NUMMER-n] und 채hnliche stehen f체r Firmen, Orte, Adressen und \
+Nummern. Ein Nachname im Klartext neben einem [VORNAME-n] ist NICHT der Familienname, sondern ein anderer \
+(ein Namensvetter, ein Sachbearbeiter). Gib bei vorname den Platzhalter des aufgef체hrten Vornamens an."""
 
 
 class NamePrompt:

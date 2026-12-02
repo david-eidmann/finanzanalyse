@@ -14,17 +14,25 @@ while the transcription ran.
 The API transcriber is layered as in the intake (TranscriberStack): a long PDF in page ranges, each
 call retried on its own. A PDF the local reader cannot open goes as in the intake (no bank content
 check possible, path and name checks still apply; local_unreadable on the request); a
-password-protected or broken one is refused before anything is sent."""
+password-protected or broken one is refused before anything is sent.
+
+run(ref) opens the archive and builds the API stack for ONE document; rewrite(session, path, transcriber)
+is the same work for a caller that handles many with one session and one stack (NameCatchUp; transcriber
+is a callable, asked after the local checks). old_hints:
+the old title and sender always go as hints (a local document's own hints - subject and counterpart of a
+mail conversation - are model-owned by their fingerprint and would otherwise be dropped)."""
 from __future__ import annotations
 
 import datetime as dt
 from pathlib import PureWindowsPath
+from typing import Callable
 
 from ..archive.provenance import Provenance
 
 from ..archive.archive_session import ArchiveSession
 from ..archive.field_fingerprint import FieldFingerprint
 from ..transcription.model_catalog import ModelCatalog
+from ..transcription.transcriber import Transcriber
 from ..transcription.transcriber_factory import TranscriberFactory
 from ..transcription.transcription_hints import TranscriptionHints
 from ..transcription.transcription_request import TranscriptionRequest
@@ -34,6 +42,7 @@ from .bank_statement_guard import BankStatementGuard
 from .file_inspection import FileInspection
 from .header_builder import HeaderBuilder
 from .intake_error import IntakeError
+from .retranscription_job import RetranscriptionJob
 from .retranscription_result import RetranscriptionResult
 from .source_rules import SourceRules
 from .transcriber_stack import TranscriberStack
@@ -42,16 +51,35 @@ from .zip_unpack import ZipUnpack
 
 class Retranscription:
     def __init__(self, ctx, model: str | None = None, replace_all: bool = False, allow_api: bool = False,
-                 today: dt.date | None = None):
+                 today: dt.date | None = None, old_hints: bool = False):
         self.ctx = ctx
         self.model = ModelCatalog.check_selectable(model) if model else None
         self.replace_all = replace_all
         self.allow_api = allow_api
         self.today = today or dt.date.today()
+        self.old_hints = old_hints
 
     def run(self, ref: str) -> RetranscriptionResult:
         session = ArchiveSession(self.ctx)
-        doc = session.store.open(session.document(ref).path)
+        path = session.document(ref).path
+        return self.rewrite(session, path, self.api_transcriber)
+
+    def api_transcriber(self):
+        """the API stack as the intake layers it (TranscriberStack); IntakeError without an API transcriber"""
+        transcriber = TranscriberFactory.create(self.ctx, self.model, local=False)
+        if transcriber.source != "api":
+            raise IntakeError("kein API-Transkribierer - nichts geändert")
+        return TranscriberStack.api(transcriber, TranscriberFactory.max_output_tokens(self.ctx))
+
+    def rewrite(self, session: ArchiveSession, path: str, transcriber: Callable[[], Transcriber]) -> RetranscriptionResult:
+        """the document at path (index path) transcribed again and rewritten; transcriber() gives the API
+        stack - asked only after the local checks (bank rule), as before"""
+        job = self.prepare(session, path)
+        return self.finish(session, job, transcriber().transcribe(job.request))
+
+    def prepare(self, session: ArchiveSession, path: str) -> RetranscriptionJob:
+        """every local step before the call: open, nur_lokal rule, owned fields, bank rule, request"""
+        doc = session.store.open(path)
         old = doc.header
         name = doc.file_name
         if old.nur_lokal and not self.allow_api:
@@ -67,20 +95,21 @@ class Retranscription:
         # the old date is always a hint: it may come from the intake's hints (old file name, mail date)
         # when the paper only names a month - without it a re-transcription would lose it
         hints = TranscriptionHints(date=old.datum,
-                                   title=old.titel if "titel" in kept and old.titel else None,
-                                   sender=old.absender if "absender" in kept and old.absender else None)
-        transcriber = TranscriberFactory.create(self.ctx, self.model, local=False)
-        if transcriber.source != "api":
-            raise IntakeError(f"{name}: kein API-Transkribierer - nichts geändert")
-        transcriber = TranscriberStack.api(transcriber, TranscriberFactory.max_output_tokens(self.ctx))
-        catalog = session.catalog
+                                   title=old.titel if ("titel" in kept or self.old_hints) and old.titel else None,
+                                   sender=old.absender if ("absender" in kept or self.old_hints) and old.absender
+                                   else None)
         request = TranscriptionRequest(doc.original_path, inspection.media_type, self.today, model=None,
                                        local_text=inspection.local_text, pages=inspection.pages, hints=hints,
-                                       known_tags=catalog.descriptions(),
+                                       known_tags=session.catalog.descriptions(),
                                        local_unreadable=inspection.locally_unreadable,
                                        extracted=inspection.extracted)
-        result = transcriber.transcribe(request)
-        builder = HeaderBuilder(catalog, self.today, session.repo.tag_spellings())
+        return RetranscriptionJob(doc, frozenset(owned), tuple(kept), bank_rule, request)
+
+    def finish(self, session: ArchiveSession, job: RetranscriptionJob, result) -> RetranscriptionResult:
+        """the answer into the sidecar (model-owned fields replaced, kept ones restored) and the index"""
+        doc, owned, kept, bank_rule = job.doc, job.owned, list(job.kept), job.bank_rule
+        old = doc.header
+        builder = HeaderBuilder(session.catalog, self.today, session.repo.tag_spellings())
         fresh = builder.transcribed(old, result)
         restore = {f: getattr(old, f) for f in kept if f != "text"}
         text = doc.text if "text" in kept else fresh.text
@@ -95,7 +124,7 @@ class Retranscription:
         return RetranscriptionResult(
             sha256=stored.sha256, stored_path=stored.index_path, title=stored.header.titel,
             replaced=[f for f in FieldFingerprint.MODEL_FIELDS if f in owned], kept=kept, usage=result.usage,
-            matched_akten=[m.text() for m in matches])
+            matched_akten=[m.text() for m in matches], pseudonymised=result.pseudonymised)
 
     @staticmethod
     def containers(places: tuple[Provenance, ...]) -> str:

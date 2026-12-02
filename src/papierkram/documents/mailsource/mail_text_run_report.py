@@ -6,7 +6,9 @@ be read, and the version links of the reconciliation (real run); the private nam
 written, origin), how many conversations were read for it, the new or grown conversations that go the
 local path because of it (local_only: certain, or after classification - familie, unklar, fehler - or
 'offen' in a preview) and those a classification cleared for the normal path (cleared), the
-classification calls and their cost - pattern and verdict only, never the text that hit.
+classification calls and their cost - pattern and verdict only, never the text that hit; with the switch
+[pseudonym] familiengespraeche_zur_api on, the name hits that take the pseudonymised header call
+(pseudonymised).
 JSON key 'mailtexte'."""
 from __future__ import annotations
 
@@ -36,6 +38,7 @@ class MailTextRunReport:
     name_read: int = 0                         # conversations read for the name check
     local_only: list[tuple[HeldBack, ConversationStanding]] = field(default_factory=list)   # handle 'name'
     cleared: list[tuple[tuple, ConversationStanding]] = field(default_factory=list)   # ((conv, pattern, name), s)
+    pseudonymised: list[tuple[tuple, ConversationStanding]] = field(default_factory=list)   # switch on: ((conv, pattern, ''), s)
     classification: tuple = (0, Decimal(0), Decimal(0), "")   # calls, spent USD, estimate per call, why stopped
     classify_only: bool = False                # --nur-einordnen: nothing staged or stored
 
@@ -70,7 +73,8 @@ class MailTextRunReport:
                        "gewachsen": self.count(S.GROWN), "entfernt": self.count(S.REMOVED),
                        "spaeter": self.left_for_later,
                        "nicht_lesbar": len(self.unreadable), "nur_lokal_wegen_name": len(self.local_only),
-                       "auf_namen_gelesen": self.name_read, "einordnungen": self.classification[0]},
+                       "auf_namen_gelesen": self.name_read, "einordnungen": self.classification[0],
+                       "pseudonymisiert_wegen_name": len(self.pseudonymised)},
             "zurueckgehalten": [self._held(h, s) for h, s in self.held_back],
             "gespraeche": [r.to_dict() for r in self.rows],
             "fassungen": [link.to_dict() for link in self.links], "hinweise": list(self.notes),
@@ -80,6 +84,8 @@ class MailTextRunReport:
                          "betreff": h.conversation.subject, "gleicher_betreff": h.through_subject or None}
                         for h, _ in self.local_group(group)]
                 for group in (self.CERTAIN, self.CLASSIFIED, self.PENDING, self.UNCHECKED)},
+            "pseudonymisiert_wegen_name": [{"muster": pattern, "betreff": c.subject}
+                                           for (c, pattern, _), _ in self.pseudonymised],
             "freigegeben_nach_einordnung": [{"muster": pattern, "vorname": name, "betreff": c.subject}
                                             for (c, pattern, name), _ in self.cleared],
             "einordnung": {"aufrufe": self.classification[0], "kosten_usd": str(self.classification[1]),

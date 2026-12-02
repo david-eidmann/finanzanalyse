@@ -16,11 +16,11 @@ Repo-Ordner behält seinen alten Namen).
   `daten/dokumente/` ändern Agenten nichts von Hand: Originale nie, Begleitdateien (`.md`) nur über
   `papierkram` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
 - **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
-- **Echte API-Aufrufe** (`eingang` ohne `--dry-run`/`--lokal`, `dokumente intake`, `dokumente mails`, `dokumente mailtexte`, `dokumente transkribieren`, `dokumente uebernehmen`,
+- **Echte API-Aufrufe** (`eingang` ohne `--dry-run`/`--lokal`, `dokumente intake`, `dokumente mails`, `dokumente mailtexte`, `dokumente mailtexte --namen-nachholen`, `dokumente transkribieren`, `dokumente uebernehmen`,
   `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` und `inbox/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
-  ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`).
+  ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`). Reine Textaufrufe gehen pseudonymisiert an die API (`[pseudonym]` in `settings.toml`, `docs/archiv.md`); die Begriffsliste und den Schalter `familiengespraeche_zur_api` setzt nur Gunnar.
 - **`scan lauf` ohne `--dry-run`** (`docs/scan.md`) ist ein echter API-Aufruf: er sendet jedes Seitenbild an die API und kostet Geld,
   nur auf Gunnars Anweisung (erst `--dry-run`, Schätzung nennen). `inbox/lokal/` und `--lokal` gehen nie an die API.
 - **Nie von Hand in `daten/scan/`** (Rohstapel, Seitenspeicher, Plan, Kostenbuch): nur über `papierkram`. `scan trennen|verbinden|seite|trenner`

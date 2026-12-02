@@ -15,6 +15,7 @@ class RetranscriptionResult:
     kept: list[str]
     usage: TranscriptionUsage
     matched_akten: list[str] = dataclasses.field(default_factory=list)
+    pseudonymised: int | None = None    # a pseudonymised text call: its replacements (counts only)
 
     def lines(self) -> list[str]:
         lines = [f"Gunnar, {self.sha256[:8]} {self.stored_path.rsplit('/', 1)[-1]} neu transkribiert "
@@ -25,6 +26,8 @@ class RetranscriptionResult:
         lines += [f"  Akte erkannt: {m}" for m in self.matched_akten]
         calls = f" ({self.usage.calls} Aufrufe, Seitenbereiche)" if self.usage.calls > 1 else ""
         lines.append(f"  Kosten: {self.usage.cost_text()}{calls}.")
+        if self.pseudonymised is not None:
+            lines.append(f"  pseudonymisiert gesendet ({self.pseudonymised} Ersetzungen).")
         return lines
 
     def to_dict(self) -> dict:

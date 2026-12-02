@@ -144,6 +144,11 @@ liegen („Scan-Stapel - wird von 'papierkram scan lauf' verarbeitet“); sie ge
   Endungen nicht aus dem Kopf nennen. Echte API-Aufrufe, auch die kurzen Kopf-Aufrufe für lokal gelesene Typen, nur auf Gunnars
   Anweisung. Eine als `bankunterlage` abgelehnte Tabelle legt nur Gunnars Wort mit `--lokal` ab. Entpackte ZIP-Mitglieder
   (`daten\inbox\_entpackt\`) nie von Hand anfassen.
+- Reine Textaufrufe (Kopf lokal gelesener Typen und Mail-Gespräche, `.txt`, Einordnung) gehen pseudonymisiert an die API
+  (`[pseudonym]` in Gunnars `settings.toml`, `docs/archiv.md` „Pseudonymisierte Textaufrufe“); Begriffsliste und Schalter
+  `familiengespraeche_zur_api` setzt nur Gunnar, Agenten schlagen die Zeilen vor. `dokumente mailtexte --namen-nachholen` ist ein
+  echter API-Aufruf (kostet Geld): nur auf Gunnars Anweisung, immer erst `--dry-run`, dann der Lauf mit `--budget`. Im Bericht nur
+  Zahlen nennen, nie Begriffe der Liste.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
   ausdrücklich. Mit `--lokal` werden auch Scans, Bilder, lokal unlesbare, geschützte und beschädigte Dateien

@@ -17,7 +17,10 @@ local path in the same run - certain locally, or after a classification call on 
 (NameClassification); --nur-einordnen makes only those calls and stores nothing. Shared mailboxes
 ([mail] ohne_adresse of regeln/archivquellen.toml) are out entirely. --limit N takes the N newest new conversations (a pilot).
 --nicht-ausgewaehlt only shows the mails the rules do not select (UnselectedMailRun, live, nothing written):
-counts per reason and the mails of one reason (default keine_regel), newest first."""
+counts per reason and the mails of one reason (default keine_regel), newest first.
+--namen-nachholen (only with [pseudonym] familiengespraeche_zur_api = true): the pseudonymised header call
+for the conversations archived only locally because of a name (NameCatchUp) - preview with --dry-run,
+--budget, --limit; nothing is archived again."""
 from __future__ import annotations
 
 import json
@@ -29,6 +32,7 @@ from ..intake.intake_output import IntakeOutput
 from ..intake.intake_presets import IntakePresets
 from ..mailsource.mail_text_run import MailTextRun
 from ..mailsource.mail_text_run_text import MailTextRunText
+from ..mailsource.name_catch_up import NameCatchUp
 from ..mailtext.conversation_names import ConversationNames
 from ..mailtext.hold_back import HoldBack
 from ..mailsource.unselected_mail_run import UnselectedMailRun
@@ -76,6 +80,11 @@ class DokumenteMailtexteCommand(Command):
         parser.add_argument("--grund", metavar="CODE",
                             help="mit --nicht-ausgewaehlt: dieser Grund (keine_regel, werbung, massenabsender, "
                                  "korrespondenz, anhang_im_archiv, eine Art …)")
+        parser.add_argument("--namen-nachholen", action="store_true",
+                            help="für Gespräche, die wegen eines Namens aus [privat] nur lokal abgelegt sind, den Kopf "
+                                 "pseudonymisiert über die API nachholen (nur mit [pseudonym] "
+                                 "familiengespraeche_zur_api = true; nicht für zurückgehaltene; nichts wird neu "
+                                 "abgelegt; mit --dry-run, --budget, --limit, --modell)")
         parser.add_argument("--akte", help="<bereich>/<akte>: jedes Dokument dieser Akte zuordnen")
         parser.add_argument("--tag", action="append", default=[], help="Schlagwort für jedes Dokument (mehrfach)")
         IntakeOptions.add(parser)
@@ -91,6 +100,8 @@ class DokumenteMailtexteCommand(Command):
         intake = IntakeOptions.intake(ctx, args)
         hold_back = HoldBack(rules, ids=args.ohne_id, subjects=args.ohne_betreff, senders=args.ohne_absender,
                              accounts=args.ohne_konto, extra_senders=intake.rules.excluded_senders)
+        if args.namen_nachholen:
+            return self._catch_up(args, ctx, rules, intake, hold_back, presets)
         run = MailTextRun(ctx, rules, hold_back, intake, presets, local=args.lokal,
                           held_only=args.nur_zurueckgehaltene, since=args.since, until=args.until,
                           ids=tuple(args.ids or ()), progress=None if args.json else ctx.output.line,
@@ -106,6 +117,28 @@ class DokumenteMailtexteCommand(Command):
                              "erneut starten (Abgelegtes wird dann erkannt).")
             return 1
         return code
+
+    @staticmethod
+    def _catch_up(args, ctx, rules, intake, hold_back, presets) -> int:
+        """--namen-nachholen: the held-back conversations from the planner, then NameCatchUp"""
+        other = [flag for flag, on in (("--lokal", args.lokal), ("--nur-zurueckgehaltene", args.nur_zurueckgehaltene),
+                                      ("--nur-einordnen", args.nur_einordnen), ("--ohne-inhalt", args.ohne_inhalt),
+                                      ("--ids", args.ids), ("--since", args.since), ("--until", args.until),
+                                      ("--akte", args.akte), ("--tag", args.tag)) if on]
+        if other:
+            raise MailTextError(f"--namen-nachholen geht nicht mit {', '.join(other)} - nichts gelesen")
+        catch_up = NameCatchUp(ctx, intake.model, intake.budget, intake.limit, args.dry_run,
+                               progress=None if args.json else ctx.output.line, parallel=intake.parallel)
+        catch_up.check_allowed()
+        held = MailTextRun(ctx, rules, hold_back, intake, presets).held_message_keys()
+        report = catch_up.run(held)
+        if report.done:
+            ctx.backup_if_due()
+        if args.json:
+            ctx.output.line(json.dumps(report.to_dict(), ensure_ascii=False, indent=1))
+        else:
+            ctx.output.lines(report.lines(args.ausfuehrlich), prefix="")
+        return 1 if report.failed or report.stopped else 0
 
     @staticmethod
     def _unselected(args, ctx) -> int:

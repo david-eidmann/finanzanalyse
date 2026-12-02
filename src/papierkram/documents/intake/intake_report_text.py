@@ -66,6 +66,10 @@ class IntakeReportText:
         lines += self._todo()
         if r.output_tokens or r.input_tokens:
             lines.append(self._cost())
+        calls, replaced = r.pseudonymised
+        if calls:
+            lines.append(f"Pseudonymisiert: {calls} Textaufruf(e) mit zusammen {replaced} Ersetzung(en) (Namen, "
+                         "Anschriften, Nummern als Platzhalter an die API, im Archiv der echte Text).")
         if r.retries:
             lines.append(f"API-Aufrufe wiederholt (Ratenlimit, Server- oder Netzfehler): {r.retries}.")
         lines += [f"Hinweis: {n}" for n in r.notes]

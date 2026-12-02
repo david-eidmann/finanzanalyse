@@ -177,6 +177,7 @@ class IntakeStep:
             raise IntakeError(f"{source.path.name}: keine Abschrift erhalten - nichts gespeichert")
         if result.quelle == "api" and not p.is_prepared:
             self._charge(r, result.usage)
+        r.pseudonymised = result.pseudonymised
         base = self._with_places(self.builder.base(p.sha256, source.original_name, source.local, source.provenance,
                                                    p.fingerprint), source.more_provenance)
         sidecar = self.builder.with_presets(self.builder.transcribed(base, result), source.presets)

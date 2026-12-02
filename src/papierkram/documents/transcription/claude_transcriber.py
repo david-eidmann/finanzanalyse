@@ -43,7 +43,17 @@ EXTRACTED file are never sent: such a request without extracted text raises befo
 A name classification call (classify_names, NameQuestion/NamePrompt): the same client path, error
 translation, refusal fallback and usage; ONE text block of excerpts (never a document), json-schema
 answer, effort NamePrompt.EFFORT, max_tokens NamePrompt.MAX_TOKENS; an answer that is not the schema is
-an InvalidTranscriptionResponseError carrying the usage. Nothing of the question is logged."""
+an InvalidTranscriptionResponseError carrying the usage. Nothing of the question is logged.
+
+Pseudonymised (documents/pseudonym, Pseudonymiser): every call that sends ONLY text - the header-only call,
+the transcription of a .txt file (its text block), the name classification - masks every text block of the
+request in ONE per-call session (the system text - the program's own, it names Gunnar - with the listed
+terms only, so its example numbers stay) before it is sent, with the
+placeholder note in front of the user text; the answer's JSON is mapped back (reveal_json) before it is
+parsed, so nothing stored holds a placeholder. A pseudonymiser that cannot run raises PseudonymError before
+the call (nothing sent); an answer with a placeholder the call never sent or a protected term it did not
+contain raises PseudonymAnswerError with the usage (paid failure). The result's `pseudonymised` is the number
+of replacements (None for a PDF or image call, which is never masked)."""
 from __future__ import annotations
 
 import base64
@@ -51,6 +61,9 @@ import dataclasses
 import logging
 
 from ..localtext.local_text_notes import LocalTextNotes
+from ..pseudonym.pseudonym_error import PseudonymError
+from ..pseudonym.pseudonym_session import PseudonymSession
+from ..pseudonym.pseudonymiser import Pseudonymiser
 from .document_limits import DocumentLimits
 from .document_media_type import DocumentMediaType
 from .errors import (ApiAuthenticationError, ApiCallError, InvalidTranscriptionResponseError, TranscriptionError,
@@ -89,8 +102,10 @@ class ClaudeTranscriber(Transcriber):
 
     def __init__(self, client, model: str, max_tokens: int = DEFAULT_MAX_TOKENS,
                  scrubber: SecretScrubber | None = None, extractor: LocalTextExtractor | None = None,
-                 refusal_fallback: bool = True, key_location: str = "CLAUDE_API_KEY"):
+                 refusal_fallback: bool = True, key_location: str = "CLAUDE_API_KEY",
+                 pseudonymiser: Pseudonymiser | None = None):
         self._client = client
+        self._pseudonymiser = pseudonymiser or Pseudonymiser()      # patterns only without a term list
         self._key_location = key_location          # where the key is expected, for a 401/403 - never the key
         self._model = model
         self.max_tokens = max_tokens
@@ -121,14 +136,19 @@ class ClaudeTranscriber(Transcriber):
             OutputLimit.check_range(name, part, pages, request.local_text, self.max_tokens)
         prompt = TranscriptionPrompt(request.known_tags)
         params = self.build_params(request, prompt, model, pages)
+        session = self._pseudonymised(name, params) if request.media_type == DocumentMediaType.TEXT else None
         log.info("%s: transcribing with %s (%s pages%s)", name, model, pages if pages is not None else "?",
                  f", {part.label()}" if part is not None else "")
 
         def parse(answer: str, answered_by: str, usage: TranscriptionUsage) -> TranscriptionResult:
+            if session is not None:
+                answer = session.reveal_json(answer)
             result = TranscriptionResponseParser(name).parse(
                 answer, seiten=pages, quelle=self.source, modell=answered_by,
                 prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
+            if session is not None:
+                result = dataclasses.replace(result, pseudonymised=session.replacements)
             return self._checked_pages(name, result, request, pages)
 
         return self._answered(request, params, model, parse, self.max_tokens, self.TRUNCATED_ADVICE)
@@ -141,29 +161,33 @@ class ClaudeTranscriber(Transcriber):
         model = request.model or self._model
         prompt = HeaderPrompt(request.known_tags)
         params = self.build_header_params(request, prompt, model)
+        session = self._pseudonymised(name, params)
         log.info("%s: header only with %s (%d of %d characters of the local text)", name, model,
                  HeaderPrompt.sent_chars(extracted), extracted.total_chars)
         text = LocalTextNotes.body(HeaderPrompt.notes(extracted), extracted.text)
 
         def parse(answer: str, answered_by: str, usage: TranscriptionUsage) -> TranscriptionResult:
-            return TranscriptionResponseParser(name).parse_header(
-                answer, text=text, seiten=None, quelle=self.source, modell=answered_by,
+            result = TranscriptionResponseParser(name).parse_header(
+                session.reveal_json(answer), text=text, seiten=None, quelle=self.source, modell=answered_by,
                 prompt_version=HeaderPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
+            return dataclasses.replace(result, pseudonymised=session.replacements)
 
         return self._answered(request, params, model, parse, HeaderPrompt.MAX_TOKENS, self.HEADER_TRUNCATED_ADVICE)
 
     def classify_names(self, question: NameQuestion) -> NameVerdict:
         name = question.label
+        params = self.build_name_params(question, self._model)
+        session = self._pseudonymised(name, params)
 
         def parse(answer: str, answered_by: str, usage: TranscriptionUsage):
             try:
-                return NamePrompt.parse(answer)
+                return NamePrompt.parse(session.reveal_json(answer))
             except (ValueError, TypeError) as e:
                 raise InvalidTranscriptionResponseError(f"{name}: Einordnung unbrauchbar ({e})") from None
 
         (verdict, first_name), _, usage = self.structured_call(
-            name, self.build_name_params(question, self._model), NamePrompt.MAX_TOKENS, "Gespräch bleibt lokal", parse)
+            name, params, NamePrompt.MAX_TOKENS, "Gespräch bleibt lokal", parse)
         return NameVerdict(verdict, first_name, usage)
 
     def structured_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse=None):
@@ -253,6 +277,24 @@ class ClaudeTranscriber(Transcriber):
                               "format": {"type": "json_schema", "schema": prompt.schema()}},
         }
         return self._with_options(params)
+
+    def _pseudonymised(self, name: str, params: dict) -> PseudonymSession:
+        """masks every text block of a text-only request in place (one session for the call) and puts the
+        placeholder note in front of the user text; a request with any other block is refused (fail closed:
+        this is only called for text calls)"""
+        session = self._pseudonymiser.session(name)
+        blocks = list(params["system"]) + [b for m in params["messages"] for b in m["content"]]
+        if any(b.get("type") != "text" for b in blocks):
+            raise PseudonymError(f"{name}: interner Fehler - Pseudonymisierung nur für reine Textaufrufe; nichts "
+                                 "gesendet")
+        masked = Pseudonymiser.mask_all(session, tuple(b["text"] for b in blocks), system=len(params["system"]))
+        for block, text in zip(blocks, masked):
+            block["text"] = text
+        last = params["messages"][-1]["content"][-1]
+        last["text"] = Pseudonymiser.with_note(last["text"])
+        log.info("%s: pseudonymised (%d replacements, %d placeholders)", name, session.replacements,
+                 session.placeholders)
+        return session
 
     def _with_options(self, params: dict) -> dict:
         if self.refusal_fallback:
