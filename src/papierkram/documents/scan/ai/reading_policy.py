@@ -1,4 +1,4 @@
-"""Which paid step a page needs next ('pruefen' | 'lesen' | 'klaeren' | None) - the policy of ReadingRun.
+"""Which paid step a page needs next ('pruefen' | 'lesen' | 'klaeren' | 'drittlesen' | None) - the policy of ReadingRun.
 
 - A page that occurs in a blocked (gesperrt) feed is never sent - also when the same bytes lie in another feed.
 - leer_sicher: never sent.
@@ -14,6 +14,10 @@
   label must be right), a check/reader disagreement on 'is anything there', or a page the local pre-check calls
   'inhalt' that the reader calls empty. Done once per reader reading (PageVerdict.verification); a second reading
   of an older kind (other prompt version or model) does not count and is made again once.
+- Tie-break ('drittlesen', TieBreakPrompt, the clarifying model at its highest effort), only when thorough: a
+  page whose reading of record is the reader's and whose verification reading disputes numbers
+  (PageVerdict.disputes) and that has no current tie-break (PageVerdict.tie_break: same prompt version, made for
+  exactly these two transcripts). Once per pair of readings; a page without disputes never gets one.
 - A stage with PageFailure.MAX_PER_STAGE paid failures for the current prompt version is not sent again."""
 from __future__ import annotations
 
@@ -21,6 +25,7 @@ from .check_prompt import CheckPrompt
 from .page_failure import PageFailure
 from .page_prompt import PagePrompt
 from .page_verdict import PageVerdict
+from .tie_break_prompt import TieBreakPrompt
 from .verify_prompt import VerifyPrompt
 
 EMPTY = ("leer", "sichtschutz")
@@ -47,6 +52,8 @@ class ReadingPolicy:
             return self._unless_given_up(record, "lesen", PagePrompt.VERSION)
         if self.needs_second_reading(record, reading, check):
             return self._unless_given_up(record, "klaeren", VerifyPrompt.VERSION)
+        if self.needs_tie_break(record):
+            return self._unless_given_up(record, "drittlesen", TieBreakPrompt.VERSION)
         return None
 
     @staticmethod
@@ -67,6 +74,11 @@ class ReadingPolicy:
         if not self.clarify_model or PageVerdict.verification(record) is not None:
             return False
         return self.doubtful(reading, check, record.local.kind)
+
+    def needs_tie_break(self, record) -> bool:
+        if not self.thorough or not self.clarify_model or PageVerdict.tie_break(record) is not None:
+            return False
+        return bool(PageVerdict.disputes(record))
 
     @staticmethod
     def doubtful(reading, check, local_kind: str) -> bool:
@@ -90,5 +102,6 @@ class ReadingPolicy:
 
     @staticmethod
     def given_up(record, stage: str) -> bool:
-        version = {"pruefen": CheckPrompt.VERSION, "lesen": PagePrompt.VERSION, "klaeren": VerifyPrompt.VERSION}[stage]
+        version = {"pruefen": CheckPrompt.VERSION, "lesen": PagePrompt.VERSION, "klaeren": VerifyPrompt.VERSION,
+                   "drittlesen": TieBreakPrompt.VERSION}[stage]
         return record.failures_of(stage, version) >= PageFailure.MAX_PER_STAGE

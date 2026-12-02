@@ -2,8 +2,8 @@
 
 It is remembered in the page record (PageRecord.failures, stored as 'fehlversuche') so a run does not pay for
 the same page again and again: ReadingRun skips a stage of a page that already has MAX_PER_STAGE failures for
-the current prompt version (a new prompt version tries again). stage: 'pruefen' | 'lesen' | 'klaeren';
-grund: the German reason (scrubbed); usage/usd: what it cost."""
+the current prompt version (a new prompt version tries again). stage: 'pruefen' | 'lesen' | 'klaeren' |
+'drittlesen' (the tie-break, TieBreakPrompt.VERSION); grund: the German reason (scrubbed); usage/usd: what it cost."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -22,7 +22,7 @@ class PageFailure:
     datum: str
 
     FIELDS = ("stage", "model", "prompt_version", "grund", "usage", "usd", "datum")
-    STAGES = ("pruefen", "lesen", "klaeren")
+    STAGES = ("pruefen", "lesen", "klaeren", "drittlesen")
     MAX_PER_STAGE = 2
 
     def __post_init__(self):

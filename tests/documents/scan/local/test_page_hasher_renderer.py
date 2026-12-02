@@ -46,6 +46,13 @@ class PageRendererTest(LocalScanCase):
         self.assertGreater(upright.height, upright.width)
         self.assertEqual(turned.size, (upright.height, upright.width))
 
+    def test_band_is_a_part_of_the_turned_page(self):
+        with PageRenderer() as renderer:
+            whole = Image.open(io.BytesIO(renderer.jpeg(self.pdf, 1, 1000, rotation=90)))
+            band = Image.open(io.BytesIO(renderer.jpeg_band(self.pdf, 1, 1000, 90, 0.45, 1.0)))
+        self.assertEqual(band.width, whole.width)
+        self.assertAlmostEqual(band.height, whole.height * 0.55, delta=2)
+
     def test_rotation_turns_a_separator_upright(self):
         with PageRenderer() as renderer:
             slip = Image.open(io.BytesIO(renderer.jpeg(self.pdf, self.page_no("separator_blue"), 800, rotation=270)))

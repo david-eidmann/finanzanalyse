@@ -37,6 +37,10 @@ class FakeRenderer:
         self.calls.append((Path(pdf_path).name, page_no, long_edge, rotation))
         return f"{Path(pdf_path).name}:{page_no}:{long_edge}:{rotation}".encode()
 
+    def jpeg_band(self, pdf_path, page_no, long_edge, rotation, top, bottom, quality=90):
+        self.calls.append((Path(pdf_path).name, page_no, long_edge, rotation, top, bottom))
+        return f"{Path(pdf_path).name}:{page_no}:{long_edge}:{rotation}:{top}-{bottom}".encode()
+
     def close(self):
         pass
 

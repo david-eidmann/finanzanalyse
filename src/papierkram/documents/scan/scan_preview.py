@@ -7,7 +7,9 @@ feed sends nothing), the grouping (GroupingCostEstimate.USD_PER_PAGE over the pa
 document) and the header calls (documents are unknown before the grouping: estimated from those pages with
 GroupingCostEstimate.PAGES_PER_DOCUMENT, each priced by the intake's CostEstimate.header at the header model),
 and the filed documents whose header the next run makes anew because it was built locally for the private name
-list ([pseudonym] familiengespraeche_zur_api on: HeaderStage.private_catch_up, priced by their transcripts)."""
+list ([pseudonym] familiengespraeche_zur_api on: HeaderStage.private_catch_up, priced by their transcripts).
+Cached pages of feeds not collected this time that wait for a tie-break (--gruendlich) are counted too - a real
+run makes it over the whole cache."""
 from __future__ import annotations
 
 import logging
@@ -60,6 +62,7 @@ class ScanPreview:
                     to_send.append((local, record))
                     if page_hash not in planned and local.kind not in (local.LEER_SICHER, local.TRENNER):
                         to_group += 1
+        to_send += self._tie_breaks_elsewhere({r.hash for _, r in to_send if r is not None})
         report.preview = {"stapel": len(firsts), "seiten": pages, "klassen": dict(kinds), "trenner": separators,
                           "gelesen": read, "bekannt": known, "zu_senden": len(to_send),
                           **self._estimate(to_send)}
@@ -100,6 +103,25 @@ class ScanPreview:
         if not stage.to_api or not self.rc.store.paths.plan_file.is_file():
             return []
         return stage.private_catch_up(PlanView(self.rc.store, self.rc.settings.separator_side), model)
+
+    def _tie_breaks_elsewhere(self, known: set) -> list:
+        """(local, record) of cached pages outside the collected feeds that a thorough run would tie-break"""
+        if not self.rc.options.thorough:
+            return []
+        from .ai.reading_policy import ReadingPolicy
+        settings = self.rc.settings
+        policy = ReadingPolicy(settings.read_model, settings.clarify_model, thorough=True)
+        found = []
+        for place in self.rc.store.places():
+            record = place.record
+            store = self.rc.store
+            if record.hash in known or any(store.feed_by_sha(sha) is None or store.feed_by_sha(sha).blocked
+                                           for sha, _ in record.occurrences):
+                continue
+            known.add(record.hash)
+            if policy.next_step(record, blocked=False) == "drittlesen":
+                found.append((record.local, record))
+        return found
 
     def _estimate(self, to_send: list) -> dict:
         try:

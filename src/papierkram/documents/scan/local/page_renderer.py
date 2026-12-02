@@ -49,6 +49,20 @@ class PageRenderer:
 
     def jpeg(self, pdf_path: Path, page_no: int, long_edge: int, rotation: int = 0, quality: int = 85) -> bytes:
         """JPEG with the given long edge in px, turned `rotation` degrees clockwise (multiple of 90)."""
+        return self._encode(self._upright(pdf_path, page_no, long_edge, rotation), quality)
+
+    def jpeg_band(self, pdf_path: Path, page_no: int, long_edge: int, rotation: int, top: float, bottom: float,
+                  quality: int = 90) -> bytes:
+        """JPEG of a horizontal band of the page: rendered with the given long edge and turned `rotation` degrees
+        clockwise like jpeg(), then cut to the rows between the fractions top and bottom (0..1) of the turned
+        page - a part of the page at a higher resolution than the whole page can be sent at (small print)."""
+        if not 0 <= top < bottom <= 1:
+            raise LocalScanError(f"Ungültiger Ausschnitt {top}..{bottom}.")
+        image = self._upright(pdf_path, page_no, long_edge, rotation)
+        band = image.crop((0, int(image.height * top), image.width, int(round(image.height * bottom))))
+        return self._encode(band, quality)
+
+    def _upright(self, pdf_path: Path, page_no: int, long_edge: int, rotation: int) -> Image.Image:
         if rotation % 90:
             raise LocalScanError(f"Drehung {rotation} ist kein Vielfaches von 90 Grad.")
         if long_edge <= 0:
@@ -58,6 +72,10 @@ class PageRenderer:
         image = pdf.render(page_no, long_edge / max(width, height))
         if rotation % 360:
             image = image.rotate(-(rotation % 360), expand=True)
+        return image
+
+    @staticmethod
+    def _encode(image: Image.Image, quality: int) -> bytes:
         buffer = io.BytesIO()
         image.save(buffer, "JPEG", quality=quality, optimize=True)
         return buffer.getvalue()

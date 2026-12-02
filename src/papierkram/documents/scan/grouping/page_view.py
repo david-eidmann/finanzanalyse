@@ -1,7 +1,8 @@
 """What the grouping needs of one page place, read from a place-like object (SPINE's PagePlace or a test
 double): place.record (hash, local, check, readings, reading, rotation), place.feed (nr, blocked), place.number,
 place.ref. The page class is AI's PageVerdict.kind(record) (never empty when any opinion saw content). Keeps
-the grouping independent of where the records come from."""
+the grouping independent of where the records come from. The answer is that of the reading before any tie-break
+(record.raw_reading), so a tie-break of numbers never changes a grouping window's input or cache key."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -24,7 +25,8 @@ class PageView:
     @classmethod
     def of(cls, place, position: int) -> "PageView":
         record = place.record
-        reading = getattr(record, "reading", None)
+        # the reading before any tie-break (PageVerdict.raw_reading): a tie-break never changes a window's input
+        reading = getattr(record, "raw_reading", None) if hasattr(record, "raw_reading")             else getattr(record, "reading", None)
         return cls(hash=record.hash, ref=place.ref, feed_nr=place.feed.nr, number=place.number, position=position,
                    kind=PageVerdict.kind(record), rotation=int(record.rotation or 0),
                    answer=dict(reading.answer) if reading is not None else None,

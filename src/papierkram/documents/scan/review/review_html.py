@@ -316,6 +316,9 @@ class ReviewHtml:
         doubt = self._doubt(s)
         if doubt:
             flags.append(("doubt", "Lesung unsicher"))
+        note = PageVerdict.note(place.record)
+        if note:
+            flags.append(("", note))
         if s.status not in ("dokument",):
             flags.append(("", f"{s.status} ({s.source})"))
         flag_html = "".join(f'<span class="flag {c}">{esc(t)}</span>' for c, t in flags)
@@ -343,11 +346,13 @@ class ReviewHtml:
         return PageVerdict.rotation(self.places[s.position].record) % 360
 
     def _doubt(self, s) -> list[str]:
+        """the page's doubt (PageVerdict.doubt) and a legibility below 'gut' - unless a tie-break settled every
+        disputed number (PageVerdict.settled: two readings and the tie-break agree)"""
         record = self.places[s.position].record
         reason = PageVerdict.doubt(record)
         found = [reason] if reason else []
         legibility = str(self._field(s, "lesbarkeit")).strip()
-        if legibility and legibility != "gut":
+        if legibility and legibility != "gut" and not PageVerdict.settled(record):
             found.append(f"Lesbarkeit {legibility}")
         return found
 

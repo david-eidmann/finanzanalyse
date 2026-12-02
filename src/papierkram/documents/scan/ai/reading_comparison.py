@@ -21,7 +21,8 @@ class ReadingComparison:
         self.first = first
         self.second = second
 
-    def flags(self) -> list[str]:
+    def flags(self, numbers: bool = True) -> list[str]:
+        """numbers=False: without 'Zahlen weichen ab' (a tie-break decides those - PageVerdict.doubt)"""
         a, b = self.first, self.second
         found = []
         if a.art != b.art:
@@ -31,7 +32,7 @@ class ReadingComparison:
             found.append(f"Kürzel: Lesung '{ka}', Prüflesung '{kb}'")
         if a.rotation != b.rotation and not ({a.art, b.art} & {"leer", "sichtschutz"}):
             found.append(f"Drehung: Lesung {a.rotation}°, Prüflesung {b.rotation}°")
-        only_a, only_b = self.number_difference()
+        only_a, only_b = self.number_difference() if numbers else ([], [])
         if only_a or only_b:
             found.append(f"Zahlen weichen ab: nur Lesung {self._list(only_a)}; nur Prüflesung {self._list(only_b)}")
         return found

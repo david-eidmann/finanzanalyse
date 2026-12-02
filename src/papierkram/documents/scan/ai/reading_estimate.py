@@ -3,7 +3,9 @@
 Per call: measured token counts (2026-12-02, PagePrompt v2, image long edge 2200 px, see TOKENS) priced with
 ModelCatalog at the stage's model. Once calls of the run are measured (observe), the mean observed USD of that stage and model replaces the constant.
 The dry run assumes what the pilots saw: a probably empty page is read after its check in SHARE_CHECK_READ of
-the cases (all with --gruendlich), and SHARE_SECOND of the read pages get a second reading."""
+the cases (all with --gruendlich), and SHARE_SECOND of the read pages get a second reading; with --gruendlich
+SHARE_THIRD of the second readings dispute numbers and get a tie-break (real run 2026-12-02: 43 of 180). A page
+whose two readings are cached and dispute numbers counts as one tie-break."""
 from __future__ import annotations
 
 import threading
@@ -20,12 +22,16 @@ TOKENS = {                      # stage -> (input, output) tokens per call, meas
     "lesen": (6_000, 2_000),
     "lesen_leer": (5_000, 250),
     "klaeren": (6_000, 3_000),        # opus xhigh verification (VerifyPrompt)
+    # tie-break (TieBreakPrompt): not measured yet - two bands of ~3.5 MP (~4.7k tokens each) and ~1.5k text in,
+    # a short answer but long thinking at effort max out (assumed)
+    "drittlesen": (11_000, 8_000),
 }
 
 
 class ReadingEstimate:
     SHARE_CHECK_READ = Decimal("0.4")
     SHARE_SECOND = Decimal("0.15")
+    SHARE_THIRD = Decimal("0.25")
     MIN_OBSERVED = 3
 
     def __init__(self, settings, thorough: bool = False, read_model: str | None = None):
@@ -60,7 +66,9 @@ class ReadingEstimate:
         """pages: [(LocalFindings, PageRecord|None)] that a real run might send (blocked feeds left out). A page
         with a current reading costs nothing. Sets .usd and .counts (expected calls per stage)."""
         policy = ReadingPolicy(self.read_model, self.clarify_model, self.thorough)
-        counts = {"pruefen": Decimal(0), "lesen": Decimal(0), "lesen_leer": Decimal(0), "klaeren": Decimal(0)}
+        counts = {"pruefen": Decimal(0), "lesen": Decimal(0), "lesen_leer": Decimal(0), "klaeren": Decimal(0),
+                  "drittlesen": Decimal(0)}
+        third = self.SHARE_THIRD if self.thorough and self.clarify_model else Decimal(0)
         for local, record in pages:
             if record is not None:
                 step = policy.next_step(record, blocked=False)
@@ -68,6 +76,10 @@ class ReadingEstimate:
                     continue
                 if step == "klaeren":
                     counts["klaeren"] += 1
+                    counts["drittlesen"] += third
+                    continue
+                if step == "drittlesen":
+                    counts["drittlesen"] += 1
                     continue
             if local.kind == "leer_sicher":
                 continue
@@ -78,8 +90,9 @@ class ReadingEstimate:
             else:
                 counts["lesen"] += 1
                 counts["klaeren"] += self.SHARE_SECOND if self.clarify_model else 0
+                counts["drittlesen"] += self.SHARE_SECOND * third
         models = {"pruefen": self.check_model, "lesen": self.read_model, "lesen_leer": self.read_model,
-                  "klaeren": self.clarify_model}
+                  "klaeren": self.clarify_model, "drittlesen": self.clarify_model}
         self.counts = counts
         self.usd = sum((n * self.per_call("lesen" if k == "lesen_leer" else k, models[k], empty=k == "lesen_leer")
                         for k, n in counts.items() if n), Decimal(0))
@@ -91,4 +104,6 @@ class ReadingEstimate:
         return (f"geschätzt {self.usd.quantize(q)} USD: {int(c.get('pruefen', 0))} Prüfungen ({self.check_model}), "
                 f"~{int(c.get('lesen', 0) + c.get('lesen_leer', 0))} Lesungen ({self.read_model}), "
                 f"~{int(c.get('klaeren', 0))} Zweitlesungen ({self.clarify_model})"
+                + (f", ~{int(c.get('drittlesen', 0))} Drittlesungen ({self.clarify_model})"
+                   if c.get("drittlesen") else "")
                 + (", gründlich" if self.thorough else ""))

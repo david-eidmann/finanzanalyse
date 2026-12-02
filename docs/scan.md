@@ -46,7 +46,7 @@ Seitenverweise für Gunnar und die Befehle: `<Stapel-Nr>.<Seite>` (z. B. `12.3`)
 | Stufe | Was sie tut | Kosten, Modell |
 |---|---|---|
 | `aufnehmen` | jeden Stapel byte-genau nach `daten/scan/roh/` kopieren, neu hashen, erst dann aus dem Eingang entfernen; je Seite Hash, lokale Befunde (Klasse, Drehung, Fingerabdruck), Seitenakte schreiben | keine API |
-| `lesen` | (1) **prüfen**: nur Seiten, die lokal „vielleicht leer“ oder Sichtschutz sind: leer, sichtschutz, inhalt oder unklar; (2) **lesen**: je Seite ein Aufruf mit dem Seitenbild (Art, Drehung, Dokumentart, Absender, Datum, Titel, Referenzen, Seite x von y, Anfang und Ende, Kürzel und Text beim Trennzettel, Abschrift); (3) **prüflesen**: eine zweite, frische und anders gefragte Lesung zweifelhafter Seiten (unklare Art, schlechte Lesbarkeit, Handschrift, Trennzettel, Widerspruch zur billigen Prüfung); sie ersetzt die erste nie, sondern steht daneben | prüfen billig (`claude-haiku-5-5`), lesen `claude-opus-5-5` (Aufwand mittel, mit `--gruendlich` hoch), prüflesen `claude-opus-5-5` (Aufwand `xhigh`) |
+| `lesen` | (1) **prüfen**: nur Seiten, die lokal „vielleicht leer“ oder Sichtschutz sind: leer, sichtschutz, inhalt oder unklar; (2) **lesen**: je Seite ein Aufruf mit dem Seitenbild (Art, Drehung, Dokumentart, Absender, Datum, Titel, Referenzen, Seite x von y, Anfang und Ende, Kürzel und Text beim Trennzettel, Abschrift); (3) **prüflesen**: eine zweite, frische und anders gefragte Lesung zweifelhafter Seiten (unklare Art, schlechte Lesbarkeit, Handschrift, Trennzettel, Widerspruch zur billigen Prüfung); sie ersetzt die erste nie, sondern steht daneben; (4) nur mit `--gruendlich` **drittlesen**: lesen Lesung und Prüflesung Zahlen verschieden, entscheidet eine Drittlesung jede strittige Stelle am Bild (siehe unten) | prüfen billig (`claude-haiku-5-5`), lesen `claude-opus-5-5` (Aufwand mittel, mit `--gruendlich` hoch), prüflesen `claude-opus-5-5` (Aufwand `xhigh`), drittlesen `claude-opus-5-5` (Aufwand `max`) |
 | `ordnen` | nur Text: über die gesamte Seitenfolge (Stapel in Scanreihenfolge, Fenster von 40 Seiten mit 6 Seiten Überlappung, auch über Dateigrenzen) entscheiden: Dokumente, Reihenfolge, fehlende Seiten, Dubletten, unklare Seiten. Zweifelsfälle (nicht eingeordnete Seiten, unsichere Dokumente, fehlende Seiten mit fernen Partnern im Stapel, typisch 0 bis 2 je Stapel): ein zweiter, frisch gefragter Aufruf **mit den Seitenbildern** | `claude-opus-5-5`, Aufwand hoch |
 | `kopf` | je Dokument der vorhandene Kopf-Aufruf des Archivs (Titel, Absender, Datum, Zusammenfassung, Schlagwörter, Betrag, Frist, Handlungsbedarf, Referenzen) auf der zusammengesetzten Abschrift | ein kurzer Text-Aufruf je Dokument (rund 0,03 USD); Modell: `--modell`, sonst mit `--gruendlich` `claude-opus-5-5`, sonst `[dokumente] modell`; der Zwischenspeicher-Schlüssel enthält Seitenfolge, Abschrift, Prompt-Version und Modell |
 | `ablegen` | je Dokument ein PDF aus den Rohstapeln (Original-JPEGs, Drehung gesetzt, Lesereihenfolge, Leer-, Sichtschutz- und Trennseiten weggelassen), über den vorhandenen Eingang mit fertiger Abschrift (kein Aufruf); alle Tore des Eingangs gelten (schon im Archiv, früher entfernt, Zwilling, Liste „nicht aufgenommen“) | keine API |
@@ -98,12 +98,31 @@ und eine Seite fällt nie heraus; nur wenn eine Lesung Inhalt sieht und die ande
 Meinung zur billigen Prüfung); sieht irgendeine Lesung Inhalt, ist die Seite nie leer. Der Aufwand des Lesers
 ist dann hoch statt mittel. Für große, wichtige Stapel; kostet nach der Schätzung für den ersten Stapel rund 15 % mehr.
 
+**Drittlesung** (Stichentscheid, nur mit `--gruendlich`, Gunnars Entscheidung vom 2.12.2026): Lesen Lesung und Prüflesung
+einer Inhaltsseite Zahlen verschieden (eine Ziffer mehr oder weniger, „30.11.199“ gegen „30.11.1993“, eine Kennung mit oder ohne
+Vorsatz; im echten Lauf 43 von 180 prüfgelesenen Seiten), bekommt die Seite einen dritten Aufruf: `claude-opus-5-5` mit Aufwand
+`max`, die aufrecht gedrehte Seite in zwei überlappenden Hälften (obere 55 %, untere 55 %) mit 3000 px langer Kante gerendert
+(eine ganze A4-Seite ist bei 2200 px schon an der Grenze dessen, was die API ohne Verkleinern nimmt; die Hälften zeigen die
+Schrift rund 1,36-mal größer; Ausschnitte um die Zahlen gehen nicht, weil keine Lesung die Stelle auf der Seite kennt), dazu die
+strittigen Stellen mit beiden Werten und der Zeile, in der sie stehen – neutral als A und B, ohne zu sagen, welche die erste Lesung
+ist. Das Modell liest jede Stelle vom Bild ab: den Wert, „keine Zahl da“ oder „unleserlich“. Das Programm vergleicht den Wert
+mit beiden Lesungen (Ziffern): gleich einer Lesung → deren Schreibweise, sonst gilt der dritte Wert. Die Drittlesung steht in der
+Seitenakte unter `drittlesungen` (neben den Lesungen, keine ersetzt); sie gilt nur für genau die zwei Abschriften, für die sie
+gemacht wurde, und wird nie zweimal bezahlt. Die **Abschrift der Seite** ist dann die der Lesung mit den entschiedenen Werten (fehlt
+der Lesung eine Zahl, die nur die Prüflesung hat, die der Prüflesung). Sind alle Stellen entschieden, verliert die Seite den
+Zweifel „Zahlen weichen ab“ und auf der Prüfseite „Lesung unsicher“ (auch wegen mittlerer Lesbarkeit) und trägt „per Drittlesung
+geklärt“; unleserliche Stellen bleiben als „Drittlesung offen: Lesung '…', Prüflesung '…'“ markiert. Das Ordnen sieht weiter die
+Abschrift ohne Drittlesung (sein Zwischenspeicher bleibt gültig, kein neues Ordnen); der Kopf-Zwischenspeicher hängt an der Abschrift,
+darum bekommt genau ein noch nicht abgelegtes Dokument mit einer geänderten Seite beim nächsten Lauf einen neuen Kopf-Aufruf und wird
+abgelegt. Schon abgelegte Dokumente behalten vorerst ihre Abschrift im Archiv. Kosten: geschätzt rund 0,2 USD je Seite (noch nicht
+gemessen); Stufe `drittlesen` in `kosten.jsonl`, in `--dry-run` und `scan stand` gezählt.
+
 ## Was wo liegt (`daten/scan/`)
 
 ```
 daten/scan/roh/<name>.pdf          der Rohstapel, byte-identisch (anderer Inhalt gleichen Namens: <stem>_<sha8>.pdf)
 daten/scan/roh/<name>.json         Stapelakte: Nr (= Scanreihenfolge), SHA-256, Zeiten, gesperrt, Seitenhashes
-daten/scan/seiten/<hh>/<hash>.json Seitenakte: lokale Befunde, Prüfung, alle Lesungen (Seitenspeicher, „Cache“)
+daten/scan/seiten/<hh>/<hash>.json Seitenakte: lokale Befunde, Prüfung, alle Lesungen, Drittlesungen (Seitenspeicher, „Cache“)
 daten/scan/stapel.json             der Plan: Dokumente, Trennzettel, Verbleib je Seite, Handentscheidungen
 daten/scan/fenster/<key>.json      zwischengespeicherte Antworten der Gruppierung (Schlüssel = Hash der Eingabe)
 daten/scan/koepfe/<key>.json       zwischengespeicherte Kopf-Aufrufe (Schlüssel = Hash aus Seitenfolge, Abschrift, Prompt-Version, Modell)
@@ -251,7 +270,7 @@ die ganze Pipeline.
   Agenten starten ihn nur auf Gunnars Anweisung.
 
 **`papierkram scan stand [--json]`** die Seitenbilanz (nur Cache, keine API): Stapel (gesperrte genannt), Seiten je Klasse,
-gelesen und noch zu lesen, Kosten je Stufe und Modell, Dokumente und Bilanz (offene Bereiche, fehlende Seiten, `unklar`, Probleme);
+gelesen und noch zu lesen, Seiten mit strittigen Zahlen (per Drittlesung geklärt, offen, ausstehend), Kosten je Stufe und Modell, Dokumente und Bilanz (offene Bereiche, fehlende Seiten, `unklar`, Probleme);
 schreibt die Prüfseite neu.
 
 **Korrekturen.** Sie ändern den Plan aus dem Seitenspeicher (kein neues Lesen); ein geändertes Dokument braucht beim nächsten

@@ -31,10 +31,11 @@ class ScanModelClient:
         self._retry = retry if retry is not None else ScanCallRetry(transcriber)
 
     def call(self, name: str, model: str, system: str, schema: dict, effort: str, max_tokens: int,
-             image_jpeg: bytes | None = None, text: str = "") -> ScanAnswer:
-        """name: the page reference for messages (never content); raises TranscriptionError (with usage when
-        a paid call came back unusable) or ApiCallError/ApiAuthenticationError"""
-        params = self.build_params(model, system, schema, effort, max_tokens, image_jpeg, text)
+             image_jpeg: bytes | None = None, text: str = "", images: tuple[bytes, ...] = ()) -> ScanAnswer:
+        """name: the page reference for messages (never content); images: further JPEGs after image_jpeg (the
+        tie-break sends a page in bands); raises TranscriptionError (with usage when a paid call came back
+        unusable) or ApiCallError/ApiAuthenticationError"""
+        params = self.build_params(model, system, schema, effort, max_tokens, image_jpeg, text, images)
 
         def parse(answer: str, answered_by: str, usage):
             try:
@@ -54,13 +55,13 @@ class ScanModelClient:
 
     @staticmethod
     def build_params(model: str, system: str, schema: dict, effort: str, max_tokens: int,
-                     image_jpeg: bytes | None, text: str) -> dict:
+                     image_jpeg: bytes | None, text: str, images: tuple[bytes, ...] = ()) -> dict:
         """the keyword arguments of client.beta.messages.stream (public for tests)"""
         content = []
-        if image_jpeg is not None:
+        for jpeg in ([image_jpeg] if image_jpeg is not None else []) + list(images):
             content.append({"type": "image", "source": {
                 "type": "base64", "media_type": "image/jpeg",
-                "data": base64.standard_b64encode(image_jpeg).decode("ascii")}})
+                "data": base64.standard_b64encode(jpeg).decode("ascii")}})
         if text:
             content.append({"type": "text", "text": text})
         if not content:

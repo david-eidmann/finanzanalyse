@@ -1,5 +1,5 @@
-"""The paid per-page work of 'scan lauf' over the page cache: cheap check, reading, second reading
-(ReadingPolicy says which page needs what), resumable and budgeted.
+"""The paid per-page work of 'scan lauf' over the page cache: cheap check, reading, second reading and with
+thorough the tie-break of disputed numbers (ReadingPolicy says which page needs what), resumable and budgeted.
 
 Threads: the API calls run on `parallel` worker threads; everything else runs on the calling (main) thread:
 rendering the page image (pypdfium2), storing each answer in the page record and the ledger THE MOMENT it
@@ -7,10 +7,13 @@ arrives, the budget decisions. A page needing several steps (check, then reading
 them in successive rounds of the same run.
 
 Effort: the reader at READ_EFFORT, with thorough at THOROUGH_READ_EFFORT; the verification reading (VerifyPrompt,
-the clarifying model - Opus again, framed as a careful proofreading) at CLARIFY_EFFORT.
+the clarifying model - Opus again, framed as a careful proofreading) at CLARIFY_EFFORT; the tie-break
+(TieBreaker, the clarifying model) at TieBreakPrompt.EFFORT ('max').
 Image: PageRenderer.jpeg at settings.edge (the check at CheckPrompt.EDGE), turned upright by the local rotation
 when it is sure or comes from the format (separator slips: 270), else as scanned; the verification gets the page
-as the reader found it upright.
+as the reader found it upright; the tie-break gets it upright (rotation of the reading of record) in
+TieBreakPrompt.BANDS rendered at TieBreakPrompt.BAND_EDGE, with the disputed places (NumberDisputes)
+computed here on the main thread.
 Progress: one line per stored answer, '[n/N] gelesen 12.3 inhalt 0,06 USD (Summe 1,23 USD)' (N = calls planned
 so far; a later round adds the verification readings).
 
@@ -48,6 +51,9 @@ from .reading_estimate import ReadingEstimate
 from .reading_policy import ReadingPolicy
 from .reading_report import ReadingReport
 from .scan_client_factory import ScanClientFactory
+from .tie_break_prompt import TieBreakPrompt
+from .tie_break_settlement import TieBreakSettlement
+from .tie_breaker import TieBreaker
 from .usage_record import UsageRecord
 
 log = logging.getLogger("papierkram.documents.scan")
@@ -64,6 +70,8 @@ class _Job:
     rotation: int
     edge: int
     hint: str
+    disputes: tuple = ()        # the tie-break: NumberDispute per disputed place
+    basis: str = ""             # the tie-break: TieBreakPrompt.basis of the two transcripts
 
 
 class ReadingRun:
@@ -154,6 +162,11 @@ class ReadingRun:
         if stage == "lesen":
             return _Job(page_hash, ref, feed_sha, page_no, stage, self.read_model, upright, self.settings.edge,
                         self._hint(record))
+        if stage == "drittlesen":
+            first, second = PageVerdict.reader(record), PageVerdict.verification(record)
+            return _Job(page_hash, ref, feed_sha, page_no, stage, self.clarify_model,
+                        PageVerdict.rotation(record), TieBreakPrompt.BAND_EDGE, "",
+                        tuple(PageVerdict.disputes(record)), TieBreakPrompt.basis(first.text, second.text))
         reading = PageVerdict.reader(record)
         return _Job(page_hash, ref, feed_sha, page_no, stage, self.clarify_model, reading.rotation,
                     self.settings.edge, self._hint(record))
@@ -179,7 +192,8 @@ class ReadingRun:
         workers = {"pruefen": PageChecker(client, self.check_model),
                    "lesen": PageReader(client, self.read_model, self.settings.edge, self.read_effort),
                    "klaeren": PageReader(client, self.clarify_model, self.settings.edge, self.clarify_effort,
-                                         role="klaeren", prompt=VerifyPrompt())}
+                                         role="klaeren", prompt=VerifyPrompt()),
+                   "drittlesen": TieBreaker(client, self.clarify_model)}
         pending = deque(jobs)
         inflight = {}
         pool = ThreadPoolExecutor(self.parallel, thread_name_prefix="scan-lesen")
@@ -195,8 +209,12 @@ class ReadingRun:
                         break
                     key = next(self._keys)
                     self.budget.reserve(key, cost)
-                    image = renderer.jpeg(self.store.raw_path(self.store.feed_by_sha(job.feed_sha)), job.page_no,
-                                          job.edge, job.rotation)
+                    raw = self.store.raw_path(self.store.feed_by_sha(job.feed_sha))
+                    if job.stage == "drittlesen":
+                        image = tuple(renderer.jpeg_band(raw, job.page_no, job.edge, job.rotation, top, bottom)
+                                      for top, bottom in TieBreakPrompt.BANDS)
+                    else:
+                        image = renderer.jpeg(raw, job.page_no, job.edge, job.rotation)
                     inflight[pool.submit(self._call, workers[job.stage], job, image)] = (job, key)
                 if not inflight:
                     break
@@ -217,6 +235,8 @@ class ReadingRun:
     def _call(worker, job: _Job, image: bytes):
         if job.stage == "pruefen":
             return worker.check(image, name=f"Seite {job.ref}")
+        if job.stage == "drittlesen":
+            return worker.decide(image, job.disputes, job.basis, job.rotation, name=f"Seite {job.ref}")
         return worker.read(image, job.rotation, job.hint, name=f"Seite {job.ref}")
 
     def _store(self, job: _Job, key: int, future) -> None:
@@ -229,6 +249,13 @@ class ReadingRun:
             if job.stage == "pruefen":
                 record = record.with_check(result)
                 self.report.counts["geprueft_leer" if result.empty else "geprueft_inhalt"] += 1
+            elif job.stage == "drittlesen":
+                record = record.with_tie_break(result)
+                self.report.counts["drittgelesen"] += 1
+                first, second = PageVerdict.reader(record), PageVerdict.verification(record)
+                settlement = TieBreakSettlement(first.text, second.text, result)
+                self.report.tie_breaks.append((job.ref, "; ".join(settlement.open_flags())
+                                               or PageVerdict.note(record)))
             else:
                 record = record.with_reading(result)
                 self.report.counts["gelesen" if job.stage == "lesen" else "geklaert"] += 1
@@ -252,7 +279,7 @@ class ReadingRun:
             usage = UsageRecord.to_dict(error.usage)
             usd = UsageRecord.usd(error.usage)
             version = {"pruefen": CheckPrompt.VERSION, "lesen": PagePrompt.VERSION,
-                       "klaeren": VerifyPrompt.VERSION}[job.stage]
+                       "klaeren": VerifyPrompt.VERSION, "drittlesen": TieBreakPrompt.VERSION}[job.stage]
             failure = PageFailure(job.stage, error.usage.model, version, str(error), usage, usd,
                                   time.strftime("%Y-%m-%dT%H:%M:%S"))
             self.store.save_page(record.with_failure(failure))
@@ -270,7 +297,7 @@ class ReadingRun:
             if self._errors_in_a_row >= self.MAX_ERRORS_IN_A_ROW:
                 self._halt(f"{self._errors_in_a_row} API-Fehler in Folge, zuletzt: {error}", failed=True)
 
-    DONE_WORDS = {"pruefen": "geprüft", "lesen": "gelesen", "klaeren": "prüfgelesen"}
+    DONE_WORDS = {"pruefen": "geprüft", "lesen": "gelesen", "klaeren": "prüfgelesen", "drittlesen": "drittgelesen"}
 
     def _tell(self, what: str, job: _Job, detail: str, usd: str) -> None:
         """'[n/N] gelesen 12.3 inhalt 0,06 USD (Summe 1,23 USD)'"""
