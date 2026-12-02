@@ -53,11 +53,15 @@ class ScanLedger:
         for entry in self.entries():
             key = (str(entry.get("stufe", "")), str(entry.get("modell", "")))
             calls, usd = sums.get(key, (0, Decimal(0)))
-            sums[key] = (calls + 1, usd + self._usd(entry.get("usd")))
+            sums[key] = (calls + 1, usd + self.usd_of(entry))
         return sums
 
     def total(self) -> Decimal:
         return sum((usd for _, usd in self.totals().values()), Decimal(0))
+
+    @classmethod
+    def usd_of(cls, entry: dict) -> Decimal:
+        return cls._usd(entry.get("usd"))
 
     @staticmethod
     def _usd(value) -> Decimal:

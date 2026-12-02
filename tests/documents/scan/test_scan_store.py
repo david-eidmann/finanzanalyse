@@ -94,7 +94,7 @@ class SettingsAndLedgerTest(ScanSpineCase):
     def test_settings_defaults_and_strictness(self):
         s = ScanSettings.from_section({})
         self.assertEqual(("Scan*.pdf",), s.patterns)
-        self.assertEqual(("claude-haiku-5-5", "claude-opus-5-5", "claude-opus-5-5", "claude-fable-5-2", 2200),
+        self.assertEqual(("claude-haiku-5-5", "claude-opus-5-5", "claude-opus-5-5", "claude-opus-5-5", 2200),
                          (s.check_model, s.read_model, s.group_model, s.clarify_model, s.edge))
         self.assertTrue(s.matches("scan2026-01-01_120000.PDF"))
         for bad in ({"kanten": 1}, {"kante": "groß"}, {"muster": "Scan*.pdf"}, {"trenner": "vorher"},

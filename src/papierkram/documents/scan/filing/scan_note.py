@@ -1,10 +1,10 @@
 """The scan note of an archived document (sidecar key scan_hinweis): what Gunnar should know about how it was
 cut out of the scanner feeds - pages missing as the grouping found them, an uncertain grouping, pages whose
-reading is in doubt (the readings disagree, legibility not 'gut', the reader's own doubt flag), pages decided
+reading is in doubt (PageVerdict.doubt: the two readings disagree / maybe empty; legibility not 'gut'), pages decided
 by hand. "" when there is nothing to say."""
 from __future__ import annotations
 
-from ..ai.reading_comparison import ReadingComparison
+from ..ai.page_verdict import PageVerdict
 from ..grouping.plan_document import PlanDocument
 from .planned_pages import PlannedPages
 
@@ -32,14 +32,9 @@ class ScanNote:
 
     @staticmethod
     def doubtful(record) -> bool:
-        reading = record.reading
-        if reading is None:
+        """the readings disagree or the page may be empty (PageVerdict.doubt), the reader's legibility is not
+        'gut', or no reading at all"""
+        reading = PageVerdict.reading(record)
+        if reading is None or PageVerdict.doubt(record):
             return True
-        answer = reading.answer
-        if answer.get("zweifel") or getattr(reading, "doubt", False):
-            return True
-        if answer.get("lesbarkeit") not in (None, "gut"):
-            return True
-        first = next((r for r in record.readings if r.role == "lesen"), None)
-        second = next((r for r in reversed(record.readings) if r.role == "klaeren"), None)
-        return bool(first is not None and second is not None and ReadingComparison(first, second).flags())
+        return reading.answer.get("lesbarkeit") not in (None, "gut")

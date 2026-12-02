@@ -14,6 +14,12 @@ class GroupingCostEstimate:
     TOKENS_PER_IMAGE = 2000
     OUTPUT_TOKENS = 10_000
     CLARIFY_OUTPUT_TOKENS = 12_000
+    # for the dry run, before anything is grouped (measured on real ranges A/B: 0.011 / 0.008 USD per page incl.
+    # clarification; A 61 pages -> 20 documents, B 127 -> 64, pilot 27 -> 11: ~2.5 pages per document;
+    # transcripts ~3000 characters per content page)
+    USD_PER_PAGE = Decimal("0.011")
+    PAGES_PER_DOCUMENT = Decimal("2.5")
+    CHARS_PER_PAGE = 3000
 
     def usd(self, model: str, characters: int, images: int) -> Decimal:
         tokens_in = int(characters / self.CHARS_PER_TOKEN) + images * self.TOKENS_PER_IMAGE

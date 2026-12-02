@@ -22,5 +22,7 @@ class ScanTrennerCommand(Command):
                          if accounting.chunks.label(d.nr).separator == separator.page]
             page = fix.editor.page(args.seite).ref
             text = f" \"{separator.text}\"" if separator.text else ""
-            notes = [] if documents else ["Zu diesem Trennblatt gehört noch kein Dokument."]
+            notes = (["Die Prüfseite zeigt das neue Kürzel schon; in den abgelegten Dokumenten dieses Bereichs "
+                      "steht es erst nach dem nächsten 'papierkram scan lauf'."] if documents
+                     else ["Zu diesem Trennblatt gehört noch kein Dokument."])
             return fix.finish(f"Trennblatt {page} heißt jetzt {separator.code}{text}", documents, notes)

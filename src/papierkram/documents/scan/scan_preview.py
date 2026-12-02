@@ -2,12 +2,15 @@
 nothing written, nothing sent. A feed already in the cache is taken from its records; any other is hashed
 (PageHasher) and analysed locally (LocalAnalysis) - a page already in the cache (same hash) counts as read.
 Fills report.preview: feeds, pages, pages per local class, separators found ('<feed>' S.<page>), pages read in
-the cache, the cost estimate of the reading (AI's ReadingEstimate over the pages that would be sent; a blocked
-feed sends nothing)."""
+the cache, the cost estimates: the reading (AI's ReadingEstimate over the pages that would be sent; a blocked
+feed sends nothing), the grouping (GroupingCostEstimate.USD_PER_PAGE over the pages not yet in a planned
+document) and the header calls (documents are unknown before the grouping: estimated from those pages with
+GroupingCostEstimate.PAGES_PER_DOCUMENT, each priced by the intake's CostEstimate.header at the header model)."""
 from __future__ import annotations
 
 import logging
 from collections import Counter
+from decimal import Decimal
 
 from .scan_report import ScanReport
 from .scan_run_context import ScanRunContext
@@ -25,6 +28,9 @@ class ScanPreview:
         store = self.rc.store
         kinds, separators, read, known, pages = Counter(), [], 0, 0, 0
         to_send = []            # (LocalFindings, cached PageRecord | None) of the pages a real run may send
+        to_group = 0            # pages of open feeds that are in no planned document yet (and not surely empty)
+        plan = report.plan()
+        planned = {h for d in plan.documents for h in d.pages} if plan is not None else set()
         firsts = [s for s in self.rc.sources if not s.duplicate_of]
         new = [s.path for s in firsts if store.feed_by_sha(s.sha256) is None]
         many = getattr(self.analyser, "analyse_many", None)
@@ -33,14 +39,15 @@ class ScanPreview:
             feed = store.feed_by_sha(source.sha256)
             if feed is not None:
                 known += 1
-                records = [store.page(h) for h in feed.pages]
+                hashes = list(feed.pages)
+                records = [store.page(h) for h in hashes]
                 findings = [r.local for r in records]
             else:
                 hashes = self.hasher.hashes(source.path)
                 findings = analysed.get(source.path) or self.analyser.analyse(source.path)
                 records = [store.page(h) for h in hashes]
             self.rc.say(f"[{n}/{len(firsts)}] angesehen {source.shown} ({len(findings)} Seiten)")
-            for number, (local, record) in enumerate(zip(findings, records), 1):
+            for number, (page_hash, local, record) in enumerate(zip(hashes, findings, records), 1):
                 pages += 1
                 kinds[local.kind] += 1
                 if local.kind == local.TRENNER:
@@ -49,9 +56,32 @@ class ScanPreview:
                     read += 1
                 if not source.blocked:
                     to_send.append((local, record))
+                    if page_hash not in planned and local.kind not in (local.LEER_SICHER, local.TRENNER):
+                        to_group += 1
         report.preview = {"stapel": len(firsts), "seiten": pages, "klassen": dict(kinds), "trenner": separators,
                           "gelesen": read, "bekannt": known, "zu_senden": len(to_send),
                           **self._estimate(to_send)}
+        report.preview.update(self._later(to_group, report.preview.get("schaetzung_usd")))
+
+    def _later(self, pages: int, reading_usd: str | None) -> dict:
+        """the estimate of 'ordnen' and 'kopf' for pages not yet grouped (the stages after them cost nothing)"""
+        from ..intake.cost_estimate import CostEstimate
+        from .filing.header_stage import HeaderStage
+        from .grouping.grouping_cost_estimate import GroupingCostEstimate
+        g = GroupingCostEstimate
+        grouping = (g.USD_PER_PAGE * pages).quantize(Decimal("0.01"))
+        documents = int((Decimal(pages) / g.PAGES_PER_DOCUMENT).to_integral_value()) if pages else 0
+        model = HeaderStage(self.rc).model()
+        one = CostEstimate(model).header(int(g.PAGES_PER_DOCUMENT * g.CHARS_PER_PAGE)) or Decimal(0)
+        headers = (one * documents).quantize(Decimal("0.01"))
+        total = grouping + headers + (Decimal(reading_usd) if reading_usd else Decimal(0))
+        return {"ordnen_seiten": pages, "ordnen_usd": str(grouping), "dokumente_geschaetzt": documents,
+                "koepfe_usd": str(headers), "kopf_modell": model, "schaetzung_gesamt_usd": str(total),
+                "schaetzung_weiter": [
+                    f"Ordnen: {pages} Seiten noch in keinem Dokument, je ~{g.USD_PER_PAGE} USD = {grouping} USD",
+                    f"Köpfe: Dokumente sind vor dem Ordnen unbekannt - aus den Seiten geschätzt ~{documents} "
+                    f"(~{g.PAGES_PER_DOCUMENT} Seiten je Dokument), je ~{one.quantize(Decimal('0.001'))} USD "
+                    f"({model}) = {headers} USD"]}
 
     def _estimate(self, to_send: list) -> dict:
         try:

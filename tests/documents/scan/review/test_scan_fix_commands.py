@@ -67,6 +67,8 @@ class ScanFixCommandsTest(ReviewCase):
         self.assertEqual(["1.1"], self.refs(self.saved(), 1))
         self.run_ok("seite", "1.1", "--drehen", "90")
         self.assertIn("gedreht 90°", self.page_html())
+        thumbs = self.store().paths.root / "vorschau"
+        self.assertTrue(list(thumbs.rglob(f"{self.hash['1.1']}_90_*.jpg")))     # new rotation -> new thumbnail
         self.run_ok("seite", "2.2", "--leer")
         self.run_ok("seite", "1.4", "--inhalt")
         status = PageAccounting(self.store().places(), self.saved())
@@ -87,6 +89,7 @@ class ScanFixCommandsTest(ReviewCase):
         self.assertIn('Trennblatt 3.1 heißt jetzt V2 "Neuer <Ordner>"', out)
         self.assertIn("D1:", out)
         self.assertIn("Bereich V2", out)
+        self.assertIn("erst nach dem nächsten 'papierkram scan lauf'", out)
         self.assertEqual("V2", self.saved().separator(self.hash["3.1"]).code)
         html = self.page_html()
         self.assertIn("Neuer &lt;Ordner&gt;", html)

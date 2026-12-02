@@ -34,7 +34,7 @@ Jede gescannte Seite steht nach einem Lauf in genau einem dieser Zustände (`sca
 | `unklar` | niemand kann sie sicher einordnen: für Gunnar auf der Prüfseite, **nie** stillschweigend verworfen |
 
 Regeln dahinter: Eine Seite, die irgendeine Stufe als Inhalt gesehen hat, ist nie `leer` (der Fall „billiges Modell zweifelt,
-beide starken Lesungen sagen leer“ zählt als leer). Inhalt ohne Dokument, ungelesener Inhalt und Widersprüche werden `unklar`.
+Lesung und Prüflesung sagen leer“ zählt als leer). Inhalt ohne Dokument, ungelesener Inhalt und eine Seite, die nur eine der beiden Lesungen als leer sieht, werden `unklar`.
 Das Programm prüft die Bilanz (keine Seite in zwei Dokumenten, keine unbekannte Seite, keine fehlende); eine Verletzung steht
 unter „Probleme“ in `scan stand`. Fehlende Seiten eines Dokuments (z. B. Seite 3 von 4 fehlt) stehen im `scan_hinweis` des Dokuments.
 Seitenverweise für Gunnar und die Befehle: `<Stapel-Nr>.<Seite>` (z. B. `12.3`), Dokumente `D<Nr>` (Nummern werden nie wiederverwendet).
@@ -46,15 +46,20 @@ Seitenverweise für Gunnar und die Befehle: `<Stapel-Nr>.<Seite>` (z. B. `12.3`)
 | Stufe | Was sie tut | Kosten, Modell |
 |---|---|---|
 | `aufnehmen` | jeden Stapel byte-genau nach `daten/scan/roh/` kopieren, neu hashen, erst dann aus dem Eingang entfernen; je Seite Hash, lokale Befunde (Klasse, Drehung, Fingerabdruck), Seitenakte schreiben | keine API |
-| `lesen` | (1) **prüfen**: nur Seiten, die lokal „vielleicht leer“ oder Sichtschutz sind: leer, sichtschutz, inhalt oder unklar; (2) **lesen**: je Seite ein Aufruf mit dem Seitenbild (Art, Drehung, Dokumentart, Absender, Datum, Titel, Referenzen, Seite x von y, Anfang und Ende, Kürzel und Text beim Trennzettel, Abschrift); (3) **klären**: zweite, anders gefragte Lesung zweifelhafter Seiten | prüfen billig (`claude-haiku-5-5`), lesen und klären `claude-opus-5-5` |
-| `ordnen` | nur Text: über die gesamte Seitenfolge (Stapel in Scanreihenfolge, Fenster von 40 Seiten mit 6 Seiten Überlappung, auch über Dateigrenzen) entscheiden: Dokumente, Reihenfolge, fehlende Seiten, Dubletten, unklare Seiten. Zweifelsfälle: ein zweiter Aufruf **mit den Seitenbildern** | `claude-opus-5-5`, Aufwand hoch |
-| `kopf` | je Dokument der vorhandene Kopf-Aufruf des Archivs (Titel, Absender, Datum, Zusammenfassung, Schlagwörter, Betrag, Frist, Handlungsbedarf, Referenzen) auf der zusammengesetzten Abschrift | kurzer Text-Aufruf je Dokument, Modell wie überall (`[dokumente] modell`, `--modell`) |
+| `lesen` | (1) **prüfen**: nur Seiten, die lokal „vielleicht leer“ oder Sichtschutz sind: leer, sichtschutz, inhalt oder unklar; (2) **lesen**: je Seite ein Aufruf mit dem Seitenbild (Art, Drehung, Dokumentart, Absender, Datum, Titel, Referenzen, Seite x von y, Anfang und Ende, Kürzel und Text beim Trennzettel, Abschrift); (3) **prüflesen**: eine zweite, frische und anders gefragte Lesung zweifelhafter Seiten (unklare Art, schlechte Lesbarkeit, Handschrift, Trennzettel, Widerspruch zur billigen Prüfung); sie ersetzt die erste nie, sondern steht daneben | prüfen billig (`claude-haiku-5-5`), lesen `claude-opus-5-5` (Aufwand mittel, mit `--gruendlich` hoch), prüflesen `claude-opus-5-5` (Aufwand `xhigh`) |
+| `ordnen` | nur Text: über die gesamte Seitenfolge (Stapel in Scanreihenfolge, Fenster von 40 Seiten mit 6 Seiten Überlappung, auch über Dateigrenzen) entscheiden: Dokumente, Reihenfolge, fehlende Seiten, Dubletten, unklare Seiten. Zweifelsfälle (nicht eingeordnete Seiten, unsichere Dokumente, fehlende Seiten mit fernen Partnern im Stapel, typisch 0 bis 2 je Stapel): ein zweiter, frisch gefragter Aufruf **mit den Seitenbildern** | `claude-opus-5-5`, Aufwand hoch |
+| `kopf` | je Dokument der vorhandene Kopf-Aufruf des Archivs (Titel, Absender, Datum, Zusammenfassung, Schlagwörter, Betrag, Frist, Handlungsbedarf, Referenzen) auf der zusammengesetzten Abschrift | ein kurzer Text-Aufruf je Dokument (rund 0,03 USD); Modell: `--modell`, sonst mit `--gruendlich` `claude-opus-5-5`, sonst `[dokumente] modell`; der Zwischenspeicher-Schlüssel enthält Seitenfolge, Abschrift, Prompt-Version und Modell |
 | `ablegen` | je Dokument ein PDF aus den Rohstapeln (Original-JPEGs, Drehung gesetzt, Lesereihenfolge, Leer-, Sichtschutz- und Trennseiten weggelassen), über den vorhandenen Eingang mit fertiger Abschrift (kein Aufruf); alle Tore des Eingangs gelten (schon im Archiv, früher entfernt, Zwilling, Liste „nicht aufgenommen“) | keine API |
 | `bereich` | Bereich je Dokument aus dem Trennzettel (siehe unten); offene Dokumente später nachtragen | keine API |
 | `pruefseite` | `daten/scan/pruefung.html` schreiben | keine API |
 
-Die Stufen `ordnen` bis `pruefseite` waren beim Schreiben dieser Seite noch im Bau (siehe „Grenzen und offene Punkte“); `scan lauf`
-nennt eine Stufe, die es noch nicht gibt, ausdrücklich („nicht gebaut“) und meldet nie stillen Erfolg.
+Alle Stufen sind gebaut. Ein Lauf hält an, wenn eine Stufe scheitert, und nennt den Grund; `--bis seiten` hört nach `lesen` auf,
+`--bis gruppen` nach `kopf`.
+
+**Bankregel vor dem Kopf-Aufruf.** Bevor der Kopf eines Dokuments gesendet wird, prüft die Bankregel des Eingangs die Abschrift, die gesendet
+würde. Sieht das Dokument wie ein Kontoauszug aus, gibt es **keinen** Kopf-Aufruf: es wird mit einem lokal gebauten Kopf und einem
+Vermerk abgelegt. Die Seitenbilder wurden da aber schon gelesen: Bei einem Scan ohne Textebene ist vorher nichts über den Inhalt
+bekannt, Vertrauliches gehört deshalb nach `inbox/lokal/` (siehe „Was nie an die API geht“).
 
 **Modelle und Einstellungen** (`[scan]` in `settings.toml`, alles optional, nur Gunnar ändert sie; ein unbekannter Schlüssel
 oder falscher Typ ist ein Fehler mit dem Schlüsselnamen):
@@ -69,12 +74,13 @@ oder falscher Typ ist ein Fehler mit dem Schlüsselnamen):
 | `klaer_modell` | `claude-opus-5-5` | zweite Lesung und unklare Fälle (mit Bildern); ein frischer Aufruf mit eigener Fragestellung, keine Kopie der ersten |
 | `kante` | `2200` | lange Kante des gesendeten Bildes in Pixeln (500 bis 8000) |
 
-Gunnars Entscheidung: Es läuft kein Fable in der Pipeline; das stärkste Modell ist Opus. Widersprechen sich die beiden Lesungen
-einer Seite (Art, Kürzel eines Trennzettels, Zahlen in der Abschrift), gilt die Seite als `unklar` und steht mit dem Grund auf
-der Prüfseite und im `scan_hinweis` des Dokuments; eine Inhaltsseite bleibt in ihrem Dokument, eine Seite fällt nie heraus.
+Gunnars Entscheidung: In der ganzen Pipeline ist `claude-opus-5-5` das stärkste Modell. Widersprechen sich Lesung und Prüflesung
+einer Seite (Art, Kürzel eines Trennzettels, Drehung, Zahlen in der Abschrift), entsteht ein **Zweifel**: Er steht mit dem Grund auf
+der Prüfseite und im `scan_hinweis` des Dokuments. Eine Inhaltsseite bleibt in ihrem Dokument (auch wenn die Prüflesung „leer“ sagt),
+und eine Seite fällt nie heraus; nur wenn eine Lesung Inhalt sieht und die andere nichts, wird die Seite `unklar`.
 
 **Gründlich-Modus** (`--gruendlich`): Jede Seite, die nicht lokal sicher leer ist, wird auch vom Lesemodell gelesen (zweite
-Meinung zur billigen Prüfung); bei Widerspruch zählt die Seite als Inhalt oder `unklar`, nie als leer. Der Aufwand des Lesers
+Meinung zur billigen Prüfung); sieht irgendeine Lesung Inhalt, ist die Seite nie leer. Der Aufwand des Lesers
 ist dann hoch statt mittel. Für große, wichtige Stapel; kostet nach der Schätzung für den ersten Stapel rund 15 % mehr.
 
 ## Was wo liegt (`daten/scan/`)
@@ -85,9 +91,10 @@ daten/scan/roh/<name>.json         Stapelakte: Nr (= Scanreihenfolge), SHA-256, 
 daten/scan/seiten/<hh>/<hash>.json Seitenakte: lokale Befunde, Prüfung, alle Lesungen (Seitenspeicher, „Cache“)
 daten/scan/stapel.json             der Plan: Dokumente, Trennzettel, Verbleib je Seite, Handentscheidungen
 daten/scan/fenster/<key>.json      zwischengespeicherte Antworten der Gruppierung (Schlüssel = Hash der Eingabe)
-daten/scan/koepfe/<key>.json       zwischengespeicherte Kopf-Aufrufe (Schlüssel = Hash der Seitenfolge, Prompt, Modell)
+daten/scan/koepfe/<key>.json       zwischengespeicherte Kopf-Aufrufe (Schlüssel = Hash aus Seitenfolge, Abschrift, Prompt-Version, Modell)
 daten/scan/kosten.jsonl            Kostenbuch: eine Zeile je bezahltem Aufruf (Stufe, Modell, Tokens, USD, Schlüssel, Zeit)
 daten/scan/ablage/                 Zwischenablage zusammengesetzter PDFs, nur während des Laufs
+daten/scan/vorschau/<hh>/...jpg     Vorschaubilder der Prüfseite (Cache, jederzeit neu erzeugbar)
 daten/scan/pruefung.html           die Prüfseite
 ```
 
@@ -110,7 +117,7 @@ Solange das so ist, sind die Rohstapel nur auf diesem Rechner; die abgelegten Do
   in keinem abgelegten oder von Hand festgelegten Dokument sind (Dokumente mit `von_hand` oder schon abgelegt sind „eingefroren“
   und behalten ihre Nummer).
 - **Ein neu gruppiertes Dokument** kostet einen kleinen Text-Aufruf (`kopf`), nie eine neue Abschrift: Der Kopf-Cache hängt an der
-  geordneten Seitenfolge, die Abschrift der Seiten bleibt.
+  geordneten Seitenfolge und der Abschrift; die Lesungen der Seiten bleiben.
 - **Budget:** wie beim Eingang (Standard 10 USD je Lauf, `--budget USD`); der Lauf hält an, bevor der nächste Aufruf den Deckel
   überschritte, und ein neuer Lauf macht aus dem Cache weiter. Strg+C, ein 401/403 und drei Fehler hintereinander halten sauber
   an; alles Bezahlte steht schon im Seitenspeicher. `--parallel N` (1 bis 16, Standard 4) begrenzt die gleichzeitigen Aufrufe.
@@ -118,8 +125,8 @@ Solange das so ist, sind die Rohstapel nur auf diesem Rechner; die abgelegten Do
   Befunde und schätzt die Kosten (ein Seitenspeicher-Treffer kostet nichts).
 - **Gemessene Größenordnungen** (echte Seiten, erster Stapel; Preise ändern sich): Prüfung rund 0,0003 USD und 2 s je Seite;
   Lesen einer Inhaltsseite 0,05 bis 0,07 USD (Opus, 2200 px; die Kante 1568 statt 2200 spart 19 % bei gleichem Ergebnis; Aufwand
-  niedrig, mittel und hoch geben fast gleiche Abschriften bei 0,052, 0,058 und 0,065 USD); Gruppierung 0,008 bis 0,011 USD je
-  Seite; ein Pilot mit 27 Seiten kostete mit `--gruendlich` rund 0,09 USD je Seite (147 s bei `--parallel 4`). Für 912 Seiten
+  niedrig, mittel und hoch geben fast gleiche Abschriften bei 0,052, 0,058 und 0,065 USD); Prüflesung einer zweifelhaften Seite 0,06 bis 0,18 USD (Mittel 0,095); Gruppierung 0,008 bis 0,011 USD je
+  Seite; Kopf-Aufruf 0,02 bis 0,05 USD je Dokument (Mittel 0,03); ein Pilot mit 27 Seiten kostete mit `--gruendlich` rund 0,09 USD je Seite (147 s bei `--parallel 4`). Für 912 Seiten
   schätzte die Vorschau etwa 70 USD (normal) bzw. 81 USD (`--gruendlich`); bei `--parallel 8` dauert das gut 40 Minuten.
 
 ## Die lokalen Vorstufen (keine API)
@@ -165,8 +172,9 @@ wenn er (der erste zutreffende Grund gilt)
   Fehler der Prüfung gesperrt).
 
 Eine Seite wird auch dann nie gesendet, wenn sie in einem gesperrten Stapel **und** in einem anderen vorkommt (gleicher Hash).
-Ein gesperrter Stapel wird nur lokal verarbeitet: Er wird an den Trennzetteln geteilt, ein Dokument je Stapel, lokal ohne
-Abschrift abgelegt (`docs/archiv.md`, „Lokal ohne Abschrift“).
+Ein gesperrter Stapel wird nur lokal verarbeitet: Er wird je Stapel an den lokal erkannten Trennzetteln geteilt (leere Seiten
+bleiben weg, die Drehung gilt nur, wo sie sicher ist), jeder Teil wird lokal ohne
+Abschrift abgelegt (`scan_hinweis` „gesperrter Stapel“; seine Seiten sind im Plan verbucht) (`docs/archiv.md`, „Lokal ohne Abschrift“).
 
 **Die ehrliche Grenze:** Ein Scan hat keine Textebene, sein Inhalt lässt sich vor dem Lesen nicht prüfen. Wie bei jedem Scan im
 bestehenden Eingang (`docs/archiv.md`, „Kontoauszüge gehen nie an die API“) schützen deshalb nur Ordner, Dateiname und gleiche Bytes:
@@ -202,8 +210,10 @@ Alle Felder der Begleitdatei (Tabelle in `docs/archiv.md`, „Begleitdatei“):
 
 `daten/scan/pruefung.html` ist eine eigenständige Seite (Doppelklick, ohne Netz): je Dokument seine Seiten als Vorschaubilder in
 Lesereihenfolge mit Titel, Absender, Bereich und `scan_hinweis`; dazu die Trennzettel mit gelesenem Kürzel, die Leer-, Sichtschutz-
-und Dublettenseiten und vor allem alles `unklar` und alle Widersprüche der beiden Lesungen. `scan stand` schreibt sie neu, jeder
-Lauf auch. Prüfen heißt: ein Blick auf Dokumente mit Hinweis, auf `unklar` und auf die Trennzettel (stimmt das Kürzel?). Wer
+und Dublettenseiten und vor allem alles `unklar` und alle Zweifel zwischen Lesung und Prüflesung; oben steht die Summenzeile „N Seiten
+gescannt = a in Dokumenten + b leer + … “ (grün: jede Seite genau einmal). Zu jedem Fall steht der Befehl zum Kopieren. Die Seite ist
+rund 8 KB je Seite groß (1000 Seiten etwa 8 MB), das erste Erzeugen dauert für 1000 Seiten gut eine Minute, danach Sekunden. `scan stand` schreibt sie neu, jeder
+Lauf auch; die Seite zeigt nur und ändert nichts. Prüfen heißt: ein Blick auf Dokumente mit Hinweis, auf `unklar` und auf die Trennzettel (stimmt das Kürzel?). Wer
 etwas findet, korrigiert mit den Befehlen unten und startet `scan lauf` noch einmal.
 
 ## Die Kommandos
@@ -232,16 +242,16 @@ schreibt die Prüfseite neu.
 **Korrekturen.** Sie ändern den Plan aus dem Seitenspeicher (kein neues Lesen); ein geändertes Dokument braucht beim nächsten
 `scan lauf` einen kleinen Kopf-Aufruf. Was Gunnar so festlegt, ist `von_hand` und wird nie von einer neuen Gruppierung überstimmt.
 Betrifft es ein **schon abgelegtes** Dokument, **ersetzt** der nächste `scan lauf` es im Archiv (das alte wird mit Vermerk in
-`entfernt.toml` entfernt; Entscheidung Gunnar, `docs/archiv.md`, „Entfernen“). Nur auf Gunnars Wort.
+`entfernt.toml` mit dem Vermerk „Scan-Stapel neu gruppiert“ entfernt; `docs/archiv.md`, „Entfernen“). Nur auf Gunnars Wort.
 
 ```powershell
 papierkram scan trennen D12 12.5                  # ab Seite 12.5 beginnt ein neues Dokument
-papierkram scan verbinden D12 D13                 # D12 und D13 sind ein Dokument (D12 behält die Nummer)
+papierkram scan verbinden D12 D13                 # D12 und D13 sind ein Dokument (zwei oder mehr, die erste Nummer bleibt)
 papierkram scan seite 12.5 --nach D13 --position 2   # Seite 12.5 gehört als zweite Seite zu D13
 papierkram scan seite 12.5 --neu                  # Seite 12.5 wird ein eigenes Dokument
-papierkram scan seite 12.5 --leer                 # ... ist leer (auch --inhalt: ist Inhalt)
+papierkram scan seite 12.5 --leer                 # ... ist leer (auch --sichtschutz; --inhalt holt sie zurück, bleibt `unklar`, bis --nach oder --neu folgt)
 papierkram scan seite 12.5 --drehen 90            # ... mit dieser Drehung im Uhrzeigersinn aufrichten
-papierkram scan trenner 9.2 V1 "Vogler Ordner"    # der Zettel auf Seite 9.2 heißt V1; seine Dokumente folgen
+papierkram scan trenner 9.2 V1 "Vogler Ordner"    # der Zettel auf Seite 9.2 heißt V1; die Bereiche seiner Dokumente folgen beim nächsten scan lauf
 papierkram dokumente bereich a3f9c2e1 V1 Vogler Ordner   # ein abgelegtes Dokument von Hand umbeschriften
 ```
 
@@ -272,5 +282,8 @@ Alle anderen Dateien gehen wie bisher durch den Eingang (`docs/archiv.md`).
 - Eine Seite hat genau einen Verbleib; ein Papier, das über zwei Haufen liegt, ist ein Fall für `scan seite … --nach`.
 - Die Prüfung der Bankregel kann bei einem Scan nur Ordner, Name und Bytes sehen (siehe „Was nie an die API geht“).
 - Gemessen ist nur der erste echte Stapel (581 Seiten); die Zahlen sind Größenordnungen, keine Zusagen.
-- Nicht gebaut oder gekürzt: Nachträgliches Umordnen einzelner Seiten innerhalb eines abgelegten Dokuments ohne Ersetzen; Stapelweise
-  Batch-API (wie beim Eingang); Anzeige der Rohseiten in `papierkram ui` (nur Bereich und Hinweis).
+- **Dateiformate:** `scan/roh/*.json`, `scan/seiten/**.json` und `kosten.jsonl` sind stabil; Dateien einer früheren Programmversion bleiben lesbar.
+- Der Kopf-Zwischenspeicher hängt an der Abschrift: Wird eine Seite später neu gelesen, ändert sich der Schlüssel und das Dokument
+  bekommt beim nächsten Lauf einen neuen Kopf-Aufruf.
+- Nicht gebaut oder gekürzt: nachträgliches Umordnen einzelner Seiten eines abgelegten Dokuments ohne Ersetzen; Stapelweise
+  Batch-API (wie beim Eingang); Anzeige der Rohseiten in `papierkram ui` (nur Bereich und Hinweis); `scan seite --unklar` (nur `--inhalt`).

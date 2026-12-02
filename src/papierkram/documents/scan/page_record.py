@@ -11,6 +11,7 @@ from ..documents_error import DocumentsError
 from .ai.page_check import PageCheck
 from .ai.page_failure import PageFailure
 from .ai.page_reading import PageReading
+from .ai.page_verdict import PageVerdict
 from .local.local_findings import LocalFindings
 from .scan_error import ScanError
 from .scan_json import ScanJson
@@ -29,29 +30,27 @@ class PageRecord:
     readings: tuple[PageReading, ...] = ()
     failures: tuple[PageFailure, ...] = ()       # paid calls whose answer was unusable
 
+    # the reading of record, the final class and the rotation are decided in ONE place: AI's PageVerdict
+    # (reader reading, verification reading appended last, check, local findings) - these only delegate
     @property
     def reading(self) -> PageReading | None:
-        """the current reading (the last one), None when the page was never read"""
-        return self.readings[-1] if self.readings else None
+        """the reading of record (PageVerdict.reading), None when the page has no current reader reading"""
+        return PageVerdict.reading(self)
 
     @property
     def kind(self) -> str:
-        """the final class without manual decisions: the reading's, else the check's, else the local one"""
-        if self.reading is not None:
-            return self.reading.art
-        if self.check is not None:
-            return self.check.art
-        return self.local.kind
+        """the final class without manual decisions (PageVerdict.kind)"""
+        return PageVerdict.kind(self)
 
     @property
     def rotation(self) -> int:
-        if self.reading is not None:
-            return self.reading.rotation
-        return self.local.rotation or 0
+        """clockwise degrees that make the stored page upright (PageVerdict.rotation)"""
+        return PageVerdict.rotation(self)
 
     @property
     def read(self) -> bool:
-        return bool(self.readings)
+        """the page has a current reader reading"""
+        return PageVerdict.reader(self) is not None
 
     def with_occurrence(self, feed_sha: str, page_no: int) -> "PageRecord":
         if (feed_sha, page_no) in self.occurrences:

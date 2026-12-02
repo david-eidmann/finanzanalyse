@@ -38,7 +38,7 @@ class ReadingReport:
     def lines(self) -> list[str]:
         parts = [f"{label}: {self.counts[key]}" for key, label in self.LABELS if self.counts[key]]
         lines = ["; ".join(parts) if parts else "keine Seite zu bearbeiten",
-                 f"Kosten dieses Laufs: {self.usd.quantize(Decimal('0.01'))} USD"]
+                 f"Kosten Lesen (prüfen, lesen, prüflesen): {self.usd.quantize(Decimal('0.01'))} USD"]
         for ref, stage, reason in self.failures[:20]:
             lines.append(f"Seite {ref} ({stage}): {reason}")
         if len(self.failures) > 20:

@@ -4,8 +4,11 @@ transcript (each page's current transcript under '<!-- Seite N -->', N counting 
 what the readings of its pages cost, the PDF pages to assemble and the scan provenance per feed."""
 from __future__ import annotations
 
+import hashlib
+
 from ...transcription.page_markers import PageMarkers
 from ...transcription.transcription_usage import TranscriptionUsage
+from ..ai.page_verdict import PageVerdict
 from ..ai.usage_record import UsageRecord
 from ..page_place import PagePlace
 from ..page_record import PageRecord
@@ -41,14 +44,26 @@ class PlannedPages:
     @property
     def unread(self) -> list[str]:
         """refs of pages without a reading (no transcript yet)"""
-        return [p.ref for p, r in zip(self.places, self.records) if r.reading is None]
+        return [p.ref for p, r in zip(self.places, self.records) if PageVerdict.reading(r) is None]
 
     def transcript(self) -> str:
         parts = []
         for n, record in enumerate(self.records, 1):
-            text = (record.reading.text if record.reading is not None else "").strip()
+            reading = PageVerdict.reading(record)
+            text = (reading.text if reading is not None else "").strip()
             parts.append(PageMarkers.marker(n) + ("\n\n" + text if text else ""))
         return "\n\n".join(parts) + "\n"
+
+    def transcript_sha256(self) -> str:
+        return hashlib.sha256(self.transcript().encode("utf-8")).hexdigest()
+
+    def original_name(self) -> str:
+        """'Scan2026-12-01_101500 S3-5+7.pdf' - the first feed and its pages (more feeds: '+ N Stapel')"""
+        parts = self.feed_pages()
+        feed, numbers = parts[0]
+        stem = feed.file.rsplit(".", 1)[0]
+        more = f" + {len(parts) - 1} Stapel" if len(parts) > 1 else ""
+        return f"{stem} S{self.page_text(numbers).replace(',', '+')}{more}.pdf"
 
     def usages(self) -> list[TranscriptionUsage]:
         """every paid call on its pages: the cheap check, all readings, paid failures"""
@@ -60,7 +75,7 @@ class PlannedPages:
         return usages
 
     def reader_model(self) -> str:
-        models = [r.reading.model for r in self.records if r.reading is not None]
+        models = [PageVerdict.reading(r).model for r in self.records if PageVerdict.reading(r) is not None]
         return max(set(models), key=models.count) if models else ""
 
     def assembly(self) -> list[AssemblyPage]:

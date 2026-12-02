@@ -2,7 +2,10 @@
 duplicates, blocked with reason), what left the inbox, the page accounting of the whole cache per final class
 (PageRecord.kind), read/unread, the cost of this run (from the ledger: total after minus total before),
 the results of the stages (each stage may put its own report under its name: .lines() / .to_dict()),
-the stages that are not built yet, and why the run stopped. lines(): plain German; to_dict(): the same as JSON."""
+the stages that are not built yet, and why the run stopped. Once a plan exists (stage 'ordnen'), the page
+balance comes from GROUP's PageAccounting summary (documents, empty, privacy, separators, duplicates, missing
+pages, unclear, open chunk) - never recounted here; the cost per stage from the ledger lines of this run.
+lines(): plain German; to_dict(): the same as JSON."""
 from __future__ import annotations
 
 from collections import Counter
@@ -10,14 +13,17 @@ from decimal import Decimal
 
 from ..intake.cost_estimate import CostEstimate
 from .feed_record import FeedRecord
+from .grouping.page_accounting import PageAccounting
+from .grouping.scan_plan import ScanPlan
 from .feed_source import FeedSource
 from .scan_store import ScanStore
 
 
 class ScanReport:
-    def __init__(self, store: ScanStore, dry_run: bool = False):
+    def __init__(self, store: ScanStore, dry_run: bool = False, separator_side: str = "danach"):
         self.store = store
         self.dry_run = dry_run
+        self.separator_side = separator_side
         self.sources: list[FeedSource] = []
         self.feeds: dict[str, FeedRecord] = {}          # sha -> record of every feed of this run (ingested)
         self.new: list[str] = []                        # sha of the feeds ingested now
@@ -30,8 +36,11 @@ class ScanReport:
         self.not_built: list[str] = []
         self.stage_reports: dict[str, object] = {}
         self.stopped: str | None = None                 # why the run stopped early
+        self.stopped_in: str | None = None              # the stage that stopped it
+        self.skipped: list[str] = []                    # paid stages left out after a budget stop
         self.failed = False                             # a stop that is an error (exit code 1)
         self.cost_before = store.ledger.total()
+        self._ledger_start = len(store.ledger.entries())
         self.preview: dict | None = None                # the dry run's numbers (ScanPreview)
 
     # --- numbers -------------------------------------------------------------------------------------
@@ -62,6 +71,30 @@ class ScanReport:
     def cost(self) -> Decimal:
         return self.store.ledger.total() - self.cost_before
 
+    def stage_costs(self) -> dict[str, Decimal]:
+        """USD per ledger stage (pruefen, lesen, klaeren, ordnen, ordnen_klaeren, kopf) of this run's calls"""
+        costs: dict[str, Decimal] = {}
+        for entry in self.store.ledger.entries()[self._ledger_start:]:
+            stage = str(entry.get("stufe", ""))
+            costs[stage] = costs.get(stage, Decimal(0)) + self.store.ledger.usd_of(entry)
+        return costs
+
+    def plan(self) -> ScanPlan | None:
+        """the grouping's plan, None before the first 'ordnen'"""
+        file = self.store.paths.plan_file
+        return ScanPlan.load(file) if file.exists() else None
+
+    def balance(self):
+        """GROUP's AccountingSummary of the whole cache under the current plan (None without a plan)"""
+        plan = self.plan()
+        if plan is None:
+            return None
+        return PageAccounting(self.store.places(), plan, separator_mode=self.separator_side).summary()
+
+    @staticmethod
+    def filed(plan: ScanPlan | None) -> int:
+        return sum(1 for d in plan.documents if d.filing is not None and d.filing.path) if plan else 0
+
     @property
     def ok(self) -> bool:
         return not self.failed and not self.stays
@@ -75,24 +108,40 @@ class ScanReport:
         total, kinds, read = self.page_counts()
         lines.append(f"Gunnar, Scan-Lauf: {len(self.feeds)} Stapel genommen ({len(self.new)} neu aufgenommen, "
                      f"{len(self.feeds) - len(self.new)} schon im Cache).")
-        lines.append(f"  Im Cache jetzt: {len(self.store.feeds())} Stapel, {total} Seiten.")
-        if kinds:
-            lines.append("  Seiten je Klasse: " + ", ".join(f"{k} {n}" for k, n in sorted(kinds.items())))
-            lines.append(f"  gelesen: {read} von {total} Seiten")
+        lines.append(f"  Im Cache jetzt: {len(self.store.feeds())} PDFs (Stapel), {total} Seiten, davon gelesen {read}.")
+        plan = self.plan()
+        s = self.balance()
+        if s is None:
+            if kinds:
+                lines.append("  Seiten je Klasse: " + ", ".join(f"{k} {n}" for k, n in sorted(kinds.items())))
+        else:
+            check = "jede Seite genau einmal" if s.balanced else "STIMMT NICHT - siehe Prüfseite"
+            lines.append(f"  Seitenbilanz: {s.pages} Seiten = {s.document_pages} in Dokumenten + {s.empty} leer + "
+                         f"{s.privacy} Sichtschutz + {s.separators} Trenner + {s.duplicates} Dubletten + "
+                         f"{s.unclear} unklar ({check})")
+            lines.append(f"  Dokumente: {s.documents}, davon im Archiv abgelegt {self.filed(plan)}; Bereich noch offen "
+                         f"(Trennzettel nicht gescannt): {s.open_documents}; fehlende Seiten: {s.missing_pages}"
+                         + (f"; Planfehler: {s.problems}" if s.problems else ""))
         for name, report in self.stage_reports.items():
             sub = getattr(report, "lines", None)
             if callable(sub):
                 lines += [f"  {line}" for line in sub()]
-        lines.append(f"  Kostenbuch (scan/kosten.jsonl): dieser Lauf {usd(self.cost)}, alle Scan-Läufe zusammen "
-                     f"{usd(self.store.ledger.total())}")
+        costs = self.stage_costs()
+        per_stage = ", ".join(f"{k} {usd(v)}" for k, v in costs.items()) or "keine Aufrufe"
+        lines.append(f"  Kosten dieses Laufs: {usd(self.cost)} ({per_stage}); alle Scan-Läufe zusammen "
+                     f"{usd(self.store.ledger.total())} (scan/kosten.jsonl)")
         lines += self._source_lines()
+        if self.store.paths.review_file.exists() and "pruefseite" not in self.stage_reports:
+            lines.append(f"  Prüfseite: {self.store.paths.review_file}")
         lines.append(f"  Rohstapel: {self.store.paths.raw}")
         lines.append(f"  Seiten-Cache: {self.store.paths.pages}")
         if self.stopped:
             lines.append(f"  Angehalten: {self.stopped}")
+            if self.skipped:
+                lines.append(f"  Ausgelassen (der nächste Lauf macht sie): {', '.join(self.skipped)}")
         if self.not_built:
             lines.append(f"  Noch nicht gebaut: {', '.join(self.not_built)} - diese Schritte hat der Lauf nicht "
-                         "gemacht; es ist noch nichts im Archiv abgelegt.")
+                         "gemacht.")
         return lines
 
     def _source_lines(self) -> list[str]:
@@ -128,9 +177,11 @@ class ScanReport:
             lines.append("  Trennblätter: keine gefunden")
         lines.append(f"  schon im Cache gelesen: {p['gelesen']} Seiten; schon aufgenommene Stapel: {p['bekannt']}")
         if p.get("schaetzung") is not None:
-            lines.append(f"  Kostenschätzung: {p['schaetzung']}")
-        elif p.get("schaetzung_usd") is not None:
-            lines.append(f"  Kostenschätzung: {usd(Decimal(p['schaetzung_usd']))}")
+            lines.append(f"  Kostenschätzung Lesen: {p['schaetzung']}")
+        for line in p.get("schaetzung_weiter", []):
+            lines.append(f"  Kostenschätzung {line}")
+        if p.get("schaetzung_gesamt_usd") is not None:
+            lines.append(f"  Kostenschätzung zusammen: {usd(Decimal(p['schaetzung_gesamt_usd']))}")
         lines += self._source_lines()
         if self.not_built:
             lines.append(f"  Noch nicht gebaut: {', '.join(self.not_built)}")
@@ -149,8 +200,15 @@ class ScanReport:
                 "entfernt": self.removed, "bleiben": [{"datei": a, "grund": b} for a, b in self.stays],
                 "keine_stapel": [{"datei": a, "grund": b} for a, b in self.not_feeds],
                 "andere_dateien": self.other_files, "hinweise": self.notes,
-                "schritte": self.stages_done, "nicht_gebaut": self.not_built, "angehalten": self.stopped,
-                "roh": str(self.store.paths.raw), "seiten_cache": str(self.store.paths.pages)}
+                "schritte": self.stages_done, "ausgelassen": self.skipped, "angehalten_in": self.stopped_in, "nicht_gebaut": self.not_built, "angehalten": self.stopped,
+                "roh": str(self.store.paths.raw), "seiten_cache": str(self.store.paths.pages),
+                "kosten_je_schritt": {k: str(v) for k, v in self.stage_costs().items()},
+                "pruefseite": str(self.store.paths.review_file) if self.store.paths.review_file.exists() else None}
+        if self.preview is None:
+            plan = self.plan()
+            summary = self.balance()
+            data["bilanz"] = dict(summary.to_dict(), ausgeglichen=summary.balanced) if summary else None
+            data["abgelegt"] = self.filed(plan)
         for name, report in self.stage_reports.items():
             sub = getattr(report, "to_dict", None)
             if callable(sub):

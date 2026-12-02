@@ -7,6 +7,9 @@ from collections import Counter
 from types import SimpleNamespace
 
 from documents.scan.review.review_case import ReviewCase
+from papierkram.documents.scan.ai.page_prompt import PagePrompt
+from papierkram.documents.scan.ai.page_reading import PageReading
+from papierkram.documents.scan.ai.verify_prompt import VerifyPrompt
 from papierkram.documents.scan.grouping.page_disposition import PageDisposition
 from papierkram.documents.scan.grouping.plan_document import PlanDocument
 from papierkram.documents.scan.grouping.scan_plan import ScanPlan
@@ -116,3 +119,22 @@ class ReviewPageTest(ReviewCase):
         self.assertIn("pruefseite", report.stage_reports)
         self.assertTrue(said and said[0].startswith("Prüfseite:"))
         self.assert_every_page_once(self.page_html())
+
+    def test_reading_doubt_uses_the_reading_of_record(self):
+        store = self.store()
+        record = store.page(self.hash["1.2"])
+        def reading(role, version, text, page):
+            return PageReading(model="m", prompt_version=version, edge=100, sent_rotation=0, usage={}, usd="0",
+                               datum="2026-12-01", role=role,
+                               answer={"art": "inhalt", "drehung": 0, "transkript": text, "seite": page})
+        record = record.with_reading(reading("lesen", PagePrompt.VERSION, "Betrag 123,45", 2))
+        record = record.with_reading(reading("klaeren", VerifyPrompt.VERSION, "Betrag 128,45", 9))
+        store.save_page(record)
+        self.plan(["1.1", "1.2"], ["1.3"], ["2.2"])
+        self.write()
+        html = self.page_html()
+        attention = html[html.index('id="achtung"'):html.index('id="dokumente"')]
+        self.assertIn("Lesung unsicher: 1.2 (Zahlen weichen ab", attention)
+        self.assertIn("S. 2", html)                   # printed page no. of the reader reading, not the last one
+        self.assertNotIn("S. 9", html)
+        self.assert_every_page_once(html)

@@ -51,12 +51,15 @@ figure.st-leer, figure.st-sichtschutz, figure.st-dublette { opacity: .92; }
 .cmd button { margin-left: 6px; font-size: .75em; cursor: pointer; }
 ul.att li { margin: 6px 0; } .slip { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 8px; margin: 8px 0; }
 table.cheat td { padding: 3px 10px 3px 0; vertical-align: top; }
-body.only article.doc:not(.attention) { display: none; } body.only section.chunk:not(:has(article.attention)) { display: none; }
+body.only article.doc:not(.attention):not(.soft) { display: none; }
+body.only section.chunk:not(:has(article.attention, article.soft)) { display: none; }
+article.doc.soft { border-left: 4px solid var(--warn-bg); }
+.conf.mittel { color: var(--warn); font-weight: 600; } .conf.niedrig { color: var(--danger); font-weight: 600; }
 @media print { .noprint, .cmd button { display: none; } }
 """
     SCRIPT = """
 (function () {
-  var only = document.getElementById('only');
+  var only = document.getElementById('only');  // shows documents needing a look and those with confidence 'mittel'
   if (only) only.addEventListener('change', function () { document.body.classList.toggle('only', only.checked); });
   document.addEventListener('click', function (e) {
     var t = e.target;

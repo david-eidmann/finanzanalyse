@@ -6,8 +6,9 @@ missing one and says plainly which ones it did not do (never a silent success). 
 
 A real run holds the archive's run lock (ArchiveRunLock) from before the collection to the end. Ctrl+C and a
 stage's ScanError stop the run cleanly: everything paid so far is in the page cache (stages store each answer
-the moment it arrives), the report says why it stopped (exit code 1); a budget stop is a normal end (the
-next run continues from the cache).
+the moment it arrives), the report says why it stopped (exit code 1); a budget stop in any stage is a normal end
+(named with its stage): the paid stages after it wait for the next run (it continues from the cache), the free
+ones (FREE: ablegen, bereich, pruefseite) still run so that what was paid is filed and shown.
 --dry-run: ScanPreview instead of the stages - nothing copied, nothing written, nothing sent."""
 from __future__ import annotations
 
@@ -37,6 +38,9 @@ class ScanRun:
         ("pruefseite", _P + "review.review_stage:ReviewStage"),
     )
     LAST = {"seiten": "lesen", "gruppen": "kopf"}
+    # after a budget stop (not a failure) only the stages without API calls still run: what was paid is filed,
+    # labelled and shown; the paid stages wait for the next run
+    FREE = ("ablegen", "bereich", "pruefseite")
 
     def __init__(self, run_context: ScanRunContext, collector: FeedCollector | None = None,
                  stages: list | None = None):
@@ -81,7 +85,7 @@ class ScanRun:
         return stages, missing
 
     def run(self) -> ScanReport:
-        report = ScanReport(self.rc.store, self.rc.options.dry_run)
+        report = ScanReport(self.rc.store, self.rc.options.dry_run, self.rc.settings.separator_side)
         if self.rc.options.dry_run:
             from .scan_preview import ScanPreview
             self._collect(report)
@@ -92,20 +96,28 @@ class ScanRun:
             self._collect(report)
             stages, report.not_built = self.build()
             for stage in stages:
+                if report.stopped and stage.name not in self.FREE:
+                    report.skipped.append(stage.name)
+                    continue
                 try:
                     stage.run(report)
                 except KeyboardInterrupt:
                     report.stopped = (f"von Hand abgebrochen (Strg+C) im Schritt '{stage.name}' - alles Bezahlte "
                                       "ist im Seiten-Cache, ein neuer Lauf macht dort weiter")
                     report.failed = True
+                    report.stopped_in = stage.name
                     break
                 except ScanError as e:
                     report.stopped = f"Schritt '{stage.name}': {e}"
                     report.failed = True
+                    report.stopped_in = stage.name
                     break
                 report.stages_done.append(stage.name)
-                if report.stopped:
-                    break
+                if report.stopped and report.stopped_in is None:
+                    report.stopped_in = stage.name
+                    report.stopped = f"im Schritt '{stage.name}': {report.stopped}"
+                    if report.failed:
+                        break
         return report
 
     def _collect(self, report: ScanReport) -> None:

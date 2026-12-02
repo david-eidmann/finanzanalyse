@@ -83,16 +83,25 @@ class CollectAndIngestTest(ScanSpineCase):
         self.assertEqual((1, 2), (preview["stapel"], preview["seiten"]))
         self.assertEqual({"inhalt": 2}, preview["klassen"])
 
-    def test_stages_not_built_are_named(self):
+    def test_stages_not_built_are_named_and_bis_cuts(self):
         self.feed(self.quick, "Scan2026-01-05_101500.pdf")
-        with FAKE_LOCAL:
+        invented = ScanRun.STAGES[:2] + (("erfunden", "papierkram.documents.scan.gibt_es_nicht:Stufe"),) \
+            + ScanRun.STAGES[2:]
+        with FAKE_LOCAL, mock.patch.object(ScanRun, "STAGES", invented):
+            code, out, err = self.cli("scan", "lauf", "--lokal", "--bis", "seiten")
+            self.assertEqual(0, code, out + err)
+            self.assertNotIn("Noch nicht gebaut", out, "--bis seiten ends before the invented stage")
             code, out, err = self.cli("scan", "lauf", "--lokal")
-        self.assertEqual(0, code, out + err)
-        self.assertIn("Noch nicht gebaut", out)
-        self.assertIn("ordnen", out)
+            self.assertEqual(0, code, out + err)
+            self.assertIn("Noch nicht gebaut: erfunden, ordnen, kopf, ablegen, bereich, pruefseite", out)
+        self.feed(self.quick, "Scan2026-01-06_101500.pdf", seed=2)
         with FAKE_LOCAL:
             data = self.lauf("--lokal", "--bis", "seiten")
-        self.assertNotIn("ordnen", data["nicht_gebaut"])
+        self.assertEqual(["aufnehmen", "lesen"], data["schritte"])
+        with FAKE_LOCAL:
+            data = self.lauf("--lokal", "--bis", "gruppen")
+        self.assertEqual(["aufnehmen", "lesen", "ordnen", "kopf"], data["schritte"])
+        self.assertEqual([], data["nicht_gebaut"])
 
     def test_stand(self):
         self.feed(self.quick, "Scan2026-01-05_101500.pdf", pages=2)

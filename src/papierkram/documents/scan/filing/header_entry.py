@@ -1,6 +1,9 @@
 """One cached header call of a planned document (scan/koepfe/<key>.json): the header fields the archive's
 HeaderPrompt filled, for exactly these ordered pages, with the model, prompt version, usage and price of the
-call. to_result() makes the TranscriptionResult the intake stores (transcript and usage from the caller)."""
+call, and the sha256 of the exact transcript it was made from. bank: "" for a header from the API; else the
+bank rule's refusal - the header was built locally WITHOUT any call (LocalTranscriber on the transcript: titel,
+absender, datum from the grouping's hints), model "" and no usage. to_result() makes the TranscriptionResult
+the intake stores (transcript and usage from the caller)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -16,7 +19,8 @@ from ..scan_json import ScanJson
 @dataclass(frozen=True)
 class HeaderEntry:
     VERSION = 1
-    KEYS = ("version", "seiten", "modell", "prompt_version", "usage", "usd", "datum", "kopf")
+    KEYS = ("version", "seiten", "modell", "prompt_version", "usage", "usd", "datum", "kopf", "abschrift_sha256")
+    OPTIONAL = ("bankregel",)
     HEADER_KEYS = ("datum", "absender", "titel", "kurzname", "zusammenfassung", "tags", "betrag_cent", "faellig",
                    "frist", "frist_text", "handlungsbedarf", "referenzen")
 
@@ -27,21 +31,27 @@ class HeaderEntry:
     usd: str
     made: str
     header: dict
+    text_sha256: str = ""
+    bank: str = ""
 
     @classmethod
-    def of_result(cls, result: TranscriptionResult, pages: tuple[str, ...], made: str) -> "HeaderEntry":
-        usage = result.usage
+    def of_result(cls, result: TranscriptionResult, pages: tuple[str, ...], made: str, text_sha256: str,
+                  bank: str = "") -> "HeaderEntry":
+        usage = result.usage if result.modell else None
         header = {"datum": cls._day(result.datum), "absender": result.absender, "titel": result.titel,
                   "kurzname": result.kurzname, "zusammenfassung": result.zusammenfassung, "tags": list(result.tags),
                   "betrag_cent": result.betrag_cent, "faellig": cls._day(result.faellig),
                   "frist": cls._day(result.frist), "frist_text": result.frist_text,
                   "handlungsbedarf": result.handlungsbedarf, "referenzen": [list(r) for r in result.referenzen]}
         return cls(pages=tuple(pages), model=result.modell, prompt_version=result.prompt_version,
-                   usage=UsageRecord.to_dict(usage), usd=UsageRecord.usd(usage), made=made, header=header)
+                   usage=UsageRecord.to_dict(usage) if usage is not None else {},
+                   usd=UsageRecord.usd(usage) if usage is not None else "", made=made, header=header,
+                   text_sha256=text_sha256, bank=bank)
 
     @property
-    def usage_record(self) -> TranscriptionUsage:
-        return UsageRecord.to_usage(self.usage)
+    def usage_record(self) -> TranscriptionUsage | None:
+        """the header call's usage; None for a header built locally (bank rule)"""
+        return UsageRecord.to_usage(self.usage) if self.usage else None
 
     def to_result(self, text: str, pages: int, usage: TranscriptionUsage, model: str) -> TranscriptionResult:
         h = self.header
@@ -58,15 +68,17 @@ class HeaderEntry:
     def to_dict(self) -> dict:
         return {"version": self.VERSION, "seiten": list(self.pages), "modell": self.model,
                 "prompt_version": self.prompt_version, "usage": dict(self.usage), "usd": self.usd,
-                "datum": self.made, "kopf": dict(self.header)}
+                "datum": self.made, "kopf": dict(self.header), "abschrift_sha256": self.text_sha256,
+                **({"bankregel": self.bank} if self.bank else {})}
 
     @classmethod
     def from_dict(cls, data: dict, where: str) -> "HeaderEntry":
-        ScanJson.fields(data, cls.KEYS, where)
+        ScanJson.fields(data, cls.KEYS, where, cls.OPTIONAL)
         if not isinstance(data["kopf"], dict) or set(data["kopf"]) != set(cls.HEADER_KEYS):
             raise ScanError(f"{where}: 'kopf' hat nicht die Felder {cls.HEADER_KEYS}")
         return cls(pages=tuple(data["seiten"]), model=str(data["modell"]), prompt_version=int(data["prompt_version"]),
-                   usage=dict(data["usage"]), usd=str(data["usd"]), made=str(data["datum"]), header=dict(data["kopf"]))
+                   usage=dict(data["usage"]), usd=str(data["usd"]), made=str(data["datum"]), header=dict(data["kopf"]),
+                   text_sha256=str(data["abschrift_sha256"]), bank=str(data.get("bankregel", "")))
 
     @staticmethod
     def _day(value: dt.date | None) -> str | None:

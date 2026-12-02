@@ -10,7 +10,14 @@ earlier stages (RunBudget, stop before the next call would cross it; resumable).
 storing on the main thread. 401/403 stops; any other failure is named per document, which stays unfiled.
 
 Never sent: a document with a page of a blocked feed, a document with an unread page (it waits), with --lokal
-nothing at all. A filed document (current) needs no header."""
+nothing at all. A filed document (current) needs no header.
+
+Bank rule: before a header call, the intake's own BankRule checks exactly the transcript that would be sent
+(HeaderBankCheck - the gate the intake applies to every header-only request). Refused: NO call; the header is
+built locally (LocalTranscriber: titel/absender/datum from the grouping's hints, no summary, no tags) and cached
+with the refusal (HeaderEntry.bank); the document is still filed (FilingStage). Such an entry is checked again on
+every run until filed - a release by Gunnar ([freigabe] bankunterlagen_sha256 of the assembled PDF) then makes the
+call. Cache key = model, prompt version, sha256 of the exact transcript and the ordered pages (HeaderCache)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -24,6 +31,7 @@ from ...archive.tag_catalog import TagCatalog
 from ...intake.cost_estimate import CostEstimate
 from ...intake.run_budget import RunBudget
 from ...localtext.extracted_text import ExtractedText
+from ...transcription.local_transcriber import LocalTranscriber
 from ...transcription.document_media_type import DocumentMediaType
 from ...transcription.errors import ApiAuthenticationError, ApiCallError, TranscriptionError
 from ...transcription.transcriber_factory import TranscriberFactory
@@ -34,6 +42,8 @@ from ..grouping.plan_document import PlanDocument
 from ..scan_report import ScanReport
 from ..scan_run_context import ScanRunContext
 from .filing_report import FilingReport
+from .header_bank_check import HeaderBankCheck
+from .header_private_check import HeaderPrivateCheck
 from .header_cache import HeaderCache
 from .header_entry import HeaderEntry
 from .plan_view import PlanView
@@ -46,6 +56,7 @@ class _Job:
     doc: PlanDocument
     key: str
     pages: tuple[str, ...]
+    text_sha256: str
     request: TranscriptionRequest
     estimate: Decimal
 
@@ -63,6 +74,8 @@ class HeaderStage:
         self.report = FilingReport(self.name)
         self._stop = False
         self._errors = 0
+        self._bank_check: HeaderBankCheck | None = None
+        self._private_check = HeaderPrivateCheck(run.ctx.config)     # family papers: no header call either
 
     def model(self) -> str:
         o = self.rc.options
@@ -100,22 +113,47 @@ class HeaderStage:
             if pages.blocked:
                 self.report.count("gesperrt", doc.ref, "enthält eine Seite eines gesperrten Stapels - nie gesendet")
                 continue
-            key = self.cache.key(pages.hashes, model)
-            if self.cache.get(key) is not None:
-                self.report.counts["schon im Cache"] += 1
-                if doc.header_key != key:
-                    view.put(replace(doc, header_key=key))
-                continue
             if pages.unread:
                 self.report.count("wartet auf Lesung", doc.ref, "Seiten ungelesen: " + ", ".join(pages.unread))
                 continue
             text = pages.transcript()
+            text_sha = pages.transcript_sha256()
+            key = self.cache.key(pages.hashes, model, text_sha)
+            cached = self.cache.get(key)
+            if cached is not None and not cached.bank:
+                self.report.counts["schon im Cache"] += 1
+                self._use(view, doc, key)
+                continue
             request = TranscriptionRequest(
                 path=Path(f"Scan-Dokument {doc.ref}.pdf"), media_type=DocumentMediaType.PDF, today=dt.date.today(),
                 model=model, pages=len(pages), hints=self._hints(doc), known_tags=tags,
                 extracted=ExtractedText(text))
-            jobs.append(_Job(doc, key, pages.hashes, request, CostEstimate(model).header(len(text))))
+            refusal = self._private_check.refusal(doc.ref, text) or self._bank().refusal(doc.ref, pages, text)
+            if refusal:
+                if cached is None:
+                    local = LocalTranscriber().transcribe(request)
+                    entry = HeaderEntry.of_result(local, pages.hashes, self._now(), text_sha, bank=refusal)
+                    self.cache.put(key, entry)
+                self._use(view, doc, key)
+                self.report.count("privat: Kopf ohne API" if HeaderPrivateCheck.MARK in refusal
+                                  else "Bankunterlage: Kopf ohne API", doc.ref, refusal)
+                continue
+            jobs.append(_Job(doc, key, pages.hashes, text_sha, request, CostEstimate(model).header(len(text))))
         return jobs
+
+    def _bank(self) -> HeaderBankCheck:
+        if self._bank_check is None:
+            self._bank_check = HeaderBankCheck(self.rc.ctx, self.rc.store)
+        return self._bank_check
+
+    @staticmethod
+    def _use(view: PlanView, doc: PlanDocument, key: str) -> None:
+        if doc.header_key != key:
+            view.put(replace(doc, header_key=key))
+
+    @staticmethod
+    def _now() -> str:
+        return dt.datetime.now().isoformat(timespec="seconds")
 
     def _hints(self, doc: PlanDocument) -> TranscriptionHints:
         try:
@@ -166,7 +204,7 @@ class HeaderStage:
         error = future.exception()
         if error is None:
             result = future.result()
-            entry = HeaderEntry.of_result(result, job.pages, dt.datetime.now().isoformat(timespec="seconds"))
+            entry = HeaderEntry.of_result(result, job.pages, self._now(), job.text_sha256)
             self.cache.put(job.key, entry)
             self._paid(job, n, entry.usage, entry.usd, budget, model)
             doc = view.plan.document(job.doc.nr)

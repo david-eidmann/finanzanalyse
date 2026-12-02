@@ -59,8 +59,9 @@ class ScanStatus:
             return [f"Gunnar, im Scan-Cache ({self.store.paths.root}) liegt noch kein Stapel - "
                     "'papierkram scan lauf --dry-run' zeigt, was im Eingang liegt."]
         lines = [f"Gunnar, Scan-Cache: {len(self.feeds)} Stapel, {self.pages} Seiten ({self.distinct} verschiedene).",
-                 "  Seiten je Klasse: " + ", ".join(f"{k} {n}" for k, n in sorted(self.kinds.items())),
                  f"  gelesen: {self.read}, noch zu lesen: {self.unread}, gesperrt (nie an die API): {self.blocked_pages}"]
+        if "ordnung" not in self.sections:      # with a plan the balance below is the one page count
+            lines.insert(1, "  Seiten je Klasse (Lesung): " + ", ".join(f"{k} {n}" for k, n in sorted(self.kinds.items())))
         blocked = [f for f in self.feeds if f.blocked]
         if blocked:
             lines.append(f"  gesperrte Stapel ({len(blocked)}):")

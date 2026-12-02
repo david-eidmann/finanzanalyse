@@ -10,6 +10,11 @@ Settled states, never retried in a loop: 'gespeichert', 'schon im Archiv' (same 
 from the stage 'bereich'), 'entfernt' (Gunnar removed that content earlier: recorded with an empty path).
 A failure is named per document; it stays unfiled and is tried again by the next run.
 
+A document whose header request the bank rule refused (HeaderEntry.bank, see HeaderStage) is filed all the same:
+transcript from the page cache, header built locally without a call, scan note extended by BANK_NOTE, counted
+as its own group. Its [transkription]: quelle 'api' (the transcript is the API's page readings), modell = the
+reader model, prompt_version = PagePrompt.VERSION (no header prompt was used), kosten_usd = its page readings.
+
 Blocked feeds (never read by a model) are filed as local documents without transcript (BlockedFeedFiling):
 one per run of pages between separator slips, pages the local detector calls leer_sicher left out. They enter
 the plan as filed documents of their own, so every page stays accounted for.
@@ -30,6 +35,7 @@ from ...intake.intake_presets import IntakePresets
 from ...intake.intake_source import IntakeSource
 from ...removal.document_removal import DocumentRemoval
 from ...transcription.transcription_usage import TranscriptionUsage
+from ..ai.page_prompt import PagePrompt
 from ..grouping.filing_state import FilingState
 from ..grouping.plan_document import PlanDocument
 from ..scan_report import ScanReport
@@ -38,6 +44,7 @@ from .blocked_feed_filing import BlockedFeedFiling
 from .document_assembler import DocumentAssembler
 from .filing_report import FilingReport
 from .header_cache import HeaderCache
+from .header_private_check import HeaderPrivateCheck
 from .plan_view import PlanView
 from .planned_pages import PlannedPages
 from .scan_intake import ScanIntake
@@ -49,6 +56,8 @@ log = logging.getLogger("papierkram.documents.scan")
 class FilingStage:
     name = "ablegen"
     REPLACED = "Scan-Stapel neu gruppiert"
+    BANK_NOTE = "sieht nach einer Bankunterlage aus: Kopf ohne API erstellt"
+    PRIVATE_NOTE = "nennt einen Namen der privaten Namensliste: Kopf ohne API erstellt"
 
     def __init__(self, run: ScanRunContext):
         self.rc = run
@@ -92,21 +101,29 @@ class FilingStage:
                 self.report.count("gesperrt im Plan", doc.ref, "enthält Seiten eines gesperrten Stapels - "
                                   "wird mit dem Stapel lokal abgelegt, nicht als Plan-Dokument")
             return None
-        entry = self.cache.get(doc.header_key)
-        if entry is None or entry.pages != pages.hashes:
-            self.report.count("wartet auf Kopf", doc.ref, "noch kein Kopf für genau diese Seiten")
-            return None
         if pages.unread:
             self.report.count("wartet auf Lesung", doc.ref, "Seiten ungelesen: " + ", ".join(pages.unread))
             return None
+        entry = self.cache.get(doc.header_key)
+        if entry is None or entry.pages != pages.hashes or entry.text_sha256 != pages.transcript_sha256():
+            self.report.count("wartet auf Kopf", doc.ref, "noch kein Kopf für genau diese Seiten und Abschrift")
+            return None
         path = self.assembler.assemble(pages.assembly(), self.store.paths.staging / f"{doc.ref}.pdf")
-        usage = TranscriptionUsage.total(pages.usages() + [entry.usage_record])
+        header_usage = [entry.usage_record] if entry.usage_record is not None else []
+        usage = TranscriptionUsage.total(pages.usages() + header_usage)
         result = entry.to_result(pages.transcript(), len(pages), usage, pages.reader_model() or entry.model)
+        note = ScanNote.of(doc, pages)
+        if entry.bank:      # no header call: the transcript's prompt version, the readings' cost only
+            result = replace(result, prompt_version=PagePrompt.VERSION)
+            private = HeaderPrivateCheck.MARK in entry.bank
+            note = "; ".join(filter(None, (note, self.PRIVATE_NOTE if private else self.BANK_NOTE)))
+            self.report.count("privat (Kopf ohne API)" if private else "Bankunterlage (Kopf ohne API)", doc.ref,
+                              entry.bank)
         label = view.accounting.chunks.label(doc.nr)
         open_ = label.open or not label.code
         presets = IntakePresets(bereich="" if open_ else label.code, bereich_text="" if open_ else label.text,
-                                bereich_offen=open_, scan_hinweis=ScanNote.of(doc, pages))
-        source = IntakeSource(path, IntakeSource.FILE, remove_after=False, original_name=self.name_of(pages),
+                                bereich_offen=open_, scan_hinweis=note)
+        source = IntakeSource(path, IntakeSource.FILE, remove_after=False, original_name=pages.original_name(),
                               presets=presets, prepared=result, **self.provenance(pages))
         return doc, pages, source
 
@@ -121,15 +138,6 @@ class FilingStage:
             return dt.datetime.fromisoformat(feed.scanned)
         except (TypeError, ValueError):
             return None
-
-    @staticmethod
-    def name_of(pages: PlannedPages) -> str:
-        """'Scan2026-12-01_101500 S3-5+7.pdf' - the first feed and its pages (more feeds: '+ N Stapel')"""
-        parts = pages.feed_pages()
-        feed, numbers = parts[0]
-        stem = feed.file.rsplit(".", 1)[0]
-        more = f" + {len(parts) - 1} Stapel" if len(parts) > 1 else ""
-        return f"{stem} S{PlannedPages.page_text(numbers).replace(',', '+')}{more}.pdf"
 
     # --- intake and the plan ---------------------------------------------------------------------------
     def _file(self, view: PlanView, intake: ScanIntake, batch) -> None:

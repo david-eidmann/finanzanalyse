@@ -86,7 +86,7 @@ class ReviewHtml:
         if warnings:
             box += '<div class="warn"><b>Achtung, Gunnar:</b><ul>' + "".join(
                 f"<li>{esc(w)}</li>" for w in warnings) + "</ul></div>"
-        tools = ('<p class="tools noprint"><label><input type="checkbox" id="only"> nur Auffälliges</label> '
+        tools = ('<p class="tools noprint"><label><input type="checkbox" id="only"> nur Auffälliges (auch Sicherheit mittel)</label> '
                  '&middot; Klick auf ein Bild vergrößert es, &bdquo;Original&ldquo; öffnet die Seite im Roh-PDF</p>')
         return (f"<header><h1>Scan-Prüfung</h1><p>Gunnar, hier siehst du jede gescannte Seite genau einmal: "
                 f"in ihrem Dokument, als Trennblatt oder unter &bdquo;Aussortiert&ldquo;.</p>"
@@ -118,6 +118,14 @@ class ReviewHtml:
                             f"{esc('; '.join(reasons))}{self._commands(cmds)}</li>")
         if docs:
             parts.append(f"<h3>Dokumente zum Ansehen ({len(docs)})</h3><ul class=\"att\">{''.join(docs)}</ul>")
+        others = [(st, self._doubt(st)) for st in self.statuses if st.status not in ("dokument", "unklar")]
+        others = [(st, why) for st, why in others if why]
+        if others:
+            items = "".join(f'<li><a href="#p-{esc(st.ref)}">{esc(st.ref)}</a> ({esc(st.status)}): '
+                            f"{esc('; '.join(why))}{self._commands([f'{CMD} seite {st.ref} --inhalt'])}</li>"
+                            for st, why in others)
+            parts.append(f"<h3>Aussortierte Seiten mit unsicherer Lesung ({len(others)})</h3><ul class=\"att\">"
+                         f"{items}</ul>")
         if not parts:
             parts.append("<p class=\"ok\">Nichts Auffälliges, Gunnar: keine unklaren Seiten, keine unsicheren "
                          "Dokumente.</p>")
@@ -136,9 +144,9 @@ class ReviewHtml:
         if d.missing:
             reasons.append("fehlende Seiten: " + ", ".join(d.missing))
             cmds.append(f"{CMD} seite <Seite> --nach D{d.nr} --position <N>")
-        doubtful = [s.ref for s in pages if self._doubt(s)]
+        doubtful = [f"{s.ref} ({'; '.join(self._doubt(s))})" for s in pages if self._doubt(s)]
         if doubtful:
-            reasons.append("Lesung unsicher auf " + ", ".join(doubtful))
+            reasons.append("Lesung unsicher: " + ", ".join(doubtful))
         if d.filing is not None and not d.filing.current:
             reasons.append("nach der Ablage geändert - der nächste 'scan lauf' legt es neu ab")
         return reasons, cmds
@@ -153,7 +161,7 @@ class ReviewHtml:
         if view.answer is None:
             return f"noch nicht gelesen (lokale Klasse: {view.kind})"
         if view.kind == "unklar":
-            what = str(view.field("beschreibung")).strip()
+            what = str(self._field(s, "beschreibung")).strip()
             return "die Lesung ist unsicher" + (f": {what}" if what else "")
         return "Inhalt, aber in keinem Dokument (die Ordnung hat die Seite nicht untergebracht)"
 
@@ -184,7 +192,7 @@ class ReviewHtml:
     def _document(self, d) -> str:
         pages = self.acc.document_pages(d.nr)
         reasons, _ = self._doc_attention(d)
-        meta = [d.sender, d.date, f"{len(pages)} Seite(n)", f"Sicherheit {d.confidence}"]
+        meta = [d.sender, d.date, f"{len(pages)} Seite(n)"]
         if d.expected:
             meta.append(f"erwartet {d.expected}")
         if d.missing:
@@ -192,6 +200,7 @@ class ReviewHtml:
         if d.by_hand:
             meta.append("von Hand")
         meta_html = " &middot; ".join(esc(m) for m in meta if m)
+        meta_html += f' &middot; <span class="conf {esc(d.confidence)}">Sicherheit {esc(d.confidence)}</span>'
         extra = ""
         if d.note:
             extra += f'<p class="note">{esc(d.note)}</p>'
@@ -200,7 +209,7 @@ class ReviewHtml:
             state = "" if d.filing.current else " (veraltet: nach der Ablage geändert)"
             extra += (f'<p class="filed">Abgelegt: <a href="{esc(link)}">{esc(d.filing.path)}</a> '
                       f'<span class="mono">{esc(d.filing.sha256[:8])}</span>{esc(state)}</p>')
-        cls = "doc attention" if reasons else "doc"
+        cls = "doc attention" if reasons else "doc soft" if d.confidence == "mittel" else "doc"
         conf = f" conf-{esc(d.confidence)}"
         return (f'<article class="{cls}{conf}" id="D{d.nr}"><h4>D{d.nr} &middot; {esc(d.title or "(ohne Titel)")}'
                 f"</h4><p class=\"meta\">{meta_html}</p>{extra}"
@@ -227,8 +236,9 @@ class ReviewHtml:
             parts.append(f'<div class="slip"><p>{name}</p><div class="pages">'
                          f'{"".join(self._figure(s) for s in slip)}</div>{fix}</div>')
         return self._section("trenner", f"Trennblätter ({len(slips)})",
-                             "<p>Das Kürzel eines Trennblatts gilt für die Dokumente davor"
-                             + (" (Einstellung 'danach')" if self.acc.chunks.mode == "danach" else " (Einstellung 'davor': für die danach)")
+                             "<p>Das Kürzel eines Trennblatts gilt für die Dokumente "
+                             + ("davor (Einstellung 'danach')" if self.acc.chunks.mode == "danach"
+                                else "danach (Einstellung 'davor')")
                              + ".</p>" + "".join(parts))
 
     def _sorted_out(self) -> str:
@@ -283,20 +293,21 @@ class ReviewHtml:
         view = self.views[s.position]
         feed = place.feed
         edge = self.thumbnails.LARGE if large else self.thumbnails.EDGE
+        rotation = self._rotation(s)
         try:
-            jpeg = self.thumbnails.jpeg(s.hash, self.store.raw_path(feed), place.number, s.rotation, edge)
+            jpeg = self.thumbnails.jpeg(s.hash, self.store.raw_path(feed), place.number, rotation, edge)
             img = (f'<img src="data:image/jpeg;base64,{base64.b64encode(jpeg).decode("ascii")}" '
                    f'alt="Seite {esc(s.ref)}">')
         except (LocalScanError, OSError) as e:
             self.warnings.append(f"Vorschau von {s.ref} fehlt: {e}")
             img = f'<div class="noimg">Vorschau fehlt: {esc(e)}</div>'
         flags = []
-        printed = view.field("seite", None)
+        printed = self._field(s, "seite", None)
         if printed not in (None, ""):
-            total = view.field("seiten_gesamt", None)
+            total = self._field(s, "seiten_gesamt", None)
             flags.append(("", f"S. {printed}" + (f"/{total}" if total not in (None, "") else "")))
-        if s.rotation:
-            flags.append(("", f"gedreht {s.rotation}°"))
+        if rotation:
+            flags.append(("", f"gedreht {rotation}°"))
         disposition = self.plan.disposition(s.hash)
         if s.source == "hand" or (disposition is not None and disposition.by_hand):
             flags.append(("hand", "von Hand"))
@@ -316,11 +327,26 @@ class ReviewHtml:
                 + (f'<span class="why">{esc("; ".join(doubt))}</span>' if doubt else "")
                 + "</figcaption></figure>")
 
+    def _field(self, s, name: str, default=""):
+        """a field of the reading of record (PageVerdict.reading - not simply the last reading)"""
+        reading = PageVerdict.reading(self.places[s.position].record)
+        if reading is None:
+            return default
+        value = reading.answer.get(name, default)
+        return default if value is None else value
+
+    def _rotation(self, s) -> int:
+        """manual rotation of the plan, else the rotation of the reading of record (PageVerdict.rotation)"""
+        disposition = self.plan.disposition(s.hash)
+        if disposition is not None and disposition.rotation is not None:
+            return disposition.rotation
+        return PageVerdict.rotation(self.places[s.position].record) % 360
+
     def _doubt(self, s) -> list[str]:
         record = self.places[s.position].record
         reason = PageVerdict.doubt(record)
         found = [reason] if reason else []
-        legibility = str(self.views[s.position].field("lesbarkeit")).strip()
+        legibility = str(self._field(s, "lesbarkeit")).strip()
         if legibility and legibility != "gut":
             found.append(f"Lesbarkeit {legibility}")
         return found

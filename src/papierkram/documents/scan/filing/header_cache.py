@@ -1,6 +1,7 @@
-"""The cached header calls (scan/koepfe/<key>.json). key = sha256 over the ordered page hashes, the header
-prompt version and the model: the same pages in the same order never cost a second call; a regrouped document
-(other pages or order) costs exactly one small text call."""
+"""The cached header calls (scan/koepfe/<key>.json). key = sha256 over the header prompt version, the model, the
+sha256 of the exact transcript sent and the ordered page hashes: the same pages in the same order with the same
+readings never cost a second call; a regrouped document (other pages or order) or a page read again later costs
+exactly one small text call."""
 from __future__ import annotations
 
 import hashlib
@@ -16,8 +17,9 @@ class HeaderCache:
         self.folder = paths.headers
 
     @staticmethod
-    def key(pages: tuple[str, ...] | list[str], model: str, prompt_version: int = HeaderPrompt.VERSION) -> str:
-        seed = "\n".join([f"kopf v{prompt_version}", model, *pages])
+    def key(pages: tuple[str, ...] | list[str], model: str, text_sha256: str,
+            prompt_version: int = HeaderPrompt.VERSION) -> str:
+        seed = "\n".join([f"kopf v{prompt_version}", model, text_sha256, *pages])
         return hashlib.sha256(seed.encode()).hexdigest()
 
     def path(self, key: str):

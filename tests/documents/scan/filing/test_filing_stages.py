@@ -4,6 +4,7 @@ transcriber seam. Header cache (second run no call, changed order one call), bud
 scan provenance, cost and label, rerun files nothing twice, a blocked feed filed locally with no call, the label
 in hindsight and a hand-set label left alone. Invented data only."""
 import io
+from dataclasses import replace
 from decimal import Decimal
 from unittest import mock
 
@@ -15,6 +16,7 @@ from papierkram.core.data_dir import DataDir
 from papierkram.documents.archive.archive_session import ArchiveSession
 from papierkram.documents.archive.chunk_service import ChunkService
 from papierkram.documents.archive.document_store import DocumentStore
+from papierkram.documents.intake.bank_rule import BankRule
 from papierkram.documents.scan.ai.scan_client_factory import ScanClientFactory
 from papierkram.documents.scan.grouping.plan_document import PlanDocument
 from papierkram.documents.scan.grouping.scan_plan import ScanPlan
@@ -161,6 +163,53 @@ class FilingStagesTest(ScanSpineCase):
         _, fake = self.run_all()
         self.assertEqual([], fake.requests)
         self.assertEqual(2, len(self.archived()))
+
+    def test_statement_like_transcript_gets_no_header_call(self):
+        self.feed(self.quick, "Scan2026-01-05_101500.pdf", pages=2, seed=0)
+        statement = FakeScanClient.page(transkript="Kontoauszug Nr. 3 Konto-Nr. 4711 Endsaldo 5,00 EUR")
+        self.run_all("--bis", "seiten", reading=FakeScanClient({"1.1": statement}))
+        self.plan_documents(["1.1"], ["1.2"])
+        data, fake = self.run_all()
+        self.assertEqual(1, len(fake.requests), "only the normal document gets a header call")
+        self.assertNotIn("Kontoauszug", fake.requests[0].extracted.text)
+        self.assertEqual(1, data["kopf"]["zahlen"]["Bankunterlage: Kopf ohne API"])
+        self.assertEqual(2, data["ablegen"]["zahlen"]["abgelegt"], data["ablegen"])
+        d1 = self.plan().document(1)
+        doc = next(d for d in self.archived() if d.sha256 == d1.filing.sha256)
+        self.assertIn("Kopf ohne API", doc.header.scan_hinweis)
+        self.assertIn("Endsaldo", doc.text)
+        self.assertEqual("Beispielrechnung", doc.header.titel)
+        normal = next(d for d in self.archived() if d.sha256 != d1.filing.sha256)
+        self.assertNotIn("Bankunterlage", normal.header.scan_hinweis)
+        _, fake = self.run_all()
+        self.assertEqual([], fake.requests)
+
+    def test_released_statement_gets_its_header_call(self):
+        self.feed(self.quick, "Scan2026-01-05_101500.pdf", pages=1, seed=0)
+        statement = FakeScanClient.page(transkript="Kontoauszug Nr. 3 Konto-Nr. 4711 Endsaldo 5,00 EUR")
+        self.run_all("--bis", "seiten", reading=FakeScanClient({"1.1": statement}))
+        self.plan_documents(["1.1"])
+        asked = []
+
+        def released(rule, sha256):
+            asked.append(sha256)
+            return True
+        with mock.patch.object(BankRule, "is_released", released):
+            data, fake = self.run_all()
+        self.assertEqual(1, len(fake.requests), "released by Gunnar: the header call is made")
+        self.assertEqual([self.plan().document(1).filing.sha256], asked, "asked for the archived PDF's sha256")
+
+    def test_reread_page_gets_a_new_header(self):
+        self.two_documents()
+        self.run_all("--bis", "gruppen")
+        store = self.store()
+        record = store.place("1.2").record
+        reading = record.readings[-1]
+        answer = dict(reading.answer, transkript="neu gelesen 99,00 EUR")
+        store.save_page(record.with_reading(replace(reading, answer=answer)))
+        _, fake = self.run_all("--bis", "gruppen")
+        self.assertEqual(1, len(fake.requests), "only the document of the re-read page")
+        self.assertIn("neu gelesen", fake.requests[0].extracted.text)
 
     def test_blocked_feed_filed_locally_without_any_call(self):
         self.feed(self.quick / "lokal", "Scan2026-01-05_121500.pdf", pages=2, seed=5)
