@@ -92,6 +92,23 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
    `papierkram dokumente entfernen --wiederzulassen <id>` (`--liste` zeigt den Vermerk).
 9. **Bericht** (unten). Importe sichern selbst; sonst nichts weiter anstoßen.
 
+## Ein Scan-Stapel liegt im Eingang
+
+Rohe Scanner-Einzüge (`Scan<Datum>_<Zeit>.pdf`, Seiten ohne Textebene, Trennzettel zwischen den Haufen) lässt `papierkram eingang`
+liegen („Scan-Stapel - wird von 'papierkram scan lauf' verarbeitet“); sie gehören zu `papierkram scan lauf` (`docs/scan.md`).
+
+1. **Erst die Vorschau:** `papierkram scan lauf --dry-run` (sendet nichts, kopiert nichts). Gunnar nennen: Stapel, Seiten, gesperrte
+   Stapel (aus `lokal/`, privater Name, Bankregel: nie an die API), geschätzte Kosten. Ein Scan hat keine Textebene: auf Bankdateien
+   und Vertrauliches im normalen Eingang achten und Gunnar fragen.
+2. **Den bezahlten Lauf nie von selbst:** `papierkram scan lauf` (Geld, jedes Seitenbild geht an die API) nur nach Gunnars Ja zu dieser
+   Schätzung; Kostendeckel `--budget USD` auf seinen Betrag, bei großen Stapeln `--parallel 8`, `--gruendlich` nur auf sein Wort.
+   Endet der Lauf am Budget, ein neuer Lauf macht aus dem Cache weiter und zahlt nichts doppelt: Gunnar fragen, nicht selbst erhöhen.
+3. **Danach `papierkram scan stand` und die Prüfseite `daten\scan\pruefung.html`:** berichten, wie viele Dokumente abgelegt wurden,
+   wie viele Seiten leer oder Sichtschutz waren, die Trennzettel mit ihrem Kürzel, fehlende Seiten (`scan_hinweis`), unklare Seiten und
+   Dokumente mit offenem Bereich (Zettel noch nicht gescannt), dazu den Pfad der Prüfseite.
+4. **Nie eine Gruppierung von sich aus ändern:** `scan trennen|verbinden|seite|trenner` und `dokumente bereich` nur auf Gunnars
+   Entscheidung (sie ändern den Plan und ersetzen ein abgelegtes Dokument). Nie von Hand in `daten\scan\` schreiben.
+
 ## Bericht an Gunnar (deutsch, knapp)
 
 - Eine Zeile: wie viele Dokumente abgelegt, wie viele schon da (davon als Fassung abgelegt),

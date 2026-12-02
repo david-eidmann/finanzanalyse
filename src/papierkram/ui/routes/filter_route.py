@@ -1,5 +1,6 @@
 """GET /api/filter - the complete choices of the search filters with their paper counts (ArchiveStatistics).
-'key' of a tag or sender is what /api/dokumente takes as 'tag' / 'absender'."""
+'key' of a tag or sender is what /api/dokumente takes as 'tag' / 'absender'; 'bereiche' the chunk labels
+present ('bereich' is what /api/dokumente takes), 'bereich_offen' the papers whose slip is not scanned yet."""
 from __future__ import annotations
 
 from ...documents.archive.archive_statistics import ArchiveStatistics
@@ -27,5 +28,7 @@ class FilterRoute(Route):
                 "absender": [{"absender": f.label, "key": f.key, "anzahl": f.count} for f in stats.by_sender()],
                 "jahre": [{"jahr": int(f.key), "anzahl": f.count} for f in stats.by_year()],
                 "herkunft": [{"art": f.key, "titel": f.label, "anzahl": f.count} for f in stats.by_origin()],
+                "bereiche": [{"bereich": f.key, "titel": f.label, "anzahl": f.count} for f in stats.by_chunk()],
+                "bereich_offen": stats.open_chunks(),
             }
         return JsonResponse.of(data)

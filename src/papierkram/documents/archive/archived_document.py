@@ -51,6 +51,10 @@ class ArchivedDocument:
     main_sha: str = ""                       # the main document of a valid version, "" = shown on its own
     version_count: int = 0                   # valid versions of this (main) document
     version_files: tuple["ArchivedDocument", ...] = field(default=(), repr=False)   # those versions
+    chunk: str = ""                          # bereich: abbreviation of the separator slip, "" = none
+    chunk_text: str = ""                     # bereich_text
+    chunk_open: bool = False                 # bereich_offen: separator not scanned yet
+    scan_note: str = ""                      # scan_hinweis
 
     @property
     def is_version(self) -> bool:
@@ -90,10 +94,18 @@ class ArchivedDocument:
         return tuple(dict.fromkeys(a for d in self.members for a in d.akten))
 
     def line(self) -> str:
-        """one line for lists: id prefix, date, sender - title, tags (of the whole paper)"""
+        """one line for lists: id prefix, date, sender - title, tags (of the whole paper), chunk label"""
         head = " - ".join(t for t in (self.sender, self.title) if t) or self.original_name
         tags = f"  [{', '.join(self.paper_tags)}]" if self.paper_tags else ""
-        return f"{self.sha256[:8]}  {self.date:%d.%m.%Y}  {head}{tags}{self.versions_note()}"
+        chunk = f"  (Bereich {self.chunk_label})" if self.chunk_label else ""
+        return f"{self.sha256[:8]}  {self.date:%d.%m.%Y}  {head}{tags}{chunk}{self.versions_note()}"
+
+    @property
+    def chunk_label(self) -> str:
+        """'V1', 'V1 Vogler Ordner', 'offen' (separator not scanned yet) or "" (no label)"""
+        if self.chunk_open:
+            return "offen"
+        return " ".join(t for t in (self.chunk, self.chunk_text) if t)
 
     def versions_note(self) -> str:
         """' (+1 Fassung)' on a main document, ' (Fassung von 1a2b3c4d)' on a version, else """""
@@ -119,4 +131,6 @@ class ArchivedDocument:
                 "herkunft": [p.to_dict() for p in self.origins], "textabdruck": self.text_fingerprint,
                 "fassung_von": self.version_of, "nicht_fassung_von": list(self.not_version_of),
                 "hauptdokument": self.main_sha or None, "anzahl_fassungen": self.version_count,
-                "papier_tags": list(self.paper_tags), "papier_akten": list(self.paper_akten)}
+                "papier_tags": list(self.paper_tags), "papier_akten": list(self.paper_akten),
+                "bereich": self.chunk, "bereich_text": self.chunk_text, "bereich_offen": self.chunk_open,
+                "scan_hinweis": self.scan_note}

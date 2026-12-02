@@ -1,7 +1,8 @@
 """papierkram eingang [--dry-run] [--lokal] [--budget USD] [--limit N] [--parallel N] [--modell ID] [--nochmal]
 [--ausfuehrlich] [--json]: everything Gunnar dropped, sorted (InboxSorter) - the quick inbox (core/
 quick_inbox.py, its lokal/ never to the API), daten/inbox/ and daten/inbox/dokumente/ (with lokal/). Bank
-files go to the bank import, the rest through the document intake; what neither takes stays, named.
+files go to the bank import, raw scanner feeds stay for 'papierkram scan lauf' (named as their own way), the
+rest goes through the document intake; what neither takes stays, named.
 The options of the intake (IntakeOptions) apply to the archive part; --dry-run to both parts.
 One run lock (the archive's, ArchiveRunLock) for the whole real run, taken before anything is collected."""
 from __future__ import annotations
@@ -27,10 +28,11 @@ class EingangCommand(Command):
         with intake.run_lock():         # busy: stops before anything is collected, imported or sent
             if not args.dry_run:
                 sorter.ensure_folders()
-            bank, documents = sorter.split(sorter.collect())
+            scans, sources = sorter.split_scans(sorter.collect())
+            bank, documents = sorter.split(sources)
             sorter.bank(bank)
             report = intake.run(documents, collector.notes, collector.boilerplate, collector.not_filed)
-        sort = InboxSortReport(ctx.data_dir, quick, bank, report, args.dry_run)
+        sort = InboxSortReport(ctx.data_dir, quick, bank, report, args.dry_run, scans)
         if sort.imported_any:
             ctx.backup_if_due()
         empty = (f"Gunnar, der Eingang ist leer ({sort.folders()})." if not sort.routes

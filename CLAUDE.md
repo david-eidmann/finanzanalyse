@@ -1,7 +1,7 @@
 # Regeln für Agenten in diesem Repo
 
 Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/modules.md`.
-Überblick und Kommandos: `README.md`. Browser-Ansicht `papierkram ui`: `docs/ui.md`.
+Scan-Stapel (`scan lauf`): `docs/scan.md`. Überblick und Kommandos: `README.md`. Browser-Ansicht `papierkram ui`: `docs/ui.md`.
 Das Programm heißt Papierkram, das Kommando `papierkram`; `finanz` ist ein gleichwertiger Alias (der
 Repo-Ordner behält seinen alten Namen).
 
@@ -21,6 +21,10 @@ Repo-Ordner behält seinen alten Namen).
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` und `inbox/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
   ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`).
+- **`scan lauf` ohne `--dry-run`** (`docs/scan.md`) ist ein echter API-Aufruf: er sendet jedes Seitenbild an die API und kostet Geld,
+  nur auf Gunnars Anweisung (erst `--dry-run`, Schätzung nennen). `inbox/lokal/` und `--lokal` gehen nie an die API.
+- **Nie von Hand in `daten/scan/`** (Rohstapel, Seitenspeicher, Plan, Kostenbuch): nur über `papierkram`. `scan trennen|verbinden|seite|trenner`
+  ändern den Plan und ersetzen ein schon abgelegtes Dokument im Archiv: nur auf Gunnars Wort, nie ein Gruppieren von sich aus.
 - **`dokumente entfernen --ja`** (löscht Original und Begleitdatei aus dem Archiv) nur auf Gunnars ausdrückliche
   Anweisung für benannte Dokumente oder eine benannte Auswahl; vorher die Vorschau (ohne `--ja`) zeigen.
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.

@@ -2,7 +2,9 @@
 with 'gefunden_in_fassung'; only the page's documents are loaded, excerpts only for the page).
 
 Parameters (all optional): q, tag (repeatable, the facet key, AND, includes what it umfasst), akte, absender
-(the sender facet key), jahr, von, bis, herkunft (mail|datei|eingang|ohne), frist=1, zu_tun=1,
+(the sender facet key), jahr, von, bis, herkunft (mail|datei|eingang|scan|ohne), bereich (a chunk abbreviation
+as /api/filter names it, case-insensitive; 'offen': the papers whose separator slip is not scanned yet), frist=1,
+zu_tun=1,
 status (offen|ueberfaellig|erledigt), sort (relevanz|datum_ab|datum_auf|eingang_ab), seite (1..), groesse (10..100).
 q has at most MAX_TEXT characters (and FtsExpression allows 12 distinct words); the excerpts of the page are cut
 within UiServices.snippet_seconds (SnippetBudget) - a hit after that comes without one ("ausschnitt": null)."""
@@ -26,7 +28,8 @@ from ..ui_services import UiServices
 class DocumentsRoute(Route):
     pattern = "/api/dokumente"
     query_params = frozenset({"q", "tag", "akte", "absender", "jahr", "von", "bis", "herkunft", "frist", "zu_tun",
-                              "status", "sort", "seite", "groesse"})
+                              "status", "sort", "seite", "groesse", "bereich"})
+    CHUNK_OPEN = "offen"        # bereich=offen: the papers whose separator slip is not scanned yet
     SORTS = {"relevanz": "relevance", "datum_ab": "date_desc", "datum_auf": "date_asc", "eingang_ab": "received_desc"}
     PAGE_SIZE, MIN_SIZE, MAX_SIZE, MAX_PAGE = 25, 10, 100, 100_000
     MAX_TEXT = 200
@@ -70,9 +73,11 @@ class DocumentsRoute(Route):
             start, end = dt.date(number, 1, 1), dt.date(number, 12, 31)
             date_from = max(date_from, start) if date_from else start
             date_to = min(date_to, end) if date_to else end
+        chunk = (request.one("bereich", "") or "").strip()
         return PaperFilter(akte=request.one("akte", "") or "", sender_key=request.one("absender", "") or "",
                            date_from=date_from, date_to=date_to, origin=request.one("herkunft", "") or "",
-                           has_deadline=request.flag("frist"), needs_action=request.flag("zu_tun"))
+                           has_deadline=request.flag("frist"), needs_action=request.flag("zu_tun"),
+                           chunk="" if chunk == self.CHUNK_OPEN else chunk, chunk_open=chunk == self.CHUNK_OPEN)
 
     def sort(self, value: str | None) -> str | None:
         if value is None or value == "":

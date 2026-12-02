@@ -296,7 +296,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
   const POLL_MS = 1500;
 
   const LABELS = {
-    herkunft: { mail: 'Mail', datei: 'Datei/Ordner', eingang: 'Eingang', ohne: 'ohne Angabe' },
+    herkunft: { mail: 'Mail', datei: 'Datei/Ordner', eingang: 'Eingang', scan: 'Scan-Stapel', ohne: 'ohne Angabe' },
     status: { offen: 'offen', ueberfaellig: 'überfällig', erledigt: 'erledigt',
       bei_eingang_verstrichen: 'bei Eingang verstrichen' },
     // /api/fristen sends the German display text as status; map it back to the key for styling.
@@ -715,6 +715,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         p.absender,
         p.datum ? null : 'ohne Datum (Eingang)',
         p.herkunft && p.herkunft.length ? 'aus ' + fmt.herkunft(p.herkunft) : null,
+        p.bereich ? 'Bereich ' + p.bereich : null,
         p.seiten ? fmt.count(p.seiten, 'Seite', 'Seiten') : null,
         p.endung ? p.endung.toUpperCase() : null,
       ], ' · ')),
@@ -843,8 +844,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
   };
 
   // ----------------------------------------------------------------------- search
-  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
-  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'status', 'frist', 'zu_tun'];
+  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
+  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'status', 'frist', 'zu_tun'];
 
   // The facet lists change only when the index changes; load them once per page load.
   let filterPromise = null;
@@ -908,6 +909,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         von: (v) => 'ab ' + fmt.date(v),
         bis: (v) => 'bis ' + fmt.date(v),
         herkunft: (v) => 'Herkunft: ' + (LABELS.herkunft[v] || v),
+        bereich: (v) => v === 'offen' ? 'Bereich offen' : 'Bereich: ' + name('bereiche', 'bereich', v, 'titel'),
         status: (v) => 'Zustand: ' + (LABELS.status[v] || v),
         frist: () => 'mit Frist oder Fälligkeit',
         zu_tun: () => 'mit Handlungsbedarf',
@@ -962,6 +964,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         field('f-von', 'Datum ab', date('f-von', 'von')),
         field('f-bis', 'Datum bis', date('f-bis', 'bis')),
         field('f-herkunft', 'Herkunft', select('f-herkunft', 'herkunft', 'jede Herkunft', (f.herkunft || []).map((x) => ({ value: x.art, text: (x.titel || x.art) + ' (' + fmt.num(x.anzahl) + ')' })))),
+        field('f-bereich', 'Bereich (Trennzettel)', select('f-bereich', 'bereich', 'jeder Bereich', (f.bereiche || []).map((b) => ({ value: b.bereich, text: b.titel + ' (' + fmt.num(b.anzahl) + ')' })).concat(f.bereich_offen ? [{ value: 'offen', text: 'offen - Trennzettel fehlt (' + fmt.num(f.bereich_offen) + ')' }] : []))),
         field('f-status', 'Zustand der Fristen', select('f-status', 'status', 'egal', ['offen', 'ueberfaellig', 'erledigt'].map((s) => ({ value: s, text: LABELS.status[s] })))),
         check('f-frist', 'frist', 'mit Frist oder Fälligkeit'),
         check('f-zutun', 'zu_tun', 'mit Handlungsbedarf'));
@@ -1074,6 +1077,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         extra(d.papier_akten, d.akten).length ? h('div', { class: 'small muted' }, 'aus anderen Fassungen: ' + extra(d.papier_akten, d.akten).join(', ')) : null);
       add('Referenzen', (d.referenzen || []).map((r) => h('div', null, h('span', { class: 'muted' }, r.art + ': '), r.wert)));
       add('Seiten', fmt.num(d.seiten));
+      add('Bereich', d.bereich_offen ? 'offen (Trennzettel noch nicht gescannt)' : [d.bereich, d.bereich_text].filter(Boolean).join(' '));
+      add('Scan-Hinweis', d.scan_hinweis);
       add('Datei', d.datei, d.endung ? ' (' + d.endung.toUpperCase() + (d.groesse ? ', ' + fmt.bytes(d.groesse) : '') + ')' : null);
       const delivered = DocumentView.deliveredName(d);
       add('Geliefert als', delivered && delivered !== d.datei ? delivered : null);

@@ -23,7 +23,14 @@ boilerplate_applies: the source was found by a folder walk or is a mail attachme
 boilerplate names ([beipack], BoilerplateNames) apply, also to the members of a ZIP it is; False
 for the drop zone and files given by name (never left out by their name).
 private_name: the pattern of Gunnar's private name list (PrivateNames) its file name hit - set by the
-intake, which then makes the source local (never to the API); '' = no hit."""
+intake, which then makes the source local (never to the API); '' = no hit.
+prepared: the source brings its own finished transcription result (a document cut out of scanner
+feeds: transcript from the per-page cache, header from a cached header call). The intake makes no
+call for it - no transcriber, no API gate, no limits, no cost estimate, no key, not counted against
+--limit or the budget - and stores it as it stores a transcribed one (HeaderBuilder.transcribed,
+presets, Akten by reference numbers, provenance, slug); every other rule applies (already archived,
+removed earlier, twin, run lock, list 'nicht aufgenommen'). An API result (quelle 'api') is refused for
+a local source and below a lokal/ folder (fail closed). It never takes the version shortcut (IntakePlanner)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
@@ -35,6 +42,7 @@ from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_key import NotFiledKey
 from ..notfiled.not_filed_reason import NotFiledReason
 from ..transcription.transcription_hints import TranscriptionHints
+from ..transcription.transcription_result import TranscriptionResult
 from .intake_presets import IntakePresets
 
 
@@ -60,6 +68,7 @@ class IntakeSource:
     member_path: str = ""                # a ZIP member: its path inside that archive (see above)
     boilerplate_applies: bool = False   # found by a folder walk or in a mail (see above)
     private_name: str = ""              # the private-name pattern its file name hit (see above)
+    prepared: TranscriptionResult | None = None   # its finished transcription result, no call (see above)
 
     def not_filed(self, reason: NotFiledReason, reason_text: str, sha256: str = "") -> NotFiledEntry:
         """this source as an entry of the list 'nicht aufgenommen' (its key: source_key of the entry;

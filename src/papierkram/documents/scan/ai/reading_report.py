@@ -1,0 +1,58 @@
+"""What one ReadingRun did: counts per outcome, cost, paid failures and API errors with page refs, the
+disagreements of second readings, and why it stopped early (budget, key refused, repeated API errors)."""
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass, field
+from decimal import Decimal
+
+
+@dataclass
+class ReadingReport:
+    counts: Counter = field(default_factory=Counter)
+    usd: Decimal = Decimal(0)
+    failures: list[tuple[str, str, str]] = field(default_factory=list)      # (ref, stage, reason)
+    flags: list[tuple[str, str]] = field(default_factory=list)              # (ref, disagreement)
+    stopped: str | None = None
+    failed: bool = False
+    seconds: float = 0.0
+
+    LABELS = (
+        ("geprueft_leer", "geprüft: leer/Sichtschutz"),
+        ("geprueft_inhalt", "geprüft: Inhalt/unklar"),
+        ("gelesen", "gelesen"),
+        ("geklaert", "zweitgelesen"),
+        ("bezahlt_gescheitert", "bezahlt, aber unbrauchbar"),
+        ("api_fehler", "API-Fehler (nicht bezahlt)"),
+        ("aufgegeben", "aufgegeben nach wiederholtem Scheitern"),
+        ("gesperrt", "gesperrt, nie gesendet"),
+        ("leer_sicher", "sicher leer, nicht gesendet"),
+        ("fertig", "schon im Cache, nichts zu tun"),
+        ("offen", "offen (Lauf vorzeitig beendet)"),
+    )
+
+    def add_usd(self, usd: str) -> None:
+        if usd:
+            self.usd += Decimal(usd)
+
+    def lines(self) -> list[str]:
+        parts = [f"{label}: {self.counts[key]}" for key, label in self.LABELS if self.counts[key]]
+        lines = ["; ".join(parts) if parts else "keine Seite zu bearbeiten",
+                 f"Kosten dieses Laufs: {self.usd.quantize(Decimal('0.01'))} USD"]
+        for ref, stage, reason in self.failures[:20]:
+            lines.append(f"Seite {ref} ({stage}): {reason}")
+        if len(self.failures) > 20:
+            lines.append(f"... und {len(self.failures) - 20} weitere Fehlschläge")
+        for ref, flag in self.flags[:20]:
+            lines.append(f"Seite {ref}: Zweitlesung weicht ab - {flag}")
+        if len(self.flags) > 20:
+            lines.append(f"... und {len(self.flags) - 20} weitere Abweichungen (siehe Prüfseite)")
+        if self.stopped:
+            lines.append(f"Angehalten: {self.stopped}")
+        return lines
+
+    def to_dict(self) -> dict:
+        return {"anzahl": dict(sorted(self.counts.items())), "usd": str(self.usd.quantize(Decimal('0.000001'))),
+                "fehlschlaege": [{"seite": r, "stufe": s, "grund": g} for r, s, g in self.failures],
+                "abweichungen": [{"seite": r, "abweichung": f} for r, f in self.flags],
+                "angehalten": self.stopped, "fehler": self.failed, "sekunden": round(self.seconds, 1)}

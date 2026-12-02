@@ -2,11 +2,14 @@
 
 Reading: an unknown key, a missing key, a wrong type, a bad date or an id that is not 64 hex is a
 SidecarError naming the file and the key ('herkunft[2].pfad'). Writing: fixed key order, optional
-keys (datum, betrag_cent, faellig, frist, seiten, nur_lokal, textabdruck, fassung_von,
-nicht_fassung_von, referenzen, herkunft, transkription.kosten_usd, transkription.stand; in a
-[[herkunft]] every key but art
-and pfad) omitted when empty, required text keys written as "" - so read -> write of an untouched
-sidecar is byte-identical.
+keys (datum, bereich, bereich_text, bereich_offen, betrag_cent, faellig, frist, seiten, scan_hinweis,
+nur_lokal, textabdruck, fassung_von, nicht_fassung_von, referenzen, herkunft, transkription.kosten_usd,
+transkription.stand; in a [[herkunft]] every key but art and pfad - and seiten of art scan) omitted
+when empty, required text keys written as "" - so read -> write of an untouched sidecar is
+byte-identical (also of one written before an optional key existed).
+The chunk label (bereich, bereich_text, bereich_offen: where the paper lies) follows akten - it is
+filing like the Akten; scan_hinweis follows seiten - it is about the pages. bereich_offen is written
+only when true and never together with a bereich or bereich_text (open = the label is not known yet).
 Comments ('#', on their own line or after a value) are read into DocumentHeader.kommentare and
 written as comment lines at the top of the header: a hand note survives every program write, it
 only moves there. Integers must fit the index (signed 64 bit)."""
@@ -34,8 +37,9 @@ class SidecarHeaderCodec:
     FINGERPRINT = re.compile(r"^[0-9a-f]{" + str(FieldFingerprint.LENGTH) + r"}$")
     REQUIRED = ("id", "original", "eingang", "absender", "titel", "zusammenfassung", "tags", "akten",
                 "frist_text", "handlungsbedarf", "transkription")
-    OPTIONAL = ("datum", "betrag_cent", "faellig", "frist", "seiten", "nur_lokal", "textabdruck", "fassung_von",
-                "nicht_fassung_von", "referenzen", "herkunft")
+    OPTIONAL = ("datum", "bereich", "bereich_text", "bereich_offen", "betrag_cent", "faellig", "frist", "seiten",
+                "scan_hinweis", "nur_lokal", "textabdruck", "fassung_von", "nicht_fassung_von", "referenzen",
+                "herkunft")
     TRANSCRIPTION_KEYS = ("quelle", "modell", "prompt_version", "datum", "input_tokens", "output_tokens")
     COST = re.compile(r"^[0-9]{1,9}(\.[0-9]{1,12})?$")     # transkription.kosten_usd: decimal text, USD
     INT_MIN, INT_MAX = -2 ** 63, 2 ** 63 - 1   # what the index (SQLite INTEGER) can hold
@@ -57,9 +61,12 @@ class SidecarHeaderCodec:
         for tag in tags:
             if not TagKey.is_valid(tag):
                 raise self._error("tags", f"{tag!r} hat keine Buchstaben oder Ziffern")
-        nur_lokal = data.get("nur_lokal", False)
-        if not isinstance(nur_lokal, bool):
-            raise self._error("nur_lokal", "true oder false erwartet")
+        nur_lokal = self._opt_bool(data, "nur_lokal")
+        bereich, bereich_text = self._opt_str(data, "bereich", ""), self._opt_str(data, "bereich_text", "")
+        bereich_offen = self._opt_bool(data, "bereich_offen")
+        if bereich_offen and (bereich.strip() or bereich_text.strip()):
+            raise self._error("bereich_offen", "true verträgt sich nicht mit bereich/bereich_text "
+                                               "(offen = der Trennzettel ist noch nicht gescannt)")
         fassung_von = self._opt_sha(data, "fassung_von", sha)
         nicht_fassung_von = self._sha_list(data, "nicht_fassung_von", sha)
         if fassung_von and fassung_von in nicht_fassung_von:
@@ -68,13 +75,21 @@ class SidecarHeaderCodec:
             id=sha, original=self._str(data, "original"), eingang=self._date(data, "eingang"),
             datum=self._opt_date(data, "datum"), absender=self._str(data, "absender"),
             titel=self._str(data, "titel"), zusammenfassung=self._str(data, "zusammenfassung"),
-            tags=tuple(tags), akten=self._akten(data), betrag_cent=self._opt_int(data, "betrag_cent", None),
+            tags=tuple(tags), akten=self._akten(data), bereich=bereich, bereich_text=bereich_text,
+            bereich_offen=bereich_offen, scan_hinweis=self._opt_str(data, "scan_hinweis", ""),
+            betrag_cent=self._opt_int(data, "betrag_cent", None),
             faellig=self._opt_date(data, "faellig"), frist=self._opt_date(data, "frist"),
             frist_text=self._str(data, "frist_text"), handlungsbedarf=self._str(data, "handlungsbedarf"),
             referenzen=self._references(data), seiten=self._opt_int(data, "seiten", 0),
             nur_lokal=nur_lokal, textabdruck=self._opt_sha(data, "textabdruck", None), fassung_von=fassung_von,
             nicht_fassung_von=nicht_fassung_von, herkunft=self._provenances(data),
             transkription=self._transcription(data), kommentare=TomlComments.of(toml_text))
+
+    def _opt_bool(self, data: dict, key: str) -> bool:
+        value = data.get(key, False)
+        if not isinstance(value, bool):
+            raise self._error(key, "true oder false erwartet")
+        return value
 
     def _opt_sha(self, data: dict, key: str, own: str | None) -> str:
         """64 lower hex or "" (absent); own: the document's id, which the value must not be"""
@@ -112,7 +127,7 @@ class SidecarHeaderCodec:
         art = self._str(item, "art", prefix)
         if art not in Provenance.KINDS:
             raise self._error(prefix + "art", f"{art!r}: erlaubt {', '.join(Provenance.KINDS)}")
-        allowed = Provenance.MAIL_KEYS if art == Provenance.MAIL else Provenance.PATH_KEYS
+        allowed = Provenance.keys_of(art)
         unknown = sorted(set(item) - {"art", *allowed})
         if unknown:
             raise self._error(prefix + unknown[0], f"bei art {art!r} nicht erlaubt (erlaubt: {', '.join(allowed)})")
@@ -127,9 +142,16 @@ class SidecarHeaderCodec:
         pfad = self._str(item, "pfad", prefix)
         if not pfad:
             raise self._error(prefix + "pfad", "leer")
+        if art == Provenance.SCAN:
+            if "seiten" not in item:
+                raise self._error(prefix + "seiten", "fehlt")
+            seiten = self._str(item, "seiten", prefix)
+            if not Provenance.PAGES.match(seiten):
+                raise self._error(prefix + "seiten", f"{seiten!r}: Seiten des Scans erwartet, z. B. \"3-5,7\"")
+            return Provenance.scan(pfad, seiten, self._opt_datetime(item, "geaendert", prefix))
         return Provenance(art, pfad=pfad, geaendert=self._opt_datetime(item, "geaendert", prefix))
 
-    def _opt_str(self, data: dict, key: str, prefix: str) -> str:
+    def _opt_str(self, data: dict, key: str, prefix: str = "") -> str:
         return self._str(data, key, prefix) if key in data else ""
 
     def _opt_datetime(self, data: dict, key: str, prefix: str) -> dt.datetime | None:
@@ -249,12 +271,19 @@ class SidecarHeaderCodec:
         lines += [f"absender = {v(h.absender)}", f"titel = {v(h.titel)}",
                   f"zusammenfassung = {v(h.zusammenfassung)}", f"tags = {v(list(h.tags))}",
                   f"akten = {v(list(h.akten))}"]
+        for key in ("bereich", "bereich_text"):
+            if getattr(h, key):
+                lines.append(f"{key} = {v(getattr(h, key))}")
+        if h.bereich_offen:
+            lines.append("bereich_offen = true")
         for key in ("betrag_cent", "faellig", "frist"):
             if getattr(h, key) is not None:
                 lines.append(f"{key} = {v(getattr(h, key))}")
         lines += [f"frist_text = {v(h.frist_text)}", f"handlungsbedarf = {v(h.handlungsbedarf)}"]
         if h.seiten is not None:
             lines.append(f"seiten = {v(h.seiten)}")
+        if h.scan_hinweis:
+            lines.append(f"scan_hinweis = {v(h.scan_hinweis)}")
         if h.nur_lokal:
             lines.append("nur_lokal = true")
         for key in ("textabdruck", "fassung_von"):

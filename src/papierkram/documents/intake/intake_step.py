@@ -21,6 +21,11 @@ Akten folders: the document stored new in this run gets the Akten of all its tak
 run (takeover_akten), so the second Akte is not lost, while a later run still adds nothing to a
 document stored before.
 
+A source with a prepared result (IntakeSource.prepared) is stored like a transcribed one from that
+result, without a call; its cost was paid and recorded by whoever made it (the sidecar holds it,
+transkription.kosten_usd) - the run's report does not charge it again, and a failure to store it
+is no paid failure of this run.
+
 A version follower (same local text as an archived document or an earlier source of this run) is
 stored without an API call as a further version of the main (HeaderBuilder.version); when that
 main of this run was not stored (failed, budget, limit), the follower waits. A twin (same bytes)
@@ -167,10 +172,10 @@ class IntakeStep:
         source, r = p.source, p.result
         if p.outcome_error is not None:
             raise p.outcome_error
-        result = p.outcome
+        result = source.prepared if p.is_prepared else p.outcome
         if result is None:
             raise IntakeError(f"{source.path.name}: keine Abschrift erhalten - nichts gespeichert")
-        if result.quelle == "api":
+        if result.quelle == "api" and not p.is_prepared:
             self._charge(r, result.usage)
         base = self._with_places(self.builder.base(p.sha256, source.original_name, source.local, source.provenance,
                                                    p.fingerprint), source.more_provenance)

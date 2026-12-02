@@ -19,7 +19,7 @@ Schemaänderungen nur über `src/papierkram/db/migrations/NNNN_name.sql`. Nummer
 |---|---|
 | 0001-0099 | Fundament (Kerntabellen) |
 | 0100-0199 | banking |
-| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen, `0202` nicht aufgenommen, bezahlt gescheitert, gemessene Kosten je Abschrift) |
+| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen, `0202` nicht aufgenommen, bezahlt gescheitert, gemessene Kosten je Abschrift, `0203` Bereich (Trennzettel) und Herkunft `scan`) |
 | 0300-0399 | analysis |
 | 0400-0499 | contracts |
 | 0500-0599 | depot |
@@ -458,7 +458,7 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 - `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`; `ON DELETE SET NULL` auf `transaction_id`.
 - Der Vergleich `akte` gegen `buchung` deckt Beitragserhöhungen und Abweichungen zu den Unterlagen auf.
 
-## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` bis `0202`, leerbar)
+## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` bis `0203`, leerbar)
 
 Die Wahrheit liegt in den Dateien unter `daten/dokumente/` (`docs/archiv.md`): je Dokument das Original und
 die Begleitdatei `<name>.md` mit TOML-Kopf und Abschrift. Diese Tabellen sind nur ein Index davon;
@@ -469,7 +469,13 @@ der Dateien in `akten/`) gelöscht und neu angelegt: ein Index, es ging nichts v
 auch sie sind nur ein Spiegel der Begleitdateien (`[[herkunft]]`, `textabdruck`, `fassung_von`,
 `nicht_fassung_von`). Die Migration `0202` bringt `document_paid_failure` und `document_not_filed` - kein Spiegel, sondern das
 Gedächtnis des Eingangs (siehe dort); sie ergänzt `document.transcription_cost_usd`; `document_paid_failure` ersetzt die Tabelle `document_truncated_call` aus
-`0201` (die Zeilen werden mit Grund `abgeschnitten` übernommen, die alte Tabelle gelöscht).
+`0201` (die Zeilen werden mit Grund `abgeschnitten` übernommen, die alte Tabelle gelöscht). Die Migration `0203`
+ergänzt die Spalten des Bereichs (`chunk`, `chunk_text`, `chunk_open`, `scan_note`: Kopfschlüssel `bereich`,
+`bereich_text`, `bereich_offen`, `scan_hinweis`) und lässt die Herkunftsart `scan` zu: `document_origin` und
+`document_not_filed` werden dafür neu aufgebaut (die `CHECK`-Bedingung von `kind`/`origin_kind` lässt sich in SQLite
+nicht ändern), jede Zeile bleibt erhalten. Ein vor `0203` indiziertes Dokument kann die neuen Schlüssel nicht haben
+(der Leser hätte sie als unbekannt abgelehnt und die Datei nicht indiziert, das nächste Auffrischen liest sie): die
+Vorgaben `''`/`0` sind seine richtigen Werte, nichts muss neu gelesen werden.
 
 ### document
 
@@ -504,11 +510,15 @@ Ein Dokument je Zeile. Die Spalten entsprechen den Kopfschlüsseln der Begleitda
 | indexed_at | TEXT | ja | Zeitpunkt der Indizierung (UTC). |
 | text_fingerprint | TEXT | ja | `textabdruck`: Fingerabdruck der lokalen Textebene (64 Hex-Zeichen), `''` = keiner (Migration `0201`, Default `''`). |
 | version_of | TEXT | ja | `fassung_von`, wie die Begleitdatei es nennt: `id` des Hauptdokuments, `''` = kein Verweis (Migration `0201`, Default `''`). |
+| chunk | TEXT | ja | `bereich`: Kürzel des Trennzettels, wie geschrieben (`V1`), `''` = keiner (Migration `0203`, Default `''`). Filter (`PaperFilter.chunk`, `--bereich`) vergleichen ohne Groß-/Kleinschreibung. |
+| chunk_text | TEXT | ja | `bereich_text`: Text des Trennzettels (`Vogler Ordner`), `''` = keiner (Migration `0203`). |
+| chunk_open | INTEGER | ja | 0/1, Default 0: `bereich_offen` - aus einem Scan-Stapel, dessen Trennzettel noch nicht gescannt ist; nie zusammen mit einem `chunk` (`CHECK`). |
+| scan_note | TEXT | ja | `scan_hinweis`: fehlende Seiten, unsichere Gruppierung, `''` = keiner (Migration `0203`). |
 
 - `CHECK`: Länge und Zeichen von `sha256` (Hex), Datumsspalten per `date(x) IS x`, Zahlenspalten typeof-geprüft;
   `text_fingerprint` und `version_of` sind `''` oder 64 kleine Hex-Zeichen.
-- Index `(document_date)`; Teilindizes `ix_document_text_fingerprint` (`text_fingerprint`) und
-  `ix_document_version_of` (`version_of`), je nur für nicht leere Werte.
+- Index `(document_date)`; Teilindizes `ix_document_text_fingerprint` (`text_fingerprint`),
+  `ix_document_version_of` (`version_of`) und `ix_document_chunk` (`chunk`), je nur für nicht leere Werte.
 - `version_of` ist der Verweis, wie die Begleitdatei ihn sagt, nicht geprüft: ob er gilt (Ziel im Index, selbst
   keine Fassung), wertet die Leseseite aus (`docs/archiv.md`, „Fassungen“).
 
@@ -568,22 +578,22 @@ der jeweils anderen Art bleiben `''` bzw. `NULL`.
 |---|---|---|---|
 | sha256 | TEXT FK | ja | Dokument (`document.sha256`). |
 | position | INTEGER | ja | Reihenfolge im Kopf, >= 1. |
-| kind | TEXT | ja | `art`: `mail`, `datei` oder `eingang`. |
+| kind | TEXT | ja | `art`: `mail`, `datei`, `eingang` oder `scan` (Seiten aus einem Scanner-Rohstapel, Migration `0203`). |
 | mail_date | TEXT | nein | Bei `mail`: Tag der Mail (`datum`); `NULL` = unbekannt. |
 | sender | TEXT | ja | Bei `mail`: Absender (`absender`), sonst `''`. |
 | subject | TEXT | ja | Bei `mail`: Betreff (`betreff`), sonst `''`. |
-| attachment | TEXT | ja | Bei `mail`: Name des Anhangs in der Mail (`anhang`), sonst `''`. |
+| attachment | TEXT | ja | Bei `mail`: Name des Anhangs in der Mail (`anhang`); bei `scan`: die Seiten des Rohstapels in diesem Dokument (`seiten`, `3-5,7`) - der Teil der Quelle, wie ein Anhang der Teil einer Mail ist (bewusste Doppelnutzung statt einer weiteren Spalte in zwei Tabellen; `Provenance.columns`/`of_columns` bilden sie nach `kind` ab); sonst `''`. |
 | message_key | TEXT | ja | Bei `mail`: Message-ID ohne `<>` (`message_id`; gleich dem `message_key` des Mail-Index, überlebt dessen Neuaufbau), sonst `''`. |
 | mail_id | INTEGER | nein | Bei `mail`: Nummer im Mail-Index (`mail_id`); nur Bequemlichkeit, `NULL` = unbekannt, >= 0. |
-| path | TEXT | ja | Bei `datei`: Pfad, wie angegeben (`pfad`); bei `eingang`: Name im Eingang; sonst `''`. |
-| modified_at | TEXT | nein | Bei `datei` und `eingang`: Änderungszeit der Datei (`geaendert`, Ortszeit, `YYYY-MM-DDTHH:MM:SS`); sonst `NULL`. |
+| path | TEXT | ja | Bei `datei`: Pfad, wie angegeben (`pfad`); bei `eingang`: Name im Eingang; bei `scan`: Name des Rohstapels in `daten/scan/roh/`; sonst `''`. |
+| modified_at | TEXT | nein | Bei `datei` und `eingang`: Änderungszeit der Datei (`geaendert`, Ortszeit, `YYYY-MM-DDTHH:MM:SS`); bei `scan`: Zeit des Scans; sonst `NULL`. |
 
 - PK `(sha256, position)`; `ON DELETE CASCADE`. Teilindex `ix_document_origin_message` (`message_key`) für nicht leere Werte.
 - **Mail-Text (`dokumente mailtexte`), keine Migration:** Eine Zeile mit `kind = 'mail'` und leerem `attachment` ist der **Text dieser
   Mail**; ein Dokument, das ein Mail-Gespräch ist, hat eine solche Zeile je Mail (Message-ID in `message_key`), ein Anhang-Dokument
   Zeilen mit nicht leerem `attachment`. Daran erkennt `ConversationArchive` bekannte und gewachsene Gespräche, und beide Arten
   hängen über denselben `message_key` zusammen („Gehört zusammen“).
-- `CHECK`: `kind` in den drei Werten, `mail_date` per `date(x) IS x`, `modified_at` als Zeitstempel ohne Zone, `mail_id` Integer.
+- `CHECK`: `kind` in den vier Werten, `mail_date` per `date(x) IS x`, `modified_at` als Zeitstempel ohne Zone, `mail_id` Integer.
 
 ### document_distinct
 
@@ -647,7 +657,7 @@ liegt; `NotFiledList` entfernt sie beim Schreiben ebenso.
 
 - `UNIQUE (source_key)`. Teilindex `ix_document_not_filed_sha` (`sha256`) für nicht leere Werte, Index
   `ix_document_not_filed_reason` (`kind`, `reason`).
-- `CHECK`: `kind` in den zwei Werten, `origin_kind` in den drei Werten, `sha256` leer oder 64 kleine Hex-Zeichen,
+- `CHECK`: `kind` in den zwei Werten, `origin_kind` in den vier Werten (`scan` seit `0203`; Schlüssel `scan:<rohstapel>:<seiten>`), `sha256` leer oder 64 kleine Hex-Zeichen,
   `mail_date` und `modified_at` wie in `document_origin`, `size_bytes`, `mail_id`, `tries` Integer >= 0.
 
 ## Verknüpfungen (überleben einen Index-Neuaufbau)

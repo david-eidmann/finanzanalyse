@@ -39,6 +39,12 @@ from); then ONE header-only call - no byte, page or output limits (never "zu lan
 length of its text (PlannedSource.header_chars, CostEstimate.document); the paid-failure memory as
 for every API document. A file that is no paper (NotPaperworkError: a type left out on purpose, a
 decoration html) is named as left out (IntakeFileResult.left_out), not as a failure.
+A source with a prepared result (IntakeSource.prepared) goes through steps 1-3 like any file; its
+bytes are never sent by the intake, so the bank rules of step 4 and the API limits, the paid-failure
+memory and the cost of step 6 do not apply. It never takes the version shortcut of step 5: its PDF (a
+scan) has no text layer, and its transcript is not a local text layer - it is stored with its own
+result; textabdruck stays the fingerprint of its local text (normally none). An API result for a
+local source or one below a lokal/ folder is refused (fail closed, IntakeError).
 A failure is named for that file (PlannedSource.error); the others go on."""
 from __future__ import annotations
 
@@ -130,6 +136,9 @@ class IntakePlanner:
                 result.note = f"gleicher Inhalt wie {leader.name}"
                 return p
             self._check_unreadable_twin(p.sha256, source.path.name)
+            if source.prepared is not None:
+                self._plan_prepared(p)
+                return p
             if not source.local:            # the bank rules that need no reading first (review M3, MINOR 35)
                 intake.guard.check_path(source.path)
                 intake.guard.check_copy(p.sha256, source.path.name, source.path)
@@ -172,6 +181,19 @@ class IntakePlanner:
             result.paid_failure = isinstance(e, PaidFailureError)
             result.left_out = p.failure.kind == NotFiledReason.LEFT_OUT     # no paper: not a failure
         return p
+
+    def _plan_prepared(self, p: PlannedSource) -> None:
+        """a source with its own result: inspected (kind, pages), no bank rule, no limits, no version
+        shortcut - its result decides what is stored"""
+        source, result = p.source, p.source.prepared
+        if result.quelle == "api" and (source.local or self.intake.location.in_local_zone(source.path)):
+            raise IntakeError(f"{source.path.name}: bringt eine Abschrift der API mit, ist aber lokal (nie an die "
+                              "API) - nicht abgelegt")
+        p.inspection = inspection = self._inspect(source)
+        p.result.kind, p.result.pages = inspection.kind, inspection.pages
+        p.result.note = "Abschrift mitgebracht (kein Aufruf)"
+        self._by_sha[p.sha256] = p
+        p.fingerprint = TextFingerprint.of(inspection.local_text)
 
     @staticmethod
     def _inspect(source: IntakeSource) -> FileInspection:

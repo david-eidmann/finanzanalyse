@@ -2,7 +2,10 @@
 
 SELECTABLE: what Gunnar can choose ([dokumente] modell, --modell): Sonnet 5.5 (default) and
 Opus 5.5 (handwriting, bad scans). The others are only priced because the API's refusal fallback
-may answer with them (TranscriptionResult.modell then names the model that answered)."""
+may answer with them (TranscriptionResult.modell then names the model that answered), or because
+the scan stages may use them (Haiku 5.5 for the cheap page check; check_priced is their gate -
+SELECTABLE stays the transcription's choice). claude-fable-5-2 is only priced (a possible fallback), no
+default selects it."""
 from __future__ import annotations
 
 from decimal import Decimal
@@ -14,10 +17,14 @@ from .model_pricing import ModelPricing
 class ModelCatalog:
     DEFAULT = "claude-sonnet-5-5"
     SELECTABLE = ("claude-sonnet-5-5", "claude-opus-5-5")
+    NO_REFUSAL_FALLBACK = ("claude-haiku-5-5",)
     PRICES = {p.model: p for p in (
         # model, input, output, cache read (USD per million tokens)
         ModelPricing("claude-sonnet-5-5", Decimal("2.00"), Decimal("10.00"), Decimal("0.10")),
         ModelPricing("claude-opus-5-5", Decimal("4.00"), Decimal("20.00"), Decimal("0.20")),
+        # scan stages (documents/scan/ai): the cheap check; the second one is only priced, nothing selects it
+        ModelPricing("claude-haiku-5-5", Decimal("0.10"), Decimal("0.50"), Decimal("0.01")),
+        ModelPricing("claude-fable-5-2", Decimal("8.00"), Decimal("40.00"), Decimal("0.20")),
         # possible refusal-fallback targets (cache read: a tenth of the input price)
         ModelPricing("claude-sonnet-5", Decimal("2.00"), Decimal("10.00"), Decimal("0.20")),
         ModelPricing("claude-opus-5", Decimal("5.00"), Decimal("25.00"), Decimal("0.50")),
@@ -31,6 +38,19 @@ class ModelCatalog:
                 f"Modell {model!r} ist für die Transkription nicht vorgesehen - möglich: "
                 f"{', '.join(cls.SELECTABLE)}")
         return model
+
+    @classmethod
+    def check_priced(cls, model: str, what: str) -> str:
+        """a model a paid stage may use only with a known price (the budget needs it); what: e.g. '[scan] lese_modell'"""
+        if model not in cls.PRICES:
+            raise TranscriptionSettingsError(
+                f"{what} = {model!r}: Modell ohne bekannten Preis - möglich: {', '.join(sorted(cls.PRICES))}")
+        return model
+
+    @classmethod
+    def has_refusal_fallback(cls, model: str) -> bool:
+        """the server-side refusal fallback exists for the model (claude-api skill: not for Haiku 5.5)"""
+        return model not in cls.NO_REFUSAL_FALLBACK
 
     @classmethod
     def pricing(cls, model: str) -> ModelPricing | None:

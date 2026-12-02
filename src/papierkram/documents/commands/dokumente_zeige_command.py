@@ -1,5 +1,6 @@
 """papierkram dokumente zeige <ref> [--text] [--json]: one archived document with all header fields,
-where it was found (Herkunft), its version link (Fassung von / Fassungen), the documents of the same mail (Gehört zusammen), its booking links and
+where it was found (Herkunft; a scan stack: feed and pages), its chunk label (Bereich: where the paper
+lies, or 'offen' while its separator slip is not scanned) and scan note, its version link (Fassung von / Fassungen), the documents of the same mail (Gehört zusammen), its booking links and
 (with --text) the transcript. ref = id prefix (>= 4 hex) or file name."""
 from __future__ import annotations
 
@@ -39,6 +40,8 @@ class DokumenteZeigeCommand(Command):
                 ("Datum", day(doc.document_date)), ("Eingang", day(doc.received_on)), ("Absender", doc.sender),
                 ("Zusammenfassung", doc.summary), ("Schlagwörter", ", ".join(doc.tags)),
                 ("Akten", ", ".join(doc.akten)),
+                ("Bereich", "offen (Trennzettel noch nicht gescannt)" if doc.chunk_open else doc.chunk_label),
+                ("Scan-Hinweis", doc.scan_note),
                 ("Betrag", Money.format(doc.amount_cents) if doc.amount_cents is not None else ""),
                 ("fällig", day(doc.due_date) if doc.due_date else ""),
                 ("Frist", f"{day(doc.deadline)} {doc.deadline_text}".strip() if doc.deadline else doc.deadline_text),

@@ -46,13 +46,15 @@ class ArchiveIndexTables:
             "INSERT INTO document (sha256, path, sidecar_sha256, original_name, received_on, document_date, "
             "sender, title, summary, amount_cents, due_date, deadline, deadline_text, action, pages, "
             "size_bytes, local_only, transcription_source, transcription_model, prompt_version, "
-            "transcribed_on, input_tokens, output_tokens, text_fingerprint, version_of, transcription_cost_usd) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "transcribed_on, input_tokens, output_tokens, text_fingerprint, version_of, transcription_cost_usd, "
+            "chunk, chunk_text, chunk_open, scan_note) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (h.id, doc.index_path, doc.sidecar_sha256, h.original, iso(h.eingang), iso(h.datum), h.absender,
              h.titel, h.zusammenfassung, h.betrag_cent, iso(h.faellig), iso(h.frist), h.frist_text,
              h.handlungsbedarf, h.seiten, size_bytes, int(h.nur_lokal), t.quelle, t.modell, t.prompt_version,
              iso(t.datum), t.input_tokens, t.output_tokens, h.textabdruck, h.fassung_von,
-             str(t.kosten_usd) if t.kosten_usd is not None else None))
+             str(t.kosten_usd) if t.kosten_usd is not None else None, h.bereich, h.bereich_text,
+             int(h.bereich_offen), h.scan_hinweis))
         keys = {}
         for tag in h.tags:
             keys.setdefault(TagKey.of(tag), tag)          # the first spelling of a key wins

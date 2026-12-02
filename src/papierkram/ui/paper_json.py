@@ -1,5 +1,7 @@
 """The short form of a paper as the lists of the page show it ('papier', design section 4): a document standing
-for its files - tags, Akten and origin kinds over the whole paper, sender and date of the document itself, the
+for its files - tags, Akten and origin kinds over the whole paper, the chunk label (bereich: where the paper
+lies, 'offen' while its separator slip is not scanned - the first file of the paper that has one), sender and
+date of the document itself, the
 deadline state of the paper as PaperDeadline decides it (None for a version: its paper is shown by the main)."""
 from __future__ import annotations
 
@@ -27,6 +29,7 @@ class PaperJson:
                 "endung": self.extension(doc.file_name), "anzahl_fassungen": doc.version_count,
                 "ist_fassung": doc.is_version, "hauptdokument": doc.main_sha or None,
                 "herkunft": [k for k in Provenance.KINDS if k in kinds],
+                "bereich": next((m.chunk_label for m in doc.members if m.chunk_label), ""),
                 "status": deadline.state, "naechste_frist": self.iso(deadline.next_date),
                 "handlungsbedarf": next((m.action for m in doc.members if m.action), "")}
 

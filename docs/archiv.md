@@ -9,7 +9,7 @@ neben dem Original und ist durchsuchbar. Gesucht und gelesen wird später in der
 bleibt unverändert daneben. Das gilt für PDF, Bilder und `.txt`; Office-Dateien, Tabellen, Webseiten und
 einige andere Typen liest ein Programm lokal, die API füllt dann nur den Kopf (Abschnitt „Andere Dateitypen“).
 Code: `src/papierkram/documents/` (`archive/`, `intake/`, `transcription/`, `filetypes/`, `localtext/`,
-`mailsource/`, `versions/`, `notfiled/`, `removal/`, `commands/`); die Verbindung zu den Akten steht in `docs/akten.md`.
+`mailsource/`, `versions/`, `notfiled/`, `removal/`, `scan/`, `commands/`); gescannte Stapel: `docs/scan.md`; die Verbindung zu den Akten steht in `docs/akten.md`.
 
 ## Grundsätze
 
@@ -39,6 +39,7 @@ daten/inbox/dokumente/            Eingang: Dateien hierhin, die API darf sie les
 daten/inbox/dokumente/lokal/      Eingang für Vertrauliches: nie an die API
 daten/inbox/mail/_archivlauf/     Zwischenablagen von `dokumente mails` (je Lauf ein Ordner, danach weg)
 daten/inbox/_entpackt/            entpackte ZIP-Archive eines Laufs (je Lauf ein Ordner, danach weg)
+daten/scan/                       Scan-Stapel: Rohstapel, Seitenspeicher, Plan, Prüfseite (`docs/scan.md`)
 daten/archivlauf.lock             Laufsperre eines schreibenden Archivlaufs (nur während des Laufs)
 daten/dokumente/<jahr>/           das Archiv
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.pdf   Original, byte-identisch
@@ -126,18 +127,21 @@ Beispielwerke GmbH …
 | `absender`, `titel`, `zusammenfassung` | Pflicht (Text, `""` wenn unbekannt). Die Zusammenfassung hat 2 bis 3 Sätze und ist vom Volltext getrennt. |
 | `tags` | Pflicht. Schlagwörter in der Anzeigeform (siehe unten). |
 | `akten` | Pflicht. Akten dieses Dokuments als `<bereich>/<akte>`; nie vom Modell vergeben, nur von Voreinstellungen, Vertragsnummer-Erkennung und `dokumente akte`. |
+| `bereich`, `bereich_text` | Nur bei einem Scan-Stapel: Kürzel und Text des Trennzettels, der den Haufen benennt („V1“, „Vogler Ordner“; `docs/scan.md`). Setzen oder ändern: `dokumente bereich`. |
+| `bereich_offen` | Nur wenn `true`: der Trennzettel ist noch nicht gescannt; nie zugleich mit `bereich` oder `bereich_text` (Fehler). Ein späterer `scan lauf` trägt den Bereich nach. |
 | `betrag_cent` | Betrag des Papiers in Cent (ohne Schlüssel: keiner). |
 | `faellig` | Datum, an dem eine Zahlung fällig ist. |
 | `frist` | Datum, bis zu dem Gunnar etwas tun muss. |
 | `frist_text` | Pflicht (Text). Worin die Frist besteht, z. B. „Widerspruch bis 15.12.2026“. |
 | `handlungsbedarf` | Pflicht (Text). Was Gunnar tun muss, `""` = nichts. |
 | `seiten` | Seitenzahl (lokal gezählt); fehlt bei unbekannter Zahl. |
+| `scan_hinweis` | Nur bei einem Scan-Stapel: Text zu fehlenden Seiten, unsicherer Gruppierung oder widersprüchlichen Lesungen. |
 | `nur_lokal` | Nur wenn `true`: diese Datei darf nie an die API (siehe „Der API-Schlüssel“). |
 | `textabdruck` | Fingerabdruck der lokalen Textebene des Originals (SHA-256, 64 Hex-Zeichen): Text ohne Seitenmarken, NFKC, kleingeschrieben, ohne jeden Leerraum. Fehlt bei weniger als 200 Zeichen Text (ein Scan ohne Textebene), das beweist keine Gleichheit. Gehört nie dem Modell: eine Neu-Transkription behält ihn. |
 | `fassung_von` | `id` (64 Hex-Zeichen) des Hauptdokuments: diese Datei ist eine weitere Fassung desselben Papiers (siehe „Fassungen“). Nie die eigene `id`. |
 | `nicht_fassung_von` | Liste von `id`s: Gunnar hat entschieden, dass es nicht dasselbe Papier ist (`dubletten trennen`); der Abgleich (`dubletten`, `dubletten suchen`, Eingang) schlägt das Paar nie wieder vor. |
 | `[[referenzen]]` | `art` und `wert`: Rechnungsnummer, Kundennummer, Aktenzeichen, Vertragsnummer, was auf dem Papier steht. |
-| `[[herkunft]]` | Wo die Datei gefunden wurde, eine Tabelle je Fundort (siehe „Quellen“): `art` = `mail`, `datei` oder `eingang`. Bei `mail`: `datum`, `absender`, `betreff`, `anhang` (Name in der Mail), `message_id` (Message-ID ohne `<>`, überlebt einen Neuaufbau des Mail-Index), `mail_id` (Nummer im Mail-Index, nur Bequemlichkeit). Bei `datei` und `eingang`: `pfad` (Pflicht; bei `eingang` der Name im Eingang) und `geaendert` (Änderungszeit, Ortszeit, Sekunden). Jede andere Angabe für die `art` ist ein Fehler. |
+| `[[herkunft]]` | Wo die Datei gefunden wurde, eine Tabelle je Fundort (siehe „Quellen“): `art` = `mail`, `datei`, `eingang` oder `scan`. Bei `mail`: `datum`, `absender`, `betreff`, `anhang` (Name in der Mail), `message_id` (Message-ID ohne `<>`, überlebt einen Neuaufbau des Mail-Index), `mail_id` (Nummer im Mail-Index, nur Bequemlichkeit). Bei `datei` und `eingang`: `pfad` (Pflicht; bei `eingang` der Name im Eingang) und `geaendert` (Änderungszeit, Ortszeit, Sekunden). Bei `scan` (Dokument aus einem Scan-Stapel): `pfad` (Name des Rohstapels in `daten/scan/roh/`), `seiten` (Seiten dieses Stapels in Lesereihenfolge, z. B. `3-5,7`) und `geaendert` (Scanzeit); ein Dokument über zwei Stapel hat zwei Einträge. Jede andere Angabe für die `art` ist ein Fehler. |
 | `[transkription]` | `quelle` (`api` oder `lokal`), `modell` (`""` bei lokal; `"ohne Abschrift: <Grund>"` bei einer lokalen Ablage ohne Text, siehe „Lokal ohne Abschrift“), `prompt_version` (0 bei lokal), `datum`, `input_tokens`, `output_tokens`, optional `kosten_usd` (Dezimaltext in USD, z. B. `"0.123456"`: die gemessenen Kosten aller Aufrufe dieser Abschrift, jeder zu Modell- und Cache-Preis; nur bei neuen API-Abschriften, ältere Begleitdateien ohne den Schlüssel bleiben gültig und byteidentisch). Bei einem langen PDF in mehreren Aufrufen stehen hier die Summen aller Aufrufe. |
 | `[transkription.stand]` | Fingerabdrücke der zuletzt vom Modell geschriebenen Felder (siehe „Neu transkribieren“); Gunnar fasst die Tabelle nicht an. |
 
@@ -145,8 +149,8 @@ Der Kopf wird streng gelesen wie `akte.toml`: unbekannter oder fehlender Schlüs
 Datum, eine ganze Zahl außerhalb von 64 Bit (was der Index fassen kann) oder eine `id` ohne 64 Hex-Zeichen
 ergibt einen Fehler mit Datei und Schlüssel (bei `[[herkunft]]` mit Stelle, z. B. `herkunft[2].pfad`;
 `fassung_von` und `nicht_fassung_von` brauchen 64 kleine Hex-Zeichen, nie die eigene `id`). Eine unlesbare
-Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `betrag_cent`, `faellig`, `frist`,
-`seiten`, `nur_lokal`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `referenzen`, `herkunft`, `stand`,
+Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `bereich`, `bereich_text`, `bereich_offen`, `betrag_cent`, `faellig`, `frist`,
+`seiten`, `scan_hinweis`, `nur_lokal`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `referenzen`, `herkunft`, `stand`,
 `kosten_usd`)
 fehlen, wenn sie leer sind; eine ältere Begleitdatei ohne sie bleibt beim Lesen und Schreiben byteidentisch. Geschrieben wird kanonisch
 (feste Reihenfolge, Datei als `temp_<name>` und atomar umbenannt): Lesen und Schreiben einer unberührten
@@ -302,6 +306,13 @@ als lokal zu behandeln und abgelegte Dateien daraus entfernen zu dürfen.
   `--ohne`, `--mit-beipack` (gemischter Eingang; ein Eingang filtert nie Beipack).
 - **Sperre und Sicherung:** ein echter Lauf nimmt die Laufsperre (`ArchiveRunLock`) einmal für den ganzen Lauf, bevor irgendetwas
   gesammelt wird; danach läuft die Sicherung, falls etwas importiert oder abgelegt wurde.
+- **Scanner-Einzüge** (Name nach `[scan] muster`, jede Seite genau ein Bild) legt `eingang` **nicht** als ein Dokument ab: er nennt sie als
+  eigenen Weg „Scan-Stapel - wird von 'papierkram scan lauf' verarbeitet“ und lässt sie liegen. Sie gehören zu `scan lauf`
+  (`docs/scan.md`), das aus dem Stapel einzelne Dokumente macht.
+- Eine Quelle kann ihr **fertiges Ergebnis** mitbringen (`IntakeSource.prepared`, so legt `scan lauf` ab): Der Eingang macht dann keinen
+  Aufruf, braucht keinen Schlüssel und zählt weder Budget noch `--limit`, wendet aber jedes andere Tor an (schon im Archiv, früher
+  entfernt, Zwilling, Liste „nicht aufgenommen“); nie die Abkürzung über die Textfassung. Ein mitgebrachtes API-Ergebnis für eine lokale
+  Quelle (`lokal/`, privater Name) lehnt er ab. Der Hinweis der Zeile lautet „Abschrift mitgebracht (kein Aufruf)“.
 - `import --inbox` und `dokumente intake` bleiben unverändert.
 
 **Lokal ohne Abschrift.** Mit `--lokal` (und in `lokal/`, auch bei `dokumente mails --lokal`) wird auch eine
@@ -462,7 +473,7 @@ die Art der Quelle, nicht der Eintrag `[[herkunft]]`).
 
 ## Quellen und Herkunft
 
-Dateien kommen aus vier Quellen. Jede läuft durch dieselbe Pipeline (`Intake`); die Quelle bestimmt nur, was
+Dateien kommen aus fünf Quellen. Jede läuft durch dieselbe Pipeline (`Intake`); die Quelle bestimmt nur, was
 mit der Ausgangsdatei geschieht.
 
 | Quelle | Aufruf | Ausgangsdatei | `[[herkunft]]` |
@@ -471,6 +482,7 @@ mit der Ausgangsdatei geschieht.
 | Dateien | `intake <datei>…` | bleibt unverändert (liegt sie im Eingang, wird sie verschoben) | `art = "datei"`, `pfad` wie angegeben (nicht aufgelöst) |
 | Ordnerbäume | `intake <ordner>…` | bleibt **immer** unverändert | `art = "datei"` |
 | Mail-Anhänge | `dokumente mails` (oder `mail extract` und `intake <pfad>`) | die Kopie in der Zwischenablage wird entfernt, die Mail bleibt in Thunderbird | `art = "mail"` |
+| Scan-Stapel | `scan lauf` (`docs/scan.md`) | der Rohstapel liegt unverändert in `daten/scan/roh/`; abgelegt wird ein aus ihm zusammengesetztes PDF (eine Zwischendatei in `daten/scan/ablage/`, die der Lauf selbst aufräumt) | `art = "scan"`, `pfad` = Name des Rohstapels, `seiten` |
 
 **Ordnerbäume.** `papierkram dokumente intake <ordner>…` läuft durch den Baum; Verknüpfungen und Junctions werden
 nicht verfolgt (je eine Zeile `ordnermuster`, Typ `ordner`: „Verknüpfung nicht verfolgt“, dazu das Ziel angeben), `temp_*`
@@ -740,6 +752,15 @@ letzter Fehlschlag. Nie für Dateien, die lokal bleiben.
   dann verschwindet nur ihre Zeile auf der Liste) und nicht von `reindex` geleert. „Archiv bisher“ (Vorschau) rechnet
   sie ein und nennt den Anteil (JSON `archiv_bisher_gescheitert_usd`). Gelingt das Vermerken nicht, nennt der Bericht
   das mit „ACHTUNG“ (ein nächster Lauf würde die Datei noch einmal senden).
+
+## Scan-Stapel (`papierkram scan lauf`)
+
+Rohe Scanner-Einzüge (Seiten ohne Textebene, durcheinander, mit Trennzetteln zwischen den Haufen) verarbeitet die eigene Pipeline
+`scan lauf`; sie ist in `docs/scan.md` beschrieben. Für das Archiv heißt das: Die Dokumente kommen über denselben Eingang
+(`Intake`, mit mitgebrachter Abschrift, siehe „Der Eingang für alles“), tragen `art = "scan"` in `[[herkunft]]` und, wenn ein
+Trennzettel bekannt ist, `bereich` und `bereich_text` (sonst `bereich_offen = true`, bis ein späterer Lauf den Zettel aufnimmt),
+bei Auffälligkeiten einen `scan_hinweis`. Den Bereich zeigt `zeige`, filtern lassen sich `liste` und `suche` (`--bereich`,
+`--bereich-offen`), von Hand ändert ihn `dokumente bereich`. Die Rohstapel bleiben in `daten/scan/roh/`.
 
 ## Kosten, Budget, parallele Aufrufe
 
@@ -1610,9 +1631,9 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `dokumente dubletten [liste\|suchen\|verknuepfen <haupt> <fassung>\|trennen <a> <b>] [--dry-run] [--trotzdem] [--json]` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur, verknüpft nie), von Hand verknüpfen, trennen |
 | `dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben] [--json]` | neu transkribieren; Handänderungen bleiben |
 | `dokumente uebernehmen [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | alte `akten/**/dokumente/` einmalig übernehmen (Quellen bleiben) |
-| `dokumente liste [--tag T]… [--akte K] [--offen] [--mit-fassungen] [--json]` | Dokumente auflisten |
-| `dokumente zeige <ref> [--text] [--json]` | ein Dokument mit allen Angaben, Herkunft und Fassungen |
-| `dokumente suche <wörter…> [--tag T]… [--mit-fassungen] [--json]` | Schlagwort- und Volltextsuche mit Erweiterung |
+| `dokumente liste [--tag T]… [--akte K] [--bereich KÜRZEL] [--bereich-offen] [--offen] [--mit-fassungen] [--json]` | Dokumente auflisten (`--bereich`: Trennzettel-Kürzel eines Scan-Stapels, `--bereich-offen`: Zettel noch nicht gescannt) |
+| `dokumente zeige <ref> [--text] [--json]` | ein Dokument mit allen Angaben, Herkunft, Fassungen, Bereich und Scan-Hinweis |
+| `dokumente suche <wörter…> [--tag T]… [--bereich KÜRZEL] [--bereich-offen] [--mit-fassungen] [--json]` | Schlagwort- und Volltextsuche mit Erweiterung |
 | `dokumente fristen [--alle] [--stichtag D] [--json]` | offene Fristen, Zahlungen, Handlungsbedarf |
 | `dokumente tag add\|remove <ref> <tag>…` | Schlagwörter setzen oder entfernen (`erledigt`, `bezahlt`) |
 | `dokumente tags [--json]` | alle Schlagwörter mit Anzahl, Beschreibung, `neu` |
@@ -1620,6 +1641,8 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `dokumente akte <ref> <bereich/akte> [--entfernen]` | Dokument einer Akte zuordnen oder lösen; warnt bei unbekannter Akte |
 | `dokumente reindex [--pruefen] [--json]` | Index aus den Begleitdateien neu aufbauen, Unstimmigkeiten melden; mit `--pruefen` Exit-Code 1 bei Problemen |
 | `dokumente entfernen <ref>… [--mail-adresse A]… [--ja --grund TEXT]`, `--liste`, `--wiederzulassen <id>` | Dokumente wieder aus dem Archiv nehmen (ohne `--ja` nur Vorschau), Vermerk `entfernt.toml` zeigen, wieder zulassen (siehe „Entfernen“) |
+| `dokumente bereich <ref> [<kürzel> [text…]] [--offen \| --kein]` | Bereich (Trennzettel-Kürzel und Text) eines Dokuments zeigen, von Hand setzen, als offen markieren oder entfernen (`docs/scan.md`) |
+| `scan lauf`, `scan stand`, `scan trennen\|verbinden\|seite\|trenner` | Scan-Stapel zu Dokumenten, Bilanz und Korrekturen (`docs/scan.md`, nicht hier) |
 | `akten add <datei> --akte K\|_unsortiert [--art A] [--datum D] [--titel T] [--from-inbox] [--verschieben] [--lokal] [--modell ID]` | wie `intake` für eine Datei, mit Akte (`docs/akten.md`) |
 | `backup restore --dokumente` | fehlende Archivdateien aus der Cloud zurückholen (`docs/backup.md`) |
 

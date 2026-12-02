@@ -10,7 +10,9 @@ the main document's.
 - origin: 'mail', 'datei', 'eingang' (a file of the paper was found there) or 'ohne' (no file of the
   paper has a recorded origin);
 - has_deadline: a file of the paper has a frist or a faellig;
-- needs_action: a file of the paper has a handlungsbedarf.
+- needs_action: a file of the paper has a handlungsbedarf;
+- chunk: a file of the paper has this chunk label abbreviation (bereich; trimmed, case-insensitive);
+- chunk_open: a file of the paper is open (bereich_offen: its separator slip is not scanned yet).
 Empty values ("", None, False, ()) do not filter. Open/overdue/done is no SQL criterion: DeadlineList
 decides it (PaperQuery's state)."""
 from __future__ import annotations
@@ -36,6 +38,8 @@ class PaperFilter:
     origin: str = ""
     has_deadline: bool = False
     needs_action: bool = False
+    chunk: str = ""
+    chunk_open: bool = False
 
     def __post_init__(self):
         if self.origin and self.origin not in self.ORIGINS:
@@ -44,6 +48,7 @@ class PaperFilter:
             raise DocumentsError(f"Zeitraum {self.date_from:%d.%m.%Y} bis {self.date_to:%d.%m.%Y} ist leer "
                                  "(von liegt nach bis)")
         object.__setattr__(self, "tag_groups", tuple(frozenset(g) for g in self.tag_groups))
+        object.__setattr__(self, "chunk", (self.chunk or "").strip())
 
     def __bool__(self) -> bool:
         """filters anything"""

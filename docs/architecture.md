@@ -34,7 +34,7 @@ Datenhaltung und Modulgrenzen.
    ablegen in einem Schritt; ein Kostendeckel und eine Vorschau schützen vor Überraschungen; den Schriftwechsel selbst legt
    `papierkram dokumente mailtexte` als ein Dokument je Gespräch ab). Was dann noch fehlt, steht in einer kurzen, nach Nutzen sortierten
    Fehlliste (`papierkram akten missing`): welches Dokument, wozu es gebraucht wird, wo es
-   vermutlich liegt. Gescannte Unterlagen und Anhänge kommen über den Eingang
+   vermutlich liegt. Rohe Scanner-Einzüge (Stapel ohne Textebene mit Trennzetteln) laufen über `papierkram scan lauf`: jede Seite wird einmal gelesen und hat am Ende genau einen Verbleib, abgelegt wird über denselben Eingang (`docs/scan.md`). Gescannte Unterlagen und Anhänge kommen über den Eingang
    `daten/inbox/dokumente/` oder den schnellen Eingang `inbox/` (`papierkram eingang`: Bankdateien zuerst zum Import, nie zur API) ins Archiv; dort wird jedes Papier einmal von der Claude-API abgeschrieben,
    verschlagwortet und auf Handlungsbedarf und Frist geprüft (`docs/archiv.md`); bei Office-Dateien, Tabellen,
    Webseiten und ähnlichen Typen liest ein Programm den Text lokal und die API sieht **nur diesen Text** (höchstens die
@@ -74,7 +74,8 @@ finanzanalyse/
                              Schlagwörter, Herkunft, Index, Suche, Fristen), intake/ (Eingang, Ordnerbäume,
                              Budget, Kontoauszugsschutz, ZIP-Entpacken), mailsource/ (`dokumente mails`: Mail-Anhänge),
                              versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API),
-                             filetypes/ (die Typentabelle), localtext/ (lokale Leser für Office, Tabellen, HTML …)
+                             filetypes/ (die Typentabelle), localtext/ (lokale Leser für Office, Tabellen, HTML …),
+                             scan/ (`scan lauf`: Scan-Stapel zu Dokumenten, mit local/, ai/, grouping/, filing/, review/)
     ui/                      `papierkram ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
@@ -146,6 +147,8 @@ inbox/mail/_archivlauf/  Zwischenablage von `papierkram dokumente mails`: nur w�
 inbox/_entpackt/     entpackte ZIP-Archive eines Archivlaufs: nur während des Laufs, danach entfernt
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
+scan/                Scan-Stapel: roh/ (Rohstapel), seiten/ (Seitenspeicher), stapel.json (Plan), fenster/, koepfe/,
+                     kosten.jsonl, pruefung.html (`docs/scan.md`)
 backups/             lokale Sicherungen der DB
 ```
 
@@ -242,6 +245,9 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
 | `dokumente entfernen` | documents | Dokumente wieder aus dem Archiv nehmen (Vorschau, `--ja --grund`), Vermerk `entfernt.toml` hält sie vom Eingang fern (`--wiederzulassen`) |
+| `scan lauf`, `scan stand` | documents | Scan-Stapel (Scanner-Einzüge) zu einzelnen Dokumenten ablegen (`--dry-run` zuerst), Seitenbilanz (`docs/scan.md`) |
+| `scan trennen`, `verbinden`, `seite`, `trenner` | documents | Gruppierung eines Scan-Stapels von Hand korrigieren |
+| `dokumente bereich` | documents | Bereich (Trennzettel) eines Dokuments zeigen, setzen oder entfernen |
 | `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |
 
 Das Modul `ui` ist eine reine Ansicht: Es liest das Archiv nur über Klassen von `documents` (je Anfrage eine nur

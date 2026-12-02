@@ -7,7 +7,9 @@ Followers never get a call of their own:
 - twin_of: an earlier source of this run with the same bytes - it is "schon im Archiv" once that one
   is stored (the same sha256 is never in flight twice);
 - version_main / version_leader: the same local text as an archived document (its main id) or as an
-  earlier source of this run - stored as a further version without an API call."""
+  earlier source of this run - stored as a further version without an API call.
+A source with a prepared result (IntakeSource.prepared) needs no call either: needs_transcription,
+but neither needs_call nor needs_api."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -61,9 +63,14 @@ class PlannedSource:
         return self.error is None and self.existing is None and not self.waiting
 
     @property
+    def is_prepared(self) -> bool:
+        """brings its own transcription result (IntakeSource.prepared)"""
+        return self.source.prepared is not None
+
+    @property
     def needs_call(self) -> bool:
         """a transcription call of its own (API or local)"""
-        return self.needs_transcription and not self.is_follower
+        return self.needs_transcription and not self.is_follower and not self.is_prepared
 
     @property
     def needs_api(self) -> bool:

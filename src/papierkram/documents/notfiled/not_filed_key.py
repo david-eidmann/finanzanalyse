@@ -7,7 +7,8 @@ was never extracted (Provenance.mail built from the index hit and the attachment
 - datei:   'datei:<path>' (os.path.normcase of the absolute path);
 - eingang: 'eingang:<path>' (os.path.normcase of the absolute path of the file in the drop zone, so
            inbox/dokumente/x.pdf and inbox/dokumente/lokal/x.pdf are two places; the provenance holds
-           only the name) - without a path 'eingang:<name>'.
+           only the name) - without a path 'eingang:<name>';
+- scan:    'scan:<feed name>:<pages>' (pages cut out of a raw scanner feed, Provenance.scan).
 
 Two sources of the same place (two attachments of the same name in one mail, two members of one ZIP
 archive whose paths are equal or differ only in case): the caller counts them in their order (the
@@ -38,4 +39,6 @@ class NotFiledKey:
             return f"mail:{mail}:{p.anhang}{suffix}"
         if p.art == Provenance.FILE:
             return f"datei:{os.path.normcase(os.path.abspath(p.pfad))}{suffix}"
+        if p.art == Provenance.SCAN:        # pages of a raw feed: the same place from run to run
+            return f"scan:{p.pfad}:{p.seiten}{suffix}"
         return f"eingang:{os.path.normcase(os.path.abspath(path) if path is not None else p.pfad)}{suffix}"

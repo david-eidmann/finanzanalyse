@@ -224,6 +224,12 @@ class ArchiveRepository:
             paper("SELECT sha256 FROM document WHERE deadline IS NOT NULL OR due_date IS NOT NULL")
         if f.needs_action:
             paper("SELECT sha256 FROM document WHERE action <> ''")
+        if f.chunk:
+            chunks = self.chunks_of(f.chunk)
+            paper(f"SELECT sha256 FROM document WHERE chunk IN ({', '.join('?' * len(chunks))})" if chunks
+                  else "SELECT sha256 FROM document WHERE 0", chunks)
+        if f.chunk_open:
+            paper("SELECT sha256 FROM document WHERE chunk_open = 1")
         if f.sender_key:
             senders = self.senders_of_key(f.sender_key)
             where.append(f"d.sender IN ({', '.join('?' * len(senders))})" if senders else "0")
@@ -240,6 +246,20 @@ class ArchiveRepository:
         """every sender spelling in the index whose SenderKey is sender_key"""
         return [r["sender"] for r in self.db.query("SELECT DISTINCT sender FROM document ORDER BY sender")
                 if SenderKey.of(r["sender"]) == sender_key]
+
+    def chunks_of(self, chunk: str) -> list[str]:
+        """every spelling of this chunk abbreviation in the index (trimmed, compared case-insensitively)"""
+        key = chunk.strip().casefold()
+        return [r["chunk"] for r in self.db.query("SELECT DISTINCT chunk FROM document WHERE chunk <> '' "
+                                                  "ORDER BY chunk") if r["chunk"].strip().casefold() == key]
+
+    def papers_by_chunk(self) -> list[tuple[str, str, int]]:
+        """(chunk as written, its text, papers with a file of that chunk and text), most first;
+        ArchiveStatistics groups the spellings"""
+        return [(r["chunk"], r["chunk_text"], r["n"]) for r in self.db.query(
+            "SELECT c.chunk, c.chunk_text, count(DISTINCT CASE WHEN d.main_sha <> '' THEN d.main_sha "
+            f"ELSE d.sha256 END) AS n FROM document c JOIN {self._DOCUMENTS} d ON d.sha256 = c.sha256 "
+            "WHERE c.chunk <> '' GROUP BY c.chunk, c.chunk_text ORDER BY n DESC, c.chunk, c.chunk_text")]
 
     def version_groups(self) -> list[tuple[ArchivedDocument, list[ArchivedDocument]]]:
         """(main, its valid versions) of every paper with versions, in list order - only those are loaded"""
@@ -474,4 +494,5 @@ class ArchiveRepository:
             transcription_model=r["transcription_model"], tags=tuple(t for t, _ in tags),
             tag_keys=tuple(k for _, k in tags), akten=tuple(akten), references=tuple(refs), origins=tuple(origins),
             text_fingerprint=r["text_fingerprint"], version_of=r["version_of"], not_version_of=tuple(distinct),
-            main_sha=r["main_sha"], version_count=r["version_count"])
+            main_sha=r["main_sha"], version_count=r["version_count"], chunk=r["chunk"], chunk_text=r["chunk_text"],
+            chunk_open=bool(r["chunk_open"]), scan_note=r["scan_note"])

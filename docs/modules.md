@@ -99,9 +99,21 @@ Das Modul `automation` liefert über `automation/cli_commands.py` das Kommando `
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
 `dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
-`fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`). `dubletten` ist ein Kommando mit Unterwort als Argument
+`fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`, `bereich`) und die Gruppe `scan` (`lauf`, `stand`, `trennen`, `verbinden`, `seite`, `trenner`). `dubletten` ist ein Kommando mit Unterwort als Argument
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
+
+**Scan-Stapel** (`scan …`, `docs/scan.md`): Code in `documents/scan/` mit eigenen Unterpaketen `local/` (lokale Vorstufen: Seitenhash,
+Leer-, Trennzettel- und Sichtschutz-Erkennung, Leserichtung; Pillow und pypdfium2, Windows-OCR optional), `ai/` (Prüfung, Leser,
+Kostenschätzung), `grouping/` (Plan, Gruppierung, Seitenbilanz, Bereich, Plan-Editor), `filing/` (Kopf, Zusammensetzen, Ablegen) und
+`review/` (Prüfseite, Korrekturkommandos); die Stufen eines Laufs stehen in `ScanRun.STAGES` (`'modul:Klasse'`, eine fehlende Stufe
+heißt „nicht gebaut“). Die Kommandos liegen in `documents/commands/scan_*_command.py`, die Seiten- und Plandateien unter `daten/scan/`.
+Das Archiv liefert dafür `IntakeSource.prepared` (fertige Abschrift, kein Aufruf), die Kopfschlüssel `bereich*`/`scan_hinweis`, die Herkunft `art = "scan"`
+und `ChunkService` (Migration `0203`). Optionale Abhängigkeit `scan-ocr` (`pip install -e ".[scan-ocr]"`, Windows-OCR für die Leserichtung);
+ohne sie läuft alles. Tests: `tests/documents/scan/` (mit `local/`, `ai/`, `grouping/`), der **synthetische Seitenbauer**
+`tests/documents/scan/synthetic_scan.py` (`SyntheticScan`: erfundene Seiten, Trennzettel, Leer- und Sichtschutzseiten als PDF mit
+einem JPEG je Seite) und der **falsche Client** `tests/documents/scan/ai/fake_scan_client.py` (`FakeScanClient`: Antworten je Aufruf,
+merkt sich die Anfragen); kein Test ruft die echte API.
 
 **Mail-Schriftwechsel** (`dokumente mailtexte`): Code in `documents/mailtext/` (Auswahl, Gespräche, Zurückhalten, Container
 `ConversationFile`, Lesefassung `ConversationText`, `RepeatedTextStripper`), `documents/mailsource/` (Lauf `MailTextRun`,

@@ -3,11 +3,13 @@
 1. collect (documents' SourceCollector, so every inbox rule of the intake holds - ignored names, named
    sub-folders, lokal/ local): the quick inbox (files directly in it, its lokal/ at any depth), the files
    directly in daten/inbox/, the drop zone daten/inbox/dokumente/ and its lokal/;
-2. ask banking about each file (BankFileRecognition, its public entry point): a bank file is imported
+2. a raw scanner feed (documents' ScanFeedRecognition: [scan] muster, only full-page images) never goes to
+   the intake as one document: it stays where it is, named as its own way - 'papierkram scan lauf' takes it;
+3. ask banking about each file (BankFileRecognition, its public entry point): a bank file is imported
    (InboxImport.import_one: removed only after the import is committed and the raw-file archive holds the
    same bytes) or - when banking cannot import it, or the import refuses it - stays where it is, named.
    It never goes to the archive, whatever the import says. A file that cannot even be read stays too;
-3. every other file goes to the document intake as the source the collector made of it (moved: removed
+4. every other file goes to the document intake as the source the collector made of it (moved: removed
    only after SourceRelease checked the stored original), with every rule of the intake - its bank rule
    (fail closed) first of all, the release list, the private names, ZIP archives, the types, the budget,
    the list 'nicht aufgenommen'. What the intake does not store stays where it is.
@@ -25,6 +27,7 @@ from ..banking.inbox_import import InboxImport
 from ..core.quick_inbox import QuickInbox
 from ..documents.intake.intake_source import IntakeSource
 from ..documents.intake.source_collector import SourceCollector
+from ..documents.scan.scan_feed_recognition import ScanFeedRecognition
 from .inbox_bank_file import InboxBankFile
 
 log = logging.getLogger("papierkram.automation.inbox")
@@ -32,11 +35,12 @@ log = logging.getLogger("papierkram.automation.inbox")
 
 class InboxSorter:
     def __init__(self, ctx, collector: SourceCollector, dry_run: bool,
-                 recognition: BankFileRecognition | None = None):
+                 recognition: BankFileRecognition | None = None, scans: ScanFeedRecognition | None = None):
         self.ctx = ctx
         self.collector = collector
         self.dry_run = dry_run
         self.recognition = recognition or BankFileRecognition()
+        self.scans = scans or ScanFeedRecognition.of_config(ctx.config)
         self._service: ImportService | None = None
 
     @property
@@ -51,6 +55,13 @@ class InboxSorter:
 
     def collect(self) -> list[IntakeSource]:
         return self.collector.quick() + self.collector.bank_inbox() + self.collector.drop_zone()
+
+    def split_scans(self, sources: list[IntakeSource]) -> tuple[list[Path], list[IntakeSource]]:
+        """(the raw scanner feeds - they stay for 'scan lauf' -, every other source)"""
+        scans, rest = [], []
+        for source in sources:
+            (scans if self.scans.is_feed(source.path) else rest).append(source)
+        return [s.path for s in scans], rest
 
     def split(self, sources: list[IntakeSource]) -> tuple[list[InboxBankFile], list[IntakeSource]]:
         """(the files banking recognised or that cannot be read, the sources for the intake)"""

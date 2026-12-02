@@ -110,6 +110,11 @@ class HeaderBuilder:
             changes["datum"] = presets.datum
         if presets.titel:
             changes["titel"] = presets.titel.strip()
+        if presets.bereich or presets.bereich_text or presets.bereich_offen:
+            changes.update(bereich=presets.bereich, bereich_text=presets.bereich_text,
+                           bereich_offen=presets.bereich_offen)
+        if presets.scan_hinweis:
+            changes["scan_hinweis"] = presets.scan_hinweis
         return Sidecar(h.replace(**changes), sidecar.text) if changes else sidecar
 
     def tags(self, tags: Iterable[str], start: Iterable[str] = ()) -> tuple[str, ...]:

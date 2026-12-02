@@ -15,7 +15,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 |---|---|
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
 | `inbox/` | gitignored: Gunnars schneller Eingang für alles (`inbox/lokal/` für Vertrauliches, nie an die API); `papierkram eingang` sortiert ein |
-| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `backups/`, Mail-Index |
+| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `scan/` (Scan-Stapel: Rohstapel, Seitenspeicher, Plan, Prüfseite), `backups/`, Mail-Index |
 | `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
 | `src/papierkram/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
@@ -62,7 +62,14 @@ Gunnar wirft alles in `inbox/` im Repo-Ordner (Kontoauszüge, Bankexporte, Post,
 API geht). Dann `papierkram eingang --dry-run` (zeigt je Datei den Weg: Bankimport, ins Archiv über die API mit Kostenschätzung, ins Archiv ohne API,
 schon im Archiv, wartet, bleibt liegen mit Grund; nichts wird importiert, verschoben oder gesendet) und, wenn es passt, `papierkram eingang`.
 Bankdateien werden importiert, alles andere läuft durch den Eingang des Dokumentenarchivs (`docs/archiv.md`, „Der Eingang für alles“);
-dieselbe Routine nimmt auch Dateien direkt in `daten/inbox/` und `daten/inbox/dokumente/` mit. Einstellung `[eingang] ordner` (`docs/archiv.md`).
+Rohe Scanner-Einzüge lässt `eingang` für `scan lauf` liegen (`docs/scan.md`); dieselbe Routine nimmt auch Dateien direkt in `daten/inbox/` und `daten/inbox/dokumente/` mit. Einstellung `[eingang] ordner` (`docs/archiv.md`).
+
+## Scan-Stapel
+
+Rohe Scanner-Einzüge (Seiten ohne Textebene, durcheinander, Trennzettel zwischen den Haufen) legt `papierkram eingang` nicht ab, sondern lässt sie für
+`papierkram scan lauf` liegen. Der Lauf kopiert sie unverändert nach `daten/scan/roh/`, erkennt leere und gedrehte Seiten lokal, lässt jede Seite einmal
+von der API lesen, ordnet die Seiten zu Dokumenten, legt diese über den Eingang des Archivs ab und trägt als Bereich den Trennzettel des Haufens ein; jede
+Seite hat am Ende genau einen Verbleib. Zuerst `scan lauf --dry-run` (Kostenschätzung), danach die Prüfseite `daten/scan/pruefung.html`. Einzelheiten und Korrekturen: `docs/scan.md`.
 
 ## Dokumente
 
@@ -123,11 +130,15 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |
 | | `dokumente suche` | Schlagwort- und Volltextsuche (`--mit-fassungen`) |
 | | `dokumente fristen` | offene Fristen, Zahlungen und Handlungsbedarf (`--alle`: auch erledigt, bezahlt, bei Eingang verstrichen) |
+| | `dokumente bereich` | Bereich (Trennzettel-Kürzel und Text) eines Dokuments zeigen, von Hand setzen, als offen markieren (`--offen`) oder entfernen (`--kein`); `dokumente liste` und `suche` filtern mit `--bereich KÜRZEL` und `--bereich-offen` |
 | | `dokumente tag` | Schlagwörter setzen oder entfernen (`add`, `remove`; `erledigt`, `bezahlt`) |
 | | `dokumente tags` | alle Schlagwörter; `umbenennen <alt> <neu>` führt zusammen |
 | | `dokumente akte` | Dokument einer Akte zuordnen oder lösen (`--entfernen`) |
 | | `dokumente reindex` | Dokumentenindex aus den Begleitdateien neu aufbauen |
 | | `dokumente entfernen` | Dokumente wieder aus dem Archiv nehmen: Auswahl per id/Dateiname oder `--mail-adresse` (nur Dokumente, deren jede Herkunft eine Mail an/von der Adresse ist); ohne `--ja` nur Vorschau, mit `--ja --grund TEXT` entfernt und im Vermerk `entfernt.toml` festgehalten, der Eingang nimmt sie nicht wieder; `--liste`, `--wiederzulassen <id>` |
+| Scan-Stapel | `scan lauf` | rohe Scanner-Einzüge aus dem Eingang zu einzelnen Dokumenten: aufnehmen, Seiten lesen, ordnen, ablegen, Bereich eintragen (`--dry-run` zuerst; `--bis seiten\|gruppen`, `--budget` (Standard 10 USD), `--parallel`, `--modell` (Köpfe), `--gruendlich`, `--lokal`, `--json`; ohne Pfade der Eingang, sonst werden die Dateien kopiert) |
+| | `scan stand` | Seitenbilanz: Stapel, Seiten je Klasse, Kosten, offene Bereiche, fehlende und unklare Seiten; schreibt die Prüfseite neu (`--json`) |
+| | `scan trennen`, `scan verbinden`, `scan seite`, `scan trenner` | Korrekturen am Plan: neues Dokument ab Seite, Dokumente verbinden, Seite verschieben/leer/Inhalt/drehen, Trennzettel umbenennen (`docs/scan.md`) |
 | Unterlagen | `ui` | lokale, nur lesende Webseite über das Dokumentenarchiv (`--port`, `--kein-browser`, `--verknuepfung` legt eine Desktop-Verknüpfung an, `--verknuepfung-ordner`) |
 | Akten | `akten add` | Datei ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`, mit Akte) |
 | | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten (`--json`: `nicht_uebernommen` = Dateien im alten Ordner, noch nicht im Archiv) |
@@ -158,5 +169,5 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 
 `docs/architecture.md` (verbindlich), `docs/modules.md` (neues Modul, Kommando, Migration, Tests),
 `docs/data_model.md`, `docs/banking.md`, `docs/depot.md`, `docs/archiv.md`, `docs/akten.md`, `docs/ui.md`, `docs/analysis.md`,
-`docs/mail.md`, `docs/backup.md`, `docs/automation.md`.
+`docs/mail.md`, `docs/backup.md`, `docs/automation.md`, `docs/scan.md`.
 Zum Ansehen: `docs/ablauf.html` (Doppelklick, läuft ohne Netz) zeigt den Weg eines eingehenden Dokuments als Bild mit Beispielen.

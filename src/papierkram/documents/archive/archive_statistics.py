@@ -9,8 +9,11 @@ loaded besides newest(). Every list is complete, most papers first; cutting it i
 - by_sender(): grouped by SenderKey (the key a PaperFilter takes), label = the spelling used by most
   papers; papers whose sender has no key (none given) are left out;
 - by_akte() and without_akte();
-- by_origin(): 'mail', 'datei', 'eingang' and 'ohne' (no file of the paper has a recorded origin),
-  kinds without papers left out;
+- by_origin(): 'mail', 'datei', 'eingang', 'scan' and 'ohne' (no file of the paper has a recorded
+  origin), kinds without papers left out;
+- by_chunk(): the chunk labels (bereich) present - one entry per abbreviation (spellings that differ
+  only in case are one; key and label: the spelling and text of the most papers, 'V1 Vogler Ordner');
+  open_chunks(): the papers with an open file (bereich_offen);
 - newest(limit): the papers received last (eingang, newest first)."""
 from __future__ import annotations
 
@@ -26,7 +29,7 @@ from .tag_catalog import TagCatalog
 
 class ArchiveStatistics:
     ORIGIN_TITLES = {Provenance.MAIL: "Mail", Provenance.FILE: "Datei/Ordner", Provenance.INBOX: "Eingang",
-                     PaperFilter.NO_ORIGIN: "ohne Angabe"}
+                     Provenance.SCAN: "Scan-Stapel", PaperFilter.NO_ORIGIN: "ohne Angabe"}
 
     def __init__(self, repo: ArchiveRepository, catalog: TagCatalog):
         self.repo = repo
@@ -68,6 +71,21 @@ class ArchiveStatistics:
         counts[PaperFilter.NO_ORIGIN] = self.repo.papers_without("SELECT sha256 FROM document_origin")
         return [FacetCount(self.ORIGIN_TITLES[kind], kind, counts[kind])
                 for kind in PaperFilter.ORIGINS if counts.get(kind)]
+
+    def by_chunk(self) -> list[FacetCount]:
+        groups: dict[str, list[tuple[str, str, int]]] = {}
+        for chunk, text, n in self.repo.papers_by_chunk():
+            groups.setdefault(chunk.strip().casefold(), []).append((chunk.strip(), text.strip(), n))
+        result = []
+        for entries in groups.values():
+            chunk, text, _ = min(entries, key=lambda e: (-e[2], e[0], e[1]))
+            label = f"{chunk} {text}" if text else chunk
+            result.append(FacetCount(label, chunk, sum(e[2] for e in entries)))
+        return sorted(result, key=lambda f: (-f.count, f.label, f.key))
+
+    def open_chunks(self) -> int:
+        counts = dict(self.repo.papers_by_value("SELECT sha256, 'offen' AS value FROM document WHERE chunk_open = 1"))
+        return counts.get("offen", 0)
 
     def newest(self, limit: int = 10) -> list[ArchivedDocument]:
         return self.repo.by_shas(self.repo.paper_ids(order="received_desc", limit=limit))

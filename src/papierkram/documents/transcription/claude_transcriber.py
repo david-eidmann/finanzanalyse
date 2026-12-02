@@ -155,20 +155,34 @@ class ClaudeTranscriber(Transcriber):
 
     def classify_names(self, question: NameQuestion) -> NameVerdict:
         name = question.label
-        message = self._call(name, self.build_name_params(question, self._model))
-        answered_by = getattr(message, "model", None) or self._model
-        usage = TranscriptionUsage.of_message(message, answered_by)
-        log.info("%s: name classification, %d input / %d output tokens", name, usage.input_tokens,
-                 usage.output_tokens)
-        try:
-            answer = self._answer_text(name, message, NamePrompt.MAX_TOKENS, "Gespräch bleibt lokal")
+
+        def parse(answer: str, answered_by: str, usage: TranscriptionUsage):
             try:
-                verdict, first_name = NamePrompt.parse(answer)
+                return NamePrompt.parse(answer)
             except (ValueError, TypeError) as e:
                 raise InvalidTranscriptionResponseError(f"{name}: Einordnung unbrauchbar ({e})") from None
+
+        (verdict, first_name), _, usage = self.structured_call(
+            name, self.build_name_params(question, self._model), NamePrompt.MAX_TOKENS, "Gespräch bleibt lokal", parse)
+        return NameVerdict(verdict, first_name, usage)
+
+    def structured_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse=None):
+        """one streamed call with ready keyword arguments (json-schema output; the caller decides model, effort,
+        refusal fallback) -> (parse(answer_text, answered_by, usage) or the answer text, answered_by, usage).
+        Every SDK error is translated (ApiCallError, scrubbed); refusal, max_tokens, another stop reason, an
+        answer without text and every TranscriptionError of parse carry the usage of the paid call. The shared
+        seam of the name classification and the scan pages (documents/scan/ai/ScanModelClient)."""
+        model = params["model"]
+        message = self._call(name, params)
+        answered_by = getattr(message, "model", None) or model
+        usage = TranscriptionUsage.of_message(message, answered_by)
+        log.info("%s: %s, %d input / %d output tokens", name, answered_by, usage.input_tokens, usage.output_tokens)
+        try:
+            answer = self._answer_text(name, message, max_tokens, truncated_advice)
+            result = parse(answer, answered_by, usage) if parse is not None else answer
         except TranscriptionError as e:
             raise e.with_usage(usage)
-        return NameVerdict(verdict, first_name, usage)
+        return result, answered_by, usage
 
     def build_name_params(self, question: NameQuestion, model: str) -> dict:
         """the keyword arguments of the name classification call (public for tests)"""

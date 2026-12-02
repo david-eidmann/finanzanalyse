@@ -8,11 +8,12 @@ from decimal import Decimal
 @dataclasses.dataclass(frozen=True)
 class InboxRoute:
     # the ways, in the order the report shows them, and their German group titles
-    BANK, BANK_STAYS, API, LOCAL, KNOWN, WAITING, STAYS = (
-        "bank", "bank_bleibt", "archiv_api", "archiv_lokal", "schon_im_archiv", "wartet", "bleibt")
-    ORDER = (BANK, API, LOCAL, KNOWN, WAITING, BANK_STAYS, STAYS)
+    BANK, BANK_STAYS, API, LOCAL, KNOWN, WAITING, SCAN, STAYS = (
+        "bank", "bank_bleibt", "archiv_api", "archiv_lokal", "schon_im_archiv", "wartet", "scan_stapel", "bleibt")
+    ORDER = (BANK, API, LOCAL, KNOWN, WAITING, SCAN, BANK_STAYS, STAYS)
     TITLES = {BANK: "Bankimport", API: "ins Archiv über die API", LOCAL: "ins Archiv ohne API (lokal)",
               KNOWN: "schon im Archiv", WAITING: "wartet auf den nächsten Lauf",
+              SCAN: "Scan-Stapel - wird von 'papierkram scan lauf' verarbeitet",
               BANK_STAYS: "bleibt liegen - Bankdatei, nie ans Archiv", STAYS: "bleibt liegen"}
 
     file: str                         # as shown ('inbox/scan.pdf', 'inbox/dokumente/brief.pdf')

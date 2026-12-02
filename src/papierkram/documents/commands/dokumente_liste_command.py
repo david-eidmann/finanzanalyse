@@ -1,5 +1,7 @@
-"""papierkram dokumente liste [--tag T]... [--akte K] [--offen] [--mit-fassungen] [--json]: the archived
-papers, oldest first; a tag filter includes the tags it umfasst. Each paper once: a version (Fassung)
+"""papierkram dokumente liste [--tag T]... [--akte K] [--bereich KÜRZEL] [--bereich-offen] [--offen]
+[--mit-fassungen] [--json]: the archived papers, oldest first; a tag filter includes the tags it umfasst;
+--bereich: papers with a file of this chunk label (case-insensitive), --bereich-offen: papers with a file
+whose separator slip is not scanned yet (PaperFilter). Each paper once: a version (Fassung)
 is left out, its main document carries '(+N Fassung/en)' and stands for the whole paper - tags, Akten
 and open entries of any of its files count (DeadlineList); --mit-fassungen lists and filters every
 file on its own."""
@@ -11,6 +13,7 @@ import json
 from ...cli.command import Command
 from ..archive.archive_session import ArchiveSession
 from ..archive.deadline_list import DeadlineList
+from ..archive.paper_filter import PaperFilter
 from ..archive.tag_filter import TagFilter
 
 
@@ -19,6 +22,10 @@ class DokumenteListeCommand(Command):
         parser.add_argument("--tag", action="append", default=[],
                             help="nur Dokumente mit diesem Schlagwort (mehrfach: alle müssen passen)")
         parser.add_argument("--akte", help="nur Dokumente dieser Akte (<bereich>/<akte>)")
+        parser.add_argument("--bereich", metavar="KÜRZEL",
+                            help="nur Papiere aus diesem Bereich (Kürzel des Trennzettels, z. B. V1)")
+        parser.add_argument("--bereich-offen", action="store_true",
+                            help="nur Papiere, deren Trennzettel noch nicht gescannt ist")
         parser.add_argument("--offen", action="store_true",
                             help="nur Dokumente mit offener Frist, Zahlung oder offenem Handlungsbedarf")
         parser.add_argument("--mit-fassungen", action="store_true",
@@ -32,6 +39,10 @@ class DokumenteListeCommand(Command):
         if args.akte:
             akte = ArchiveSession.akte_key(args.akte)
             docs = [d for d in docs if akte in (d.akten if args.mit_fassungen else d.paper_akten)]
+        chunk = PaperFilter(chunk=args.bereich or "", chunk_open=args.bereich_offen)
+        if chunk:
+            allowed = set(session.repo.paper_ids(chunk, with_versions=args.mit_fassungen))
+            docs = [d for d in docs if d.sha256 in allowed]
         if args.offen:
             today = dt.date.today()
             entries = DeadlineList.own_entries if args.mit_fassungen else DeadlineList.entries
@@ -41,7 +52,8 @@ class DokumenteListeCommand(Command):
             out.line(json.dumps([d.to_dict() for d in docs], ensure_ascii=False, indent=1))
             return 0
         scope = [f"Schlagwort {n}" for n in tags.notes()] + ([f"Akte {args.akte}"] if args.akte else []) \
-            + (["offen"] if args.offen else [])
+            + ([f"Bereich {chunk.chunk}"] if chunk.chunk else []) \
+            + (["Bereich offen"] if args.bereich_offen else []) + (["offen"] if args.offen else [])
         suffix = f" ({'; '.join(scope)})" if scope else ""
         if not docs:
             out.info(f"Gunnar, kein Dokument im Archiv{suffix}.")

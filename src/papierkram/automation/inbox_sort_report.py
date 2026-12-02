@@ -1,5 +1,6 @@
 """What 'papierkram eingang' did (or would do) with every file, grouped by way (InboxRoute): bank import,
-archive via the API, archive without the API, already archived, waiting, staying - one line per file with
+archive via the API, archive without the API, already archived, waiting, raw scanner feeds (they stay for
+'papierkram scan lauf'), staying - one line per file with
 the reason why it stays or the estimated cost. Above COMPACT_ABOVE files a group that went well shows a few
 names only (--ausfuehrlich: all); what stays is always named file by file. The bank import's own lines
 (accounts, new bookings, warnings) follow in a run; the intake's report (IntakeReportText) comes after
@@ -22,13 +23,14 @@ class InboxSortReport:
     NAMES_SHOWN = 5
 
     def __init__(self, data_dir: DataDir, quick_inbox: Path | None, bank: list[InboxBankFile],
-                 intake: IntakeReport, dry_run: bool):
+                 intake: IntakeReport, dry_run: bool, scans: list[Path] | None = None):
         self.data_dir = data_dir
         self.quick_inbox = quick_inbox
         self.bank = bank
         self.intake = intake
         self.dry_run = dry_run
-        self.routes = [self._bank_route(b) for b in bank] + [self._document_route(r) for r in intake.results]
+        self.routes = ([self._bank_route(b) for b in bank] + [self._document_route(r) for r in intake.results]
+                       + [InboxRoute(self.shown_path(p), InboxRoute.SCAN) for p in scans or ()])
 
     # --- the ways ----------------------------------------------------------------------------------------
     def _bank_route(self, item: InboxBankFile) -> InboxRoute:

@@ -15,6 +15,19 @@ dependencies = [
     "pypdfium2>=5.15",   # zweiter PDF-Leser: Passwort/beschädigt/Seitenzahl, wenn pdfplumber scheitert (PdfProbe)
 ]
 
+[project.optional-dependencies]
+# Windows-OCR (Windows.Media.Ocr) für die Leserichtung gescannter Seiten (documents/scan/local, OcrOrientation);
+# ohne diese Pakete läuft alles weiter, die Drehung ist dann nur ein Vorschlag aus dem Tintenprofil.
+scan-ocr = [
+    "winrt-runtime==4.2.1",
+    "winrt-Windows.Foundation==4!10.0.28000.2957",
+    "winrt-Windows.Foundation.Collections==4!10.0.28000.2957",
+    "winrt-Windows.Globalization==4!10.0.28000.2957",
+    "winrt-Windows.Graphics.Imaging==4!10.0.28000.2957",
+    "winrt-Windows.Media.Ocr==4!10.0.28000.2957",
+    "winrt-Windows.Storage.Streams==4!10.0.28000.2957",
+]
+
 [project.scripts]
 papierkram = "papierkram.cli.main:main"
 finanz = "papierkram.cli.main:main"       # Alias: dasselbe Programm unter dem früheren Namen
