@@ -1,0 +1,20 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Themen-Akte ohne Vertrag: Übersicht über alle Bankkonten.
+# Stand der Prüfung: 02.12.2026 (siehe notizen.md).
+titel = "Übersicht: welche Bankkonten leben und welche geschlossen sind"
+anbieter = ""
+art = "uebersicht"
+vertragsnummer = ""
+status = "thema"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = ""

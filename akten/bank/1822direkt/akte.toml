@@ -1,0 +1,22 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
+# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+titel = "1822direkt Konto"
+anbieter = "1822direkt Gesellschaft der Frankfurter Sparkasse mbH"
+art = "girokonto"   # Konto mit SparkassenCard (girocard); genaue Kontoart nicht im Archiv
+vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""   # unbekannt; Eröffnung per Mail bestätigt am 22.02.2016 (066b106e)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = 2021-03-05   # Tag der Abschlussbuchung auf dem Sparkassen-Girokonto; Löschtag nicht belegt
+
+[zahlung]
+intervall = ""

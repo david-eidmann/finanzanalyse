@@ -1,0 +1,22 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
+# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+titel = "Gemeinschafts-Girokonto Consorsbank"
+anbieter = "Consorsbank (BNP Paribas S.A. Niederlassung Deutschland)"
+art = "girokonto"
+vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2022-02-04   # Eröffnungsschreiben vom 04.02.2022 (f2271c1e)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = 2022-10-28   # Bestätigung der Kontoauflösung vom 28.10.2022 (2d25ebce): "Ihr Konto haben wir nun gelöscht"
+
+[zahlung]
+intervall = ""

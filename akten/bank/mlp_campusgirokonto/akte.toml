@@ -1,0 +1,22 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
+# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+titel = "MLP CampusGirokonto"
+anbieter = "MLP Banking AG"
+art = "girokonto"   # CampusGirokonto mit Mastercard, dazu ein Sparkonto
+vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""   # unbekannt; erster Kontoauszug 1/2016 vom 02.03.2016 (4417989e)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = 2021-02-18   # Gutschrift "Aufloesung des Kontos" auf dem Sparkassen-Girokonto; Löschtag nicht belegt
+
+[zahlung]
+intervall = ""

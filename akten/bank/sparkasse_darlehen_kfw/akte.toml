@@ -1,0 +1,32 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
+# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+titel = "KfW-Darlehen Effizienzhaus 261 über die Sparkasse"
+anbieter = "Sparkasse Darmstadt und Dieburg (Hausbank) / KfW"
+art = "darlehen"
+vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""   # Vertragsdatum nicht im Archiv; Antrag 09.10.2023 (4ed47f99), erste Auszahlung 02.01.2024
+erstes_ende = 2031-12-30   # Schlussannuität laut geändertem Tilgungsplan vom 30.09.2026 (913facfd)
+dauer = ""
+verlaengerung = "keine"
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "monatlich"   # monatliche Annuitäten, erste Rate 31.05.2025 (be2634c7)
+
+[[termin]]
+datum = 2027-10-30
+art = "hinweis"
+text = "KfW-Tilgungszuschuss wird dem Darlehenskonto gutgeschrieben (Mitteilung der Sparkasse vom 30.09.2026)"
+quelle = ""
+
+# Kein [[zahlungsempfaenger]]: die Raten gehen als Umbuchung vom Girokonto auf das Darlehenskonto; erkennbar
+# wären sie nur an dessen IBAN (eine Kontonummer, siehe Kopf) – ein Namensmuster "sparkasse" träfe auch andere
+# Buchungen. Bis Gunnar entscheidet, meldet 'akten missing' die Rate als "wiederkehrende Zahlung ohne Akte".
