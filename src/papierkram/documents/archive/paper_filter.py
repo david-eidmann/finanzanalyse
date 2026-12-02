@@ -12,7 +12,9 @@ the main document's.
 - has_deadline: a file of the paper has a frist or a faellig;
 - needs_action: a file of the paper has a handlungsbedarf;
 - chunk: a file of the paper has this chunk label abbreviation (bereich; trimmed, case-insensitive);
-- chunk_open: a file of the paper is open (bereich_offen: its separator slip is not scanned yet).
+- chunk_open: a file of the paper is open (bereich_offen: its separator slip is not scanned yet);
+- importance_from: a file of the paper has wichtigkeit >= this (1..10);
+- category: 'kategorie' or 'kategorie/unterkategorie' (keys of regeln/einstufung.toml) of a file of the paper.
 Empty values ("", None, False, ()) do not filter. Open/overdue/done is no SQL criterion: DeadlineList
 decides it (PaperQuery's state)."""
 from __future__ import annotations
@@ -40,6 +42,8 @@ class PaperFilter:
     needs_action: bool = False
     chunk: str = ""
     chunk_open: bool = False
+    importance_from: int | None = None
+    category: str = ""
 
     def __post_init__(self):
         if self.origin and self.origin not in self.ORIGINS:
@@ -49,6 +53,9 @@ class PaperFilter:
                                  "(von liegt nach bis)")
         object.__setattr__(self, "tag_groups", tuple(frozenset(g) for g in self.tag_groups))
         object.__setattr__(self, "chunk", (self.chunk or "").strip())
+        object.__setattr__(self, "category", (self.category or "").strip().casefold())
+        if self.importance_from is not None and not 1 <= self.importance_from <= 10:
+            raise DocumentsError(f"Wichtigkeit ab {self.importance_from}: 1 bis 10 erwartet")
 
     def __bool__(self) -> bool:
         """filters anything"""

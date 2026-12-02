@@ -98,7 +98,7 @@ Das Modul `automation` liefert über `automation/cli_commands.py` das Kommando `
 (`SourceCollector.quick()`/`bank_inbox()`). Seine Tests liegen in `tests/automation/`.
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
-`dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `liste`, `zeige`, `suche`,
+`dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `einstufen`, `einstufung`, `liste`, `zeige`, `suche`,
 `fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`, `bereich`) und die Gruppe `scan` (`lauf`, `stand`, `trennen`, `verbinden`, `seite`, `trenner`). `dubletten` ist ein Kommando mit Unterwort als Argument
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.
@@ -114,6 +114,12 @@ ohne sie läuft alles. Tests: `tests/documents/scan/` (mit `local/`, `ai/`, `gro
 `tests/documents/scan/synthetic_scan.py` (`SyntheticScan`: erfundene Seiten, Trennzettel, Leer- und Sichtschutzseiten als PDF mit
 einem JPEG je Seite) und der **falsche Client** `tests/documents/scan/ai/fake_scan_client.py` (`FakeScanClient`: Antworten je Aufruf,
 merkt sich die Anfragen); kein Test ruft die echte API.
+
+**Einstufung** (`dokumente einstufen`, `einstufung`, `docs/archiv.md` „Einstufung“): Code in `documents/classification/` (`ClassificationRules` liest `regeln/einstufung.toml`
+streng, `ClassificationPrompt` Maßstab und Katalog für alle kopferzeugenden Prompts und den eigenen Aufruf, `ClassificationEligibility` entscheidet, wer einen Aufruf
+bekommt, `ClassificationBackfill` der Lauf, `ClassificationStamp` schreibt Werte und Fingerabdrücke, `EstimateRule` die Schätztabelle); der Kopfteil `[einstufung]` liegt in
+`documents/archive/classification_info.py`, die gemeinsame Anzeige der Listenbefehle in `documents/commands/classification_display.py`, die Migration `0204` im Index.
+Der Katalog ist `regeln/einstufung.toml` (committet, Pflicht), nicht `regeln/kategorien.toml` der Bank. Tests: `tests/documents/classification/`, `tests/ui/test_classification_ui.py`.
 
 **Mail-Schriftwechsel** (`dokumente mailtexte`): Code in `documents/mailtext/` (Auswahl, Gespräche, Zurückhalten, Container
 `ConversationFile`, Lesefassung `ConversationText`, `RepeatedTextStripper`), `documents/mailsource/` (Lauf `MailTextRun`,

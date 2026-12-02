@@ -303,7 +303,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
     statusKey: { 'offen': 'offen', 'überfällig': 'ueberfaellig', 'erledigt': 'erledigt',
       'bei Eingang verstrichen': 'bei_eingang_verstrichen' },
     sort: { relevanz: 'Relevanz', datum_ab: 'Datum, neueste zuerst', datum_auf: 'Datum, älteste zuerst',
-      eingang_ab: 'Eingang, neueste zuerst' },
+      eingang_ab: 'Eingang, neueste zuerst', wichtigkeit_ab: 'Wichtigkeit, wichtigste zuerst' },
   };
 
   const fmt = {
@@ -710,9 +710,11 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         versions && h('span', { class: 'muted small' }, versions),
         statusBadge(p.status),
         p.naechste_frist && h('span', { class: 'small' + (p.status === 'ueberfaellig' ? '' : ' muted') }, 'bis ' + fmt.date(p.naechste_frist)),
+        p.wichtigkeit != null && h('span', { class: 'small muted', title: 'Wichtigkeit 1 bis 10' }, 'W' + p.wichtigkeit),
         p.betrag && h('span', { class: 'row-amount' }, p.betrag)),
       h('div', { class: 'row-line row-meta' }, join([
         p.absender,
+        p.kategorie_titel,
         p.datum ? null : 'ohne Datum (Eingang)',
         p.herkunft && p.herkunft.length ? 'aus ' + fmt.herkunft(p.herkunft) : null,
         p.bereich ? 'Bereich ' + p.bereich : null,
@@ -844,8 +846,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
   };
 
   // ----------------------------------------------------------------------- search
-  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
-  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'status', 'frist', 'zu_tun'];
+  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'wichtig_ab', 'kategorie', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
+  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'wichtig_ab', 'kategorie', 'status', 'frist', 'zu_tun'];
 
   // The facet lists change only when the index changes; load them once per page load.
   let filterPromise = null;
@@ -910,6 +912,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         bis: (v) => 'bis ' + fmt.date(v),
         herkunft: (v) => 'Herkunft: ' + (LABELS.herkunft[v] || v),
         bereich: (v) => v === 'offen' ? 'Bereich offen' : 'Bereich: ' + name('bereiche', 'bereich', v, 'titel'),
+        wichtig_ab: (v) => 'Wichtigkeit ab ' + v,
+        kategorie: (v) => 'Kategorie: ' + name('kategorien', 'kategorie', v, 'titel'),
         status: (v) => 'Zustand: ' + (LABELS.status[v] || v),
         frist: () => 'mit Frist oder Fälligkeit',
         zu_tun: () => 'mit Handlungsbedarf',
@@ -965,6 +969,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         field('f-bis', 'Datum bis', date('f-bis', 'bis')),
         field('f-herkunft', 'Herkunft', select('f-herkunft', 'herkunft', 'jede Herkunft', (f.herkunft || []).map((x) => ({ value: x.art, text: (x.titel || x.art) + ' (' + fmt.num(x.anzahl) + ')' })))),
         field('f-bereich', 'Bereich (Trennzettel)', select('f-bereich', 'bereich', 'jeder Bereich', (f.bereiche || []).map((b) => ({ value: b.bereich, text: b.titel + ' (' + fmt.num(b.anzahl) + ')' })).concat(f.bereich_offen ? [{ value: 'offen', text: 'offen - Trennzettel fehlt (' + fmt.num(f.bereich_offen) + ')' }] : []))),
+        field('f-wichtig', 'Wichtigkeit ab', select('f-wichtig', 'wichtig_ab', 'egal', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ value: n, text: String(n) })))),
+        field('f-kategorie', 'Kategorie', select('f-kategorie', 'kategorie', 'jede Kategorie', (f.kategorien || []).map((k) => ({ value: k.kategorie, text: k.titel })))),
         field('f-status', 'Zustand der Fristen', select('f-status', 'status', 'egal', ['offen', 'ueberfaellig', 'erledigt'].map((s) => ({ value: s, text: LABELS.status[s] })))),
         check('f-frist', 'frist', 'mit Frist oder Fälligkeit'),
         check('f-zutun', 'zu_tun', 'mit Handlungsbedarf'));
@@ -1071,6 +1077,9 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
       add('Fällig', fmt.date(d.faellig));
       add('Frist', d.frist ? fmt.date(d.frist) : null, d.frist && d.frist_text ? ' - ' + d.frist_text : (!d.frist ? d.frist_text : null));
       add('Zu tun', d.handlungsbedarf);
+      const classMark = (field) => (d.einstufung_hand || []).includes(field) ? ' (von Hand)' : ({ api: ' (Modell)', geschaetzt: ' (geschätzt)' }[d.einstufung] || '');
+      add('Wichtigkeit', d.wichtigkeit != null ? d.wichtigkeit + ' von 10' + classMark('wichtigkeit') : null);
+      add('Kategorie', d.kategorie ? (d.kategorie_titel || d.kategorie) + ' (' + d.kategorie + '/' + d.unterkategorie + ')' + classMark('kategorie') : null);
       add('Schlagwörter', tagList(d.tags, null),
         extra(d.papier_tags, d.tags).length ? h('div', { class: 'small muted' }, 'aus anderen Fassungen: ' + extra(d.papier_tags, d.tags).join(', ')) : null);
       add('Akten', tagList(null, d.akten),

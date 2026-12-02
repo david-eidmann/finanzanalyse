@@ -24,7 +24,7 @@ class OverviewRoute(Route):
 
     def handle(self, request: UiRequest) -> Response:
         today = self.services.today()
-        papers = PaperJson(today)
+        papers = PaperJson(today, self.services.rules())
         with self.services.reader() as reader:
             stats = ArchiveStatistics(reader.repo, self.services.catalog())
             totals = stats.totals()

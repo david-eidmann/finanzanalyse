@@ -126,9 +126,11 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `dokumente dubletten` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur), `verknuepfen` (von Hand), `trennen` |
 | | `dokumente transkribieren` | ein Dokument neu transkribieren (`--modell`, `--alles`; bei lokal gelesenen Typen nur den Kopf neu); Handänderungen bleiben |
 | | `dokumente uebernehmen` | alte `akten/**/dokumente/` einmalig ins Archiv übernehmen (`--budget` (Standard 10 USD), `--parallel`, `--nochmal`, `--dry-run`) |
-| | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`, `--mit-fassungen`) |
+| | `dokumente einstufen` | Wichtigkeit (1 bis 10) und Kategorie (`regeln/einstufung.toml`) für archivierte Dokumente: ein kleiner pseudonymisierter Textaufruf je Dokument (kostet Geld, `--dry-run` zuerst, `--budget` (Standard 10 USD), `--parallel`, `--limit`, `--nochmal`, `--modell`, `--tag`, `--seit`, `--bis`), Dokumente ohne API nach Schätztabelle; Handgesetztes bleibt |
+| | `dokumente einstufung` | Einstufung eines Dokuments zeigen oder von Hand setzen (`--wichtigkeit`, `--kategorie`, `--weg`) |
+| | `dokumente liste` | Dokumente auflisten (`--tag`, `--akte`, `--offen`, `--mit-fassungen`, `--wichtig-ab`, `--kategorie`, `--nach-wichtigkeit`) |
 | | `dokumente zeige` | ein Dokument mit allen Angaben (`--text`: Abschrift) |
-| | `dokumente suche` | Schlagwort- und Volltextsuche (`--mit-fassungen`) |
+| | `dokumente suche` | Schlagwort- und Volltextsuche (`--mit-fassungen`, `--wichtig-ab`, `--kategorie`, `--nach-wichtigkeit`) |
 | | `dokumente fristen` | offene Fristen, Zahlungen und Handlungsbedarf (`--alle`: auch erledigt, bezahlt, bei Eingang verstrichen) |
 | | `dokumente bereich` | Bereich (Trennzettel-Kürzel und Text) eines Dokuments zeigen, von Hand setzen, als offen markieren (`--offen`) oder entfernen (`--kein`); `dokumente liste` und `suche` filtern mit `--bereich KÜRZEL` und `--bereich-offen` |
 | | `dokumente tag` | Schlagwörter setzen oder entfernen (`add`, `remove`; `erledigt`, `bezahlt`) |

@@ -62,18 +62,18 @@ NOTES = {"mailtext": MAIL_CONVERSATION_NOTE}     # FileType.reader -> note; ever
 
 
 class HeaderPrompt:
-    VERSION = 102
+    VERSION = 103        # 103: wichtigkeit and kategorie
     HEADER_TEXT_CHARS = 60_000
     MAX_TOKENS = 16_000
     INPUT_OVERHEAD_TOKENS = 4_000
     CHARS_PER_TOKEN = Decimal("2.5")
     OUTPUT_TOKENS = 2_000
 
-    def __init__(self, known_tags: tuple[tuple[str, str], ...] = ()):
-        self._shared = TranscriptionPrompt(known_tags)
+    def __init__(self, known_tags: tuple[tuple[str, str], ...] = (), classification=None):
+        self._shared = TranscriptionPrompt(known_tags, classification)
 
     def system_text(self) -> str:
-        return "\n\n".join((HEADER_PURPOSE, FIELD_RULES, TAG_RULES, self._shared.tag_list()))
+        return "\n\n".join((HEADER_PURPOSE, FIELD_RULES, TAG_RULES, self._shared.tag_list(), *self._shared.guide()))
 
     def user_text(self, request: TranscriptionRequest) -> str:
         extracted = self._extracted(request)
@@ -95,9 +95,8 @@ class HeaderPrompt:
         """what the extracted text is: the note of the file's reader, EXTRACTION_NOTE for every other type"""
         return NOTES.get(FileTypes.of(request.path).reader, EXTRACTION_NOTE)
 
-    @staticmethod
-    def schema() -> dict:
-        return TranscriptionPrompt.object_schema(TranscriptionPrompt.header_properties())
+    def schema(self) -> dict:
+        return TranscriptionPrompt.object_schema(self._shared.classified(TranscriptionPrompt.header_properties()))
 
     # --- the part of the text the call sees ---------------------------------------------------
     @classmethod

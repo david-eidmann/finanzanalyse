@@ -17,7 +17,7 @@ Repo-Ordner behält seinen alten Namen).
   `papierkram` (`dokumente tag|akte|transkribieren`); Gunnar darf sie im Editor ändern (`docs/archiv.md`).
 - **API-Schlüssel** (`CLAUDE_API_KEY`, `.env`): nie lesen, anzeigen, kopieren oder ausgeben.
 - **Echte API-Aufrufe** (`eingang` ohne `--dry-run`/`--lokal`, `dokumente intake`, `dokumente mails`, `dokumente mailtexte`, `dokumente mailtexte --namen-nachholen`, `dokumente transkribieren`, `dokumente uebernehmen`,
-  `akten add` - jeweils ohne `--lokal`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
+  `akten add` - jeweils ohne `--lokal` -, `dokumente einstufen` ohne `--dry-run`) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` und `inbox/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
   ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`). Reine Textaufrufe gehen pseudonymisiert an die API (`[pseudonym]` in `settings.toml`, `docs/archiv.md`); die Begriffsliste und den Schalter `familiengespraeche_zur_api` setzt nur Gunnar.
@@ -43,6 +43,7 @@ Repo-Ordner behält seinen alten Namen).
 - `daten/dokumente/<jahr>/` (Original + Begleitdatei `.md`, die Begleitdatei ist die Wahrheit): gitignored,
   nie in git. `akten/<bereich>/<akte>/` enthält nur `akte.toml` und Notizen: committet. Die alten
   `akten/**/dokumente/*.pdf` entfernt Gunnar selbst aus git.
+- `regeln/einstufung.toml` (Wichtigkeits-Maßstab, Katalog Kategorie/Unterkategorie der Papiere, Schätztabelle; `docs/archiv.md` „Einstufung“): committet, nur Gunnar ändert.
 - `regeln/tags.toml` (Schlagwort-Katalog), `regeln/kategorien.toml`, `regeln/regeln.toml`: committet.
   Wahrheit für Kategorien (manuelle
   Zuordnungen `categorize --set` liegen dagegen in der DB und werden nie überschrieben).

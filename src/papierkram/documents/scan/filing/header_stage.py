@@ -28,6 +28,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from ...archive.tag_catalog import TagCatalog
+from ...classification.classification_rules import ClassificationRules
 from ...intake.cost_estimate import CostEstimate
 from ...intake.run_budget import RunBudget
 from ...localtext.extracted_text import ExtractedText
@@ -101,6 +102,7 @@ class HeaderStage:
     # --- what needs a call -----------------------------------------------------------------------------
     def _jobs(self, view: PlanView, model: str) -> list[_Job]:
         tags = TagCatalog.load(self.rc.ctx).descriptions()
+        classification = ClassificationRules.load(self.rc.ctx)
         jobs = []
         for doc in view.plan.documents:
             if doc.filing is not None and doc.filing.current:
@@ -127,7 +129,7 @@ class HeaderStage:
             request = TranscriptionRequest(
                 path=Path(f"Scan-Dokument {doc.ref}.pdf"), media_type=DocumentMediaType.PDF, today=dt.date.today(),
                 model=model, pages=len(pages), hints=self._hints(doc), known_tags=tags,
-                extracted=ExtractedText(text))
+                extracted=ExtractedText(text), classification=classification)
             refusal = self._private_check.refusal(doc.ref, text) or self._bank().refusal(doc.ref, pages, text)
             if refusal:
                 if cached is None:

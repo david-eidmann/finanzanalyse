@@ -4,7 +4,7 @@ Reading: an unknown key, a missing key, a wrong type, a bad date or an id that i
 SidecarError naming the file and the key ('herkunft[2].pfad'). Writing: fixed key order, optional
 keys (datum, bereich, bereich_text, bereich_offen, betrag_cent, faellig, frist, seiten, scan_hinweis,
 nur_lokal, textabdruck, fassung_von, nicht_fassung_von, referenzen, herkunft, transkription.kosten_usd,
-transkription.stand; in a [[herkunft]] every key but art and pfad - and seiten of art scan) omitted
+transkription.stand, wichtigkeit, kategorie, unterkategorie, [einstufung] with its kosten_usd and stand; in a [[herkunft]] every key but art and pfad - and seiten of art scan) omitted
 when empty, required text keys written as "" - so read -> write of an untouched sidecar is
 byte-identical (also of one written before an optional key existed).
 The chunk label (bereich, bereich_text, bereich_offen: where the paper lies) follows akten - it is
@@ -23,6 +23,7 @@ from decimal import Decimal
 from ...contracts.akte_layout import AkteLayout
 from ...core.toml_comments import TomlComments
 from ...core.toml_writer import TomlWriter
+from .classification_info import ClassificationInfo
 from .document_header import DocumentHeader
 from .field_fingerprint import FieldFingerprint
 from .provenance import Provenance
@@ -39,7 +40,10 @@ class SidecarHeaderCodec:
                 "frist_text", "handlungsbedarf", "transkription")
     OPTIONAL = ("datum", "bereich", "bereich_text", "bereich_offen", "betrag_cent", "faellig", "frist", "seiten",
                 "scan_hinweis", "nur_lokal", "textabdruck", "fassung_von", "nicht_fassung_von", "referenzen",
-                "herkunft")
+                "herkunft", "wichtigkeit", "kategorie", "unterkategorie", "einstufung")
+    CLASSIFICATION_KEYS = ("quelle", "modell", "datum")
+    CATEGORY_KEY = re.compile(r"^[a-z0-9_]{1,40}$")
+    IMPORTANCE = (1, 10)
     TRANSCRIPTION_KEYS = ("quelle", "modell", "prompt_version", "datum", "input_tokens", "output_tokens")
     COST = re.compile(r"^[0-9]{1,9}(\.[0-9]{1,12})?$")     # transkription.kosten_usd: decimal text, USD
     INT_MIN, INT_MAX = -2 ** 63, 2 ** 63 - 1   # what the index (SQLite INTEGER) can hold
@@ -83,7 +87,46 @@ class SidecarHeaderCodec:
             referenzen=self._references(data), seiten=self._opt_int(data, "seiten", 0),
             nur_lokal=nur_lokal, textabdruck=self._opt_sha(data, "textabdruck", None), fassung_von=fassung_von,
             nicht_fassung_von=nicht_fassung_von, herkunft=self._provenances(data),
-            transkription=self._transcription(data), kommentare=TomlComments.of(toml_text))
+            transkription=self._transcription(data), kommentare=TomlComments.of(toml_text),
+            **self._classification(data))
+
+    def _classification(self, data: dict) -> dict:
+        """wichtigkeit (1..10), kategorie, unterkategorie (keys a-z0-9_; a sub-category needs its main
+        category) and the [einstufung] table - all optional"""
+        low, high = self.IMPORTANCE
+        importance = self._opt_int(data, "wichtigkeit", low)
+        if importance is not None and importance > high:
+            raise self._error("wichtigkeit", f"ganze Zahl von {low} bis {high} erwartet")
+        main, sub = self._opt_str(data, "kategorie"), self._opt_str(data, "unterkategorie")
+        for key, value in (("kategorie", main), ("unterkategorie", sub)):
+            if key in data and not self.CATEGORY_KEY.match(value):
+                raise self._error(key, "Schlüssel aus regeln/einstufung.toml erwartet (a-z, 0-9, _)")
+        if sub and not main:
+            raise self._error("unterkategorie", "nur zusammen mit kategorie")
+        return {"wichtigkeit": importance, "kategorie": main, "unterkategorie": sub,
+                "einstufung": self._classification_info(data)}
+
+    def _classification_info(self, data: dict) -> ClassificationInfo | None:
+        if "einstufung" not in data:
+            return None
+        t = data["einstufung"]
+        p = "einstufung."
+        if not isinstance(t, dict):
+            raise self._error("einstufung", "Tabelle [einstufung] erwartet")
+        self._check_keys(t, self.CLASSIFICATION_KEYS, ("kosten_usd", "stand"), p)
+        quelle = self._str(t, "quelle", p)
+        if quelle not in ClassificationInfo.SOURCES:
+            raise self._error(p + "quelle", f"{quelle!r}: erlaubt {', '.join(ClassificationInfo.SOURCES)}")
+        stand = t.get("stand", {})
+        if not isinstance(stand, dict):
+            raise self._error(p + "stand", "Tabelle [einstufung.stand] erwartet")
+        self._check_keys(stand, (), ClassificationInfo.FIELDS, p + "stand.")
+        for key, value in stand.items():
+            if not isinstance(value, str) or not self.FINGERPRINT.match(value):
+                raise self._error(f"{p}stand.{key}", f"{FieldFingerprint.LENGTH} Hex-Zeichen erwartet")
+        return ClassificationInfo(quelle=quelle, modell=self._str(t, "modell", p), datum=self._date(t, "datum", p),
+                                  kosten_usd=self._cost(t, p),
+                                  stand={k: stand[k] for k in ClassificationInfo.FIELDS if k in stand})
 
     def _opt_bool(self, data: dict, key: str) -> bool:
         value = data.get(key, False)
@@ -280,6 +323,11 @@ class SidecarHeaderCodec:
             if getattr(h, key) is not None:
                 lines.append(f"{key} = {v(getattr(h, key))}")
         lines += [f"frist_text = {v(h.frist_text)}", f"handlungsbedarf = {v(h.handlungsbedarf)}"]
+        if h.wichtigkeit is not None:
+            lines.append(f"wichtigkeit = {v(h.wichtigkeit)}")
+        for key in ("kategorie", "unterkategorie"):
+            if getattr(h, key):
+                lines.append(f"{key} = {v(getattr(h, key))}")
         if h.seiten is not None:
             lines.append(f"seiten = {v(h.seiten)}")
         if h.scan_hinweis:
@@ -304,6 +352,14 @@ class SidecarHeaderCodec:
         if t.stand:
             table["stand"] = {k: t.stand[k] for k in FieldFingerprint.MODEL_FIELDS if k in t.stand}
         lines += [""] + TomlWriter.table("transkription", table)
+        c = h.einstufung
+        if c is not None:
+            table = {"quelle": c.quelle, "modell": c.modell, "datum": c.datum}
+            if c.kosten_usd is not None:
+                table["kosten_usd"] = str(c.kosten_usd)
+            if c.stand:
+                table["stand"] = {k: c.stand[k] for k in ClassificationInfo.FIELDS if k in c.stand}
+            lines += [""] + TomlWriter.table("einstufung", table)
         return "\n".join(lines) + "\n"
 
     @staticmethod

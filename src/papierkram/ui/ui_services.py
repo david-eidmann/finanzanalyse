@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from ..core.data_dir import DataDir
+from ..documents.classification.classification_rules import ClassificationRules
 from ..documents.archive.tag_catalog import TagCatalog
 from .archive_reader import ArchiveReader
 from .duplicates_job import DuplicatesJob
@@ -31,10 +32,16 @@ class UiServices:
     duplicates: DuplicatesJob | None = None
     query_seconds: float = QueryDeadline.REQUEST_SECONDS
     snippet_seconds: float = 3.0
+    classification: Callable[[], ClassificationRules] | None = None
 
     def __post_init__(self):
         if self.duplicates is None:
             object.__setattr__(self, "duplicates", DuplicatesJob(self.data_dir))
+
+    def rules(self) -> ClassificationRules | None:
+        """the classification catalogue (regeln/einstufung.toml, read per request like the tag catalogue); None
+        when the site was built without one - the category titles are then missing, the keys still work"""
+        return None if self.classification is None else self.classification()
 
     def reader(self) -> ArchiveReader:
         """the archive for one request, with its deadline"""

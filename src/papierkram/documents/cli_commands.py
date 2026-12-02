@@ -39,7 +39,12 @@ COMMANDS = [
      "Dokumente wieder aus dem Archiv nehmen (Vorschau; mit --ja und --grund wirklich), Vermerk entfernt.toml"),
     ("dokumente bereich", _P + "dokumente_bereich_command:DokumenteBereichCommand",
      "Bereich (Kürzel vom Trennblatt) eines archivierten Dokuments von Hand setzen"),
-    ("scan lauf", _P + "scan_lauf_command:ScanLaufCommand",
+    ("dokumente einstufen", _P + "dokumente_einstufen_command:DokumenteEinstufenCommand",
+     "Wichtigkeit und Kategorie für archivierte Dokumente nachtragen (ein kleiner API-Aufruf je Dokument, sonst "
+     "geschätzt; --dry-run zuerst)"),
+    ("dokumente einstufung", _P + "dokumente_einstufung_command:DokumenteEinstufungCommand",
+     "Wichtigkeit und Kategorie eines Dokuments zeigen oder von Hand setzen (--weg gibt sie dem Programm zurück)"),
+    ("scan lauf",_P + "scan_lauf_command:ScanLaufCommand",
      "Scan-Stapel aus dem Eingang zu einzelnen Dokumenten: aufnehmen, Seiten lesen, ordnen, ablegen (--dry-run zuerst)"),
     ("scan stand", _P + "scan_stand_command:ScanStandCommand",
      "Stand der Scan-Stapel: jede Seite gezählt (Klasse, gelesen, Kosten)"),

@@ -15,6 +15,7 @@ from typing import Callable
 
 from ...cli.command import Command
 from ...documents.archive.tag_catalog import TagCatalog
+from ...documents.classification.classification_rules import ClassificationRules
 from ..browser_opener import BrowserOpener
 from ..desktop_shortcut import DesktopShortcut
 from ..index_state import IndexState
@@ -55,10 +56,12 @@ class UiCommand(Command):
             return self._shortcut(args, ctx)
         settings = ServerSettings(port=args.port)
         page = self.page or Page.load()
+        ClassificationRules.load(ctx)   # the same for regeln/einstufung.toml
         TagCatalog.load(ctx)            # a broken catalogue stops here, with its message, not at the first request
         state = IndexState.at_start(ctx)
         ctx.close()                     # from here on: one read-only connection per request, nothing held
-        services = UiServices(ctx.data_dir, state, lambda: TagCatalog.load(ctx), self.today)
+        services = UiServices(ctx.data_dir, state, lambda: TagCatalog.load(ctx), self.today,
+                               classification=lambda: ClassificationRules.load(ctx))
         server = LocalServer(settings, UiSite(services, page).router())
         out = ctx.output
         try:

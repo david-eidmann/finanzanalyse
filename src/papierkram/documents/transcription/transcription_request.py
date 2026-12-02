@@ -17,13 +17,17 @@ a different local_text is a ValueError). It does not require media_type EXTRACTE
 its ExtractedText with a staged file of any type. A page_range cannot go with it.
 
 no_transcript: why a local document has no transcript (NoTranscript: scan, image, unreadable,
-password, broken) - the local transcriber stores it without text and marks why; "" = it has one."""
+password, broken) - the local transcriber stores it without text and marks why; "" = it has one.
+
+classification: the rules of regeln/einstufung.toml (ClassificationRules) - set, the prompt carries the rubric
+and catalogue and the answer fills wichtigkeit and kategorie (ClassificationPrompt); None: the old prompt."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
+from ..classification.classification_rules import ClassificationRules
 from ..localtext.extracted_text import ExtractedText
 from .document_media_type import DocumentMediaType
 from .page_range import PageRange
@@ -44,6 +48,7 @@ class TranscriptionRequest:
     local_unreadable: bool = False
     extracted: ExtractedText | None = None
     no_transcript: str = ""
+    classification: "ClassificationRules | None" = None     # rules -> the answer also classifies the document
 
     def __post_init__(self):
         object.__setattr__(self, "path", Path(self.path))

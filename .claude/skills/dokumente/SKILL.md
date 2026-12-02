@@ -84,7 +84,10 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
    Handlungsbedarf erledigt) bzw. `bezahlt` (Zahlung geleistet). Nur auf sein Wort, nie aus eigener Annahme.
 7. **Suchen**, wenn Gunnar ein Papier sucht: `papierkram dokumente suche <Wörter…> [--tag T]…`
    (`papierkram dokumente liste --tag T` zum Stöbern). Treffer mit Titel, Datum, Absender und Pfad nennen; die
-   Suche nennt den Schritt, der getroffen hat.
+   Suche nennt den Schritt, der getroffen hat. Nach Wichtigkeit und Lebensbereich: `--wichtig-ab N`, `--kategorie HAUPT[/UNTER]`,
+   `--nach-wichtigkeit` (Zeilen enden mit ` W8`); Werte zeigt oder setzt `papierkram dokumente einstufung <ref>` (von Hand Gesetztes bleibt).
+   Sind Dokumente noch nicht eingestuft (neue Ablagen mit API-Kopf haben die Werte schon), Gunnar `papierkram dokumente einstufen --dry-run`
+   (nichts gesendet) zeigen und den echten Lauf anbieten; er kostet Geld und läuft nur auf sein Wort (Haiku grob 0,0004 USD je Dokument).
 8. **Entfernen**, nur wenn Gunnar es für benannte Dokumente oder eine benannte Auswahl verlangt (z. B. „alles aus
    dem Postfach info@…“): erst die Vorschau `papierkram dokumente entfernen <ref>… | --mail-adresse ADRESSE` zeigen
    (offene Fristen und „bleibt, weil auch aus …“ nennen), dann auf sein Wort `… --ja --grund "<sein Grund>"`. Was so
@@ -149,6 +152,9 @@ liegen („Scan-Stapel - wird von 'papierkram scan lauf' verarbeitet“); sie ge
   `familiengespraeche_zur_api` setzt nur Gunnar, Agenten schlagen die Zeilen vor. `dokumente mailtexte --namen-nachholen` ist ein
   echter API-Aufruf (kostet Geld): nur auf Gunnars Anweisung, immer erst `--dry-run`, dann der Lauf mit `--budget`. Im Bericht nur
   Zahlen nennen, nie Begriffe der Liste.
+- `dokumente einstufen` (ohne `--dry-run`) ist ein echter API-Aufruf (ein kleiner pseudonymisierter Textaufruf je Dokument, kostet Geld): nur auf
+  Gunnars Anweisung, immer erst `--dry-run`, dann der Lauf mit `--budget`. Lokale und zurückgehaltene Papiere bekommen keinen Aufruf, nur die
+  Schätztabelle (`docs/archiv.md` „Einstufung“); `regeln/einstufung.toml` (Maßstab, Katalog) ändert nur Gunnar, Agenten schlagen Zeilen vor.
 - Dateien in `daten\inbox\dokumente\lokal\` gehen nie an die API; nicht verschieben, um sie doch zu
   transkribieren. Auch `nur_lokal`-Dokumente nicht mit `--api-erlauben` freigeben, außer Gunnar will es
   ausdrücklich. Mit `--lokal` werden auch Scans, Bilder, lokal unlesbare, geschützte und beschädigte Dateien

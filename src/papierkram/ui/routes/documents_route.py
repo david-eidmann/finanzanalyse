@@ -5,7 +5,9 @@ Parameters (all optional): q, tag (repeatable, the facet key, AND, includes what
 (the sender facet key), jahr, von, bis, herkunft (mail|datei|eingang|scan|ohne), bereich (a chunk abbreviation
 as /api/filter names it, case-insensitive; 'offen': the papers whose separator slip is not scanned yet), frist=1,
 zu_tun=1,
-status (offen|ueberfaellig|erledigt), sort (relevanz|datum_ab|datum_auf|eingang_ab), seite (1..), groesse (10..100).
+wichtig_ab (1..10: importance at least), kategorie ('haupt' or 'haupt/unter', keys of regeln/einstufung.toml;
+a main category includes its sub-categories),
+status (offen|ueberfaellig|erledigt), sort (relevanz|datum_ab|datum_auf|eingang_ab|wichtigkeit_ab), seite (1..), groesse (10..100).
 q has at most MAX_TEXT characters (and FtsExpression allows 12 distinct words); the excerpts of the page are cut
 within UiServices.snippet_seconds (SnippetBudget) - a hit after that comes without one ("ausschnitt": null)."""
 from __future__ import annotations
@@ -28,9 +30,10 @@ from ..ui_services import UiServices
 class DocumentsRoute(Route):
     pattern = "/api/dokumente"
     query_params = frozenset({"q", "tag", "akte", "absender", "jahr", "von", "bis", "herkunft", "frist", "zu_tun",
-                              "status", "sort", "seite", "groesse", "bereich"})
+                              "status", "sort", "seite", "groesse", "bereich", "wichtig_ab", "kategorie"})
     CHUNK_OPEN = "offen"        # bereich=offen: the papers whose separator slip is not scanned yet
-    SORTS = {"relevanz": "relevance", "datum_ab": "date_desc", "datum_auf": "date_asc", "eingang_ab": "received_desc"}
+    SORTS = {"relevanz": "relevance", "datum_ab": "date_desc", "datum_auf": "date_asc", "eingang_ab": "received_desc",
+             "wichtigkeit_ab": "importance_desc"}
     PAGE_SIZE, MIN_SIZE, MAX_SIZE, MAX_PAGE = 25, 10, 100, 100_000
     MAX_TEXT = 200
 
@@ -47,7 +50,7 @@ class DocumentsRoute(Route):
         text = request.one("q", "") or ""
         if len(text) > self.MAX_TEXT:
             raise RequestError(400, f"Gunnar, der Suchtext ist zu lang ({len(text)} Zeichen, höchstens {self.MAX_TEXT}).")
-        papers = PaperJson(today)
+        papers = PaperJson(today, self.services.rules())
         with self.services.reader() as reader:
             try:
                 page = PaperQuery(reader.repo, self.services.catalog()).run(
@@ -74,7 +77,11 @@ class DocumentsRoute(Route):
             date_from = max(date_from, start) if date_from else start
             date_to = min(date_to, end) if date_to else end
         chunk = (request.one("bereich", "") or "").strip()
-        return PaperFilter(akte=request.one("akte", "") or "", sender_key=request.one("absender", "") or "",
+        category = (request.one("kategorie", "") or "").strip().casefold()
+        rules = self.services.rules()
+        if category and rules is not None and not rules.known(*category.partition("/")[::2]):
+            raise RequestError(400, f"Kategorie {category[:40]!r} gibt es nicht (erlaubt: {', '.join(rules.pairs())}).")
+        return PaperFilter(importance_from=request.number("wichtig_ab", 0, 1, 10) or None, category=category,akte=request.one("akte", "") or "", sender_key=request.one("absender", "") or "",
                            date_from=date_from, date_to=date_to, origin=request.one("herkunft", "") or "",
                            has_deadline=request.flag("frist"), needs_action=request.flag("zu_tun"),
                            chunk="" if chunk == self.CHUNK_OPEN else chunk, chunk_open=chunk == self.CHUNK_OPEN)

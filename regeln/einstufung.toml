@@ -1,0 +1,289 @@
+# Einstufung der Dokumente des Archivs: Wichtigkeit (1-10) und Kategorie/Unterkategorie (papierkram dokumente ...).
+# Gelesen streng von documents/classification/ClassificationRules; Gunnar darf alles hier ändern.
+#
+# [wichtigkeit] regel     Text, der wörtlich in den Prompt geht (Transkription, Kopf-Aufruf, 'dokumente einstufen').
+# [[kategorie]]           feste Kategorien mit Unterkategorien: jedes Dokument hat genau EINE Kombination, damit
+#                         Anteile zusammen 100 % ergeben. name = Schlüssel (klein, a-z0-9_), titel = Anzeige,
+#                         beschreibung = geht in den Prompt. Jede Kategorie hat die Unterkategorie "sonstiges".
+#                         Einen Schlüssel umbenennen heißt: bestehende Begleitdateien behalten den alten Wert und
+#                         gelten als unbekannt, bis sie neu eingestuft werden ('dokumente einstufen --nochmal').
+# [[schaetzung]]          Tabelle für Dokumente, die nie an die API gehen (nur lokal): aus Schlagwörtern, Absender und
+#                         Titel geschätzt, ohne Aufruf. Je Regel: tags / absender / titel (Listen, eine Angabe trifft,
+#                         wenn einer ihrer Einträge trifft; mehrere Angaben einer Regel müssen alle treffen), dann
+#                         wichtigkeit und/oder kategorie ("haupt/unter"). Je Feld gewinnt die erste Regel, die es setzt.
+#                         Schlagwörter ohne Groß-/Kleinschreibung und Umlaute; absender/titel: Teilwort, ebenso.
+# [schaetzung_standard]   was gilt, wenn keine Regel trifft.
+
+[wichtigkeit]
+regel = """
+Wichtigkeit 1 bis 10: wie schlimm wäre es, wenn dieses Papier verloren ginge?
+- 10: unersetzlich mit rechtlicher oder finanzieller Tragweite: Verträge (Kauf-, Darlehens-, Arbeits-, Mietvertrag, \
+Versicherungsschein), notarielle Urkunden, Grundbuch, Urkunden (Geburt, Heirat), Ausweise, amtliche Schreiben mit \
+dem Vermerk „unbedingt aufbewahren“ oder Ähnlichem, Testamente, Vollmachten.
+- 9: Bescheide mit dauernder Wirkung (Rentenbescheid, Feststellungsbescheid, Baugenehmigung), Zeugnisse und \
+Abschlüsse, Policen mit wichtigen Bedingungen, Darlehenszusagen, Kündigungsbestätigungen laufender Verträge.
+- 8: Steuer (Lohnsteuerbescheinigung, Steuerbescheid, Steuererklärung, Belege dafür), Rentenversicherung, \
+Krankenversicherung, Gehaltsabrechnungen, Beitragsbescheinigungen, Grundsteuerbescheid.
+- 7: laufende Verträge und Versicherungen betreffende Schreiben (Beitragsanpassung, Nachtrag, Jahresmitteilung), \
+Befunde und Arztberichte, Kfz-Papiere, Handwerker- und Bauunterlagen mit Gewährleistung.
+- 6: Rechnungen der letzten Jahre mit Gewährleistung oder steuerlicher Bedeutung, Kontoabschlüsse, Mahnungen, \
+Schriftwechsel mit Behörden.
+- 5: gewöhnliche Korrespondenz mit Firmen und Ämtern, Auftragsbestätigungen, Angebote, Vereinspost.
+- 4: alte, erledigte Rechnungen ohne Gewährleistung, Lieferscheine, Terminbestätigungen.
+- 3: Kassenbons und Belege kleiner Käufe, Bestellbestätigungen, Versandmitteilungen.
+- 2: allgemeine Geschäftsbedingungen oder Bedingungen, die zu einem bestimmten Vertrag gehören, Produktinformationsblätter.
+- 1: Allgemeines ohne Bezug zu Gunnar: Datenschutzhinweise, allgemeine AGB, Werbung, Newsletter, \
+Bedienungsanleitungen, Broschüren.
+Gemessen wird das Papier selbst, nicht sein Thema: ein Werbebrief einer Versicherung ist 1, ihr Versicherungsschein 10. \
+Unsicher zwischen zwei Stufen: die höhere."""
+
+# ----- Kategorien ------------------------------------------------------------------------------------------
+
+[[kategorie]]
+name = "wohnen"
+titel = "Wohnen & Haus"
+beschreibung = "Haus, Grundstück, Wohnung, Bau, Nebenkosten, Versorger"
+unter = [
+  { name = "eigentum", titel = "Eigentum & Grundbuch", beschreibung = "Kaufvertrag, Notar, Grundbuch, Flurkarte, Teilung" },
+  { name = "bau", titel = "Bau & Sanierung", beschreibung = "Baugenehmigung, Planung, Handwerker, Gutachten, Gewährleistung" },
+  { name = "versorgung", titel = "Energie & Versorgung", beschreibung = "Strom, Gas, Wasser, Abwasser, Müll, Schornsteinfeger" },
+  { name = "abgaben", titel = "Grundbesitzabgaben", beschreibung = "Grundsteuer, Abwassergebühren, Straßenbeiträge der Gemeinde" },
+  { name = "miete", titel = "Miete & Vermietung", beschreibung = "Mietvertrag, Nebenkostenabrechnung des Vermieters" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "anderes rund um Haus und Wohnen" },
+]
+
+[[kategorie]]
+name = "versicherung"
+titel = "Versicherung"
+beschreibung = "Versicherungsverträge und ihre Post (nicht die Erstattung einer Arztrechnung: Gesundheit)"
+unter = [
+  { name = "kfz", titel = "Kfz", beschreibung = "Kfz-Haftpflicht, Kasko" },
+  { name = "haftpflicht", titel = "Haftpflicht", beschreibung = "Privathaftpflicht, Tierhalter, Bauherren" },
+  { name = "haus", titel = "Hausrat & Gebäude", beschreibung = "Hausrat, Wohngebäude, Elementar" },
+  { name = "kranken", titel = "Kranken & Pflege", beschreibung = "Krankenversicherung, Zusatz, Pflege (Vertrag, Beitrag)" },
+  { name = "vorsorge", titel = "Leben, Rente, BU", beschreibung = "Lebens-, Renten-, Berufsunfähigkeits-, Risikolebensversicherung" },
+  { name = "rechtsschutz", titel = "Rechtsschutz & Unfall", beschreibung = "Rechtsschutz, Unfall" },
+  { name = "sonstiges", titel = "Sonstige", beschreibung = "Reise, Tier, Handy, andere" },
+]
+
+[[kategorie]]
+name = "finanzen"
+titel = "Bank & Finanzen"
+beschreibung = "Konten, Darlehen, Förderung, Geldanlage"
+unter = [
+  { name = "konto", titel = "Konto & Karte", beschreibung = "Girokonto, Kreditkarte, Kontoabschluss, Preisänderung der Bank" },
+  { name = "darlehen", titel = "Darlehen & Kredit", beschreibung = "Baufinanzierung, Darlehensvertrag, Zinsbescheinigung" },
+  { name = "foerderung", titel = "Förderung (KfW u. a.)", beschreibung = "KfW, BAFA, Zuschüsse" },
+  { name = "anlage", titel = "Depot & Geldanlage", beschreibung = "Depot, Wertpapiere, Sparverträge, Bausparen" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "andere Geldangelegenheiten" },
+]
+
+[[kategorie]]
+name = "steuer"
+titel = "Steuer"
+beschreibung = "Finanzamt und Steuern (die Grundsteuer der Gemeinde: Wohnen/Grundbesitzabgaben)"
+unter = [
+  { name = "einkommensteuer", titel = "Einkommensteuer", beschreibung = "Steuererklärung, Steuerbescheid, Vorauszahlung, Einspruch" },
+  { name = "lohnsteuer", titel = "Lohnsteuer", beschreibung = "Lohnsteuerbescheinigung, Lohnsteuerabzug" },
+  { name = "gewerbe", titel = "Umsatz- & Gewerbesteuer", beschreibung = "Umsatzsteuer, Gewerbesteuer, Steuern des eigenen Betriebs" },
+  { name = "belege", titel = "Belege & Bescheinigungen", beschreibung = "Spendenquittung, Handwerkerleistung, Bescheinigungen für die Steuer" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "andere Steuern (Kfz-Steuer, Erbschaft)" },
+]
+
+[[kategorie]]
+name = "arbeit"
+titel = "Arbeit & Einkommen"
+beschreibung = "Anstellung, Gehalt, Sozialversicherung, Rente"
+unter = [
+  { name = "vertrag", titel = "Arbeitsvertrag", beschreibung = "Arbeitsvertrag, Änderung, Kündigung, Zeugnis des Arbeitgebers" },
+  { name = "gehalt", titel = "Gehalt & Lohn", beschreibung = "Gehaltsabrechnung, Reisekosten, Erstattungen des Arbeitgebers" },
+  { name = "rente", titel = "Rente & Sozialversicherung", beschreibung = "Rentenversicherung, Renteninformation, Sozialversicherungsnachweis" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "Bewerbung, Arbeitsamt, anderes" },
+]
+
+[[kategorie]]
+name = "gewerbe"
+titel = "Gewerbe & Selbstständigkeit"
+beschreibung = "eigener Betrieb (Gärtnerei, CORAmaps): Kunden, Lieferanten, Genehmigungen"
+unter = [
+  { name = "ausgang", titel = "Ausgangsrechnungen", beschreibung = "Rechnungen an Kunden" },
+  { name = "eingang", titel = "Eingangsrechnungen", beschreibung = "Rechnungen von Lieferanten an den Betrieb" },
+  { name = "vertraege", titel = "Verträge & Kunden", beschreibung = "Aufträge, Angebote, Verträge mit Kunden und Partnern" },
+  { name = "amt", titel = "Ämter & Genehmigungen", beschreibung = "Gewerbeanmeldung, Kammer, Pflanzenschutz, Genehmigungen" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "anderes des Betriebs" },
+]
+
+[[kategorie]]
+name = "gesundheit"
+titel = "Gesundheit"
+beschreibung = "Arzt, Befunde, Behandlungsrechnungen und deren Erstattung"
+unter = [
+  { name = "befund", titel = "Befunde & Berichte", beschreibung = "Arztbrief, Befund, Impfung, Attest" },
+  { name = "rechnung", titel = "Rechnungen & Erstattung", beschreibung = "Arzt-, Zahnarzt-, Apothekenrechnung, Leistungsabrechnung der Kasse" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "anderes zur Gesundheit" },
+]
+
+[[kategorie]]
+name = "familie"
+titel = "Familie & Kinder"
+beschreibung = "Familie, Kinder, Personenstand"
+unter = [
+  { name = "kinder", titel = "Kita & Schule", beschreibung = "Kita, Schule, Betreuung, Zeugnisse der Kinder" },
+  { name = "leistungen", titel = "Kindergeld & Elterngeld", beschreibung = "Familienkasse, Elterngeld, Unterhalt" },
+  { name = "personenstand", titel = "Urkunden & Personenstand", beschreibung = "Geburts-, Heirats-, Sterbeurkunde, Erbe, Testament" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "andere Familienangelegenheiten" },
+]
+
+[[kategorie]]
+name = "fahrzeug"
+titel = "Fahrzeug & Mobilität"
+beschreibung = "Auto, Fahrrad, Bahn (die Kfz-Versicherung: Versicherung/Kfz)"
+unter = [
+  { name = "kauf", titel = "Kauf & Zulassung", beschreibung = "Kaufvertrag, Fahrzeugbrief, Zulassung, Kfz-Steuer" },
+  { name = "werkstatt", titel = "Werkstatt & Prüfung", beschreibung = "Reparatur, Inspektion, TÜV, Reifen" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "Bahn, Bußgeld, Leasing, anderes" },
+]
+
+[[kategorie]]
+name = "behoerde"
+titel = "Behörden & Recht"
+beschreibung = "Ämter (außer Finanzamt), Ausweise, Gericht, Anwalt"
+unter = [
+  { name = "ausweis", titel = "Ausweis & Meldewesen", beschreibung = "Personalausweis, Pass, Meldebescheinigung, Führerschein" },
+  { name = "recht", titel = "Gericht & Anwalt", beschreibung = "Anwalt, Gericht, Rechtsstreit, Bußgeldverfahren" },
+  { name = "bescheid", titel = "Bescheide & Anträge", beschreibung = "andere Bescheide und Anträge bei Ämtern" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "Wahl, Rundfunkbeitrag, anderes Amtliches" },
+]
+
+[[kategorie]]
+name = "bildung"
+titel = "Bildung"
+beschreibung = "eigene Ausbildung, Studium, Weiterbildung"
+unter = [
+  { name = "abschluss", titel = "Zeugnisse & Abschlüsse", beschreibung = "Zeugnis, Urkunde, Diplom, Zertifikat" },
+  { name = "kurs", titel = "Studium & Kurse", beschreibung = "Immatrikulation, Kursanmeldung, Teilnahmebestätigung" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "anderes zur Bildung" },
+]
+
+[[kategorie]]
+name = "alltag"
+titel = "Einkauf & Verträge des Alltags"
+beschreibung = "Käufe, Abos, Telefon und Internet, Mitgliedschaften, Freizeit"
+unter = [
+  { name = "kauf", titel = "Käufe & Garantie", beschreibung = "Rechnungen und Belege von Käufen, Garantie, Bestellung" },
+  { name = "telekom", titel = "Telefon & Internet", beschreibung = "Mobilfunk, Internet, Festnetz" },
+  { name = "abo", titel = "Abos & Mitgliedschaften", beschreibung = "Abonnements, Software, Verein, Verband" },
+  { name = "freizeit", titel = "Reise & Freizeit", beschreibung = "Reise, Urlaub, Tickets, Hobby" },
+  { name = "anleitung", titel = "Anleitungen & Infos", beschreibung = "Bedienungsanleitung, Produktinformation, Werbung, Newsletter" },
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "anderes aus dem Alltag" },
+]
+
+[[kategorie]]
+name = "sonstiges"
+titel = "Sonstiges"
+beschreibung = "passt in keine Kategorie oder ist nicht zu erkennen"
+unter = [
+  { name = "sonstiges", titel = "Sonstiges", beschreibung = "erkennbar, aber in keiner Kategorie" },
+  { name = "unklar", titel = "Unklar", beschreibung = "nicht zu erkennen, worum es geht" },
+]
+
+# ----- Schätzung ohne API (nur lokale Dokumente) -----------------------------------------------------------
+
+[[schaetzung]]
+titel = ["unbedingt aufbewahren", "grundbuch", "notar", "kaufvertrag", "urkunde", "testament", "vollmacht"]
+wichtigkeit = 10
+
+[[schaetzung]]
+tags = ["vertrag", "police"]
+wichtigkeit = 10
+
+[[schaetzung]]
+titel = ["lohnsteuer"]
+wichtigkeit = 8
+kategorie = "steuer/lohnsteuer"
+
+[[schaetzung]]
+tags = ["steuererklärung"]
+wichtigkeit = 8
+kategorie = "steuer/einkommensteuer"
+
+[[schaetzung]]
+tags = ["grundsteuer", "abwasser"]
+wichtigkeit = 8
+kategorie = "wohnen/abgaben"
+
+[[schaetzung]]
+tags = ["steuern", "finanzamt"]
+wichtigkeit = 8
+kategorie = "steuer/sonstiges"
+
+[[schaetzung]]
+titel = ["gehalt", "lohnabrechnung", "entgeltabrechnung"]
+wichtigkeit = 8
+kategorie = "arbeit/gehalt"
+
+[[schaetzung]]
+titel = ["rente"]
+wichtigkeit = 8
+kategorie = "arbeit/rente"
+
+[[schaetzung]]
+tags = ["bedingungen"]
+wichtigkeit = 2
+
+[[schaetzung]]
+titel = ["datenschutz", "newsletter", "werbung", "anleitung", "agb"]
+wichtigkeit = 1
+kategorie = "alltag/anleitung"
+
+[[schaetzung]]
+tags = ["mahnung", "wichtig", "deadline", "amtliches"]
+wichtigkeit = 7
+
+[[schaetzung]]
+tags = ["kfz"]
+kategorie = "versicherung/kfz"
+
+[[schaetzung]]
+tags = ["versicherung"]
+wichtigkeit = 7
+kategorie = "versicherung/sonstiges"
+
+[[schaetzung]]
+tags = ["kfw"]
+wichtigkeit = 8
+kategorie = "finanzen/foerderung"
+
+[[schaetzung]]
+tags = ["finanzen"]
+kategorie = "finanzen/sonstiges"
+
+[[schaetzung]]
+tags = ["haus", "grundstueck"]
+kategorie = "wohnen/sonstiges"
+
+[[schaetzung]]
+tags = ["gärtnerei", "coramaps"]
+kategorie = "gewerbe/sonstiges"
+
+[[schaetzung]]
+tags = ["arbeit"]
+kategorie = "arbeit/sonstiges"
+
+[[schaetzung]]
+tags = ["verein"]
+wichtigkeit = 5
+kategorie = "alltag/abo"
+
+[[schaetzung]]
+tags = ["rechnung"]
+wichtigkeit = 4
+kategorie = "alltag/kauf"
+
+[[schaetzung]]
+tags = ["privat"]
+kategorie = "familie/sonstiges"
+
+[schaetzung_standard]
+wichtigkeit = 5
+kategorie = "sonstiges/unklar"

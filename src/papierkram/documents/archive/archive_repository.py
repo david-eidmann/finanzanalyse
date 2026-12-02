@@ -61,6 +61,7 @@ class ArchiveRepository:
         "date_desc": "coalesce(d.document_date, d.received_on) DESC, d.path DESC",
         "date_asc": "coalesce(d.document_date, d.received_on), d.path",
         "received_desc": "d.received_on DESC, d.path DESC",
+        "importance_desc": "coalesce(d.importance, 0) DESC, coalesce(d.document_date, d.received_on) DESC, d.path DESC",
     }
 
     def __init__(self, db: Database):
@@ -230,6 +231,12 @@ class ArchiveRepository:
                   else "SELECT sha256 FROM document WHERE 0", chunks)
         if f.chunk_open:
             paper("SELECT sha256 FROM document WHERE chunk_open = 1")
+        if f.importance_from is not None:
+            paper("SELECT sha256 FROM document WHERE importance >= ?", (f.importance_from,))
+        if f.category:
+            main, _, sub = f.category.partition("/")
+            paper("SELECT sha256 FROM document WHERE category = ?" + (" AND subcategory = ?" if sub else ""),
+                  (main, sub) if sub else (main,))
         if f.sender_key:
             senders = self.senders_of_key(f.sender_key)
             where.append(f"d.sender IN ({', '.join('?' * len(senders))})" if senders else "0")
@@ -495,4 +502,7 @@ class ArchiveRepository:
             tag_keys=tuple(k for _, k in tags), akten=tuple(akten), references=tuple(refs), origins=tuple(origins),
             text_fingerprint=r["text_fingerprint"], version_of=r["version_of"], not_version_of=tuple(distinct),
             main_sha=r["main_sha"], version_count=r["version_count"], chunk=r["chunk"], chunk_text=r["chunk_text"],
-            chunk_open=bool(r["chunk_open"]), scan_note=r["scan_note"])
+            chunk_open=bool(r["chunk_open"]), scan_note=r["scan_note"],
+            importance=r["importance"], category=r["category"], subcategory=r["subcategory"],
+            classification_source=r["classification_source"],
+            classification_hand=tuple(f for f in r["classification_hand"].split(",") if f))

@@ -25,6 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable, Mapping
 
 from ..archive.archived_document import ArchivedDocument
+from ..archive.classification_info import ClassificationInfo
 from ..archive.document_header import DocumentHeader
 from ..archive.provenance import Provenance
 from ..archive.reference import Reference
@@ -32,6 +33,7 @@ from ..archive.sidecar import Sidecar
 from ..archive.tag_catalog import TagCatalog
 from ..archive.tag_key import TagKey
 from ..archive.transcription_info import TranscriptionInfo
+from ..classification.classification_stamp import ClassificationStamp
 from ..title_slug import TitleSlug
 from ..transcription.transcription_result import TranscriptionResult
 from .bank_release import BankRelease
@@ -84,6 +86,9 @@ class HeaderBuilder:
                         if self._text(a) and self._text(w)],
             seiten=result.seiten if result.seiten is not None else base.seiten, transkription=info,
             kommentare=self._pseudonym_note(base.kommentare, result.pseudonymised))
+        if result.classification is not None:      # the answer classified too; hand-set values stay
+            header = ClassificationStamp.program(header, result.classification, ClassificationInfo.API, result.modell,
+                                                 self.today)
         return Sidecar(header, result.text).stamped()
 
     def _pseudonym_note(self, comments: tuple[str, ...], replacements: int | None) -> tuple[str, ...]:

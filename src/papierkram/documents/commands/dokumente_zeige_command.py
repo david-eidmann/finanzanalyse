@@ -10,6 +10,7 @@ from ...cli.command import Command
 from ...core.money import Money
 from ..archive.archive_session import ArchiveSession
 from ..repository import DocumentRepository
+from .classification_display import ClassificationDisplay
 
 
 class DokumenteZeigeCommand(Command):
@@ -48,6 +49,7 @@ class DokumenteZeigeCommand(Command):
                 ("Handlungsbedarf", doc.action), ("Seiten", "" if doc.pages is None else str(doc.pages)),
                 ("Transkription", f"{doc.transcription_source} {doc.transcription_model}".strip()
                  + (", nur lokal" if doc.local_only else ""))]
+        rows += ClassificationDisplay.rows(doc, session)
         rows += [(r.art, r.wert) for r in doc.references]
         rows += [("Herkunft" if i == 0 else "", p.line()) for i, p in enumerate(doc.origins)]
         if doc.version_of:

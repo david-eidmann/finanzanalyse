@@ -19,7 +19,7 @@ Schemaänderungen nur über `src/papierkram/db/migrations/NNNN_name.sql`. Nummer
 |---|---|
 | 0001-0099 | Fundament (Kerntabellen) |
 | 0100-0199 | banking |
-| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen, `0202` nicht aufgenommen, bezahlt gescheitert, gemessene Kosten je Abschrift, `0203` Bereich (Trennzettel) und Herkunft `scan`) |
+| 0200-0299 | documents (`0200` Dokumentenarchiv, `0201` Herkunft, Textabdruck, Fassungen, `0202` nicht aufgenommen, bezahlt gescheitert, gemessene Kosten je Abschrift, `0203` Bereich (Trennzettel) und Herkunft `scan`, `0204` Einstufung: Wichtigkeit und Kategorie) |
 | 0300-0399 | analysis |
 | 0400-0499 | contracts |
 | 0500-0599 | depot |
@@ -458,7 +458,7 @@ Beitragsverlauf einer Akte, aus zwei Quellen.
 - `ON DELETE CASCADE ON UPDATE CASCADE` auf `akte_key`; `ON DELETE SET NULL` auf `transaction_id`.
 - Der Vergleich `akte` gegen `buchung` deckt Beitragserhöhungen und Abweichungen zu den Unterlagen auf.
 
-## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` bis `0203`, leerbar)
+## Dokumentenarchiv-Index (aus den Begleitdateien aufgebaut, Migrationen `0200` bis `0204`, leerbar)
 
 Die Wahrheit liegt in den Dateien unter `daten/dokumente/` (`docs/archiv.md`): je Dokument das Original und
 die Begleitdatei `<name>.md` mit TOML-Kopf und Abschrift. Diese Tabellen sind nur ein Index davon;
@@ -475,7 +475,9 @@ ergänzt die Spalten des Bereichs (`chunk`, `chunk_text`, `chunk_open`, `scan_no
 `document_not_filed` werden dafür neu aufgebaut (die `CHECK`-Bedingung von `kind`/`origin_kind` lässt sich in SQLite
 nicht ändern), jede Zeile bleibt erhalten. Ein vor `0203` indiziertes Dokument kann die neuen Schlüssel nicht haben
 (der Leser hätte sie als unbekannt abgelehnt und die Datei nicht indiziert, das nächste Auffrischen liest sie): die
-Vorgaben `''`/`0` sind seine richtigen Werte, nichts muss neu gelesen werden.
+Vorgaben `''`/`0` sind seine richtigen Werte, nichts muss neu gelesen werden. Ebenso die Migration `0204`: sie ergänzt `document` um die Spalten der
+Einstufung (Kopfschlüssel `wichtigkeit`, `kategorie`, `unterkategorie` und Tabelle `[einstufung]`, `docs/archiv.md` „Einstufung“); eine Begleitdatei mit
+den Schlüsseln konnte vorher nicht indiziert werden, die Vorgaben sind die richtigen Werte aller vorhandenen Zeilen.
 
 ### document
 
@@ -514,6 +516,11 @@ Ein Dokument je Zeile. Die Spalten entsprechen den Kopfschlüsseln der Begleitda
 | chunk_text | TEXT | ja | `bereich_text`: Text des Trennzettels (`Vogler Ordner`), `''` = keiner (Migration `0203`). |
 | chunk_open | INTEGER | ja | 0/1, Default 0: `bereich_offen` - aus einem Scan-Stapel, dessen Trennzettel noch nicht gescannt ist; nie zusammen mit einem `chunk` (`CHECK`). |
 | scan_note | TEXT | ja | `scan_hinweis`: fehlende Seiten, unsichere Gruppierung, `''` = keiner (Migration `0203`). |
+| importance | INTEGER | nein | `wichtigkeit` 1 bis 10 (`CHECK`), `NULL` = nicht eingestuft (Migration `0204`). Teilindex `ix_document_importance`. Filter `PaperFilter.importance_from`, Sortierung `ArchiveRepository` `importance_desc`. |
+| category | TEXT | ja | `kategorie`: Schlüssel aus `regeln/einstufung.toml`, `''` = keiner (Migration `0204`, Default `''`). Ob der Schlüssel im Katalog steht, prüft der Index nicht. |
+| subcategory | TEXT | ja | `unterkategorie`, `''` = keine (Migration `0204`). Teilindex `ix_document_category` auf `(category, subcategory)`. Filter `PaperFilter.category` (`haupt` oder `haupt/unter`). |
+| classification_source | TEXT | ja | `[einstufung] quelle`: `''` (keine Tabelle), `api` oder `geschaetzt` (`CHECK`; Migration `0204`). |
+| classification_hand | TEXT | ja | die Felder, die von Hand gesetzt sind (ohne passenden Fingerabdruck in `[einstufung.stand]`), kommagetrennt (`wichtigkeit,kategorie`), `''` = keines (Migration `0204`). |
 
 - `CHECK`: Länge und Zeichen von `sha256` (Hex), Datumsspalten per `date(x) IS x`, Zahlenspalten typeof-geprüft;
   `text_fingerprint` und `version_of` sind `''` oder 64 kleine Hex-Zeichen.

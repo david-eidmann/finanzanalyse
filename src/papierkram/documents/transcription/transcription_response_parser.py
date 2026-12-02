@@ -3,19 +3,22 @@
 Structured output guarantees the shape; this re-checks it anyway (the error names the file and
 the field) and normalises: texts stripped, null texts -> "", tags without blanks and duplicates,
 dates parsed. An empty transcript is an error - a stored empty transcript would look complete.
-parse_header: the answer of a header-only call (HeaderPrompt) - the same fields, the transcript given."""
+parse_header: the answer of a header-only call (HeaderPrompt) - the same fields, the transcript given.
+With classification rules (the request classified): wichtigkeit and kategorie are read too (ClassificationPrompt)."""
 from __future__ import annotations
 
 import json
 from datetime import date
 
+from ..classification.classification_prompt import ClassificationPrompt
 from .errors import InvalidTranscriptionResponseError
 from .transcription_result import TranscriptionResult
 
 
 class TranscriptionResponseParser:
-    def __init__(self, file_name: str):
+    def __init__(self, file_name: str, classification=None):
         self.file_name = file_name
+        self.classification = classification      # ClassificationRules: the answer carries wichtigkeit/kategorie
 
     def parse(self, raw: str, *, seiten: int | None, quelle: str, modell: str, prompt_version: int,
               input_tokens: int, output_tokens: int) -> TranscriptionResult:
@@ -64,7 +67,15 @@ class TranscriptionResponseParser:
             handlungsbedarf=self._text(data, "handlungsbedarf"),
             referenzen=self._references(data.get("referenzen")),
             seiten=seiten, quelle=quelle, modell=modell, prompt_version=prompt_version,
-            input_tokens=input_tokens, output_tokens=output_tokens)
+            input_tokens=input_tokens, output_tokens=output_tokens,
+            classification=self._classification(data))
+
+    def _classification(self, data: dict):
+        """wichtigkeit/kategorie when the request classified; an answer without both keys leaves them open (the
+        document is still stored, 'dokumente einstufen' fills them later) - a wrong value is an error"""
+        if self.classification is None or ("wichtigkeit" not in data and "kategorie" not in data):
+            return None
+        return ClassificationPrompt.parse(data, self.classification, self.file_name)
 
     def _text(self, data: dict, key: str, nullable: bool = True) -> str:
         value = data.get(key)

@@ -241,6 +241,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `dokumente nicht-aufgenommen` | documents | was ein Lauf ansah und nicht ablegte: gescheiterte und bewusst ausgelassene Quellen mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten` | documents | dasselbe Papier in zwei Dateien (Fassungen) zeigen, `suchen` (listet nur), von Hand verknüpfen, trennen |
 | `dokumente transkribieren` | documents | ein Dokument neu transkribieren (bei lokal gelesenen Typen: den Kopf neu erstellen), Handänderungen bleiben |
+| `dokumente einstufen`, `einstufung` | documents | Wichtigkeit (1 bis 10) und Kategorie der archivierten Dokumente: `einstufen` ein kleiner pseudonymisierter Textaufruf je Dokument (Vorschau `--dry-run`, `--budget`, `--parallel`), ohne Aufruf nach Schätztabelle; `einstufung` zeigt oder setzt von Hand |
 | `dokumente liste`, `zeige`, `suche`, `fristen` | documents | Dokumente auflisten, zeigen, suchen (`--mit-fassungen`); offene Fristen (`fristen --alle`: auch erledigt, bezahlt und „bei Eingang verstrichen“ = mehr als 90 Tage vor dem Eingang abgelaufen) |
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |

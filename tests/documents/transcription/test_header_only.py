@@ -142,4 +142,4 @@ class TranscriptPromptUnchangedTest(TempDirTestCase):
         request = TranscriptionRequest(Path("a.pdf"), DocumentMediaType.PDF, date(2026, 11, 30), hints=hints)
         self.assertEqual(hashlib.sha256(prompt.user_text(request, 3).encode()).hexdigest(),
                          "f4517031ca6bbe542e4ff56d772f04c8d98fc620c1dfa74f1b5484f633ff3246")
-        self.assertEqual(TranscriptionPrompt.VERSION, 3)
+        self.assertEqual(TranscriptionPrompt.VERSION, 4)      # 4: classification (only with request.classification)

@@ -85,7 +85,7 @@ class CatalogTest(TempDirTestCase):
 
 class PromptTest(TempDirTestCase):
     def test_schema_and_texts(self):
-        schema = TranscriptionPrompt.schema()
+        schema = TranscriptionPrompt().schema()
         self.assertEqual(list(schema["properties"])[0], "transkript")
         self.assertEqual(schema["required"], list(schema["properties"]))
         self.assertFalse(schema["additionalProperties"])

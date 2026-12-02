@@ -16,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 
+from ..classification.classification import Classification
 from .transcription_usage import TranscriptionUsage
 
 
@@ -44,6 +45,7 @@ class TranscriptionResult:
     cache_read_tokens: int = 0
     usage_detail: TranscriptionUsage | None = None
     pseudonymised: int | None = None      # replacements of a pseudonymised text call; None = not one
+    classification: Classification | None = None    # wichtigkeit/kategorie of the answer; None = not asked
 
     @property
     def usage(self) -> TranscriptionUsage:

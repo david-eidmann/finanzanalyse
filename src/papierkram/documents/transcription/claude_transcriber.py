@@ -134,7 +134,7 @@ class ClaudeTranscriber(Transcriber):
             OutputLimit.check(name, pages, request.local_text, self.max_tokens)
         else:
             OutputLimit.check_range(name, part, pages, request.local_text, self.max_tokens)
-        prompt = TranscriptionPrompt(request.known_tags)
+        prompt = TranscriptionPrompt(request.known_tags, request.classification)
         params = self.build_params(request, prompt, model, pages)
         session = self._pseudonymised(name, params) if request.media_type == DocumentMediaType.TEXT else None
         log.info("%s: transcribing with %s (%s pages%s)", name, model, pages if pages is not None else "?",
@@ -143,7 +143,7 @@ class ClaudeTranscriber(Transcriber):
         def parse(answer: str, answered_by: str, usage: TranscriptionUsage) -> TranscriptionResult:
             if session is not None:
                 answer = session.reveal_json(answer)
-            result = TranscriptionResponseParser(name).parse(
+            result = TranscriptionResponseParser(name, request.classification).parse(
                 answer, seiten=pages, quelle=self.source, modell=answered_by,
                 prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
@@ -159,7 +159,7 @@ class ClaudeTranscriber(Transcriber):
         of a transcript applies"""
         name, extracted = request.file_name, request.extracted
         model = request.model or self._model
-        prompt = HeaderPrompt(request.known_tags)
+        prompt = HeaderPrompt(request.known_tags, request.classification)
         params = self.build_header_params(request, prompt, model)
         session = self._pseudonymised(name, params)
         log.info("%s: header only with %s (%d of %d characters of the local text)", name, model,
@@ -167,7 +167,7 @@ class ClaudeTranscriber(Transcriber):
         text = LocalTextNotes.body(HeaderPrompt.notes(extracted), extracted.text)
 
         def parse(answer: str, answered_by: str, usage: TranscriptionUsage) -> TranscriptionResult:
-            result = TranscriptionResponseParser(name).parse_header(
+            result = TranscriptionResponseParser(name, request.classification).parse_header(
                 session.reveal_json(answer), text=text, seiten=None, quelle=self.source, modell=answered_by,
                 prompt_version=HeaderPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
@@ -189,6 +189,14 @@ class ClaudeTranscriber(Transcriber):
         (verdict, first_name), _, usage = self.structured_call(
             name, params, NamePrompt.MAX_TOKENS, "Gespräch bleibt lokal", parse)
         return NameVerdict(verdict, first_name, usage)
+
+    def pseudonymised_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse):
+        """structured_call for a request of text blocks only, pseudonymised like every text call: the blocks are
+        masked in one session, the answer mapped back before parse(answer, answered_by, usage) - the seam of
+        'dokumente einstufen' (ClassificationBackfill)"""
+        session = self._pseudonymised(name, params)
+        return self.structured_call(name, params, max_tokens, truncated_advice,
+                                    lambda answer, by, usage: parse(session.reveal_json(answer), by, usage))
 
     def structured_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse=None):
         """one streamed call with ready keyword arguments (json-schema output; the caller decides model, effort,

@@ -39,6 +39,14 @@ class ArchiveSession:
             self._catalog = TagCatalog.load(self.ctx)
         return self._catalog
 
+    @property
+    def classification(self):
+        """the classification rules regeln/einstufung.toml (ClassificationRules), read once per session"""
+        if getattr(self, "_classification", None) is None:
+            from ..classification.classification_rules import ClassificationRules   # no import cycle at load
+            self._classification = ClassificationRules.load(self.ctx)
+        return self._classification
+
     def refresh(self) -> IndexReport:
         """after a write of many sidecars: pick them up (the start already named the problems)"""
         self.report = self.index.refresh(quiet=True, announce=False)

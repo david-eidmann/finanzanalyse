@@ -27,7 +27,7 @@ class DocumentRoute(Route):
     def handle(self, request: UiRequest) -> Response:
         sha = request.params["id"]
         today = self.services.today()
-        papers = PaperJson(today)
+        papers = PaperJson(today, self.services.rules())
         with self.services.reader() as reader:
             repo = reader.repo
             doc = repo.find_sha(sha)
@@ -40,6 +40,7 @@ class DocumentRoute(Route):
             data = {
                 "dokument": {**doc.to_dict(), "betrag": papers.money(doc.amount_cents),
                              "endung": papers.extension(doc.file_name), "dateiart": papers.file_kind(doc.file_name),
+                             "kategorie_titel": papers.category_title(doc.category, doc.subcategory),
                              "anzeigbar": OriginalFile.is_inline(doc.file_name),
                              "mime": OriginalFile.type_for(doc.file_name),
                              "original_url": f"/original/{sha}", "herkunft_zeilen": [o.line() for o in doc.origins],

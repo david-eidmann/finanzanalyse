@@ -55,6 +55,11 @@ class ArchivedDocument:
     chunk_text: str = ""                     # bereich_text
     chunk_open: bool = False                 # bereich_offen: separator not scanned yet
     scan_note: str = ""                      # scan_hinweis
+    importance: int | None = None            # wichtigkeit 1..10, None = not classified
+    category: str = ""                       # kategorie key (regeln/einstufung.toml)
+    subcategory: str = ""                    # unterkategorie key
+    classification_source: str = ""          # [einstufung] quelle: api | geschaetzt | "" (none / hand only)
+    classification_hand: tuple[str, ...] = ()  # classification fields set by hand
 
     @property
     def is_version(self) -> bool:
@@ -133,4 +138,6 @@ class ArchivedDocument:
                 "hauptdokument": self.main_sha or None, "anzahl_fassungen": self.version_count,
                 "papier_tags": list(self.paper_tags), "papier_akten": list(self.paper_akten),
                 "bereich": self.chunk, "bereich_text": self.chunk_text, "bereich_offen": self.chunk_open,
-                "scan_hinweis": self.scan_note}
+                "scan_hinweis": self.scan_note, "wichtigkeit": self.importance, "kategorie": self.category,
+                "unterkategorie": self.subcategory, "einstufung": self.classification_source,
+                "einstufung_hand": list(self.classification_hand)}

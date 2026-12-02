@@ -90,6 +90,9 @@ faellig = 2026-12-01
 frist = 2026-12-15
 frist_text = "Widerspruch bis 15.12.2026"
 handlungsbedarf = "Abschlag prüfen"
+wichtigkeit = 7
+kategorie = "wohnen"
+unterkategorie = "versorgung"
 seiten = 3
 textabdruck = "9c1e…64 Hex-Zeichen…"
 
@@ -112,6 +115,17 @@ output_tokens = 2345
 
 [transkription.stand]
 titel = "1a2b3c4d5e6f"
+
+[einstufung]
+quelle = "api"
+modell = "claude-haiku-5-5"
+datum = 2026-12-02
+kosten_usd = "0.000412"
+
+[einstufung.stand]
+wichtigkeit = "4d5e6f1a2b3c"
+kategorie = "7a8b9c0d1e2f"
+unterkategorie = "3c4d5e6f7a8b"
 +++
 
 <!-- Seite 1 -->
@@ -134,6 +148,8 @@ Beispielwerke GmbH …
 | `frist` | Datum, bis zu dem Gunnar etwas tun muss. |
 | `frist_text` | Pflicht (Text). Worin die Frist besteht, z. B. „Widerspruch bis 15.12.2026“. |
 | `handlungsbedarf` | Pflicht (Text). Was Gunnar tun muss, `""` = nichts. |
+| `wichtigkeit` | Wichtigkeit 1 bis 10 (ganze Zahl; Maßstab: `[wichtigkeit] regel` in `regeln/einstufung.toml`, Abschnitt „Einstufung“); fehlt, solange das Papier nicht eingestuft ist. |
+| `kategorie`, `unterkategorie` | Schlüssel aus dem Katalog `regeln/einstufung.toml` (a-z, 0-9, `_`); jedes Papier hat genau ein Paar, eine Unterkategorie nur zusammen mit der Kategorie. Der Leser prüft nur die Form; ob das Paar im Katalog steht, prüfen `dokumente einstufung` und die Filter. |
 | `seiten` | Seitenzahl (lokal gezählt); fehlt bei unbekannter Zahl. |
 | `scan_hinweis` | Nur bei einem Scan-Stapel: Text zu fehlenden Seiten, unsicherer Gruppierung oder widersprüchlichen Lesungen. |
 | `nur_lokal` | Nur wenn `true`: diese Datei darf nie an die API (siehe „Der API-Schlüssel“). |
@@ -144,6 +160,7 @@ Beispielwerke GmbH …
 | `[[herkunft]]` | Wo die Datei gefunden wurde, eine Tabelle je Fundort (siehe „Quellen“): `art` = `mail`, `datei`, `eingang` oder `scan`. Bei `mail`: `datum`, `absender`, `betreff`, `anhang` (Name in der Mail), `message_id` (Message-ID ohne `<>`, überlebt einen Neuaufbau des Mail-Index), `mail_id` (Nummer im Mail-Index, nur Bequemlichkeit). Bei `datei` und `eingang`: `pfad` (Pflicht; bei `eingang` der Name im Eingang) und `geaendert` (Änderungszeit, Ortszeit, Sekunden). Bei `scan` (Dokument aus einem Scan-Stapel): `pfad` (Name des Rohstapels in `daten/scan/roh/`), `seiten` (Seiten dieses Stapels in Lesereihenfolge, z. B. `3-5,7`) und `geaendert` (Scanzeit); ein Dokument über zwei Stapel hat zwei Einträge. Jede andere Angabe für die `art` ist ein Fehler. |
 | `[transkription]` | `quelle` (`api` oder `lokal`), `modell` (`""` bei lokal; `"ohne Abschrift: <Grund>"` bei einer lokalen Ablage ohne Text, siehe „Lokal ohne Abschrift“), `prompt_version` (0 bei lokal), `datum`, `input_tokens`, `output_tokens`, optional `kosten_usd` (Dezimaltext in USD, z. B. `"0.123456"`: die gemessenen Kosten aller Aufrufe dieser Abschrift, jeder zu Modell- und Cache-Preis; nur bei neuen API-Abschriften, ältere Begleitdateien ohne den Schlüssel bleiben gültig und byteidentisch). Bei einem langen PDF in mehreren Aufrufen stehen hier die Summen aller Aufrufe. |
 | `[transkription.stand]` | Fingerabdrücke der zuletzt vom Modell geschriebenen Felder (siehe „Neu transkribieren“); Gunnar fasst die Tabelle nicht an. |
+| `[einstufung]` | Wer `wichtigkeit`, `kategorie` und `unterkategorie` gesetzt hat (siehe „Einstufung“): `quelle` (`api`: ein Modell; `geschaetzt`: die Schätztabelle, kein Aufruf), `modell` (`""` bei geschätzt), `datum`, optional `kosten_usd` (Dezimaltext: gemessene Kosten eines eigenen Einstufungsaufrufs; fehlt, wenn die Einstufung mit der Abschrift kam, deren Kosten stehen in `[transkription]`) und `[einstufung.stand]`, die Fingerabdrücke (12 Hex-Zeichen) der drei Felder, wie das Programm sie schrieb. Ein Feld ohne passenden Fingerabdruck gilt als von Hand gesetzt; ohne die Tabelle ist jeder vorhandene Wert von Hand. Gunnar fasst die Tabelle nicht an. |
 
 Der Kopf wird streng gelesen wie `akte.toml`: unbekannter oder fehlender Schlüssel, falscher Typ, ungültiges
 Datum, eine ganze Zahl außerhalb von 64 Bit (was der Index fassen kann) oder eine `id` ohne 64 Hex-Zeichen
@@ -151,7 +168,7 @@ ergibt einen Fehler mit Datei und Schlüssel (bei `[[herkunft]]` mit Stelle, z. 
 `fassung_von` und `nicht_fassung_von` brauchen 64 kleine Hex-Zeichen, nie die eigene `id`). Eine unlesbare
 Begleitdatei schreibt das Programm nie um. Optionale Schlüssel (`datum`, `bereich`, `bereich_text`, `bereich_offen`, `betrag_cent`, `faellig`, `frist`,
 `seiten`, `scan_hinweis`, `nur_lokal`, `textabdruck`, `fassung_von`, `nicht_fassung_von`, `referenzen`, `herkunft`, `stand`,
-`kosten_usd`)
+`kosten_usd`, `wichtigkeit`, `kategorie`, `unterkategorie`, `einstufung`)
 fehlen, wenn sie leer sind; eine ältere Begleitdatei ohne sie bleibt beim Lesen und Schreiben byteidentisch. Geschrieben wird kanonisch
 (feste Reihenfolge, Datei als `temp_<name>` und atomar umbenannt): Lesen und Schreiben einer unberührten
 Begleitdatei ändert kein Byte. Jeder Text wird mit allen Escapes geschrieben, die TOML verlangt
@@ -1482,6 +1499,7 @@ fehlgeschlagenen Aufrufe: X“, JSON `aufrufe`. Handänderungen gehen dabei nich
 - Niemand muss eine „von Hand geändert“-Liste führen: `tag add`, ein Editor, ein Agent und die
   Voreinstellungen beim Eingang werden gleich erkannt. `akten`, `id`, `original`, `eingang` und
   `nur_lokal` gehören dem Modell nie. Neu erkannte Akten (Vertragsnummer) kommen nur hinzu.
+- Dasselbe Prinzip gilt für `wichtigkeit`, `kategorie` und `unterkategorie` mit `[einstufung.stand]` (Abschnitt „Einstufung“): eine Neu-Transkription ersetzt nur Werte, die noch ihren Fingerabdruck haben; von Hand Gesetztes bleibt.
 - Ein nur lokal abgelegtes Dokument (`nur_lokal`) lehnt der Befehl ab; nur mit `--api-erlauben`, wenn
   Gunnar das ausdrücklich will. Ein Fehler lässt die Begleitdatei unberührt.
 
@@ -1502,6 +1520,68 @@ dort und auf Bereichsebene bleiben still). Der Befehl nimmt keine Pfade; die Lau
 `papierkram akten sync` zeigt je alter Ordner, wie viele Dateien schon im Archiv liegen und wie viele noch
 fehlen; `papierkram akten list` nennt je Akte die noch nicht übernommenen Dateien (nicht mitgezählt), in `--json`
 als Zahl `nicht_uebernommen`.
+
+## Einstufung (`regeln/einstufung.toml`, `papierkram dokumente einstufen`)
+
+Jedes Papier hat eine **Wichtigkeit** (1 bis 10: wie schlimm wäre es, wenn es verloren ginge) und genau eine
+**Kategorie/Unterkategorie** (Lebensbereich). Damit lassen sich die wichtigsten Papiere zuerst zeigen und Anteile
+je Bereich zählen (jedes Papier genau ein Paar, die Anteile ergeben zusammen 100 %). Code:
+`src/papierkram/documents/classification/` (die Modul-Docstrings sind die Beschreibung).
+
+- **Katalog** `regeln/einstufung.toml` (committet, Pflicht, streng gelesen von `ClassificationRules`; Format im Kopf der
+  Datei, Gunnar darf alles ändern): `[wichtigkeit] regel` (der Maßstab als Text, geht wörtlich in den Prompt),
+  `[[kategorie]]` mit `name`, `titel`, `beschreibung` und `unter` (Unterkategorien; jede Kategorie hat `sonstiges`;
+  `sonstiges/sonstiges` heißt „nicht zu erkennen“), `[[schaetzung]]` und `[schaetzung_standard]` (die Schätztabelle,
+  siehe unten). **Eigener Katalog, nicht `regeln/kategorien.toml`:** das ist die Taxonomie der Ausgaben der Bank
+  (Lebensmittel/Supermarkt, Tanken, Kantine …) und kennt weder Steuer noch Behörde/Ausweis, Bildung oder
+  Familie/Urkunden; Papiere brauchen Lebensbereiche. Wo sich beide überschneiden, heißen die Hauptkategorien ähnlich
+  (Wohnen, Versicherung, Gesundheit). Einen Schlüssel umbenennen: bestehende Begleitdateien behalten den alten Wert,
+  er gilt als unbekannt, bis `dokumente einstufen --nochmal` ihn ersetzt.
+- **Wer setzt die Werte:** Jeder Aufruf, der einen Kopf erzeugt, füllt sie mit: der Abschrift-Prompt (`VERSION 4`) und
+  der Kopf-Prompt (`VERSION 103`) tragen Maßstab und Katalog, wenn die Anfrage die Regeln hat (`intake`, `mails`,
+  `mailtexte`, `transkribieren`, `mailtexte --namen-nachholen`, die Kopfstufe von `scan lauf`); das Antwortschema ist eine
+  Aufzählung der Paare. Fehlen die zwei Schlüssel in der Antwort, wird das Dokument trotzdem abgelegt (Felder offen,
+  `dokumente einstufen` holt sie nach); ein Wert außerhalb der Skala oder des Katalogs ist eine unbrauchbare, bezahlte
+  Antwort (nichts gespeichert). Lokal abgelegte Dokumente bekommen beim Eingang keine Werte; `dokumente einstufen`
+  schätzt sie.
+- **Von Hand gesetzt:** `[einstufung.stand]` hält je Feld den Fingerabdruck des Wertes, den das Programm schrieb (wie
+  `[transkription.stand]`). Ein Wert ohne passenden Fingerabdruck, auch jeder Wert ohne die Tabelle, gilt als von Hand
+  gesetzt; kein Lauf überschreibt ihn. `kategorie` und `unterkategorie` gehören zusammen: eines von Hand hält beide.
+  Gesetzt wird mit `dokumente einstufung` oder im Editor.
+- **`papierkram dokumente einstufen [--dry-run] [--budget USD] [--parallel N] [--limit N] [--nochmal] [--modell ID] [--tag T] [--seit D] [--bis D] [--ausfuehrlich] [--json]`**
+  stuft die schon archivierten Dokumente ein. **Echte API-Aufrufe: kostet Geld, nur auf Gunnars Anweisung, zuerst
+  `--dry-run`** (Zahlen und geschätzte Kosten, nichts gesendet, nichts geändert). Je Dokument **ein kleiner
+  pseudonymisierter Textaufruf** (Abschnitt „Pseudonymisierte Textaufrufe“; Aufwand `low`): Titel, Absender, Datum,
+  Schlagwörter, Zusammenfassung und die ersten 3.000 Zeichen der Abschrift, nie die Datei; das Antwortschema ist die
+  Aufzählung der Paare. Standardmodell `claude-haiku-5-5` (`--modell`), `--budget` Standard 10 USD (vor jedem Aufruf
+  geprüft, mit der Schätzung der laufenden), `--parallel` 1 bis 8 (Standard 4), `--limit` nimmt die N neuesten Dokumente
+  mit Aufruf, `--tag`, `--seit`, `--bis` schränken ein. **Setzt fort:** vollständig eingestufte Dokumente werden
+  übersprungen; geschätzte Werte ersetzt ein Aufruf, sobald das Dokument einen bekommen darf; `--nochmal` stuft auch
+  eingestufte neu ein; von Hand Gesetztes bleibt immer. Läuft unter der Laufsperre des Archivs, danach Sicherung, wenn
+  fällig. Ein abgelehnter oder fehlender Schlüssel stoppt den Lauf, andere Fehler werden genannt (Exit-Code 1).
+  JSON-Schlüssel `einstufen`.
+- **Wer einen Aufruf bekommt** (`ClassificationEligibility`): ein Dokument, das nicht `nur_lokal` ist und dessen Kopf von
+  der API kam (`[transkription] quelle = api`); dazu ein Mail-Gespräch (`.mailtext`) mit `nur_lokal` und API-Kopf, also
+  ein von `mailtexte --namen-nachholen` nachgeholtes, aber nur solange `[pseudonym] familiengespraeche_zur_api` an ist.
+  **Nie:** jedes andere `nur_lokal` (Ordner `lokal/`, `--lokal`, Zurückhalten, Namensregel im Dateinamen), `quelle lokal`
+  und jedes Papier mit einer Mail von oder an ein gemeinsames Postfach (`[mail] ohne_adresse`). Diese bekommen die
+  **Schätzung** ohne Aufruf (`quelle = "geschaetzt"`): je Feld die erste passende `[[schaetzung]]` (Schlagwörter,
+  Absender, Titel), sonst `[schaetzung_standard]`.
+- **Messung 2026-12-02** (20 erfundene Dokumente, 8 parallel): `claude-haiku-5-5` 0,0004 USD je Dokument kalt (0,00015 mit
+  warmem Cache), etwa 1,5 s je Aufruf; Kategorie 20 von 20, Wichtigkeit genau 14 bis 15 von 20, höchstens eins daneben 19
+  von 20. `claude-sonnet-5-5` 0,0074 USD je Dokument bei gleicher Güte. Hochgerechnet: 5.000 Dokumente etwa 2 USD und
+  15 Minuten mit Haiku.
+- **`papierkram dokumente einstufung <ref> [--wichtigkeit N] [--kategorie HAUPT[/UNTER]] [--weg wichtigkeit|kategorie|alles]`**
+  zeigt oder setzt die Werte **eines** Dokuments von Hand (ohne `/UNTER`: `sonstiges`); ohne Optionen zeigt es Werte,
+  Urheber und Katalogtitel. `--weg` leert ein Feld und gibt es dem Programm zurück (der nächste `einstufen` füllt es).
+  Ein Wert außerhalb der Skala oder des Katalogs ist ein Fehler. Kein API-Aufruf.
+- **Anzeige und Filter:** `dokumente liste` und `suche` nehmen `--wichtig-ab N`, `--kategorie HAUPT[/UNTER]` (die
+  Hauptkategorie schließt ihre Unterkategorien ein) und `--nach-wichtigkeit` (die wichtigsten zuerst); eine Zeile endet
+  mit ` W8`. `zeige` nennt Wichtigkeit und Kategorie mit Urheber (Modell, geschätzt, von Hand). Die Seite
+  `papierkram ui`: `docs/ui.md`.
+- **Index:** Spalten `importance`, `category`, `subcategory`, `classification_source`, `classification_hand` (Migration
+  `0204`, `docs/data_model.md`); `reindex` baut sie aus den Begleitdateien neu. Eine ältere Begleitdatei ohne die
+  Schlüssel bleibt gültig und byteidentisch.
 
 ## Suche
 
@@ -1539,10 +1619,10 @@ Ausgabe des CLI bleibt unverändert.
 
 **Papierlisten mit Filtern** (`PaperQuery`, die Abfrage der Seite `papierkram ui`, `docs/ui.md`): jedes Papier einmal, Treffer in
 Fassungen zählen für das Hauptdokument. Die übrigen Filter (`PaperFilter`: Akte, Absender, Zeitraum, Herkunft,
-Frist, Handlungsbedarf, dazu der Status) gelten **in jedem Suchschritt** und schränken ihn vorab ein; ein Schritt ohne
+Frist, Handlungsbedarf, Wichtigkeit ab, Kategorie, dazu der Status) gelten **in jedem Suchschritt** und schränken ihn vorab ein; ein Schritt ohne
 Treffer geht wie oben zum nächsten. **Schlagwörter ohne Suchtext** sind ein einfacher Filter (UND, jedes mit den
 umfassten). Sortierung: `relevanz` (nur mit Text, dessen Rang), `datum_ab`/`datum_auf` (Datum des Papiers: Datum des
-Hauptdokuments, sonst Eingang), `eingang_ab`; ohne Text ist `datum_ab` die Vorgabe. Der **Statusfilter** `offen` schließt
+Hauptdokuments, sonst Eingang), `eingang_ab`, `wichtigkeit_ab` (die wichtigsten zuerst); ohne Text ist `datum_ab` die Vorgabe. Der **Statusfilter** `offen` schließt
 Überfälliges ein (`ueberfaellig` nur dieses, `erledigt`); entschieden wird von `DeadlineList` über `PaperDeadline`,
 nicht vom SQL. Nur die Dokumente der angezeigten Seite und ihre Ausschnitte werden geladen. Die **Statistik**
 (`ArchiveStatistics`) zählt Papiere: Fassungen sind in ihr Hauptdokument gefaltet, Schlagwörter, Akten und Herkunft
@@ -1642,10 +1722,12 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `dokumente nicht-aufgenommen [--art gescheitert\|ausgelassen] [--grund CODE] [--quelle mail\|datei\|eingang] [--json]` | was ein Lauf ansah und nicht ablegte: Liste „nicht aufgenommen“ mit Grund, Fundort, Versuchen und bezahlten Aufrufen |
 | `dokumente dubletten [liste\|suchen\|verknuepfen <haupt> <fassung>\|trennen <a> <b>] [--dry-run] [--trotzdem] [--json]` | dasselbe Papier in zwei Dateien: Fassungen zeigen, `suchen` (listet nur, verknüpft nie), von Hand verknüpfen, trennen |
 | `dokumente transkribieren <ref> [--modell ID] [--alles] [--api-erlauben] [--json]` | neu transkribieren; Handänderungen bleiben |
+| `dokumente einstufen [--dry-run] [--budget USD] [--parallel N] [--limit N] [--nochmal] [--modell ID] [--tag T] [--seit D] [--bis D] [--ausfuehrlich] [--json]` | Wichtigkeit und Kategorie für archivierte Dokumente: ein kleiner pseudonymisierter Textaufruf je Dokument, das ihn bekommen darf, sonst Schätztabelle; **echter API-Aufruf**, zuerst `--dry-run` (Abschnitt „Einstufung“) |
+| `dokumente einstufung <ref> [--wichtigkeit N] [--kategorie HAUPT[/UNTER]] [--weg wichtigkeit\|kategorie\|alles]` | Einstufung eines Dokuments zeigen, von Hand setzen oder dem Programm zurückgeben |
 | `dokumente uebernehmen [--lokal] [--modell ID] [--limit N] [--budget USD] [--parallel N] [--nochmal] [--dry-run] [--ausfuehrlich] [--json]` | alte `akten/**/dokumente/` einmalig übernehmen (Quellen bleiben) |
-| `dokumente liste [--tag T]… [--akte K] [--bereich KÜRZEL] [--bereich-offen] [--offen] [--mit-fassungen] [--json]` | Dokumente auflisten (`--bereich`: Trennzettel-Kürzel eines Scan-Stapels, `--bereich-offen`: Zettel noch nicht gescannt) |
-| `dokumente zeige <ref> [--text] [--json]` | ein Dokument mit allen Angaben, Herkunft, Fassungen, Bereich und Scan-Hinweis |
-| `dokumente suche <wörter…> [--tag T]… [--bereich KÜRZEL] [--bereich-offen] [--mit-fassungen] [--json]` | Schlagwort- und Volltextsuche mit Erweiterung |
+| `dokumente liste [--tag T]… [--akte K] [--bereich KÜRZEL] [--bereich-offen] [--offen] [--wichtig-ab N] [--kategorie HAUPT[/UNTER]] [--nach-wichtigkeit] [--mit-fassungen] [--json]` | Dokumente auflisten (`--bereich`: Trennzettel-Kürzel eines Scan-Stapels, `--bereich-offen`: Zettel noch nicht gescannt; `--wichtig-ab`, `--kategorie`, `--nach-wichtigkeit`: Einstufung) |
+| `dokumente zeige <ref> [--text] [--json]` | ein Dokument mit allen Angaben, Herkunft, Fassungen, Bereich, Scan-Hinweis, Wichtigkeit und Kategorie |
+| `dokumente suche <wörter…> [--tag T]… [--bereich KÜRZEL] [--bereich-offen] [--wichtig-ab N] [--kategorie HAUPT[/UNTER]] [--nach-wichtigkeit] [--mit-fassungen] [--json]` | Schlagwort- und Volltextsuche mit Erweiterung |
 | `dokumente fristen [--alle] [--stichtag D] [--json]` | offene Fristen, Zahlungen, Handlungsbedarf |
 | `dokumente tag add\|remove <ref> <tag>…` | Schlagwörter setzen oder entfernen (`erledigt`, `bezahlt`) |
 | `dokumente tags [--json]` | alle Schlagwörter mit Anzahl, Beschreibung, `neu` |
@@ -1667,7 +1749,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
   Zeilennummer gemeldet. Fehlt er, sagt der Fehler, wohin er gehört. Agenten zeigen, lesen oder kopieren
   `.env` nie.
 - An die API gehen nur Dateien, die `dokumente intake`, `dokumente mails`, `dokumente mailtexte`,
-  `dokumente transkribieren`, `dokumente uebernehmen` oder `akten add` ohne `--lokal` zur API schicken: das
+  `dokumente transkribieren`, `dokumente uebernehmen`, `dokumente einstufen` oder `akten add` ohne `--lokal` zur API schicken (`einstufen` nur Titel, Absender, Datum, Schlagwörter, Zusammenfassung und die ersten 3.000 Zeichen der Abschrift, pseudonymisiert, nie die Datei; Wer einen Aufruf bekommt: Abschnitt „Einstufung“): das
   Dokument selbst (PDF, Bild; eine `.txt` als Text), bei einem lokal gelesenen Typ (Word, Excel, CSV, HTML …) **nur der
   lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen (bei einem Mail-Gespräch `.mailtext` die letzten
   60.000), nie die Datei, der Dateiname mit der Typbezeichnung (beim Abschreiben auch die Seitenzahl), der Katalog der
@@ -1749,7 +1831,7 @@ Liste leer und nichts ändert sich. Agenten schlagen die Zeilen nur vor, Gunnar 
 ## Pseudonymisierte Textaufrufe (`[pseudonym]` in `settings.toml`)
 
 Jeder API-Aufruf, der **nur Text** sendet, geht pseudonymisiert hinaus: der Kopf-Aufruf auf lokal gelesenem Text (Office,
-Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt` und der Einordnungsaufruf der privaten Namen.
+Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt`, der Einordnungsaufruf der privaten Namen und der Aufruf von `dokumente einstufen`.
 **PDF- und Bild-Aufrufe nicht** (nicht Teil dieser Stufe; ihr Systemtext nennt weiter Gunnar). Code:
 `src/papierkram/documents/pseudonym/` (die Modul-Docstrings sind die Beschreibung).
 

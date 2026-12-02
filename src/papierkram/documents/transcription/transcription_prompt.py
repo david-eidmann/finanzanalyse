@@ -18,6 +18,8 @@ from __future__ import annotations
 
 from ..filetypes.file_category import FileCategory
 from ..filetypes.file_types import FileTypes
+from ..classification.classification_prompt import ClassificationPrompt
+from ..classification.classification_rules import ClassificationRules
 from .page_markers import PageMarkers
 from .transcription_hints import TranscriptionHints
 from .transcription_request import TranscriptionRequest
@@ -108,13 +110,25 @@ KIND_NAMES = {row.media_type: row.label for row in FileTypes.ROWS if row.categor
 
 
 class TranscriptionPrompt:
-    VERSION = 3
+    VERSION = 4          # 4: wichtigkeit and kategorie (regeln/einstufung.toml)
 
-    def __init__(self, known_tags: tuple[tuple[str, str], ...] = ()):
+    def __init__(self, known_tags: tuple[tuple[str, str], ...] = (),
+                 classification: ClassificationRules | None = None):
         self.known_tags = tuple(known_tags)
+        self.classification = classification
 
     def system_text(self) -> str:
-        return "\n\n".join((PURPOSE, TRANSCRIPT_RULES, FIELD_RULES, TAG_RULES, self.tag_list()))
+        return "\n\n".join((PURPOSE, TRANSCRIPT_RULES, FIELD_RULES, TAG_RULES, self.tag_list(), *self.guide()))
+
+    def guide(self) -> tuple[str, ...]:
+        """the classification block of the system text (rubric and catalogue) when the request classifies"""
+        return (self.classification.guide(),) if self.classification is not None else ()
+
+    def classified(self, properties: dict) -> dict:
+        """properties plus wichtigkeit and kategorie when the request classifies (ClassificationPrompt)"""
+        if self.classification is None:
+            return properties
+        return {**properties, **ClassificationPrompt.properties(self.classification)}
 
     def tag_list(self) -> str:
         if not self.known_tags:
@@ -155,11 +169,10 @@ class TranscriptionPrompt:
             lines.append(f"- Notiz von Gunnar: {hints.note}")
         return lines
 
-    @classmethod
-    def schema(cls) -> dict:
+    def schema(self) -> dict:
         transcript = {"type": "string",
                       "description": "vollständige, wörtliche Abschrift als Markdown mit <!-- Seite N -->"}
-        return cls.object_schema({"transkript": transcript, **cls.header_properties()})
+        return self.object_schema(self.classified({"transkript": transcript, **self.header_properties()}))
 
     @staticmethod
     def object_schema(properties: dict) -> dict:

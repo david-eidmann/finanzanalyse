@@ -102,7 +102,8 @@ class Retranscription:
                                        local_text=inspection.local_text, pages=inspection.pages, hints=hints,
                                        known_tags=session.catalog.descriptions(),
                                        local_unreadable=inspection.locally_unreadable,
-                                       extracted=inspection.extracted)
+                                       extracted=inspection.extracted,
+                                       classification=session.classification)
         return RetranscriptionJob(doc, frozenset(owned), tuple(kept), bank_rule, request)
 
     def finish(self, session: ArchiveSession, job: RetranscriptionJob, result) -> RetranscriptionResult:

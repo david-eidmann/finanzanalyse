@@ -63,7 +63,7 @@ class HeaderNoteTest(TempDirTestCase):
                          "Zahlen aus Tabellen sind Rohwerte mit Dezimalpunkt (1234.5 bedeutet 1.234,50), Daten "
                          "stehen als JJJJ-MM-TT, die Zeilen `<!-- Blatt N: Name -->` und `<!-- Folie N -->` "
                          "markieren Tabellenblätter und Folien. Schreib nichts ab, fülle nur die Felder.")
-        self.assertEqual(HeaderPrompt.VERSION, 102)
+        self.assertEqual(HeaderPrompt.VERSION, 103)
 
     def test_long_conversation_header_sees_the_newest_mails(self):
         mails = []

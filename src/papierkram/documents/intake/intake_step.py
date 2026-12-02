@@ -86,7 +86,8 @@ class IntakeStep:
                                     hints=p.source.hints, known_tags=self.known_tags,
                                     local_unreadable=inspection.locally_unreadable,
                                     extracted=inspection.extracted,
-                                    no_transcript=inspection.no_transcript if p.source.local else "")
+                                    no_transcript=inspection.no_transcript if p.source.local else "",
+                                    classification=self.session.classification)
 
     # --- after the call (main thread) ----------------------------------------------------------------
     def process(self, p: PlannedSource) -> IntakeFileResult:
