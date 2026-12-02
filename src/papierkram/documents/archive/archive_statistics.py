@@ -14,17 +14,24 @@ loaded besides newest(). Every list is complete, most papers first; cutting it i
 - by_chunk(): the chunk labels (bereich) present - one entry per abbreviation (spellings that differ
   only in case are one; key and label: the spelling and text of the most papers, 'V1 Vogler Ordner');
   open_chunks(): the papers with an open file (bereich_offen);
-- newest(limit): the papers received last (eingang, newest first)."""
+- newest(limit): the papers received last (eingang, newest first);
+- by_category(): papers per kategorie/unterkategorie of the main document (a partition: each paper once, ""
+  = none) with the sum of their wichtigkeit; papers_with_other_category(): papers whose version has another pair;
+- traits(): per quality measure of PaperTraits the papers of its base and of each segment (the SQL of the
+  'merkmal' filter)."""
 from __future__ import annotations
 
 from ..versions.sender_key import SenderKey
 from .archive_repository import ArchiveRepository
 from .archive_totals import ArchiveTotals
 from .archived_document import ArchivedDocument
+from .category_count import CategoryCount
 from .facet_count import FacetCount
 from .paper_filter import PaperFilter
+from .paper_traits import PaperTraits
 from .provenance import Provenance
 from .tag_catalog import TagCatalog
+from .trait_count import TraitCount
 
 
 class ArchiveStatistics:
@@ -89,3 +96,20 @@ class ArchiveStatistics:
 
     def newest(self, limit: int = 10) -> list[ArchivedDocument]:
         return self.repo.by_shas(self.repo.paper_ids(order="received_desc", limit=limit))
+
+    def by_category(self) -> list[CategoryCount]:
+        return [CategoryCount(*row) for row in self.repo.papers_by_category()]
+
+    def papers_with_other_category(self) -> int:
+        return self.repo.papers_with_other_category()
+
+    def traits(self) -> list[TraitCount]:
+        traits = PaperTraits()
+        keys = [(m, s) for m in traits.measures for s in m.segments]
+        bases = [m for m in traits.measures if m.among]
+        conditions = [traits.condition(f"{m.key}:{s.key}") for m, s in keys] + [(m.among, []) for m in bases]
+        total, counts = self.repo.papers_matching(conditions)
+        base_of = {m.key: n for m, n in zip(bases, counts[len(keys):])}
+        return [TraitCount(m, base_of.get(m.key, total),
+                           tuple((s, n) for (owner, s), n in zip(keys, counts) if owner is m))
+                for m in traits.measures]

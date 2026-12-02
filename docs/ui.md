@@ -14,7 +14,7 @@ Wie ein Dokument überhaupt ins Archiv kommt, zeigt die Erklärseite `docs/ablau
 
 | Ansicht | Zweck |
 |---|---|
-| Übersicht | Zahlen (Papiere, Dateien, Fassungen, Seiten), Papiere je Jahr, Schlagwort, Absender, Akte und Herkunft, die zuletzt eingegangenen Papiere, die nächsten offenen Einträge, Kosten der Transkription |
+| Übersicht | Zahlen (Papiere, Dateien, Fassungen, Seiten), Papiere je Jahr, Schlagwort, Absender, Akte und Herkunft, die zuletzt eingegangenen Papiere, die nächsten offenen Einträge, Kosten der Transkription; „Bestand und Qualität“: Ringdiagramme nach Kategorie (nach Anzahl und gewichtet nach Wichtigkeit), Verteilung der Wichtigkeit und Qualitätsbalken (Abschrift, nur lokal, Einstufung, Scan-Hinweise), alle anklickbar als Listenfilter (siehe „Bestand und Qualität“) |
 | Suche | Volltext und Schlagwörter wie `dokumente suche`, dazu Filter (Schlagwort, Akte, Absender, Jahr oder Zeitraum, Herkunft, nur mit Frist, nur mit Handlungsbedarf, Status), Sortierung, Seiten |
 | Dokument | Angaben, Abschrift (gelesen oder roh; beim Mail-Schriftwechsel, `endung` `mailtext`, bleiben die Zeilenumbrüche der Absätze erhalten, „Rohtext“ unverändert), Original daneben (PDF, Bild, Text; jede andere Dateiart nur als Download, siehe Sicherheit), Herkunft, Fassungen, „Gehört zusammen (dieselbe Mail)“ (Mail-Schriftwechsel und seine Anhänge, in beide Richtungen; leer = nichts angezeigt), Einträge zu Fristen, Verknüpfungen mit Buchungen |
 | Bereich (Scan-Stapel) | in der Liste und im Dokument: die Zeile „Bereich V1 Vogler Ordner“ (bzw. „Bereich offen“) und der Scan-Hinweis eines Dokuments aus `papierkram scan lauf` (`docs/scan.md`); Filter „Bereich (Trennzettel)“ mit den vorhandenen Kürzeln und „offen“, Herkunft „Scan-Stapel“ (`/api/filter`: `bereiche`, `bereich_offen`). Geändert wird nichts: das Korrigieren (`dokumente bereich`, `scan …`) bleibt im Terminal |
@@ -123,8 +123,9 @@ jeweiligen Klasse unter `src/papierkram/ui/routes/`; Schlüssel deutsch, Fehler 
 | `/` | – | die Seite (`PageRoute`, `page.html`) |
 | `/api/app` | – | Titel, heute, Bereiche in Reihenfolge, Index-Stand, `nicht_aufgenommen: {gescheitert: n}` für die Zahl am Reiter (`null`, solange es die Liste in der Datenbank noch nicht gibt) (`AppRoute`) |
 | `/api/uebersicht` | – | Zahlen, Verteilungen, neueste Papiere, „zu tun“, Kosten (`OverviewRoute`) |
-| `/api/filter` | – | alle Auswahlwerte der Filter mit Anzahl Papiere (`FilterRoute`) |
-| `/api/dokumente` | `q`, `tag` (mehrfach, UND), `akte`, `absender` (Schlüssel aus `/api/filter`), `jahr`, `von`, `bis` (JJJJ-MM-TT), `herkunft` (`mail`, `datei`, `eingang`, `scan`, `ohne`), `bereich` (Kürzel eines Trennzettels, z. B. `V1`, oder `offen`: Zettel noch nicht gescannt), `frist=1`, `zu_tun=1`, `wichtig_ab` (1 bis 10: Wichtigkeit mindestens), `kategorie` (`haupt` oder `haupt/unter`, Schlüssel aus `/api/filter` `kategorien`; eine Hauptkategorie schließt ihre Unterkategorien ein; unbekannt: 400), `status` (`offen`, `ueberfaellig`, `erledigt`), `sort` (`relevanz`, `datum_ab`, `datum_auf`, `eingang_ab`, `wichtigkeit_ab`), `seite`, `groesse` (10 bis 100, Standard 25) | eine Seite Papiere; Treffer mit `ausschnitt` (Stücke mit `treffer`-Kennzeichen) und `gefunden_in_fassung`; `suche` nennt Stufe und Hinweise zu Schlagwörtern (`DocumentsRoute`) |
+| `/api/filter` | – | alle Auswahlwerte der Filter mit Anzahl Papiere, u. a. `kategorien` und `merkmale` (je Qualitätsmerkmal `{merkmal: 'abschrift:kopf', gruppe, titel, anzahl}`, genau der Wert für `merkmal` von `/api/dokumente`) (`FilterRoute`) |
+| `/api/statistik` | – | der Bestand in Zahlen für die Diagramme der Übersicht: `papiere`, `kategorien` (mit Wichtigkeitssumme und Unterkategorien), `kategorie_abweichend`, `merkmale`, `nicht_aufgenommen`, `seiten` (`StatisticsRoute`, JSON-Form in `statistics_json.py`) |
+| `/api/dokumente` | `q`, `tag` (mehrfach, UND), `akte`, `absender` (Schlüssel aus `/api/filter`), `jahr`, `von`, `bis` (JJJJ-MM-TT), `herkunft` (`mail`, `datei`, `eingang`, `scan`, `ohne`), `bereich` (Kürzel eines Trennzettels, z. B. `V1`, oder `offen`: Zettel noch nicht gescannt), `frist=1`, `zu_tun=1`, `wichtig_ab` (1 bis 10: Wichtigkeit mindestens), `kategorie` (`haupt` oder `haupt/unter`, Schlüssel aus `/api/filter` `kategorien`; eine Hauptkategorie schließt ihre Unterkategorien ein; unbekannt: 400), `merkmal` (Qualitätsmerkmal `Merkmal:Teil`, z. B. `abschrift:kopf`, `einstufung:ohne`, `wichtigkeit:7`, `scan:lesung_unsicher`, Werte aus `/api/filter` `merkmale`; unbekannt: 400), `status` (`offen`, `ueberfaellig`, `erledigt`), `sort` (`relevanz`, `datum_ab`, `datum_auf`, `eingang_ab`, `wichtigkeit_ab`), `seite`, `groesse` (10 bis 100, Standard 25) | eine Seite Papiere; Treffer mit `ausschnitt` (Stücke mit `treffer`-Kennzeichen) und `gefunden_in_fassung`; `suche` nennt Stufe und Hinweise zu Schlagwörtern (`DocumentsRoute`) |
 | `/api/dokument/<id>` | – | eine Datei mit allem (u. a. `endung`, `dateiart`, `anzeigbar`, `mime`): Angaben, Einträge, Herkunft, Transkriptionsangaben, Papier (Hauptdokument, Fassungen), `zugehoerig` (Dokumente derselben Mail, Zeilenform wie die Fassungen), getrennt von, Verknüpfungen, Abschrift (`DocumentRoute`) |
 | `/original/<id>` | – | die Bytes des Originals (`OriginalRoute`) |
 | `/api/fristen` | `alle=0\|1`, `stichtag` | genau `dokumente fristen`, gleiche Reihenfolge (`DeadlinesRoute`) |
@@ -138,6 +139,39 @@ Markdown-Tabellen, Blätter als `<!-- Blatt N: Name -->`, Folien als `<!-- Folie
 `<!-- Seite N -->` als Trennlinie „Blatt N: Name“ / „Folie N“), davor Zeilen `> Hinweis: …` (Zitatblock); breite
 Tabellen scrollen im Textfeld waagerecht. Ohne Text ist `q` leer und die Schlagwörter sind
 ein einfacher Filter; mit Text gelten die vier Suchstufen von `docs/archiv.md`, die übrigen Filter in jeder Stufe.
+
+## Bestand und Qualität
+
+Die Übersicht zeigt unter „Bestand und Qualität“ den Archivbestand in Zahlen (`/api/statistik`, `StatisticsJson`,
+Zahlen aus `ArchiveStatistics`, aggregiert im SQL, es wird kein Dokument geladen): Ringdiagramme nach Hauptkategorie
+(nach Anzahl der Papiere und gewichtet nach der Summe der Wichtigkeit, mit Unterkategorien), die Verteilung der
+Wichtigkeit und Balken für die Qualitätsmerkmale. Jede Zahl trägt ihren Filter (`filter`) und ist ein Link auf die
+Liste; die Seite baut nie einen eigenen Filter.
+
+- **Gezählt wird je Papier, am Hauptdokument:** jedes Papier genau einmal, die Anteile ergeben 100 %. Fassungen
+  zählen nicht doppelt.
+- **Zahl = Liste:** der Filter `merkmal` von `/api/dokumente` nutzt dasselbe SQL wie die Zahlen (`PaperTraits`,
+  `PaperFilter.trait`); die Zahl im Diagramm und `gesamt` der Liste sind dieselbe Anfrage. Ein Merkmal hat Werte
+  `Merkmal:Teil`; eine Aufteilung bekommt den Auffangteil `sonstige` (nur gezeigt, wenn er Papiere hat), so fällt kein Papier heraus.
+- **Kategorie:** der Filter `kategorie` findet jede Datei des Papiers, nicht nur das Hauptdokument. Hat eine Fassung
+  eine andere Kategorie als das Hauptdokument, steht das Papier in der Liste unter beiden, die Zählung nennt es nur
+  unter der des Hauptdokuments (`kategorie_abweichend` in `/api/statistik`: Zahl solcher Papiere). Papiere ohne
+  Kategorie stehen als „ohne Einstufung“ (Filter `merkmal=einstufung:ohne`).
+- **Merkmale** (`PaperTraits`):
+  - `abschrift`: `api` von der API abgeschrieben; `kopf` lokal gelesen (Office, CSV, HTML, Mailtext …), die API
+    füllte nur den Kopf; `lokal` nur lokal gelesen, kein API-Aufruf; `ohne` lokal abgelegt ohne Abschrift;
+  - `nur_lokal`: `ja` = nie an die API (`nur_lokal` der Begleitdatei), `nein`. **Der Grund** (Ordner `lokal/`,
+    `--lokal`, privater Name, zurückgehalten) steht nicht in der Begleitdatei und wird deshalb nicht gezeigt;
+  - `einstufung`: `ohne` (keine Kategorie), sonst wer sie setzte: `hand`, `api` (Modell), `geschaetzt` (Schätztabelle);
+    eine Wichtigkeit allein zählt nicht als eingestuft;
+  - `wichtigkeit`: `1` bis `10` oder `ohne`;
+  - `scan` (nur Papiere aus Scan-Stapeln, ein Papier kann mehrere Hinweise haben): `lesung_unsicher`, `drittlesung`
+    (per Drittlesung geklärt), `gruppierung_unsicher`, `fehlende_seiten`, `privater_name`, `gesperrt`, dazu
+    „Bereich offen“ (Trennzettel fehlt, Filter `bereich=offen`).
+- **Nicht aufgenommen:** je Grund die Zahl der Quellen (`nicht_aufgenommen` in `/api/statistik`, wie `NotFiledSources.summary`);
+  der Link geht auf die Ansicht „Nicht aufgenommen“.
+- **Seitenabrechnung der Scan-Stapel** (`seiten`, `ScanBalance`): dieselbe Rechnung wie der Abschnitt „Ordnung“ von
+  `papierkram scan stand` (`docs/scan.md`); `null`, wo es keinen Scan-Speicher gibt.
 
 ## Mögliche Dubletten
 
@@ -198,7 +232,7 @@ kam, blendet das Lesen aus. Es sind dieselben Daten wie bei `papierkram dokument
 Methode und Pfad), Sicherheit (`test_server_security.py`, `test_access_guard.py`), Grenzen
 (`test_request_limits.py`: Frist, Kopf, 503; `test_connection_limits.py`: 32 gleichzeitige; dazu
 `tests/documents/archive/test_search_limits.py`: Wörter und Ausschnittkosten), Routen und Filter
-(`test_data_routes.py`, `test_routes.py`), Start und Ende des Kommandos (`test_ui_command.py`), Index beim Start,
+(`test_data_routes.py`, `test_routes.py`), Bestand und Qualität (`test_statistics.py`: genaue Zahlen eines kleinen Archivs, jeder Filter der Zahlen liefert dieselbe Anzahl als Liste; dazu `tests/documents/archive/test_paper_traits.py`), Start und Ende des Kommandos (`test_ui_command.py`), Index beim Start,
 Dubletten, Verknüpfung (Fake-Runner; ein echter Lauf nur unter Windows, in einen temporären Ordner).
 `tests/ui/demo_archive.py` (`DemoArchive(data_dir).build()`) baut ein erfundenes Archiv mit etwa 40 Papieren über die
 echte Pipeline des Eingangs (Fake-Transkribierer, kein Netz); von Hand nur in einen leeren Temp-Ordner:

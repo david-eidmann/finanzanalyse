@@ -6,7 +6,8 @@ Parameters (all optional): q, tag (repeatable, the facet key, AND, includes what
 as /api/filter names it, case-insensitive; 'offen': the papers whose separator slip is not scanned yet), frist=1,
 zu_tun=1,
 wichtig_ab (1..10: importance at least), kategorie ('haupt' or 'haupt/unter', keys of regeln/einstufung.toml;
-a main category includes its sub-categories),
+a main category includes its sub-categories), merkmal (a quality measure 'measure:segment' of PaperTraits, e.g.
+'abschrift:kopf', decided on the main document - what /api/statistik counts),
 status (offen|ueberfaellig|erledigt), sort (relevanz|datum_ab|datum_auf|eingang_ab|wichtigkeit_ab), seite (1..), groesse (10..100).
 q has at most MAX_TEXT characters (and FtsExpression allows 12 distinct words); the excerpts of the page are cut
 within UiServices.snippet_seconds (SnippetBudget) - a hit after that comes without one ("ausschnitt": null)."""
@@ -30,7 +31,7 @@ from ..ui_services import UiServices
 class DocumentsRoute(Route):
     pattern = "/api/dokumente"
     query_params = frozenset({"q", "tag", "akte", "absender", "jahr", "von", "bis", "herkunft", "frist", "zu_tun",
-                              "status", "sort", "seite", "groesse", "bereich", "wichtig_ab", "kategorie"})
+                              "status", "sort", "seite", "groesse", "bereich", "wichtig_ab", "kategorie", "merkmal"})
     CHUNK_OPEN = "offen"        # bereich=offen: the papers whose separator slip is not scanned yet
     SORTS = {"relevanz": "relevance", "datum_ab": "date_desc", "datum_auf": "date_asc", "eingang_ab": "received_desc",
              "wichtigkeit_ab": "importance_desc"}
@@ -81,7 +82,9 @@ class DocumentsRoute(Route):
         rules = self.services.rules()
         if category and rules is not None and not rules.known(*category.partition("/")[::2]):
             raise RequestError(400, f"Kategorie {category[:40]!r} gibt es nicht (erlaubt: {', '.join(rules.pairs())}).")
-        return PaperFilter(importance_from=request.number("wichtig_ab", 0, 1, 10) or None, category=category,akte=request.one("akte", "") or "", sender_key=request.one("absender", "") or "",
+        return PaperFilter(importance_from=request.number("wichtig_ab", 0, 1, 10) or None, category=category,
+                           trait=request.one("merkmal", "") or "",
+                           akte=request.one("akte", "") or "", sender_key=request.one("absender", "") or "",
                            date_from=date_from, date_to=date_to, origin=request.one("herkunft", "") or "",
                            has_deadline=request.flag("frist"), needs_action=request.flag("zu_tun"),
                            chunk="" if chunk == self.CHUNK_OPEN else chunk, chunk_open=chunk == self.CHUNK_OPEN)

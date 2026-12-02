@@ -3,7 +3,8 @@ intake' with the tests' FakeTranscriber, no network, no key), then linked, ticke
 commands. About 40 papers: several senders and years, tags, Akten, amounts, open / overdue / done deadlines, all
 three provenance kinds (inbox drop, a folder file, a mail attachment), a linked version pair, a possible
 duplicate pair, a three-page transcript with a table, a transcript with <script> and <img onerror>, PDF, PNG and
-.txt originals, and a few sources on the list 'nicht aufgenommen' (NOT_FILED: failed - one with a paid call - and
+.txt originals, a classification (wichtigkeit, kategorie) on most papers - a few without one, one set by hand -, two
+papers filed only locally (inbox lokal/: one with the PDF's text layer, one image without a transcript), and a few sources on the list 'nicht aufgenommen' (NOT_FILED: failed - one with a paid call - and
 left out; written with the documents module's own NotFiledList). Invented names only.
 
 Tests use DemoArchive(data_dir).build(); by hand (only ever into a fresh temporary folder):
@@ -30,6 +31,7 @@ from papierkram.core.data_dir import DataDir
 from papierkram.core.file_hash import FileHash
 from papierkram.db.database import Database
 from papierkram.documents.archive.provenance import Provenance
+from papierkram.documents.classification.classification import Classification
 from papierkram.documents.intake.retrying_transcriber import RetryingTranscriber
 from papierkram.documents.localtext.part_markers import PartMarkers
 from papierkram.documents.notfiled.not_filed_entry import NotFiledEntry
@@ -119,6 +121,7 @@ class DemoArchive:
         self.work = self.data.parent / (self.data.name + "_quellen")
         self.results: dict[str, object] = {}     # id -> canned transcription
         self.ids: dict[str, str] = {}          # name -> id of the stored document
+        self.local_files: list[Path] = []      # filed with --lokal (never sent)
         self.out = io.StringIO()
 
     # --- the run ----------------------------------------------------------------------------------------
@@ -139,6 +142,7 @@ class DemoArchive:
             self.cli("dokumente", "intake")
             self.cli("dokumente", "intake", *map(str, folder_files))
             self.cli("dokumente", "intake", str(mail_file))
+        self.cli("dokumente", "intake", "--lokal", *map(str, self.local_files))
         self.cli("dokumente", "dubletten", "verknuepfen", self.ids["strom_2026"][:8], self.ids["strom_2026_scan"][:8])
         for name in ("mahnung_2025", "steuer_2025"):
             self.cli("dokumente", "tag", "add", self.ids[name][:8], "erledigt")
@@ -147,6 +151,8 @@ class DemoArchive:
             self.cli("dokumente", "akte", self.ids[name][:8], "haus/beispiel_strom")
         for name in ("kfz_2026", "kfz_2025"):
             self.cli("dokumente", "akte", self.ids[name][:8], "versicherung/beispiel_kfz")
+        self.cli("dokumente", "einstufung", self.ids["urkunde_lokal"][:8], "--wichtigkeit", "10",
+                 "--kategorie", "familie/personenstand")
         self.not_filed()
         return self
 
@@ -192,9 +198,14 @@ class DemoArchive:
         drops, folder_files = [], []
         for spec in self.specs():
             name, file_name, content = spec["name"], spec["file"], spec.pop("content")
-            target = (folder if spec.pop("folder", False) else inbox) / file_name
+            local = spec.pop("lokal", False)
+            target = (self.work / "lokal" if local else folder if spec.pop("folder", False) else inbox) / file_name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(content)
+            if local:                   # filed by 'intake --lokal' without a call: no canned result
+                self.ids[name] = FileHash.sha256(target)
+                self.local_files.append(target)
+                continue
             (folder_files if target.parent == folder else drops).append(target)
             self.ids[name] = FileHash.sha256(target)
             self.results[self.ids[name]] = FakeTranscriber.result(**spec["result"])
@@ -212,16 +223,31 @@ class DemoArchive:
             datum=D(2026, 11, 18), absender="Beispiel Versicherung AG", titel="Beitragsrechnung Kfz 2027",
             kurzname="kfz-beitrag-2027", zusammenfassung="Beitrag für 2027, Abbuchung im Januar.",
             tags=("versicherung", "kfz", "rechnung"), betrag_cent=31240, faellig=D(2027, 1, 2),
-            referenzen=(("Versicherungsschein", "KV-4711"),))
+            referenzen=(("Versicherungsschein", "KV-4711"),), classification=Classification(7, "versicherung", "kfz"))
         return drops, folder_files, mail_file
 
+    # invented classification (wichtigkeit, kategorie, unterkategorie) per paper; a name not here stays unclassified
+    CLASSES = {"strom_2026": (7, "wohnen", "versorgung"), "strom_2026_scan": (7, "wohnen", "versorgung"),
+               "strom_2025": (6, "wohnen", "versorgung"), "strom_2024": (4, "wohnen", "versorgung"),
+               "wasser_2025": (6, "wohnen", "versorgung"), "wasser_2026": (6, "wohnen", "versorgung"),
+               "kfz_2025": (7, "versicherung", "kfz"), "steuer_2025": (9, "steuer", "einkommensteuer"),
+               "steuer_2026": (9, "steuer", "einkommensteuer"), "mahnung_2025": (6, "alltag", "telekom"),
+               "funk_digital": (5, "alltag", "telekom"), "funk_scan": (5, "alltag", "telekom"),
+               "foto": (7, "versicherung", "haus"), "notiz": (3, "wohnen", "versorgung"),
+               "haushalt_xlsx": (3, "alltag", "kauf"), "bestaetigung_html": (7, "versicherung", "sonstiges"),
+               "pflanzen_2026": (5, "gewerbe", "eingang")}
+    TAG_CLASSES = ((4, "alltag", "kauf"), (7, "versicherung", "kfz"), (8, "steuer", "belege"), (5, "gewerbe", "eingang"),
+                   (8, "arbeit", "gehalt"), (10, "arbeit", "vertrag"), (6, "wohnen", "abgaben"), (5, "alltag", "abo"))
+
     def specs(self) -> list[dict]:
-        def doc(name, file, label, *, folder=False, content=None, **result):
+        def doc(name, file, label, *, folder=False, lokal=False, content=None, **result):
             values = dict(text=f"<!-- Seite 1 -->\n\n{label}\n\nErfundener Inhalt für die Demo.\n", titel=label,
                           kurzname=name.replace("_", "-"), zusammenfassung=f"{label} (erfunden).", seiten=1,
                           referenzen=())
+            if name in self.CLASSES:
+                values["classification"] = Classification(*self.CLASSES[name])
             values.update(result)
-            return {"name": name, "file": file, "folder": folder, "result": values,
+            return {"name": name, "file": file, "folder": folder, "lokal": lokal, "result": values,
                     "content": content if content is not None else pdf_bytes(label)}
         specs = [
             doc("strom_2026", "Strom_2026.pdf", "Jahresabrechnung Strom 2026", text=LONG_TEXT, seiten=3,
@@ -272,6 +298,9 @@ class DemoArchive:
                 tags=("versicherung",), betrag_cent=None),
             doc("pflanzen_2026", "Pflanzen_2026.pdf", "Rechnung Stauden", folder=True, datum=D(2026, 4, 12),
                 absender="Gärtnerbedarf Muster KG", tags=("pflanzen", "rechnung"), betrag_cent=15890),
+            # filed only locally (inbox lokal/): never sent - the PDF's text layer, or no transcript at all
+            doc("urkunde_lokal", "Urkunde_Beispiel.pdf", "Erfundene Urkunde Beispiel", lokal=True),
+            doc("bild_lokal", "Foto_Beleg.png", "Foto Beleg", lokal=True, content=png_bytes(120, 80)),
         ]
         months = [D(2023, 1, 15), D(2023, 4, 15), D(2023, 7, 15), D(2023, 10, 15), D(2024, 1, 15), D(2024, 4, 15)]
         for i in range(24):
@@ -279,8 +308,9 @@ class DemoArchive:
             day = months[i % len(months)] + dt.timedelta(days=30 * (i // len(months)))
             tags = self.TAGS[i % len(self.TAGS)]
             label = f"{'Lohnabrechnung' if 'lohn' in tags else 'Schreiben'} {i + 1:02d} {sender.split()[0]}"
+            more = {} if i % 7 == 6 else {"classification": Classification(*self.TAG_CLASSES[i % len(self.TAGS)])}
             specs.append(doc(f"weitere_{i:02d}", f"Dokument_{i:02d}.pdf", label, datum=day, absender=sender, tags=tags,
-                             betrag_cent=(i * 1379) % 50000 or None, folder=i % 8 == 3))
+                             betrag_cent=(i * 1379) % 50000 or None, folder=i % 8 == 3, **more))
         return specs
 
 

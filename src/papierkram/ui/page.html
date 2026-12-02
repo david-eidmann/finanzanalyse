@@ -151,6 +151,82 @@ a.tile:hover { border-color: var(--accent); text-decoration: none; }
 .kv dt { color: var(--text-2); }
 .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
+/* ---------- holdings and quality (overview, /api/statistik). Categorical slots: the validated reference palette
+   (8 hues, fixed order, light and dark steps); 'weitere' and neutral parts are gray; weak spots are hatched, so
+   colour never carries the meaning alone (every part also has its name and number in a list). */
+:root {
+  --s1: light-dark(#257de0, #338ced); --s2: light-dark(#f47230, #e76624); --s3: light-dark(#00b894, #00a888);
+  --s4: light-dark(#f2a600, #d28e05); --s5: light-dark(#ee7fac, #e24d8b); --s6: light-dark(#008a17, #0aac23);
+  --s7: light-dark(#6a4ce2, #9887ef); --s-gray: light-dark(#a3a3a3, #6b6b6b);
+  --q1: light-dark(#1757ac, #84b9f3); --q2: light-dark(#519ced, #338ced); --q3: light-dark(#9dc8f7, #1b4f96);
+  --hatch-ink: light-dark(#8a5300, #f2b84b); --hatch-bg: light-dark(#fcf2df, #342a10);
+}
+.c1 { --c: var(--s1); } .c2 { --c: var(--s2); } .c3 { --c: var(--s3); } .c4 { --c: var(--s4); }
+.c5 { --c: var(--s5); } .c6 { --c: var(--s6); } .c7 { --c: var(--s7); } .cw { --c: var(--s-gray); }
+.q1 { --c: var(--q1); } .q2 { --c: var(--q2); } .q3 { --c: var(--q3); } .qg { --c: var(--s-gray); }
+.hatch { --c: var(--hatch-bg); }
+.stats-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 4px 0 10px; }
+.stats-head h2 { margin: 0; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 14px; align-items: start; margin-bottom: 14px; }
+.stats-grid > .card { margin-top: 0; }
+.stats-grid.rings { grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); }
+.legend a, .seg-list a { color: var(--text); }
+.legend a:hover { color: var(--accent); }
+.ring-wrap { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 14px; align-items: start; }
+svg.ring { width: 210px; height: 210px; display: block; overflow: visible; }
+svg.ring path { fill: var(--c); stroke: var(--surface); stroke-width: 2px; stroke-linejoin: round; cursor: pointer; }
+svg.ring path.sub-a { fill: color-mix(in oklab, var(--c) 72%, var(--surface)); }
+svg.ring path.sub-b { fill: color-mix(in oklab, var(--c) 48%, var(--surface)); }
+svg.ring path.hatch, svg.ring path.hatch.sub-a { fill: url(#viz-hatch); }
+svg.ring .nolink path { cursor: default; }
+.hatch-bg { fill: var(--hatch-bg); } .hatch-ink { fill: var(--hatch-ink); }
+.bar-fill.q2 { background: var(--c); }
+.bar-fill.hatch { background: repeating-linear-gradient(45deg, var(--hatch-ink) 0 1.5px, var(--hatch-bg) 1.5px 5px); }
+svg.ring a:focus, svg.ring g[tabindex]:focus { outline: none; }
+svg.ring a:focus-visible path, svg.ring g[tabindex]:focus-visible path, svg.ring .hot path { stroke: var(--text); stroke-width: 2.5px; }
+svg.ring .center-1 { font: 600 13px var(--font); fill: var(--text); }
+svg.ring .center-2 { font: 12px var(--font); fill: var(--text-2); }
+svg.ring .center-big { font: 650 22px var(--font); fill: var(--text); }
+.legend { list-style: none; margin: 0; padding: 0; font-size: .92em; }
+.legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 2px 8px; align-items: center; padding: 1px 0; }
+.legend .legend-sub { grid-column: 2 / -1; margin: 0 0 2px; padding: 0; list-style: none; color: var(--text-2); }
+.legend .legend-sub li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.legend .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend .val, .seg-list .val { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.legend .pct, .seg-list .pct { font-variant-numeric: tabular-nums; text-align: right; color: var(--text-2); min-width: 3.2em; white-space: nowrap; }
+.sw { width: 12px; height: 12px; border-radius: 3px; background: var(--c); display: inline-block; flex: none; }
+.sw.hatch, .seg.hatch { background: repeating-linear-gradient(45deg, var(--hatch-ink) 0 1.5px, var(--hatch-bg) 1.5px 5px); }
+.table-wrap.stats-table { margin-top: 10px; }
+table.data td.num, table.data th.num { text-align: right; }
+.cols { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; align-items: end; height: 170px; }
+.col { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; height: 100%; color: var(--text); border-radius: 4px; padding: 0 1px; }
+.col:hover, .col:focus-visible { background: var(--surface-2); text-decoration: none; }
+.col-value { font-size: .82em; color: var(--text-2); text-align: center; font-variant-numeric: tabular-nums; }
+.col-bar { background: var(--bar); border-radius: 4px 4px 0 0; min-height: 2px; }
+.col-bar.hatch { background: repeating-linear-gradient(45deg, var(--hatch-ink) 0 1.5px, var(--hatch-bg) 1.5px 5px); }
+.col-label { border-top: 1px solid var(--border); text-align: center; font-size: .85em; padding-top: 2px; font-variant-numeric: tabular-nums; }
+.measure + .measure { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+.measure h3 { margin: 0 0 2px; }
+.segbar { display: flex; gap: 2px; height: 14px; margin: 6px 0 6px; background: var(--track); border-radius: 4px; overflow: hidden; }
+.seg { background: var(--c); min-width: 3px; flex: none; }
+.seg-list { list-style: none; margin: 0; padding: 0; font-size: .92em; }
+.seg-list li > a, .seg-list li > span.row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+  padding: 1px 4px; margin: 0 -4px; border-radius: 4px; color: var(--text); }
+.seg-list li > a:hover, .seg-list li > a:focus-visible { background: var(--surface-2); text-decoration: none; }
+.seg-list .zero { color: var(--text-2); }
+.flag-track { height: 6px; background: var(--track); border-radius: 3px; grid-column: 2 / -1; overflow: hidden; }
+.flag-fill { height: 100%; background: var(--c); border-radius: 0 3px 3px 0; min-width: 0; }
+.flag-fill.hatch { background: repeating-linear-gradient(45deg, var(--hatch-ink) 0 1.5px, var(--hatch-bg) 1.5px 5px); }
+@media (max-width: 560px) {
+  .stats-grid { grid-template-columns: minmax(0, 1fr); }
+  .ring-wrap { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .ring-wrap .legend { width: 100%; }
+}
+@media (forced-colors: active) {
+  svg.ring path { fill: Canvas; stroke: CanvasText; }
+  .seg, .sw, .col-bar, .flag-fill { background: CanvasText; }
+}
+
 /* ---------- lists of papers and deadlines */
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows > li { padding: 8px 0; border-top: 1px solid var(--border); }
@@ -779,13 +855,332 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
     return router.href('suche', p);
   }
 
+  // The list behind a number of /api/statistik: the server names the filter ({kategorie: ..} / {merkmal: ..} /
+  // {bereich: 'offen'}), the page never builds one of its own. null: no filter exists for it.
+  function filterHref(filter) {
+    if (!filter) return null;
+    const p = new URLSearchParams();
+    for (const [key, val] of Object.entries(filter)) p.set(key, String(val));
+    return router.href('suche', p);
+  }
+
+  // ======================================================================= inline SVG (charts)
+  // Same rules as h(): createElementNS, attributes from a whitelist, URLs through SAFE_URL.
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const SVG_ATTRS = new Set(['class', 'id', 'href', 'role', 'tabindex', 'viewBox', 'd', 'x', 'y', 'width', 'height',
+    'text-anchor', 'focusable', 'patternUnits', 'patternTransform', 'x1', 'y1', 'x2', 'y2']);
+  function svg(tag, attrs, ...children) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [key, val] of Object.entries(attrs || {})) {
+      if (val === null || val === undefined || val === false) continue;
+      if (key.startsWith('on')) { node.addEventListener(key.slice(2), val); continue; }
+      if (!(SVG_ATTRS.has(key) || key.startsWith('aria-'))) throw new Error('Attribut nicht erlaubt: ' + key);
+      if (key === 'href' && !SAFE_URL.test(String(val))) throw new Error('Adresse nicht erlaubt');
+      node.setAttribute(key, String(val));
+    }
+    for (const child of children) {
+      if (child === null || child === undefined || child === false || child === '') continue;
+      node.appendChild(child instanceof Node ? child : document.createTextNode(String(child)));
+    }
+    return node;
+  }
+
+  // ======================================================================= holdings and quality (overview)
+  const StatsView = {
+    SLOTS: 7,        // categorical hues for the main categories; the rest folds into 'weitere' (gray)
+    MIN_ANGLE: 0.012,
+    render(box, signal) {
+      withData(box, signal, () => api.get('/api/statistik', null, signal), (d) => StatsView.draw(box, d));
+    },
+    draw(box, d) {
+      const total = d.papiere || 0;
+      box.append(h('div', { class: 'stats-head' }, h('h2', null, 'Bestand und Qualität'),
+        h('span', { class: 'muted small' }, 'Je Papier nach seinem Hauptdokument gezählt. Jede Zahl und jedes Stück führt zur Liste dahinter.')),
+        // one hatch pattern for every ring on the page (weak spots: 'ohne Einstufung')
+        svg('svg', { width: 0, height: 0, 'aria-hidden': 'true', focusable: 'false', class: 'vh' },
+          svg('defs', null, svg('pattern', { id: 'viz-hatch', patternUnits: 'userSpaceOnUse', width: 5, height: 5, patternTransform: 'rotate(45)' },
+            svg('rect', { width: 5, height: 5, class: 'hatch-bg' }), svg('rect', { width: 1.5, height: 5, class: 'hatch-ink' })))));
+      if (!total) {
+        box.appendChild(stateBox('Noch keine Papiere im Archiv - Diagramme gibt es, sobald etwas abgelegt ist.'));
+        box.appendChild(h('div', { class: 'stats-grid' }, StatsView.notFiled(d.nicht_aufgenommen), StatsView.pages(d.seiten)));
+        return;
+      }
+      const groups = StatsView.groups(d.kategorien || []);
+      const measures = {};
+      for (const m of d.merkmale || []) measures[m.merkmal] = m;
+      box.append(
+        h('div', { class: 'stats-grid rings' },
+          StatsView.ringCard('Kategorien nach Anzahl', groups, 'anzahl', (v) => fmt.count(v, 'Papier', 'Papiere'),
+            'Innen die Kategorie, außen die Unterkategorie.' + (d.kategorie_abweichend ? ' ' + fmt.count(d.kategorie_abweichend, 'Papier hat', 'Papiere haben') + ' eine Fassung mit anderer Kategorie; der Filter findet sie bei beiden.' : '')),
+          StatsView.ringCard('Kategorien nach Wichtigkeit', groups, 'wichtigkeit', (v) => 'Summe ' + fmt.num(v),
+            'Gewichtet mit der Wichtigkeit (Summe 1 bis 10 je Papier); ein Papier ohne Wichtigkeit zählt 0.')),
+        StatsView.categoryTable(groups),
+        h('div', { class: 'stats-grid' },
+          StatsView.importance(measures.wichtigkeit),
+          StatsView.quality(['abschrift', 'einstufung', 'nur_lokal'].map((k) => measures[k]).filter(Boolean)),
+          StatsView.scanCard(measures.scan),
+          StatsView.notFiled(d.nicht_aufgenommen),
+          StatsView.pages(d.seiten)));
+    },
+
+    // Main categories with their colour slot: the first SLOTS known ones by papers keep a hue, the rest are
+    // one gray 'weitere' slice whose outer ring shows each of them; 'ohne Einstufung' is hatched, always shown.
+    groups(cats) {
+      const out = [], rest = [];
+      let slot = 0;
+      for (const c of cats) {
+        if (c.schluessel === null) continue;
+        if (c.bekannt && slot < StatsView.SLOTS) { slot += 1; out.push({ ...c, cls: 'c' + slot, parts: c.unter }); }
+        else rest.push(c);
+      }
+      if (rest.length === 1) out.push({ ...rest[0], cls: 'cw', parts: rest[0].unter });
+      else if (rest.length) {
+        out.push({ titel: 'weitere', schluessel: '', filter: null, cls: 'cw', members: rest,
+          anzahl: rest.reduce((a, c) => a + c.anzahl, 0), wichtigkeit: rest.reduce((a, c) => a + c.wichtigkeit, 0),
+          parts: rest.map((c) => ({ titel: c.titel, anzahl: c.anzahl, wichtigkeit: c.wichtigkeit, filter: c.filter })) });
+      }
+      const none = cats.find((c) => c.schluessel === null);
+      if (none) out.push({ ...none, cls: 'hatch', parts: [{ ...none }] });
+      return out;
+    },
+
+    arc(r0, r1, a0, a1) {
+      const C = 105;
+      const end = Math.min(a1, a0 + 2 * Math.PI - 0.0005);
+      const p = (r, a) => (C + r * Math.sin(a)).toFixed(2) + ' ' + (C - r * Math.cos(a)).toFixed(2);
+      const large = end - a0 > Math.PI ? 1 : 0;
+      return 'M' + p(r1, a0) + 'A' + r1 + ' ' + r1 + ' 0 ' + large + ' 1 ' + p(r1, end) +
+        'L' + p(r0, end) + 'A' + r0 + ' ' + r0 + ' 0 ' + large + ' 0 ' + p(r0, a0) + 'Z';
+    },
+
+    ringCard(title, groups, key, valueText, note) {
+      const total = groups.reduce((a, g) => a + (g[key] || 0), 0);
+      const share = (v) => (total ? fmt.pct(v / total) : '–');
+      const center1 = svg('text', { x: 105, y: 98, 'text-anchor': 'middle', class: 'center-1' }, '');
+      const center2 = svg('text', { x: 105, y: 127, 'text-anchor': 'middle', class: 'center-2' }, '');
+      const big = svg('text', { x: 105, y: 108, 'text-anchor': 'middle', class: 'center-big' }, '');
+      const rest = () => { big.textContent = fmt.num(total); center1.textContent = ''; center2.textContent = key === 'anzahl' ? 'Papiere' : 'Wichtigkeit'; };
+      const show = (name, v) => {
+        big.textContent = '';
+        center1.textContent = name.length > 24 ? name.slice(0, 23) + '…' : name;
+        center2.textContent = valueText(v) + ' · ' + share(v);
+      };
+      rest();
+      const slice = (cls, r0, r1, a0, a1, name, v, filter) => {
+        const label = name + ': ' + valueText(v) + ', ' + share(v) + (filter ? '. In der Suche zeigen.' : '');
+        const path = svg('path', { class: cls, d: StatsView.arc(r0, r1, a0, a1) });
+        const node = filter
+          ? svg('a', { href: filterHref(filter), 'aria-label': label }, svg('title', null, label), path)
+          : svg('g', { tabindex: 0, class: 'nolink', role: 'img', 'aria-label': label }, svg('title', null, label), path);
+        const on = () => { node.classList.add('hot'); show(name, v); };
+        const off = () => { node.classList.remove('hot'); rest(); };
+        node.addEventListener('mouseenter', on); node.addEventListener('focus', on);
+        node.addEventListener('mouseleave', off); node.addEventListener('blur', off);
+        return node;
+      };
+      const ring = svg('svg', { viewBox: '0 0 210 210', class: 'ring', role: 'group', 'aria-label': title });
+      if (total > 0) {
+        let a = 0;
+        const span = (v) => Math.max(StatsView.MIN_ANGLE, (v / total) * 2 * Math.PI);
+        for (const g of groups) {
+          const v = g[key] || 0;
+          if (!v) continue;
+          const a1 = Math.min(a + span(v), 2 * Math.PI);
+          const inner = svg('g', { class: g.cls });
+          inner.appendChild(slice(g.cls === 'hatch' ? 'hatch' : '', 52, 80, a, a1, g.titel, v, g.filter));
+          let b = a;
+          (g.parts || []).forEach((s, i) => {
+            const sv = s[key] || 0;
+            if (!sv) return;
+            const b1 = Math.min(b + (sv / v) * (a1 - a), a1);
+            const name = g.members || g.cls === 'hatch' ? s.titel : g.titel + ' / ' + s.titel;
+            inner.appendChild(slice((g.cls === 'hatch' ? 'hatch ' : '') + (i % 2 ? 'sub-b' : 'sub-a'), 82, 104, b, b1, name, sv, s.filter));
+            b = b1;
+          });
+          ring.appendChild(inner);
+          a = a1;
+        }
+      }
+      ring.append(big, center1, center2);
+      const legend = h('ul', { class: 'legend' }, groups.map((g) => {
+        const v = g[key] || 0;
+        const name = g.filter ? h('a', { href: filterHref(g.filter), class: 'name' }, g.titel) : h('span', { class: 'name' }, g.titel);
+        return h('li', null, h('span', { class: 'sw ' + g.cls, 'aria-hidden': 'true' }), name,
+          h('span', { class: 'val' }, fmt.num(v)), h('span', { class: 'pct' }, share(v)),
+          g.members ? h('ul', { class: 'legend-sub' }, g.members.map((m) => h('li', null,
+            m.filter ? h('a', { href: filterHref(m.filter), class: 'name' }, m.titel) : h('span', { class: 'name' }, m.titel),
+            h('span', { class: 'val' }, fmt.num(m[key] || 0)), h('span', { class: 'pct' }, share(m[key] || 0))))) : null);
+      }));
+      return h('section', { class: 'card', 'aria-label': title }, h('h2', null, title),
+        h('div', { class: 'ring-wrap' }, ring, legend),
+        total ? null : h('p', { class: 'muted' }, 'Noch keine Werte.'),
+        note ? h('p', { class: 'chart-note' }, note) : null);
+    },
+
+    // The table view of both rings: every main and sub-category with papers, importance sum and the link.
+    categoryTable(groups) {
+      const rows = [];
+      const cell = (text, filter) => (filter ? h('a', { href: filterHref(filter) }, text) : text);
+      for (const g of groups) {
+        for (const m of g.members || [g]) {
+          rows.push(h('tr', null, h('th', { scope: 'row' }, cell(m.titel, m.filter)), h('td', null, ''),
+            h('td', { class: 'num' }, fmt.num(m.anzahl)), h('td', { class: 'num' }, fmt.num(m.wichtigkeit))));
+          for (const s of m.unter || []) {
+            rows.push(h('tr', null, h('td', null, ''), h('td', null, cell(s.titel, s.filter)),
+              h('td', { class: 'num' }, fmt.num(s.anzahl)), h('td', { class: 'num' }, fmt.num(s.wichtigkeit))));
+          }
+        }
+      }
+      return h('details', { class: 'card' }, h('summary', null, 'Alle Kategorien als Tabelle'),
+        h('div', { class: 'table-wrap stats-table' }, h('table', { class: 'data' },
+          h('thead', null, h('tr', null, h('th', { scope: 'col' }, 'Kategorie'), h('th', { scope: 'col' }, 'Unterkategorie'),
+            h('th', { scope: 'col', class: 'num' }, 'Papiere'), h('th', { scope: 'col', class: 'num' }, 'Summe Wichtigkeit'))),
+          h('tbody', null, rows))));
+    },
+
+    importance(m) {
+      const card = h('section', { class: 'card', 'aria-label': 'Wichtigkeit' }, h('h2', null, 'Wichtigkeit'));
+      if (!m) return card;
+      const parts = m.teile.filter((t) => t.teil !== 'sonstige' || t.anzahl);
+      const max = Math.max(1, ...parts.map((t) => t.anzahl));
+      card.appendChild(h('div', { class: 'cols' }, parts.map((t) => {
+        const label = t.teil === 'ohne' ? 'ohne' : t.teil;
+        const bar = h('span', { class: 'col-bar' + (t.schwach ? ' hatch' : '') });
+        bar.style.height = (100 * t.anzahl / max * 0.82).toFixed(2) + '%';  // CSSOM, allowed by the CSP
+        const hint = t.titel + ': ' + fmt.count(t.anzahl, 'Papier', 'Papiere') + '. In der Suche zeigen.';
+        return h('a', { class: 'col', href: filterHref(t.filter), title: hint, 'aria-label': hint },
+          h('span', { class: 'col-value' }, fmt.num(t.anzahl)), bar, h('span', { class: 'col-label' }, label));
+      })));
+      card.appendChild(h('p', { class: 'chart-note' }, 'Papiere je Wichtigkeit (1 unwichtig bis 10 unersetzlich); ein Klick zeigt genau diese Stufe.'));
+      return card;
+    },
+
+    // A partition as one segmented bar plus the list of its parts (name, number, share - each a link).
+    partition(m) {
+      const parts = m.teile;
+      let q = 0;
+      const cls = parts.map((t) => (t.schwach ? 'hatch' : t.teil === 'sonstige' ? 'qg' : 'q' + Math.min(3, ++q)));
+      const share = (n) => (m.basis ? fmt.pct(n / m.basis) : '–');
+      const bar = h('div', { class: 'segbar', role: 'img', 'aria-label': m.titel + ': ' + parts.map((t) => t.titel + ' ' + fmt.num(t.anzahl)).join(', ') });
+      parts.forEach((t, i) => {
+        if (!t.anzahl) return;
+        const seg = h('span', { class: 'seg ' + cls[i], title: t.titel + ': ' + fmt.num(t.anzahl) });
+        seg.style.width = 'calc((100% - ' + 2 * (parts.length - 1) + 'px) * ' + (t.anzahl / m.basis).toFixed(4) + ')';
+        bar.appendChild(seg);
+      });
+      return h('div', { class: 'measure' }, h('h3', null, m.titel),
+        h('p', { class: 'muted small' }, fmt.num(m.basis) + ' ' + (m.basis_titel || 'Papiere') + (m.hinweis ? '. ' + m.hinweis : '')),
+        bar, StatsView.segList(parts, cls, share));
+    },
+
+    segList(parts, cls, share, fill) {
+      return h('ul', { class: 'seg-list' }, parts.map((t, i) => {
+        const inner = [h('span', { class: 'sw ' + cls[i], 'aria-hidden': 'true' }), h('span', { class: 'name' }, t.titel),
+          h('span', { class: 'val' }, fmt.num(t.anzahl)), h('span', { class: 'pct' }, share(t.anzahl))];
+        if (fill) inner.push(fill(t, cls[i]));
+        const label = t.titel + ': ' + fmt.count(t.anzahl, 'Papier', 'Papiere') + ', ' + share(t.anzahl);
+        return h('li', { class: t.anzahl ? null : 'zero' }, t.filter && t.anzahl
+          ? h('a', { href: filterHref(t.filter), title: label + '. In der Suche zeigen.', 'aria-label': label + '. In der Suche zeigen.' }, inner)
+          : h('span', { class: 'row', 'aria-label': label }, inner));
+      }));
+    },
+
+    quality(list) {
+      return h('section', { class: 'card', 'aria-label': 'Abschrift und Einstufung' }, h('h2', null, 'Abschrift und Einstufung'),
+        list.map(StatsView.partition),
+        h('p', { class: 'chart-note' }, 'Schraffiert: Schwachstellen. Ein Klick auf eine Zeile zeigt die Papiere.'));
+    },
+
+    // Independent flags: one thin meter per flag against the papers of the base.
+    scanCard(m) {
+      const card = h('section', { class: 'card', 'aria-label': 'Scan-Stapel: Hinweise' }, h('h2', null, 'Scan-Stapel: Hinweise'));
+      if (!m || !m.basis) {
+        card.appendChild(h('p', { class: 'muted' }, 'Kein Papier aus einem Scan-Stapel im Archiv.'));
+        return card;
+      }
+      const cls = m.teile.map((t) => (t.schwach ? 'hatch' : 'q1'));
+      const share = (n) => fmt.pct(n / m.basis);
+      const fill = (t, c) => {
+        const f = h('span', { class: 'flag-fill ' + c });
+        f.style.width = (100 * Math.min(1, t.anzahl / m.basis)).toFixed(2) + '%';
+        return h('span', { class: 'flag-track', 'aria-hidden': 'true' }, f);
+      };
+      card.append(h('p', { class: 'muted small' }, fmt.num(m.basis) + ' ' + m.basis_titel + '. ' + (m.hinweis || '')),
+        StatsView.segList(m.teile, cls, share, fill));
+      return card;
+    },
+
+    notFiled(n) {
+      const card = h('section', { class: 'card', 'aria-label': 'Vollständigkeit des Eingangs' }, h('h2', null, 'Vollständigkeit des Eingangs'));
+      if (!n) return card;
+      if (!n.verfuegbar) {
+        card.append(h('p', { class: 'notice' }, n.hinweis || 'Die Liste ist nicht verfügbar.'));
+        return card;
+      }
+      const kinds = [['gescheitert', 'Gescheitert / nicht möglich'], ['ausgelassen', 'Bewusst ausgelassen (Regeln, von Gunnar ausgeschlossen oder entfernt)']];
+      const all = (n.gruende || []).filter((g) => g.anzahl);
+      const sum = all.reduce((a, g) => a + g.anzahl, 0);
+      card.appendChild(h('p', { class: 'muted small' }, sum
+        ? fmt.count(sum, 'Quelle kam', 'Quellen kamen') + ' nicht ins Archiv (keine Papiere: Einträge der Liste „Nicht aufgenommen“).'
+        : 'Jede Quelle, die ein Lauf sah, ist im Archiv.'));
+      const max = Math.max(1, ...all.map((g) => g.anzahl));
+      for (const [kind, title] of kinds) {
+        const list = all.filter((g) => g.art === kind);
+        if (!list.length) continue;
+        card.appendChild(h('h3', null, title + ' (' + fmt.num(list.reduce((a, g) => a + g.anzahl, 0)) + ')'));
+        card.appendChild(barList(list.map((g) => ({ label: g.text, value: g.anzahl, max,
+          href: NotFiledView.href(new URLSearchParams(), { grund: g.grund }), cls: kind === 'gescheitert' ? 'hatch' : 'q2' }))));
+      }
+      card.appendChild(h('p', { class: 'chart-note' }, 'Im Terminal: ', h('code', null, n.befehl || CLI + ' dokumente nicht-aufgenommen')));
+      return card;
+    },
+
+    pages(s) {
+      const card = h('section', { class: 'card', 'aria-label': 'Seitenbilanz der Scan-Stapel' }, h('h2', null, 'Seitenbilanz der Scan-Stapel'));
+      if (!s) { card.appendChild(h('p', { class: 'muted' }, 'Keine Scan-Stapel im Speicher.')); return card; }
+      if (s.fehler) { card.appendChild(h('p', { class: 'notice' }, s.fehler)); return card; }
+      const parts = [['in Dokumenten', s.in_dokumenten, 'q1'], ['leer', s.leer, 'qg'], ['Sichtschutz', s.sichtschutz, 'q3'],
+        ['Trennzettel', s.trenner, 'q2'], ['Dubletten', s.dubletten, 'qg'], ['unklar', s.unklar, 'hatch']]
+        .map(([titel, anzahl, c]) => ({ titel, anzahl, c }));
+      const m = { titel: 'Seiten', basis: s.seiten, teile: parts };
+      const share = (n) => (s.seiten ? fmt.pct(n / s.seiten) : '–');
+      const bar = h('div', { class: 'segbar', role: 'img', 'aria-label': 'Seiten: ' + parts.map((t) => t.titel + ' ' + fmt.num(t.anzahl)).join(', ') });
+      parts.forEach((t) => {
+        if (!t.anzahl) return;
+        const seg = h('span', { class: 'seg ' + t.c, title: t.titel + ': ' + fmt.num(t.anzahl) });
+        seg.style.width = 'calc((100% - ' + 2 * (parts.length - 1) + 'px) * ' + (t.anzahl / m.basis).toFixed(4) + ')';
+        bar.appendChild(seg);
+      });
+      card.append(h('p', { class: 'muted small' }, fmt.count(s.stapel, 'Stapel', 'Stapel') + ', ' + fmt.count(s.seiten, 'Seite', 'Seiten') + ', ' +
+          fmt.count(s.dokumente, 'Dokument', 'Dokumente') + (s.geordnet ? '' : ' - noch nicht geordnet')),
+        bar, StatsView.segList(parts, parts.map((t) => t.c), share),
+        h('p', { class: 'small' + (s.bilanz_stimmt ? ' muted' : '') }, (s.bilanz_stimmt ? 'Bilanz stimmt: jede Seite genau einmal.' : 'Die Seitenbilanz stimmt nicht.') +
+          (s.fehlende_seiten ? ' Fehlende Seiten laut Gruppierung: ' + fmt.num(s.fehlende_seiten) + '.' : '') +
+          (s.probleme ? ' Probleme: ' + fmt.num(s.probleme) + '.' : '')),
+        h('p', { class: 'chart-note' }, 'Seitenbilanz ohne Filter; im Terminal: ', h('code', null, s.befehl)));
+      return card;
+    },
+  };
+
+  // Rows of name, thin bar and number, each a link (used for the reasons of 'Nicht aufgenommen').
+  function barList(rows) {
+    return h('ul', { class: 'bars' }, rows.map((r) => {
+      const fill = h('span', { class: 'bar-fill ' + (r.cls || '') });
+      fill.style.width = 'calc((100% - 4em) * ' + (r.value / r.max).toFixed(4) + ')';
+      const hint = r.label + ': ' + fmt.num(r.value) + '. Liste zeigen.';
+      return h('li', null, h('a', { class: 'bar-row', href: r.href, title: hint, 'aria-label': hint },
+        h('span', { class: 'bar-label' }, r.label), h('span', { class: 'bar-track' }, fill, h('span', { class: 'bar-value' }, fmt.num(r.value)))));
+    }));
+  }
+
   // ======================================================================= views
   const OverviewView = {
     title: 'Übersicht',
     render(main, params, ctx) {
-      withData(main, ctx.signal, () => api.get('/api/uebersicht', null, ctx.signal), (d) => OverviewView.draw(main, d));
+      withData(main, ctx.signal, () => api.get('/api/uebersicht', null, ctx.signal), (d) => OverviewView.draw(main, d, ctx));
     },
-    draw(main, d) {
+    draw(main, d, ctx) {
+      const stats = h('section', { class: 'stats', 'aria-label': 'Bestand und Qualität' });
       const z = d.zahlen || {};
       const tile = (value, label, href, alert) => h(href ? 'a' : 'div', { class: 'tile' + (alert ? ' alert' : ''), href },
         h('div', { class: 'value' }, fmt.num(value)), h('div', { class: 'label' }, label));
@@ -800,6 +1195,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
           tile(z.offen, 'offene Einträge', '#/fristen'),
           tile(z.ueberfaellig, 'davon überfällig', '#/fristen', z.ueberfaellig > 0)),
         h('div', { class: 'ov-grid' }, OverviewView.todo(d), OverviewView.newest(d)),
+        stats,
         h('div', { class: 'charts' },
           barChart('Nach Jahr', (d.nach_jahr || []).map((r) => ({ label: String(r.jahr), value: r.anzahl, href: searchHref('jahr', r.jahr) })),
             'Jahr des Papierdatums (ohne Datum: Eingang).'),
@@ -813,6 +1209,7 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
           barChart('Nach Herkunft', (d.nach_herkunft || []).map((r) => ({ label: r.titel || LABELS.herkunft[r.art] || r.art, value: r.anzahl, href: searchHref('herkunft', r.art) })),
             'Ein Papier aus Mail und Ordner zählt bei beiden.'),
           OverviewView.costs(d.kosten)));
+      if (ctx) StatsView.render(stats, ctx.signal);
     },
     todo(d) {
       const list = d.zu_tun || [];
@@ -846,8 +1243,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
   };
 
   // ----------------------------------------------------------------------- search
-  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'wichtig_ab', 'kategorie', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
-  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'wichtig_ab', 'kategorie', 'status', 'frist', 'zu_tun'];
+  const SEARCH_KEYS = ['q', 'tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'wichtig_ab', 'kategorie', 'merkmal', 'frist', 'zu_tun', 'status', 'sort', 'seite', 'groesse'];
+  const FILTER_KEYS = ['tag', 'akte', 'absender', 'jahr', 'von', 'bis', 'herkunft', 'bereich', 'wichtig_ab', 'kategorie', 'merkmal', 'status', 'frist', 'zu_tun'];
 
   // The facet lists change only when the index changes; load them once per page load.
   let filterPromise = null;
@@ -914,6 +1311,10 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         bereich: (v) => v === 'offen' ? 'Bereich offen' : 'Bereich: ' + name('bereiche', 'bereich', v, 'titel'),
         wichtig_ab: (v) => 'Wichtigkeit ab ' + v,
         kategorie: (v) => 'Kategorie: ' + name('kategorien', 'kategorie', v, 'titel'),
+        merkmal: (v) => {
+          const hit = (f && f.merkmale || []).find((x) => x.merkmal === v);
+          return hit ? hit.gruppe + ': ' + hit.titel : 'Merkmal: ' + v;
+        },
         status: (v) => 'Zustand: ' + (LABELS.status[v] || v),
         frist: () => 'mit Frist oder Fälligkeit',
         zu_tun: () => 'mit Handlungsbedarf',
@@ -971,6 +1372,8 @@ table.compare td.marker { color: var(--warn); font-weight: 700; text-align: cent
         field('f-bereich', 'Bereich (Trennzettel)', select('f-bereich', 'bereich', 'jeder Bereich', (f.bereiche || []).map((b) => ({ value: b.bereich, text: b.titel + ' (' + fmt.num(b.anzahl) + ')' })).concat(f.bereich_offen ? [{ value: 'offen', text: 'offen - Trennzettel fehlt (' + fmt.num(f.bereich_offen) + ')' }] : []))),
         field('f-wichtig', 'Wichtigkeit ab', select('f-wichtig', 'wichtig_ab', 'egal', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => ({ value: n, text: String(n) })))),
         field('f-kategorie', 'Kategorie', select('f-kategorie', 'kategorie', 'jede Kategorie', (f.kategorien || []).map((k) => ({ value: k.kategorie, text: k.titel })))),
+        field('f-merkmal', 'Merkmal (Abschrift, Einstufung, Scan)', select('f-merkmal', 'merkmal', 'jedes Merkmal', (f.merkmale || [])
+          .filter((m) => m.anzahl || m.merkmal === (p.get('merkmal') || '')).map((m) => ({ value: m.merkmal, text: m.gruppe + ': ' + m.titel + ' (' + fmt.num(m.anzahl) + ')' })))),
         field('f-status', 'Zustand der Fristen', select('f-status', 'status', 'egal', ['offen', 'ueberfaellig', 'erledigt'].map((s) => ({ value: s, text: LABELS.status[s] })))),
         check('f-frist', 'frist', 'mit Frist oder Fälligkeit'),
         check('f-zutun', 'zu_tun', 'mit Handlungsbedarf'));

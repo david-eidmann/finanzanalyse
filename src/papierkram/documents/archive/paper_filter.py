@@ -14,7 +14,9 @@ the main document's.
 - chunk: a file of the paper has this chunk label abbreviation (bereich; trimmed, case-insensitive);
 - chunk_open: a file of the paper is open (bereich_offen: its separator slip is not scanned yet);
 - importance_from: a file of the paper has wichtigkeit >= this (1..10);
-- category: 'kategorie' or 'kategorie/unterkategorie' (keys of regeln/einstufung.toml) of a file of the paper.
+- category: 'kategorie' or 'kategorie/unterkategorie' (keys of regeln/einstufung.toml) of a file of the paper;
+- trait: a quality measure 'measure:segment' of PaperTraits (e.g. 'abschrift:kopf'), decided on the paper's main
+  document like sender and date (the overview counts the same SQL).
 Empty values ("", None, False, ()) do not filter. Open/overdue/done is no SQL criterion: DeadlineList
 decides it (PaperQuery's state)."""
 from __future__ import annotations
@@ -24,6 +26,7 @@ import datetime as dt
 from dataclasses import dataclass
 
 from ..documents_error import DocumentsError
+from .paper_traits import PaperTraits
 from .provenance import Provenance
 
 
@@ -44,6 +47,7 @@ class PaperFilter:
     chunk_open: bool = False
     importance_from: int | None = None
     category: str = ""
+    trait: str = ""
 
     def __post_init__(self):
         if self.origin and self.origin not in self.ORIGINS:
@@ -54,6 +58,9 @@ class PaperFilter:
         object.__setattr__(self, "tag_groups", tuple(frozenset(g) for g in self.tag_groups))
         object.__setattr__(self, "chunk", (self.chunk or "").strip())
         object.__setattr__(self, "category", (self.category or "").strip().casefold())
+        object.__setattr__(self, "trait", (self.trait or "").strip())
+        if self.trait:
+            PaperTraits().parse(self.trait)
         if self.importance_from is not None and not 1 <= self.importance_from <= 10:
             raise DocumentsError(f"Wichtigkeit ab {self.importance_from}: 1 bis 10 erwartet")
 

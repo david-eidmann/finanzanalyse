@@ -37,6 +37,7 @@ from .archived_document import ArchivedDocument
 from .deadline_list import DeadlineList
 from .folded_snippet import FoldedSnippet
 from .paper_filter import PaperFilter
+from .paper_traits import PaperTraits
 from .provenance import Provenance
 from .reference import Reference
 from .search_snippet import SearchSnippet
@@ -237,6 +238,10 @@ class ArchiveRepository:
             main, _, sub = f.category.partition("/")
             paper("SELECT sha256 FROM document WHERE category = ?" + (" AND subcategory = ?" if sub else ""),
                   (main, sub) if sub else (main,))
+        if f.trait:
+            condition, values = PaperTraits().condition(f.trait)
+            where.append(condition)
+            params.extend(values)
         if f.sender_key:
             senders = self.senders_of_key(f.sender_key)
             where.append(f"d.sender IN ({', '.join('?' * len(senders))})" if senders else "0")
@@ -317,6 +322,31 @@ class ArchiveRepository:
         where, params = self._of_paper(ids_query, (), False)
         return self.db.query_one(f"SELECT count(*) AS n FROM {self._DOCUMENTS} d WHERE d.main_sha = '' "
                                  f"AND NOT {where}", params)["n"]
+
+    def papers_by_category(self) -> list[tuple[str, str, int, int]]:
+        """(kategorie, unterkategorie, papers, sum of their wichtigkeit) of the papers' main documents - each
+        paper once ("" = none; a missing wichtigkeit counts 0), most papers first"""
+        return [(r["category"], r["subcategory"], r["n"], r["weight"]) for r in self.db.query(
+            "SELECT coalesce(d.category, '') AS category, coalesce(d.subcategory, '') AS subcategory, count(*) AS n, "
+            f"coalesce(sum(d.importance), 0) AS weight FROM {self._DOCUMENTS} d WHERE d.main_sha = '' "
+            "GROUP BY 1, 2 ORDER BY n DESC, category, subcategory")]
+
+    def papers_with_other_category(self) -> int:
+        """papers that have a valid version whose kategorie/unterkategorie differs from the main's - the category
+        filter (any file of the paper) finds them under both, the counts per paper only under the main's"""
+        return self.db.query_one(
+            f"SELECT count(DISTINCT d.main_sha) AS n FROM {self._DOCUMENTS} d JOIN document m ON m.sha256 = d.main_sha "
+            "WHERE d.main_sha <> '' AND (coalesce(d.category, '') <> coalesce(m.category, '') "
+            "OR coalesce(d.subcategory, '') <> coalesce(m.subcategory, ''))")["n"]
+
+    def papers_matching(self, conditions: list[tuple[str, list]]) -> tuple[int, list[int]]:
+        """(papers, per condition the papers whose main document fulfils it) - one pass; a condition is SQL on
+        alias d with its parameters (PaperTraits.condition)"""
+        sums = "".join(f", coalesce(sum(CASE WHEN {sql} THEN 1 ELSE 0 END), 0) AS c{i}"
+                       for i, (sql, _) in enumerate(conditions))
+        params = [p for _, values in conditions for p in values]
+        r = self.db.query_one(f"SELECT count(*) AS n{sums} FROM {self._DOCUMENTS} d WHERE d.main_sha = ''", params)
+        return r["n"], [r[f"c{i}"] for i in range(len(conditions))]
 
     def transcripts(self, shas: Iterable[str] | None = None) -> dict[str, str]:
         """id -> transcript (the sidecar text as indexed); shas None: every document"""

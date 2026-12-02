@@ -16,6 +16,7 @@ from .routes.not_filed_route import NotFiledRoute
 from .routes.original_route import OriginalRoute
 from .routes.overview_route import OverviewRoute
 from .routes.page_route import PageRoute
+from .routes.statistics_route import StatisticsRoute
 from .ui_area import UiArea
 from .ui_services import UiServices
 
@@ -25,7 +26,7 @@ class UiSite:
         self.services = services
         self.page = page
         self.areas: list[UiArea] = [
-            UiArea("uebersicht", "Übersicht", [OverviewRoute(services)]),
+            UiArea("uebersicht", "Übersicht", [OverviewRoute(services), StatisticsRoute(services)]),
             UiArea("suche", "Suche", [DocumentsRoute(services), FilterRoute(services), DocumentRoute(services)]),
             UiArea("fristen", "Fristen", [DeadlinesRoute(services)]),
             UiArea("dubletten", "Mögliche Dubletten", [DuplicatesRoute(services), DuplicatesStartRoute(services)]),

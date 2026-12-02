@@ -30,6 +30,14 @@ class NotFiledSources:
         return {"verfuegbar": True, "hinweis": None, "anzahl": counts, "gruende": NotFiledJson.reasons(counts),
                 "eintraege": NotFiledJson.many(entries)}
 
+    def summary(self, connection) -> dict:
+        """only the numbers (the overview): 'verfuegbar', 'hinweis' and 'gruende' as in to_dict, no entries"""
+        try:
+            counts = NotFiledListing(connection).counts()
+        except NotFiledTableError:
+            return {"verfuegbar": False, "hinweis": self.MISSING, "gruende": NotFiledJson.reasons({})}
+        return {"verfuegbar": True, "hinweis": None, "gruende": NotFiledJson.reasons(counts)}
+
     def failed(self, connection) -> int | None:
         """how many sources failed (the nav badge); None when the list does not exist yet"""
         try:
