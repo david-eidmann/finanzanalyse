@@ -7,6 +7,7 @@ import dataclasses
 from decimal import Decimal
 
 from ..archive.deadline_entry import DeadlineEntry
+from ..pseudonym.pseudonym_session import PseudonymSession
 from ..versions.version_report import VersionReport
 from .intake_file_result import IntakeFileResult
 from .not_filed_record import NotFiledRecord
@@ -111,6 +112,11 @@ class IntakeReport:
         return len(made), sum(made)
 
     @property
+    def pseudonym_notices(self) -> list[str]:
+        """answers naming a protected term the call did not send, per kind (PseudonymSession.notices)"""
+        return PseudonymSession.notices(k for r in self.results for k in r.pseudonym_unsent)
+
+    @property
     def unpriced_models(self) -> list[str]:
         return sorted({r.model for r in self.results if r.output_tokens and r.cost_usd is None})
 
@@ -138,6 +144,7 @@ class IntakeReport:
                            "usd": str(self.cost_usd.quantize(Decimal("0.0001"))), "modelle": self.models,
                            "ohne_preis": self.unpriced_models},
                 "pseudonymisiert": dict(zip(("aufrufe", "ersetzungen"), self.pseudonymised)),
+                "pseudonym_hinweise": self.pseudonym_notices,
                 "hinweise": list(self.notes), "fehlgeschlagen": len(self.failed),
                 "wuerde_scheitern": len(self.would_fail) if self.dry_run else None,
                 "ohne_textschicht": [r.source for r in self.without_text],

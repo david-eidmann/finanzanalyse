@@ -3,8 +3,9 @@ grouping model, the intake's fake transcriber for the header): two feeds and a b
 grouped, headed, filed and left 'offen'; a separator feed in a second run labels them in hindsight with no paid
 call for the filed documents; a rerun makes no call at all; the page balance adds up; the blocked feed is filed
 locally with no call; the PDF page takes the rotation of the reading of record (not the verification's), and a
-manual rotation ('scan seite --drehen') wins and replaces the filed document (header from the cache). Invented
-data only."""
+manual rotation ('scan seite --drehen') wins and replaces the filed document (header from the cache). A family
+scan gets no header call; with [pseudonym] familiengespraeche_zur_api on it gets a pseudonymised one, and the
+document filed before with a local header is updated in place (hand changes kept). Invented data only."""
 from unittest import mock
 
 import pypdfium2 as pdfium
@@ -19,6 +20,11 @@ from papierkram.documents.scan.grouping.grouping_stage import GroupingStage
 from papierkram.documents.scan.grouping.scan_plan import ScanPlan
 from papierkram.documents.transcription.local_transcriber import LocalTranscriber
 from papierkram.documents.transcription.transcriber_factory import TranscriberFactory
+from documents.transcription.fake_sdk_client import FakeSdkClient, answer as header_answer, message
+from papierkram.documents.pseudonym.pseudonymiser import Pseudonymiser
+from papierkram.documents.scan.filing.filing_stage import FilingStage
+from papierkram.documents.transcription.claude_transcriber import ClaudeTranscriber
+from papierkram.documents.transcription.header_prompt import HeaderPrompt
 from support.fake_transcriber import FakeTranscriber
 
 FAKE_LOCAL = mock.patch("papierkram.documents.scan.local.local_analysis.LocalAnalysis", FakeAnalyser)
@@ -32,14 +38,16 @@ def per_feed(offered, images):
 
 
 class PipelineTest(ScanSpineCase):
-    def run_all(self, *argv, reading: FakeScanClient | None = None, code: int = 0):
+    def run_all(self, *argv, reading: FakeScanClient | None = None, code: int = 0, api=None):
+        """api(ctx, model): the API transcriber of the header stage (default: a FakeTranscriber)"""
         reading = reading or FakeScanClient()
         grouping = FakeGroupingModel(per_feed)
         header = FakeTranscriber(model="claude-opus-5-5")
+        api = api or (lambda ctx, model: header)
         with FAKE_LOCAL, mock.patch.object(ScanClientFactory, "create", return_value=reading), \
                 mock.patch.object(GroupingStage, "make_client", return_value=grouping), \
                 mock.patch.object(TranscriberFactory, "create",
-                                  side_effect=lambda ctx, model, local: LocalTranscriber() if local else header):
+                                  side_effect=lambda ctx, model, local: LocalTranscriber() if local else api(ctx, model)):
             data = self.lauf("--gruendlich", *argv, code=code)
         return data, reading, grouping, header
 
@@ -128,3 +136,48 @@ class PipelineTest(ScanSpineCase):
         self.assertEqual(2, len(docs))
         private = [d for d in docs if "privaten Namensliste" in (d.header.scan_hinweis or "")]
         self.assertEqual(1, len(private))
+
+    def test_switch_on_family_scan_gets_a_pseudonymised_header_and_the_filed_one_is_updated(self):
+        settings = self.data / "settings.toml"
+        settings.write_bytes(settings.read_bytes()
+                             + '\n[privat]\nnur_lokal = ["Beispielkind"]\nfamilienname = "Muster"\n'.encode())
+        self.feed(self.quick, "Scan2026-01-05_100000.pdf", pages=1, seed=0)
+        family = FakeScanClient.page(transkript="Anmeldung für Beispielkind Muster, Kita Sonnenschein")
+        data, _, _, header = self.run_all(reading=FakeScanClient({"1.1": family}))
+        self.assertEqual([], header.requests, "switch off: no header call")
+        [before] = self.archived()
+        self.assertIn(FilingStage.PRIVATE_NOTE, before.header.scan_hinweis)
+        code, out, err = self.cli("dokumente", "tag", "add", before.sha256[:8], "haus")
+        self.assertEqual(0, code, out + err)
+        settings.write_bytes(settings.read_bytes() + b'\n[pseudonym]\nfamiliengespraeche_zur_api = true\n')
+
+        preview, _, _, header = self.run_all("--dry-run")
+        self.assertEqual(1, preview["vorschau_daten"]["koepfe_nachholen"], preview["vorschau_daten"])
+        self.assertEqual([], header.requests)
+
+        body = header_answer(titel="Anmeldung Kita für [VORNAME-1] [NACHNAME-1]", absender="Kita Sonnenschein",
+                      zusammenfassung="[VORNAME-1] ist angemeldet.", tags=["rechnung"], referenzen=[])
+        del body["transkript"]
+        client = FakeSdkClient(message(body))
+        data, _, _, _ = self.run_all(api=lambda ctx, model: ClaudeTranscriber(
+            client, model, pseudonymiser=Pseudonymiser.from_config(ctx.config)))
+        self.assertEqual(1, len(client.calls), "one header call for the filed family scan")
+        sent = str(client.calls[0]).casefold()
+        self.assertNotIn("beispielkind", sent)
+        self.assertNotIn("muster,", sent)
+        self.assertIn("[vorname-1]", sent)
+        self.assertEqual(1, data["kopf"]["zahlen"]["davon statt lokalem Kopf (Namensliste, pseudonymisiert)"])
+        [after] = self.archived()
+        self.assertEqual(before.sha256, after.sha256, "the same document, nothing filed twice")
+        self.assertEqual("Anmeldung Kita für Beispielkind Muster", after.header.titel)
+        self.assertEqual("Beispielkind ist angemeldet.", after.header.zusammenfassung)
+        self.assertIn("haus", after.header.tags, "the tag Gunnar added by hand stays")
+        self.assertNotIn("rechnung", after.header.tags, "tags changed by hand are not model-owned any more")
+        self.assertNotIn(FilingStage.PRIVATE_NOTE, after.header.scan_hinweis or "")
+        self.assertEqual(HeaderPrompt.VERSION, after.header.transkription.prompt_version)
+        self.assertTrue(any("Pseudonymisiert" in c for c in after.header.kommentare), after.header.kommentare)
+        self.assertEqual(1, data["ablegen"]["zahlen"]["Kopf ersetzt (statt lokalem Kopf wegen Namensliste)"])
+
+        data, _, _, header = self.run_all()
+        self.assertEqual([], header.requests, "a rerun: nothing to do")
+        self.assertNotIn("Kopf ersetzt (statt lokalem Kopf wegen Namensliste)", data["ablegen"]["zahlen"])

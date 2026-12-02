@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from ..archive.archived_document import ArchivedDocument
 from ..intake.retranscription_result import RetranscriptionResult
+from ..pseudonym.pseudonym_session import PseudonymSession
 
 
 @dataclass
@@ -36,6 +37,11 @@ class NameCatchUpReport:
     @property
     def replacements(self) -> int:
         return sum(r.pseudonymised or 0 for _, r in self.done)
+
+    @property
+    def pseudonym_notices(self) -> list[str]:
+        """answers naming a protected term the call did not send, per kind (stored all the same)"""
+        return PseudonymSession.notices(k for _, r in self.done for k in r.pseudonym_unsent)
 
     @property
     def waiting(self) -> int:
@@ -66,7 +72,7 @@ class NameCatchUpReport:
                 lines.append(f"  Budget ({self.budget} USD) erreicht - der nächste Lauf setzt fort (--budget erhöhen).")
             if self.stopped:
                 lines.append(f"  abgebrochen: {self.stopped}")
-        lines += [f"  Hinweis: {n}" for n in self.notes]
+        lines += [f"  Hinweis: {n}" for n in self.notes + self.pseudonym_notices]
         return lines
 
     def to_dict(self) -> dict:
@@ -83,4 +89,4 @@ class NameCatchUpReport:
             "gescheitert": [{"id": d.sha256, "grund": reason} for d, reason in self.failed],
             "kosten_usd": str(self.spent), "ersetzungen": self.replacements, "nicht_versucht": self.waiting,
             "budget_erreicht": self.budget_stop is not None, "abgebrochen": self.stopped or None,
-            "hinweise": list(self.notes)}}
+            "hinweise": list(self.notes) + self.pseudonym_notices}}

@@ -179,6 +179,7 @@ class IntakeStep:
         if result.quelle == "api" and not p.is_prepared:
             self._charge(r, result.usage)
         r.pseudonymised = result.pseudonymised
+        r.pseudonym_unsent = result.pseudonym_unsent
         base = self._with_places(self.builder.base(p.sha256, source.original_name, source.local, source.provenance,
                                                    p.fingerprint), source.more_provenance)
         sidecar = self.builder.with_presets(self.builder.transcribed(base, result), source.presets)

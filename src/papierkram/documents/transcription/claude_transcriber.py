@@ -51,8 +51,9 @@ request in ONE per-call session (the system text - the program's own, it names G
 terms only, so its example numbers stay) before it is sent, with the
 placeholder note in front of the user text; the answer's JSON is mapped back (reveal_json) before it is
 parsed, so nothing stored holds a placeholder. A pseudonymiser that cannot run raises PseudonymError before
-the call (nothing sent); an answer with a placeholder the call never sent or a protected term it did not
-contain raises PseudonymAnswerError with the usage (paid failure). The result's `pseudonymised` is the number
+the call (nothing sent); an answer with a placeholder the call never sent raises PseudonymAnswerError with the
+usage (paid failure); a protected term the answer names but the call did not send is stored and its kind put
+into the result's `pseudonym_unsent` (a notice of the run). The result's `pseudonymised` is the number
 of replacements (None for a PDF or image call, which is never masked)."""
 from __future__ import annotations
 
@@ -148,7 +149,8 @@ class ClaudeTranscriber(Transcriber):
                 prompt_version=TranscriptionPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
             if session is not None:
-                result = dataclasses.replace(result, pseudonymised=session.replacements)
+                result = dataclasses.replace(result, pseudonymised=session.replacements,
+                                             pseudonym_unsent=tuple(session.unsent))
             return self._checked_pages(name, result, request, pages)
 
         return self._answered(request, params, model, parse, self.max_tokens, self.TRUNCATED_ADVICE)
@@ -171,7 +173,8 @@ class ClaudeTranscriber(Transcriber):
                 session.reveal_json(answer), text=text, seiten=None, quelle=self.source, modell=answered_by,
                 prompt_version=HeaderPrompt.VERSION, input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens)
-            return dataclasses.replace(result, pseudonymised=session.replacements)
+            return dataclasses.replace(result, pseudonymised=session.replacements,
+                                       pseudonym_unsent=tuple(session.unsent))
 
         return self._answered(request, params, model, parse, HeaderPrompt.MAX_TOKENS, self.HEADER_TRUNCATED_ADVICE)
 

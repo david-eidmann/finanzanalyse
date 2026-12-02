@@ -5,7 +5,9 @@ Fills report.preview: feeds, pages, pages per local class, separators found ('<f
 the cache, the cost estimates: the reading (AI's ReadingEstimate over the pages that would be sent; a blocked
 feed sends nothing), the grouping (GroupingCostEstimate.USD_PER_PAGE over the pages not yet in a planned
 document) and the header calls (documents are unknown before the grouping: estimated from those pages with
-GroupingCostEstimate.PAGES_PER_DOCUMENT, each priced by the intake's CostEstimate.header at the header model)."""
+GroupingCostEstimate.PAGES_PER_DOCUMENT, each priced by the intake's CostEstimate.header at the header model),
+and the filed documents whose header the next run makes anew because it was built locally for the private name
+list ([pseudonym] familiengespraeche_zur_api on: HeaderStage.private_catch_up, priced by their transcripts)."""
 from __future__ import annotations
 
 import logging
@@ -74,14 +76,30 @@ class ScanPreview:
         model = HeaderStage(self.rc).model()
         one = CostEstimate(model).header(int(g.PAGES_PER_DOCUMENT * g.CHARS_PER_PAGE)) or Decimal(0)
         headers = (one * documents).quantize(Decimal("0.01"))
-        total = grouping + headers + (Decimal(reading_usd) if reading_usd else Decimal(0))
+        catch_up = self._catch_up(model)
+        catch_up_usd = sum((e for _, e in catch_up), Decimal(0)).quantize(Decimal("0.01"))
+        total = grouping + headers + catch_up_usd + (Decimal(reading_usd) if reading_usd else Decimal(0))
+        lines = [f"Ordnen: {pages} Seiten noch in keinem Dokument, je ~{g.USD_PER_PAGE} USD = {grouping} USD",
+                 f"Köpfe: Dokumente sind vor dem Ordnen unbekannt - aus den Seiten geschätzt ~{documents} "
+                 f"(~{g.PAGES_PER_DOCUMENT} Seiten je Dokument), je ~{one.quantize(Decimal('0.001'))} USD "
+                 f"({model}) = {headers} USD"]
+        if catch_up:
+            lines.append(f"Köpfe nachholen: {len(catch_up)} abgelegte Dokumente mit lokal erstelltem Kopf wegen der "
+                         f"privaten Namensliste bekommen den Kopf-Aufruf (pseudonymisiert, [pseudonym] "
+                         f"familiengespraeche_zur_api) = {catch_up_usd} USD ({model})")
         return {"ordnen_seiten": pages, "ordnen_usd": str(grouping), "dokumente_geschaetzt": documents,
-                "koepfe_usd": str(headers), "kopf_modell": model, "schaetzung_gesamt_usd": str(total),
-                "schaetzung_weiter": [
-                    f"Ordnen: {pages} Seiten noch in keinem Dokument, je ~{g.USD_PER_PAGE} USD = {grouping} USD",
-                    f"Köpfe: Dokumente sind vor dem Ordnen unbekannt - aus den Seiten geschätzt ~{documents} "
-                    f"(~{g.PAGES_PER_DOCUMENT} Seiten je Dokument), je ~{one.quantize(Decimal('0.001'))} USD "
-                    f"({model}) = {headers} USD"]}
+                "koepfe_usd": str(headers), "kopf_modell": model, "koepfe_nachholen": len(catch_up),
+                "koepfe_nachholen_usd": str(catch_up_usd), "schaetzung_gesamt_usd": str(total),
+                "schaetzung_weiter": lines}
+
+    def _catch_up(self, model: str) -> list:
+        """the filed documents whose header the next run makes anew (switch on, local header for the name list)"""
+        from .filing.header_stage import HeaderStage
+        from .filing.plan_view import PlanView
+        stage = HeaderStage(self.rc)
+        if not stage.to_api or not self.rc.store.paths.plan_file.is_file():
+            return []
+        return stage.private_catch_up(PlanView(self.rc.store, self.rc.settings.separator_side), model)
 
     def _estimate(self, to_send: list) -> dict:
         try:

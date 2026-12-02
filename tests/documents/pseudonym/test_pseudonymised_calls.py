@@ -110,10 +110,17 @@ class PseudonymisedCallTest(TempDirTestCase):
         self.assertIsNotNone(caught.exception.usage, "a paid failure")
         self.assertNotIn("Tilda", str(caught.exception))
 
-    def test_a_guessed_name_is_refused(self):
-        transcriber = self.transcriber(message(self.header_answer(absender="Familie Beispielmann")))
-        with self.assertRaises(PseudonymAnswerError):
-            transcriber.transcribe(self.header_request())
+    def test_a_term_the_call_did_not_send_is_stored_with_a_notice(self):
+        path = self.tmp / "Schriftwechsel Anfrage.mailtext"
+        path.write_text("Sehr geehrte Damen und Herren, bitte um Rückruf.", encoding="utf-8")
+        request = TranscriptionRequest(path, DocumentMediaType.of(path), date(2026, 12, 2),
+                                       extracted=ExtractedText(path.read_text(encoding="utf-8")))
+        transcriber = self.transcriber(message(self.header_answer(absender="Familie Beispielmann", titel="Anfrage",
+                                                                  zusammenfassung="", referenzen=[])))
+        with self.assertLogs("papierkram.documents.pseudonym", "WARNING"):
+            result = transcriber.transcribe(request)
+        self.assertEqual(result.absender, "Familie Beispielmann")
+        self.assertEqual(result.pseudonym_unsent, ("NACHNAME",))
 
     def test_pdf_calls_are_not_pseudonymised(self):
         path = StatementPdfWriter().write(self.tmp / "brief.pdf", [[(50, 50, "Brief an Tilda")]])

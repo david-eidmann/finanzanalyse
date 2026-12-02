@@ -11,18 +11,23 @@ get):
 - reveal_json(raw): the model's JSON answer with every string value revealed (keys untouched), as JSON
   again for the ordinary parser; before that, a protected TERM in the raw answer that the outgoing text did
   not contain - and that the unmasked part of the request (the system text: tag catalogue) does not explain
-  - is a PseudonymAnswerError: the model guessed or knew it. Not parseable as JSON: returned unchanged (the
-  parser reports it).
-Errors never name a term or a value - only the kind."""
+  - is a NOTICE, not a failure (Gunnar 2026-12-02): nothing of it was sent, so nothing leaked; the model
+  inferred it from context, or a variant slipped through the masking. Its kind goes into unsent (once per
+  kind and call), the answer is stored and the run reports it (notices()). Not parseable as JSON: returned
+  unchanged (the parser reports it).
+Errors and notices never name a term or a value - only the kind."""
 from __future__ import annotations
 
 import json
+import logging
 
 from .placeholder import Placeholder
 from .pseudonym_answer_error import PseudonymAnswerError
 from .pseudonym_term import PseudonymTerm
 from .sensitive_patterns import SensitivePatterns
 from .sensitive_span import SensitiveSpan
+
+log = logging.getLogger("papierkram.documents.pseudonym")
 
 
 class PseudonymSession:
@@ -37,6 +42,7 @@ class PseudonymSession:
         self._counters: dict[str, int] = {}
         self.replacements = 0
         self.by_kind: dict[str, int] = {}
+        self.unsent: list[str] = []              # kinds of protected terms the answer named, the call never sent
 
     # --- outgoing ----------------------------------------------------------------------------------
     def mask(self, text: str, patterns: bool = True) -> str:
@@ -110,9 +116,23 @@ class PseudonymSession:
         texts = list(self._strings(data))
         for term in self._terms:
             if any(term.regex.search(Placeholder.FOUND.sub(" ", t)) for t in texts) \
-                    and not term.regex.search(self._unmasked):
-                raise PseudonymAnswerError(f"{self.label}: Antwort der API enthält einen geschützten Begriff (Art "
-                                           f"{term.kind}), den der Aufruf nicht gesendet hat - nichts gespeichert")
+                    and not term.regex.search(self._unmasked) and term.kind not in self.unsent:
+                self.unsent.append(term.kind)
+                log.warning("%s: %s", self.label, self.notice(term.kind))
+
+    @staticmethod
+    def notice(kind: str) -> str:
+        """the notice for an answer naming a protected term of this kind that the call did not send"""
+        return (f"Antwort nennt einen geschützten Begriff (Art {kind}), der nicht gesendet wurde - mögliche Lücke "
+                "der Maskierung oder vom Modell erschlossen")
+
+    @classmethod
+    def notices(cls, kinds) -> list[str]:
+        """the run's notices: one line per kind with the number of answers naming one (never a term)"""
+        counted: dict[str, int] = {}
+        for kind in kinds:
+            counted[kind] = counted.get(kind, 0) + 1
+        return [f"{cls.notice(kind)}: {n} Antwort(en)" for kind, n in counted.items()]
 
     @classmethod
     def _strings(cls, value):

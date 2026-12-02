@@ -10,7 +10,9 @@ returns it, so cost() prices every part at its own model and cache price and cal
 API calls. The flat fields are its sums.
 
 pseudonymised: the call sent only text and that text was pseudonymised (documents/pseudonym): the number
-of replacements made (0 = nothing to replace); None for a call that was not (PDF, image, local)."""
+of replacements made (0 = nothing to replace); None for a call that was not (PDF, image, local).
+pseudonym_unsent: the kinds of protected terms its answer named that the call never sent (a notice of the run,
+PseudonymSession.notices; the answer is stored)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -46,6 +48,7 @@ class TranscriptionResult:
     usage_detail: TranscriptionUsage | None = None
     pseudonymised: int | None = None      # replacements of a pseudonymised text call; None = not one
     classification: Classification | None = None    # wichtigkeit/kategorie of the answer; None = not asked
+    pseudonym_unsent: tuple[str, ...] = ()          # kinds of protected terms the answer named but never sent
 
     @property
     def usage(self) -> TranscriptionUsage:

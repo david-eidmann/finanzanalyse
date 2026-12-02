@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import dataclasses
 
+from ..pseudonym.pseudonym_session import PseudonymSession
 from ..transcription.transcription_usage import TranscriptionUsage
 
 
@@ -16,6 +17,7 @@ class RetranscriptionResult:
     usage: TranscriptionUsage
     matched_akten: list[str] = dataclasses.field(default_factory=list)
     pseudonymised: int | None = None    # a pseudonymised text call: its replacements (counts only)
+    pseudonym_unsent: tuple[str, ...] = ()   # kinds of protected terms the answer named, never sent (notice)
 
     def lines(self) -> list[str]:
         lines = [f"Gunnar, {self.sha256[:8]} {self.stored_path.rsplit('/', 1)[-1]} neu transkribiert "
@@ -28,6 +30,7 @@ class RetranscriptionResult:
         lines.append(f"  Kosten: {self.usage.cost_text()}{calls}.")
         if self.pseudonymised is not None:
             lines.append(f"  pseudonymisiert gesendet ({self.pseudonymised} Ersetzungen).")
+        lines += [f"  Hinweis: {n}" for n in PseudonymSession.notices(self.pseudonym_unsent)]
         return lines
 
     def to_dict(self) -> dict:

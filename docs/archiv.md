@@ -1842,8 +1842,12 @@ Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt`, der Ei
   denselben Platzhalter. Das Modell bekommt einen Hinweis, Platzhalter wörtlich zu übernehmen und nie zu raten. Der
   Systemtext (Programmtext, Gunnars Name) wird nur mit den Begriffen der Liste maskiert. Die Antwort (alle Felder) wird
   vor dem Speichern zurückübersetzt: das Archiv hält immer den echten Text. Eine Antwort mit einem Platzhalter, den der
-  Aufruf nie sandte, oder mit einem geschützten Begriff, den die Anfrage nicht enthielt (geraten), wird abgelehnt: nichts
-  gespeichert, der Aufruf ist bezahlt (bezahlter Fehlschlag wie eine unbrauchbare Antwort). Kann der Pseudonymisierer nicht
+  Aufruf nie sandte, wird abgelehnt: nichts gespeichert, der Aufruf ist bezahlt (bezahlter Fehlschlag wie eine unbrauchbare
+  Antwort). Nennt die Antwort einen geschützten Begriff, den die Anfrage nicht enthielt, ist das seit 2026-12-02 **ein Hinweis,
+  kein Fehler** (gesendet wurde er nie): die Antwort wird gespeichert, der Lauf meldet je Art „Antwort nennt einen geschützten
+  Begriff (Art …), der nicht gesendet wurde - mögliche Lücke der Maskierung oder vom Modell erschlossen“ mit der Zahl der
+  Antworten (Eingang, `mailtexte`, `--namen-nachholen`, `transkribieren`, Scan-Kopf; bei Einordnung und `einstufen` nur im
+  Log), nie den Begriff selbst. Kann der Pseudonymisierer nicht
   laufen (kaputte Tabelle `[pseudonym]`/`[privat]`, interner Fehler), geht der Textaufruf nicht hinaus und die Datei steht
   als gescheitert; PDF- und Bild-Aufrufe laufen weiter.
 - **Begriffsliste** (nur in Gunnars `settings.toml`, nie im Repo; Agenten schlagen Zeilen nur vor):

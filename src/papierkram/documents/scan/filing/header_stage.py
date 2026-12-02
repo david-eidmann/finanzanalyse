@@ -17,7 +17,17 @@ Bank rule: before a header call, the intake's own BankRule checks exactly the tr
 built locally (LocalTranscriber: titel/absender/datum from the grouping's hints, no summary, no tags) and cached
 with the refusal (HeaderEntry.bank); the document is still filed (FilingStage). Such an entry is checked again on
 every run until filed - a release by Gunnar ([freigabe] bankunterlagen_sha256 of the assembled PDF) then makes the
-call. Cache key = model, prompt version, sha256 of the exact transcript and the ordered pages (HeaderCache)."""
+call. Cache key = model, prompt version, sha256 of the exact transcript and the ordered pages (HeaderCache).
+
+Private name list (HeaderPrivateCheck): with [pseudonym] familiengespraeche_zur_api off, a transcript naming
+someone of [privat] gets no call either (header built locally, entry with the reason). With the switch ON
+(Gunnar 2026-12-02) a name hit no longer blocks: the document takes the normal header call, which goes out
+pseudonymised like every header-only call (ClaudeTranscriber: terms of [pseudonym] and [privat] as
+placeholders); the bank check stays in front. A header built locally for the name list is then not final:
+every document whose entry is such a one - also a FILED one (catch-up: redo_private) - gets the call; the new
+entry is marked replaces_private, and the filing stage updates the filed document's header (FiledHeaderUpdate).
+A header built locally for the bank reason stays. private_catch_up() lists the filed ones for the preview.
+An answer naming a protected term the call did not send is stored; the stage counts it as a notice."""
 from __future__ import annotations
 
 import datetime as dt
@@ -32,6 +42,8 @@ from ...classification.classification_rules import ClassificationRules
 from ...intake.cost_estimate import CostEstimate
 from ...intake.run_budget import RunBudget
 from ...localtext.extracted_text import ExtractedText
+from ...pseudonym.pseudonym_session import PseudonymSession
+from ...pseudonym.pseudonym_terms import PseudonymTerms
 from ...transcription.local_transcriber import LocalTranscriber
 from ...transcription.document_media_type import DocumentMediaType
 from ...transcription.errors import ApiAuthenticationError, ApiCallError, TranscriptionError
@@ -60,6 +72,7 @@ class _Job:
     text_sha256: str
     request: TranscriptionRequest
     estimate: Decimal
+    replaces_private: bool = False      # the document's header was built locally for the private name list
 
 
 class HeaderStage:
@@ -76,7 +89,8 @@ class HeaderStage:
         self._stop = False
         self._errors = 0
         self._bank_check: HeaderBankCheck | None = None
-        self._private_check = HeaderPrivateCheck(run.ctx.config)     # family papers: no header call either
+        self._private_check = HeaderPrivateCheck(run.ctx.config)     # family papers: no header call either...
+        self.to_api = PseudonymTerms.switch_on(run.ctx.config)       # ...unless Gunnar's switch sends them pseudonymised
 
     def model(self) -> str:
         o = self.rc.options
@@ -105,7 +119,8 @@ class HeaderStage:
         classification = ClassificationRules.load(self.rc.ctx)
         jobs = []
         for doc in view.plan.documents:
-            if doc.filing is not None and doc.filing.current:
+            redo = self.redo_private(doc)
+            if doc.filing is not None and doc.filing.current and not redo:
                 self.report.counts["abgelegt"] += 1
                 continue
             pages = view.pages(doc)
@@ -123,6 +138,8 @@ class HeaderStage:
             key = self.cache.key(pages.hashes, model, text_sha)
             cached = self.cache.get(key)
             if cached is not None and not cached.bank:
+                if redo and not cached.replaces_private:      # the filing stage must still update the filed one
+                    self.cache.put(key, replace(cached, replaces_private=True))
                 self.report.counts["schon im Cache"] += 1
                 self._use(view, doc, key)
                 continue
@@ -130,9 +147,10 @@ class HeaderStage:
                 path=Path(f"Scan-Dokument {doc.ref}.pdf"), media_type=DocumentMediaType.PDF, today=dt.date.today(),
                 model=model, pages=len(pages), hints=self._hints(doc), known_tags=tags,
                 extracted=ExtractedText(text), classification=classification)
-            refusal = self._private_check.refusal(doc.ref, text) or self._bank().refusal(doc.ref, pages, text)
+            private = "" if self.to_api else self._private_check.refusal(doc.ref, text)
+            refusal = private or self._bank().refusal(doc.ref, pages, text)
             if refusal:
-                if cached is None:
+                if cached is None or (self.to_api and cached.private):
                     local = LocalTranscriber().transcribe(request)
                     entry = HeaderEntry.of_result(local, pages.hashes, self._now(), text_sha, bank=refusal)
                     self.cache.put(key, entry)
@@ -140,8 +158,28 @@ class HeaderStage:
                 self.report.count("privat: Kopf ohne API" if HeaderPrivateCheck.MARK in refusal
                                   else "Bankunterlage: Kopf ohne API", doc.ref, refusal)
                 continue
-            jobs.append(_Job(doc, key, pages.hashes, text_sha, request, CostEstimate(model).header(len(text))))
+            jobs.append(_Job(doc, key, pages.hashes, text_sha, request, CostEstimate(model).header(len(text)),
+                             replaces_private=redo or (cached is not None and cached.private)))
         return jobs
+
+    def redo_private(self, doc: PlanDocument) -> bool:
+        """switch on and the document's header was built locally because of the private name list"""
+        if not self.to_api or not doc.header_key:
+            return False
+        entry = self.cache.get(doc.header_key)
+        return entry is not None and entry.private
+
+    def private_catch_up(self, view: PlanView, model: str) -> list[tuple[PlanDocument, Decimal]]:
+        """the FILED documents whose header the next run makes anew (redo_private), with the estimate of the
+        call; nothing is sent or written (the preview)"""
+        found = []
+        for doc in view.plan.documents:
+            if doc.filing is None or not doc.filing.current or not self.redo_private(doc):
+                continue
+            pages = view.pages(doc)
+            if len(pages) and not pages.blocked and not pages.unread:
+                found.append((doc, CostEstimate(model).header(len(pages.transcript())) or Decimal(0)))
+        return found
 
     def _bank(self) -> HeaderBankCheck:
         if self._bank_check is None:
@@ -206,13 +244,18 @@ class HeaderStage:
         error = future.exception()
         if error is None:
             result = future.result()
-            entry = HeaderEntry.of_result(result, job.pages, self._now(), job.text_sha256)
+            entry = HeaderEntry.of_result(result, job.pages, self._now(), job.text_sha256,
+                                          replaces_private=job.replaces_private)
             self.cache.put(job.key, entry)
             self._paid(job, n, entry.usage, entry.usd, budget, model)
             doc = view.plan.document(job.doc.nr)
             if doc is not None and doc.pages == job.doc.pages:
                 view.put(replace(doc, header_key=job.key))
             self.report.counts["Kopf erstellt"] += 1
+            if job.replaces_private:
+                self.report.counts["davon statt lokalem Kopf (Namensliste, pseudonymisiert)"] += 1
+            for kind in result.pseudonym_unsent:
+                self.report.count(f"Hinweis: {PseudonymSession.notice(kind)}", job.doc.ref, "Antwort gespeichert")
             self._errors = 0
             self.rc.say(f"{job.doc.ref}: Kopf {entry.model} -> {entry.header['titel']!r} ({entry.usd} USD)")
             return

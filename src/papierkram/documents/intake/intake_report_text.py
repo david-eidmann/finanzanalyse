@@ -70,6 +70,7 @@ class IntakeReportText:
         if calls:
             lines.append(f"Pseudonymisiert: {calls} Textaufruf(e) mit zusammen {replaced} Ersetzung(en) (Namen, "
                          "Anschriften, Nummern als Platzhalter an die API, im Archiv der echte Text).")
+        lines += [f"Hinweis: {n}" for n in r.pseudonym_notices]
         if r.retries:
             lines.append(f"API-Aufrufe wiederholt (Ratenlimit, Server- oder Netzfehler): {r.retries}.")
         lines += [f"Hinweis: {n}" for n in r.notes]

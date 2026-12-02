@@ -20,7 +20,10 @@ run(ref) opens the archive and builds the API stack for ONE document; rewrite(se
 is the same work for a caller that handles many with one session and one stack (NameCatchUp; transcriber
 is a callable, asked after the local checks). old_hints:
 the old title and sender always go as hints (a local document's own hints - subject and counterpart of a
-mail conversation - are model-owned by their fingerprint and would otherwise be dropped)."""
+mail conversation - are model-owned by their fingerprint and would otherwise be dropped).
+
+ownership(doc) and apply(...) are the two halves of finish for a caller that has the result already (a scan
+document's header made by the scan stage 'kopf': FiledHeaderUpdate) - the same rule for hand changes."""
 from __future__ import annotations
 
 import datetime as dt
@@ -85,8 +88,7 @@ class Retranscription:
         if old.nur_lokal and not self.allow_api:
             raise IntakeError(f"{name}: ist nur lokal abgelegt (nur_lokal) und geht nicht an die API - "
                               "nur mit --api-erlauben, wenn Gunnar das ausdrücklich will")
-        owned = set(FieldFingerprint.MODEL_FIELDS) if self.replace_all else doc.sidecar.model_owned_fields()
-        kept = [f for f in FieldFingerprint.MODEL_FIELDS if f not in owned]
+        owned, kept = self.ownership(doc)
         inspection = FileInspection.of(doc.original_path, api=True)
         bank_rule = BankRule(BankStatementGuard(SourceRules.load(self.ctx)))
         bank_rule.check(
@@ -104,17 +106,29 @@ class Retranscription:
                                        local_unreadable=inspection.locally_unreadable,
                                        extracted=inspection.extracted,
                                        classification=session.classification)
-        return RetranscriptionJob(doc, frozenset(owned), tuple(kept), bank_rule, request)
+        return RetranscriptionJob(doc, owned, kept, bank_rule, request)
+
+    def ownership(self, doc) -> tuple[frozenset[str], tuple[str, ...]]:
+        """(the model-owned fields a new result replaces, the fields changed by hand that stay)"""
+        owned = set(FieldFingerprint.MODEL_FIELDS) if self.replace_all else doc.sidecar.model_owned_fields()
+        return frozenset(owned), tuple(f for f in FieldFingerprint.MODEL_FIELDS if f not in owned)
 
     def finish(self, session: ArchiveSession, job: RetranscriptionJob, result) -> RetranscriptionResult:
         """the answer into the sidecar (model-owned fields replaced, kept ones restored) and the index"""
-        doc, owned, kept, bank_rule = job.doc, job.owned, list(job.kept), job.bank_rule
+        return self.apply(session, job.doc, job.owned, job.kept, job.bank_rule, result)
+
+    def apply(self, session: ArchiveSession, doc, owned: frozenset[str], kept: tuple[str, ...], bank_rule: BankRule,
+              result, fields: dict | None = None) -> RetranscriptionResult:
+        """result into doc's sidecar: owned fields replaced, kept ones restored, then `fields` (header fields the
+        caller sets, e.g. the scan note) - written (DocumentStore.rewrite refuses a sidecar changed meanwhile)
+        and indexed"""
+        kept = list(kept)
         old = doc.header
         builder = HeaderBuilder(session.catalog, self.today, session.repo.tag_spellings())
         fresh = builder.transcribed(old, result)
         restore = {f: getattr(old, f) for f in kept if f != "text"}
         text = doc.text if "text" in kept else fresh.text
-        header = fresh.header.replace(**restore)
+        header = fresh.header.replace(**restore, **(fields or {}))
         if bank_rule.is_released(doc.sha256):
             header = builder.bank_released(header)
         matches = [m for m in AkteMatcher(self.ctx.database).match(header.referenzen) if m.akte not in header.akten]
@@ -125,7 +139,8 @@ class Retranscription:
         return RetranscriptionResult(
             sha256=stored.sha256, stored_path=stored.index_path, title=stored.header.titel,
             replaced=[f for f in FieldFingerprint.MODEL_FIELDS if f in owned], kept=kept, usage=result.usage,
-            matched_akten=[m.text() for m in matches], pseudonymised=result.pseudonymised)
+            matched_akten=[m.text() for m in matches], pseudonymised=result.pseudonymised,
+            pseudonym_unsent=result.pseudonym_unsent)
 
     @staticmethod
     def containers(places: tuple[Provenance, ...]) -> str:

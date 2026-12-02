@@ -21,7 +21,12 @@ the plan as filed documents of their own, so every page stays accounted for.
 
 A document changed by hand after filing (plan pages differ from the filed pages, filing.current False): the new
 one is filed, then the old one is taken out through DocumentRemoval with the reason 'Scan-Stapel neu gruppiert'
-(Gunnar's own fix command asked for it; the removal record keeps the old bytes from coming back)."""
+(Gunnar's own fix command asked for it; the removal record keeps the old bytes from coming back).
+
+A filed document whose header was built locally for the private name list and has since got the API header
+(HeaderEntry.replaces_private, [pseudonym] familiengespraeche_zur_api on): FiledHeaderUpdate rewrites its
+header in place after the filing - same PDF, same id, no second document (the assembled bytes are the same,
+so the 'replace after regrouping' path would only find it 'schon im Archiv')."""
 from __future__ import annotations
 
 import datetime as dt
@@ -42,9 +47,10 @@ from ..scan_report import ScanReport
 from ..scan_run_context import ScanRunContext
 from .blocked_feed_filing import BlockedFeedFiling
 from .document_assembler import DocumentAssembler
+from .filed_header_update import FiledHeaderUpdate
 from .filing_report import FilingReport
 from .header_cache import HeaderCache
-from .header_private_check import HeaderPrivateCheck
+from .header_entry import HeaderEntry
 from .plan_view import PlanView
 from .planned_pages import PlannedPages
 from .scan_intake import ScanIntake
@@ -84,6 +90,7 @@ class FilingStage:
                     batch = []
             self._file(view, intake, batch)
             BlockedFeedFiling(self, view, intake, staged).run()
+            FiledHeaderUpdate(self, view).run()
         finally:
             for path in staged:
                 path.unlink(missing_ok=True)
@@ -109,15 +116,9 @@ class FilingStage:
             self.report.count("wartet auf Kopf", doc.ref, "noch kein Kopf für genau diese Seiten und Abschrift")
             return None
         path = self.assembler.assemble(pages.assembly(), self.store.paths.staging / f"{doc.ref}.pdf")
-        header_usage = [entry.usage_record] if entry.usage_record is not None else []
-        usage = TranscriptionUsage.total(pages.usages() + header_usage)
-        result = entry.to_result(pages.transcript(), len(pages), usage, pages.reader_model() or entry.model)
-        note = ScanNote.of(doc, pages)
-        if entry.bank:      # no header call: the transcript's prompt version, the readings' cost only
-            result = replace(result, prompt_version=PagePrompt.VERSION)
-            private = HeaderPrivateCheck.MARK in entry.bank
-            note = "; ".join(filter(None, (note, self.PRIVATE_NOTE if private else self.BANK_NOTE)))
-            self.report.count("privat (Kopf ohne API)" if private else "Bankunterlage (Kopf ohne API)", doc.ref,
+        result, note = self.filed_result(doc, pages, entry)
+        if entry.bank:
+            self.report.count("privat (Kopf ohne API)" if entry.private else "Bankunterlage (Kopf ohne API)", doc.ref,
                               entry.bank)
         label = view.accounting.chunks.label(doc.nr)
         open_ = label.open or not label.code
@@ -126,6 +127,18 @@ class FilingStage:
         source = IntakeSource(path, IntakeSource.FILE, remove_after=False, original_name=pages.original_name(),
                               presets=presets, prepared=result, **self.provenance(pages))
         return doc, pages, source
+
+    def filed_result(self, doc: PlanDocument, pages: PlannedPages, entry: HeaderEntry):
+        """(the TranscriptionResult the archive stores for doc, its scan note): transcript from the page cache,
+        header from the cache entry, cost = the readings plus the header call"""
+        header_usage = [entry.usage_record] if entry.usage_record is not None else []
+        usage = TranscriptionUsage.total(pages.usages() + header_usage)
+        result = entry.to_result(pages.transcript(), len(pages), usage, pages.reader_model() or entry.model)
+        note = ScanNote.of(doc, pages)
+        if entry.bank:      # no header call: the transcript's prompt version, the readings' cost only
+            result = replace(result, prompt_version=PagePrompt.VERSION)
+            note = "; ".join(filter(None, (note, self.PRIVATE_NOTE if entry.private else self.BANK_NOTE)))
+        return result, note
 
     def provenance(self, pages: PlannedPages) -> dict:
         entries = [Provenance.scan(feed.file, PlannedPages.page_text(numbers), self.scanned(feed))

@@ -58,6 +58,7 @@ class IntakeFileResult:
     output_tokens: int = 0
     cost_usd: Decimal | None = None
     pseudonymised: int | None = None   # a pseudonymised text call made its header: replacements (counts only)
+    pseudonym_unsent: tuple[str, ...] = ()   # its answer named protected terms (kinds) it was never sent (notice)
 
     @property
     def ok(self) -> bool:
@@ -87,6 +88,7 @@ class IntakeFileResult:
                 "freigegebene_bankunterlage": self.bank_released, "ohne_abschrift": self.no_transcript or None,
                 "nur_lokal_wegen_name": self.private_name or None,
                 "pseudonymisiert": self.pseudonymised,
+                "pseudonym_nicht_gesendet": list(self.pseudonym_unsent) or None,
                 "aufrufe": self.calls, "schaetzung_aus_groesse": self.estimate_from_size,
                 "vorschau": self.preview,
                 "geschaetzt_usd": str(self.estimated_usd.quantize(Decimal("0.0001")))

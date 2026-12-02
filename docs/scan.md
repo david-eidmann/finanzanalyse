@@ -61,6 +61,21 @@ würde. Sieht das Dokument wie ein Kontoauszug aus, gibt es **keinen** Kopf-Aufr
 Vermerk abgelegt. Die Seitenbilder wurden da aber schon gelesen: Bei einem Scan ohne Textebene ist vorher nichts über den Inhalt
 bekannt, Vertrauliches gehört deshalb nach `inbox/lokal/` (siehe „Was nie an die API geht“).
 
+**Private Namen vor dem Kopf-Aufruf.** Nennt die Abschrift jemanden aus `[privat]` (`nur_lokal`, `familienname`), gibt es bei
+ausgeschaltetem Schalter `[pseudonym] familiengespraeche_zur_api` **keinen** Kopf-Aufruf: lokal gebauter Kopf (Titel, Absender,
+Datum aus der Gruppierung, keine Zusammenfassung, keine Frist) und der Vermerk „nennt einen Namen der privaten Namensliste: Kopf
+ohne API erstellt“. Mit **eingeschaltetem** Schalter (Gunnar 2026-12-02) sperrt ein Treffer nicht mehr: das Dokument bekommt den
+normalen Kopf-Aufruf, der wie jeder reine Textaufruf **pseudonymisiert** hinausgeht (Begriffe aus `[pseudonym]` und `[privat]`
+als Platzhalter, `docs/archiv.md` „Pseudonymisierte Textaufrufe“); die Bankregel prüft weiter davor. **Nachholen:** ein schon
+abgelegtes Dokument, dessen Kopf wegen der Namensliste lokal gebaut wurde, bekommt beim nächsten `scan lauf` genau diesen
+Kopf-Aufruf; danach schreibt `ablegen` den Kopf des abgelegten Dokuments **an Ort und Stelle** neu (gleiche PDF, gleiche id, kein
+zweites Dokument, keine neue Lesung oder Gruppierung): Felder mit dem Fingerabdruck aus `[transkription.stand]` werden ersetzt,
+von Hand geänderte bleiben (wie bei `dokumente transkribieren`), der Vermerk zur Namensliste fällt aus `scan_hinweis` weg, die
+Begleitdatei bekommt die Zeile `# Pseudonymisiert: …`. Ein wegen der Bankregel lokal gebauter Kopf bleibt. `scan lauf --dry-run`
+nennt die Zahl und die Kosten („Köpfe nachholen“, JSON `vorschau_daten.koepfe_nachholen`/`koepfe_nachholen_usd`); der Lauf zählt
+„davon statt lokalem Kopf“ (kopf) und „Kopf ersetzt“ (ablegen). Der Kopf-Zwischenspeicher bekommt dafür zwei optionale
+Schlüssel (`pseudonymisiert`, `statt_privat`); ältere Einträge bleiben gültig.
+
 **Modelle und Einstellungen** (`[scan]` in `settings.toml`, alles optional, nur Gunnar ändert sie; ein unbekannter Schlüssel
 oder falscher Typ ist ein Fehler mit dem Schlüsselnamen):
 

@@ -126,13 +126,18 @@ class AnswerCheckTest(unittest.TestCase):
             s.reveal_json(json.dumps({"titel": "Brief an [PERSON-2]"}))
         self.assertNotIn("Konrad", str(caught.exception))
 
-    def test_a_term_the_call_did_not_send_is_refused(self):
+    def test_a_term_the_call_did_not_send_is_a_notice(self):
         s = session()
         s.mask("Sehr geehrte Damen und Herren")
-        with self.assertRaises(PseudonymAnswerError) as caught:
-            s.reveal_json(json.dumps({"absender": "Fabelwerk GmbH"}))
-        self.assertNotIn("Fabelwerk", str(caught.exception))
-        self.assertIn("FIRMA", str(caught.exception))
+        with self.assertLogs("papierkram.documents.pseudonym", "WARNING") as logged:
+            revealed = s.reveal_json(json.dumps({"absender": "Fabelwerk GmbH", "titel": "Fabelwerk"}))
+        self.assertEqual(json.loads(revealed)["absender"], "Fabelwerk GmbH", "the answer is kept")
+        self.assertEqual(["FIRMA"], s.unsent, "once per kind and call")
+        notices = PseudonymSession.notices(s.unsent + ["FIRMA"])
+        self.assertEqual(1, len(notices))
+        self.assertIn("(Art FIRMA)", notices[0])
+        self.assertIn("2 Antwort(en)", notices[0])
+        self.assertNotIn("Fabelwerk", notices[0] + "".join(logged.output))
 
     def test_no_json_is_left_to_the_parser(self):
         self.assertEqual(session().reveal_json("kein json"), "kein json")

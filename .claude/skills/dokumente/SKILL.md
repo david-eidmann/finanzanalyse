@@ -150,7 +150,10 @@ liegen („Scan-Stapel - wird von 'papierkram scan lauf' verarbeitet“); sie ge
 - Reine Textaufrufe (Kopf lokal gelesener Typen und Mail-Gespräche, `.txt`, Einordnung) gehen pseudonymisiert an die API
   (`[pseudonym]` in Gunnars `settings.toml`, `docs/archiv.md` „Pseudonymisierte Textaufrufe“); Begriffsliste und Schalter
   `familiengespraeche_zur_api` setzt nur Gunnar, Agenten schlagen die Zeilen vor. `dokumente mailtexte --namen-nachholen` ist ein
-  echter API-Aufruf (kostet Geld): nur auf Gunnars Anweisung, immer erst `--dry-run`, dann der Lauf mit `--budget`. Im Bericht nur
+  echter API-Aufruf (kostet Geld): nur auf Gunnars Anweisung, immer erst `--dry-run`, dann der Lauf mit `--budget`. Mit dem
+  Schalter bekommen auch Scan-Dokumente mit privatem Namen den pseudonymisierten Kopf; schon abgelegte holt der nächste
+  `scan lauf` nach (Vorschau: „Köpfe nachholen“ mit Kosten). Der Hinweis „Antwort nennt einen geschützten Begriff … der nicht
+  gesendet wurde“ ist kein Fehler (Antwort gespeichert): Gunnar die Zahl nennen, nie den Begriff. Im Bericht nur
   Zahlen nennen, nie Begriffe der Liste.
 - `dokumente einstufen` (ohne `--dry-run`) ist ein echter API-Aufruf (ein kleiner pseudonymisierter Textaufruf je Dokument, kostet Geld): nur auf
   Gunnars Anweisung, immer erst `--dry-run`, dann der Lauf mit `--budget`. Lokale und zurückgehaltene Papiere bekommen keinen Aufruf, nur die
