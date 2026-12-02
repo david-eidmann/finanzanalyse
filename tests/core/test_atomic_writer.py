@@ -1,4 +1,6 @@
+import os
 import unittest
+from unittest import mock
 
 from papierkram.core.atomic_writer import AtomicWriter
 from papierkram.core.file_hash import FileHash
@@ -12,6 +14,32 @@ class AtomicWriterTest(TempDirTestCase):
         AtomicWriter(target).write_text("zwei")
         self.assertEqual(target.read_text(encoding="utf-8"), "zwei")
         self.assertEqual(sorted(p.name for p in target.parent.iterdir()), ["a.txt"])
+
+    def test_replace_waits_for_a_reader_that_briefly_holds_the_target(self):
+        # Windows refuses os.replace while another process has the target open (seen on a cost ledger)
+        target = self.tmp / "a.txt"
+        AtomicWriter(target).write_text("eins")
+        real, refusals = os.replace, [PermissionError(5, "Access is denied"), PermissionError(5, "Access is denied")]
+
+        def replace(source, destination):
+            if refusals:
+                raise refusals.pop()
+            real(source, destination)
+
+        with mock.patch("papierkram.core.atomic_writer.os.replace", replace), \
+                mock.patch("papierkram.core.atomic_writer.time.sleep"):
+            AtomicWriter(target).write_text("zwei")
+        self.assertEqual("zwei", target.read_text(encoding="utf-8"))
+
+    def test_replace_gives_up_when_the_target_stays_locked(self):
+        target = self.tmp / "a.txt"
+        AtomicWriter(target).write_text("eins")
+        with mock.patch("papierkram.core.atomic_writer.os.replace", side_effect=PermissionError(5, "denied")), \
+                mock.patch("papierkram.core.atomic_writer.time.sleep"):
+            with self.assertRaises(PermissionError):
+                AtomicWriter(target).write_text("zwei")
+        self.assertEqual("eins", target.read_text(encoding="utf-8"))
+        self.assertEqual(["a.txt"], sorted(p.name for p in target.parent.iterdir()))
 
     def test_failure_keeps_old_file_and_removes_temp(self):
         target = self.tmp / "a.txt"

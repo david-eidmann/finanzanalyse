@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import time
 from pathlib import Path
 from typing import Iterator
 
@@ -12,6 +13,8 @@ from typing import Iterator
 class AtomicWriter:
     PREFIX = "temp_"
     CHUNK = 1 << 20
+    REPLACE_ATTEMPTS = 8
+    REPLACE_WAIT_SECONDS = 0.05
 
     def __init__(self, path: Path | str):
         self.path = Path(path)
@@ -29,10 +32,22 @@ class AtomicWriter:
                 raise FileNotFoundError(f"{self.temp_path}: the writer produced no file")
             with open(self.temp_path, "rb+") as f:  # the writer may not have synced (pyrage)
                 os.fsync(f.fileno())
-            os.replace(self.temp_path, self.path)
+            self._replace()
         except BaseException:
             self._remove_temp()
             raise
+
+    def _replace(self) -> None:
+        """os.replace with a few short retries: on Windows the target is briefly locked while another
+        process reads it (a status query, a virus scanner, a sync client) and the replace is refused"""
+        for attempt in range(self.REPLACE_ATTEMPTS):
+            try:
+                os.replace(self.temp_path, self.path)
+                return
+            except PermissionError:
+                if attempt == self.REPLACE_ATTEMPTS - 1:
+                    raise
+                time.sleep(self.REPLACE_WAIT_SECONDS * (attempt + 1))
 
     def write_bytes(self, data: bytes) -> Path:
         with self.temp_file() as tmp:
