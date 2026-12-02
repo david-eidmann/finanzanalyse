@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from papierkram.core.config import Config
 from papierkram.documents.intake.run_budget import RunBudget
 from papierkram.documents.scan.grouping.grouper import Grouper
 from papierkram.documents.scan.grouping.grouping_budget_stop import GroupingBudgetStop
@@ -108,13 +109,13 @@ class GroupingStageTest(unittest.TestCase):
         self.places[-2].record.reading = None          # 3.1: content, not read yet
         self.places[-2].record.kind = "inhalt"
         self.ledger = FakeLedger()
-        paths = SimpleNamespace(windows=root / "fenster", plan_file=root / "stapel.json")
+        paths = SimpleNamespace(root=root / "scan", windows=root / "fenster", plan_file=root / "stapel.json")
         self.store = SimpleNamespace(places=lambda: self.places, paths=paths, ledger=self.ledger,
                                      raw_path=lambda feed: root / "x.pdf")
         settings = SimpleNamespace(group_model="claude-opus-5-5", clarify_model="claude-opus-5-5",
                                    separator_side="danach")
         self.options = SimpleNamespace(local=False, budget=Decimal(10))
-        self.rc = SimpleNamespace(ctx=None, store=self.store, settings=settings, options=self.options,
+        self.rc = SimpleNamespace(ctx=SimpleNamespace(config=Config.from_dict({})), store=self.store, settings=settings, options=self.options,
                                   say=lambda text: None)
 
     def tearDown(self):

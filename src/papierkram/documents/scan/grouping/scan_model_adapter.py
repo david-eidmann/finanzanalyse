@@ -3,7 +3,9 @@
 fallback where the model has one), only the user content is the grouping's own list of blocks (window text,
 and for a clarification several labelled page images). The call itself is ClaudeTranscriber.structured_call
 (streaming, stop_reason, error translation, usage) with the scan retry policy; the answer is checked against
-the schema (AnswerSchemaCheck). Construct with ScanClientFactory's transcriber, or in tests with a fake."""
+the schema (AnswerSchemaCheck). Construct with ScanClientFactory's transcriber, or in tests with a fake.
+It masks nothing itself: a text-only grouping call arrives here already pseudonymised (GroupingCall), its
+answer goes back masked and GroupingCall maps it back."""
 from __future__ import annotations
 
 import json

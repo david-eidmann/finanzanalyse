@@ -50,6 +50,11 @@ class PseudonymTerm:
     rank: int               # lower wins an overlap at the same place (list order of the kinds)
     regex: re.Pattern
 
+    @property
+    def same(self) -> str:
+        """what every match of this term shares (SensitiveSpan.same): the term itself, none with a wildcard"""
+        return "" if "*" in self.written or "?" in self.written else self.written
+
     @classmethod
     def of(cls, written: str, kind: str, rank: int) -> "PseudonymTerm":
         written = unicodedata.normalize("NFC", (written or "").strip())

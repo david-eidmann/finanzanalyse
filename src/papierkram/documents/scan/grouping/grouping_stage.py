@@ -8,13 +8,17 @@ scan/stapel.json, its accounting summary in the run report.
   answer paid so far is in scan/fenster/, a rerun continues from there (report.stopped, no failure).
 - The API client is built only when a call is really sent (LazyGroupingModel; patch point make_client),
   so a run that finds every window in the cache needs no key. --lokal: nothing is grouped.
-- Clarification images: LOCAL's PageRenderer, upright (the page's rotation), long edge IMAGE_EDGE."""
+- Clarification images: LOCAL's PageRenderer, upright (the page's rotation), long edge IMAGE_EDGE.
+- Pseudonymised: the run's Pseudonymiser (settings.toml [pseudonym]/[privat], as for every text call of the
+  archive) masks every text-only call (GroupingCall); a broken table fails the stage before anything is sent
+  (GroupingPseudonymError), a run whose windows are all cached never needs it."""
 from __future__ import annotations
 
 import logging
 from decimal import Decimal
 
 from ...intake.run_budget import RunBudget
+from ...pseudonym.pseudonymiser import Pseudonymiser
 from ..local.page_renderer import PageRenderer
 from ..scan_report import ScanReport
 from ..scan_run_context import ScanRunContext
@@ -65,7 +69,8 @@ class GroupingStage:
 
             grouper = Grouper(LazyGroupingModel(self.make_client), WindowCache(store.paths.windows),
                               model=settings.group_model, clarify_model=settings.clarify_model, image_source=image,
-                              ledger=store.ledger, budget=budget)
+                              ledger=store.ledger, budget=budget,
+                              pseudonymiser=Pseudonymiser.from_config(self.rc.ctx.config))
             self.rc.say("Ordnen: Seiten zu Dokumenten ...")
             try:
                 plan, grouping = grouper.run(places, ScanPlan.load(store.paths.plan_file))
@@ -75,5 +80,5 @@ class GroupingStage:
                 report.stopped = str(stop)
                 return
         plan.save(store.paths.plan_file)
-        summary = PageAccounting(places, plan, settings.separator_side).summary()
+        summary = PageAccounting.of_store(store, plan, settings.separator_side, places=places).summary()
         report.stage_reports[self.name] = GroupingStageReport(grouping, summary, unread, blocked)

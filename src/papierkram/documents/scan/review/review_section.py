@@ -26,8 +26,7 @@ class ReviewSection:
         if self.result is None:
             return []
         s = self.summary
-        check = (f"Seitenbilanz: {s.pages} Seiten gescannt = {s.document_pages} in Dokumenten + {s.empty} leer + "
-                 f"{s.privacy} Sichtschutz + {s.separators} Trenner + {s.duplicates} Dubletten + {s.unclear} unklar"
+        check = (f"Seitenbilanz: {s.pages} Seiten gescannt = {s.terms()}"
                  + ("" if s.balanced and not s.problems else "  ACHTUNG: geht nicht auf"))
         return [check, self.result.line()]
 

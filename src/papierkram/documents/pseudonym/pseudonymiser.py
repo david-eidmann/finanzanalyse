@@ -6,6 +6,9 @@ from_config never raises: a broken [pseudonym] or [privat] table gives a pseudon
 raises PseudonymError - every text call of the run is refused and listed as a failure, image and PDF calls
 are not affected (fail closed). session() makes the per-call mapping (PseudonymSession); an internal error
 while masking is a PseudonymError too (mask_all), so a text that could not be masked is never sent.
+mask_request() is the one way a text-only request is masked (ClaudeTranscriber's text calls, the grouping of
+'scan lauf'): system texts with the listed terms only, user texts with terms and patterns, the note in front
+of the last user text - all in one session.
 
 NOTE: the note the model gets in front of a pseudonymised text (what the placeholders are, copy them
 verbatim, never guess). It is added after masking (its own example placeholders stay as they are)."""
@@ -63,6 +66,18 @@ class Pseudonymiser:
             log.error("pseudonymisation failed for %s", session.label, exc_info=e)
             raise PseudonymError(f"{session.label}: Pseudonymisierung gescheitert ({type(e).__name__}) - nichts "
                                  "gesendet") from None
+
+    def mask_request(self, label: str, system: tuple[str, ...], user: tuple[str, ...])             -> tuple[PseudonymSession, tuple[str, ...], tuple[str, ...]]:
+        """one session for the call -> (session, masked system texts, masked user texts with the note in front of
+        the last one); PseudonymError when the pseudonymiser cannot run or masking fails (nothing may be sent)"""
+        session = self.session(label)
+        masked = self.mask_all(session, tuple(system) + tuple(user), system=len(system))
+        system_out, user_out = masked[:len(system)], list(masked[len(system):])
+        if user_out:
+            user_out[-1] = self.with_note(user_out[-1])
+        log.info("%s: pseudonymised (%d replacements, %d placeholders)", label, session.replacements,
+                 session.placeholders)
+        return session, system_out, tuple(user_out)
 
     @staticmethod
     def with_note(masked: str) -> str:

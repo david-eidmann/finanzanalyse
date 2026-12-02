@@ -5,7 +5,9 @@ that ingested the separator completes the open documents without any call.
 
 A label set by hand ('papierkram dokumente bereich') is never overwritten: the plan's filing state records the
 label this stage (or the filing) last wrote (FilingState.area, '' = open/none); a sidecar whose 'bereich'
-differs from it was changed by hand and is left alone (named in the report)."""
+differs from it was changed by hand and is left alone (named in the report). A document Gunnar took out of the
+archive (PlanView.accounting.removed) is only counted; 'nicht im Archiv' is left for a filed document that is
+missing without a removal record - a real fault."""
 from __future__ import annotations
 
 from dataclasses import replace
@@ -34,6 +36,9 @@ class ChunkStage:
         session = ArchiveSession(self.rc.ctx, quiet=True)
         chunks = ChunkService(session)
         for doc in filed:
+            if doc.nr in view.accounting.removed:
+                self.report.counts[FilingReport.REMOVED] += 1
+                continue
             stored = session.store.find(doc.filing.sha256)
             if stored is None:
                 self.report.count("nicht im Archiv", doc.ref, f"{doc.filing.path} fehlt im Archiv")

@@ -31,7 +31,8 @@ A FILED document whose transcript changed since its header was made (the entry's
 pages' transcript now - e.g. a tie-break 'Drittlesung' settled a number) is treated like a new one: the checks
 in front, then one header call (or the local header); its new entry is marked update_filed and the filing stage
 rewrites the archived sidecar's transcript and header in place (FiledHeaderUpdate). filed_redo() decides both
-reasons; filed_catch_up() lists them for the preview. A filed document Gunnar removed (no path) is never asked.
+reasons; filed_catch_up() lists them for the preview. A filed document Gunnar removed (no path, or taken out of
+the archive later: PlanView.accounting.removed) is never asked.
 An answer naming a protected term the call did not send is stored; the stage counts it as a notice."""
 from __future__ import annotations
 
@@ -125,6 +126,9 @@ class HeaderStage:
         classification = ClassificationRules.load(self.rc.ctx)
         jobs = []
         for doc in view.plan.documents:
+            if doc.nr in view.accounting.removed:
+                self.report.counts[FilingReport.REMOVED] += 1
+                continue
             filed = doc.filing is not None and doc.filing.current
             reason = self.filed_redo(view, doc) if filed else ""
             if filed and not reason:
@@ -182,7 +186,7 @@ class HeaderStage:
 
     def filed_redo(self, view: PlanView, doc: PlanDocument) -> str:
         """why a FILED document (in the archive: it has a path) needs a new header: PRIVATE, CHANGED or ''"""
-        if doc.filing is None or not doc.filing.path or not doc.header_key:
+        if doc.filing is None or not doc.filing.path or not doc.header_key or doc.nr in view.accounting.removed:
             return ""
         entry = self.cache.get(doc.header_key)
         if entry is None:

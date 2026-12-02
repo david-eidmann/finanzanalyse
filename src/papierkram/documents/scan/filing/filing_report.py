@@ -10,6 +10,7 @@ from ...intake.cost_estimate import CostEstimate
 
 class FilingReport:
     TITLES = {"kopf": "Dokumentköpfe", "ablegen": "Ablage ins Archiv", "bereich": "Bereiche (Trennzettel)"}
+    REMOVED = "von Gunnar entfernt"     # every stage's count of the documents Gunnar took out of the archive
 
     def __init__(self, name: str):
         self.name = name

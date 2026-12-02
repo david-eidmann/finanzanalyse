@@ -55,12 +55,14 @@ parsed, so nothing stored holds a placeholder. A pseudonymiser that cannot run r
 the call (nothing sent); an answer with a placeholder the call never sent raises PseudonymAnswerError with the
 usage (paid failure); a protected term the answer names but the call did not send is stored and its kind put
 into the result's `pseudonym_unsent` (a notice of the run). The result's `pseudonymised` is the number
-of replacements (None for a PDF or image call, which is never masked). NOT masked either: structured_call
-itself, the seam of the scan calls - the page calls (images) and the grouping of 'scan lauf', which sends
-only text (documents/scan/grouping/scan_model_adapter.py) but goes out unmasked."""
+of replacements (None for a PDF or image call, which is never masked). structured_call itself masks nothing:
+it is the seam of the scan calls - the page calls (images, never masked) and the grouping of 'scan lauf',
+whose text-only calls are masked before they reach it (documents/scan/grouping/grouping_call.py, with the
+same Pseudonymiser.mask_request)."""
 from __future__ import annotations
 
 import base64
+import copy
 import dataclasses
 import logging
 
@@ -199,7 +201,9 @@ class ClaudeTranscriber(Transcriber):
     def pseudonymised_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse):
         """structured_call for a request of text blocks only, pseudonymised like every text call: the blocks are
         masked in one session, the answer mapped back before parse(answer, answered_by, usage) - the seam of
-        'dokumente einstufen' (ClassificationBackfill)"""
+        'dokumente einstufen' (ClassificationBackfill). The caller's params stay unmasked (a copy is masked):
+        a retry of the same params masks the original again instead of masking a masked text twice"""
+        params = copy.deepcopy(params)
         session = self._pseudonymised(name, params)
         return self.structured_call(name, params, max_tokens, truncated_advice,
                                     lambda answer, by, usage: parse(session.reveal_json(answer), by, usage))
@@ -297,18 +301,15 @@ class ClaudeTranscriber(Transcriber):
         """masks every text block of a text-only request in place (one session for the call) and puts the
         placeholder note in front of the user text; a request with any other block is refused (fail closed:
         this is only called for text calls)"""
-        session = self._pseudonymiser.session(name)
-        blocks = list(params["system"]) + [b for m in params["messages"] for b in m["content"]]
-        if any(b.get("type") != "text" for b in blocks):
+        system = list(params["system"])
+        user = [b for m in params["messages"] for b in m["content"]]
+        if any(b.get("type") != "text" for b in system + user):
             raise PseudonymError(f"{name}: interner Fehler - Pseudonymisierung nur für reine Textaufrufe; nichts "
                                  "gesendet")
-        masked = Pseudonymiser.mask_all(session, tuple(b["text"] for b in blocks), system=len(params["system"]))
-        for block, text in zip(blocks, masked):
+        session, masked_system, masked_user = self._pseudonymiser.mask_request(
+            name, tuple(b["text"] for b in system), tuple(b["text"] for b in user))
+        for block, text in zip(system + user, masked_system + masked_user):
             block["text"] = text
-        last = params["messages"][-1]["content"][-1]
-        last["text"] = Pseudonymiser.with_note(last["text"])
-        log.info("%s: pseudonymised (%d replacements, %d placeholders)", name, session.replacements,
-                 session.placeholders)
         return session
 
     def _with_options(self, params: dict) -> dict:

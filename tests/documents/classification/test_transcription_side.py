@@ -100,6 +100,18 @@ class PseudonymisedCallTest(unittest.TestCase):
         self.assertEqual(by, "claude-haiku-5-5")
         self.assertGreater(usage.cost(), 0)
 
+    def test_a_retry_of_the_same_params_masks_the_original_again(self):
+        terms = PseudonymTerms({P.FIRST_NAME: ("Tilda",)})
+        client = FakeSdkClient([message({"echo": "[VORNAME-1]"}), message({"echo": "[VORNAME-1]"})])
+        transcriber = ClaudeTranscriber(client, "claude-haiku-5-5", pseudonymiser=Pseudonymiser(terms))
+        params = ClassificationPrompt(RULES).build_params("claude-haiku-5-5", "Brief an Tilda", None)
+        for _ in range(2):          # what ScanCallRetry does after a 429: the same params again
+            value, _, _ = transcriber.pseudonymised_call("x", params, 100, "again", lambda a, b, u: a)
+            self.assertEqual(json.loads(value), {"echo": "Tilda"})
+        self.assertIn("Brief an Tilda", json.dumps(params, ensure_ascii=False))     # the caller's params unmasked
+        self.assertEqual(json.dumps(client.calls[0], sort_keys=True), json.dumps(client.calls[1], sort_keys=True))
+        self.assertNotIn("TEXT-", json.dumps(client.calls[1]))
+
     def test_broken_term_list_sends_nothing(self):
         client = FakeSdkClient(message({"x": 1}))
         transcriber = ClaudeTranscriber(client, "claude-haiku-5-5", pseudonymiser=Pseudonymiser(broken="kaputt"))

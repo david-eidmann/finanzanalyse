@@ -43,7 +43,7 @@ figcaption { font-size: .78em; margin-top: 3px; overflow-wrap: anywhere; }
 .flag { display: inline-block; border: 1px solid var(--border); border-radius: 3px; padding: 0 3px; margin: 1px 2px 0 0; color: var(--text-2); }
 .flag.hand { color: var(--accent); border-color: var(--accent); } .flag.dup { color: var(--warn); border-color: var(--warn); }
 .flag.doubt { color: var(--danger); border-color: var(--danger); } .why { display: block; color: var(--danger); }
-figure.st-leer, figure.st-sichtschutz, figure.st-dublette { opacity: .92; }
+figure.st-leer, figure.st-sichtschutz, figure.st-dublette, figure.st-entfernt { opacity: .92; }
 .noimg { height: 120px; display: flex; align-items: center; justify-content: center; color: var(--danger); font-size: .8em; text-align: center; }
 .unclear { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border);
   border-left: 4px solid var(--danger); border-radius: var(--radius); padding: 8px; margin: 8px 0; }

@@ -3,7 +3,8 @@ JPEG data URIs, no network, no external files besides the relative links to the 
 
 Every page place of the scan is shown exactly once, under its one final status (PageAccounting): an unclear
 page at the top ("Was du dir ansehen solltest"), a document page in its document, a separator page under the
-separators, an empty / privacy-pattern / duplicate page under "Aussortiert". A status no section took (never
+separators, an empty / privacy-pattern / duplicate page under "Aussortiert", a page of a document Gunnar took
+out of the archive under "Von Gunnar entfernt" (with the reason and the way back). A status no section took (never
 expected) lands in a last section with a warning - a page is never left out.
 
 Built from the files only (store, plan, ledger; no API call); written atomically. Thumbnails are cached under
@@ -34,15 +35,14 @@ class ReviewPage:
 
     def accounting(self, plan: ScanPlan | None = None) -> PageAccounting:
         plan = plan if plan is not None else ScanPlan.load(self.store.paths.plan_file)
-        places = self.store.places()
-        return PageAccounting(places, plan, separator_mode=self.separator_mode, feeds=len(self.store.feeds()))
+        return PageAccounting.of_store(self.store, plan, self.separator_mode, feeds=len(self.store.feeds()))
 
     def write(self, plan: ScanPlan | None = None) -> ReviewPageResult:
         started = time.perf_counter()
         plan = plan if plan is not None else ScanPlan.load(self.store.paths.plan_file)
         places = self.store.places()
-        accounting = PageAccounting(places, plan, separator_mode=self.separator_mode,
-                                    feeds=len(self.store.feeds()))
+        accounting = PageAccounting.of_store(self.store, plan, self.separator_mode, feeds=len(self.store.feeds()),
+                                             places=places)
         with PageRenderer() as renderer:
             thumbnails = ThumbnailCache(self.store.paths, renderer)
             html = ReviewHtml(self.store, plan, places, accounting, thumbnails, self.clock()).text()

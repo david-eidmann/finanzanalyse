@@ -4,7 +4,8 @@ duplicates, blocked with reason), what left the inbox, the page accounting of th
 the results of the stages (each stage may put its own report under its name: .lines() / .to_dict()),
 the stages that are not built yet, and why the run stopped. Once a plan exists (stage 'ordnen'), the page
 balance comes from GROUP's PageAccounting summary (documents, empty, privacy, separators, duplicates, missing
-pages, unclear, open chunk) - never recounted here; the cost per stage from the ledger lines of this run.
+pages, unclear, open chunk, removed by Gunnar) - never recounted here; the cost per stage from the ledger lines
+of this run. A document Gunnar took out of the archive is not counted as filed.
 lines(): plain German; to_dict(): the same as JSON."""
 from __future__ import annotations
 
@@ -84,16 +85,18 @@ class ScanReport:
         file = self.store.paths.plan_file
         return ScanPlan.load(file) if file.exists() else None
 
-    def balance(self):
-        """GROUP's AccountingSummary of the whole cache under the current plan (None without a plan)"""
-        plan = self.plan()
+    def accounting(self, plan: ScanPlan | None) -> PageAccounting | None:
+        """GROUP's PageAccounting of the whole cache under plan (None without a plan)"""
         if plan is None:
             return None
-        return PageAccounting(self.store.places(), plan, separator_mode=self.separator_side).summary()
+        return PageAccounting.of_store(self.store, plan, self.separator_side)
 
     @staticmethod
-    def filed(plan: ScanPlan | None) -> int:
-        return sum(1 for d in plan.documents if d.filing is not None and d.filing.path) if plan else 0
+    def filed(plan: ScanPlan | None, accounting: PageAccounting | None) -> int:
+        """documents of the plan in the archive (filed with a path, not taken out by Gunnar since)"""
+        removed = accounting.removed if accounting is not None else {}
+        return sum(1 for d in plan.documents if d.filing is not None and d.filing.path
+                   and d.nr not in removed) if plan else 0
 
     @property
     def ok(self) -> bool:
@@ -110,18 +113,22 @@ class ScanReport:
                      f"{len(self.feeds) - len(self.new)} schon im Cache).")
         lines.append(f"  Im Cache jetzt: {len(self.store.feeds())} PDFs (Stapel), {total} Seiten, davon gelesen {read}.")
         plan = self.plan()
-        s = self.balance()
-        if s is None:
+        accounting = self.accounting(plan)
+        if accounting is None:
             if kinds:
                 lines.append("  Seiten je Klasse: " + ", ".join(f"{k} {n}" for k, n in sorted(kinds.items())))
         else:
+            s = accounting.summary()
             check = "jede Seite genau einmal" if s.balanced else "STIMMT NICHT - siehe Prüfseite"
-            lines.append(f"  Seitenbilanz: {s.pages} Seiten = {s.document_pages} in Dokumenten + {s.empty} leer + "
-                         f"{s.privacy} Sichtschutz + {s.separators} Trenner + {s.duplicates} Dubletten + "
-                         f"{s.unclear} unklar ({check})")
-            lines.append(f"  Dokumente: {s.documents}, davon im Archiv abgelegt {self.filed(plan)}; Bereich noch offen "
-                         f"(Trennzettel nicht gescannt): {s.open_documents}; fehlende Seiten: {s.missing_pages}"
-                         + (f"; Planfehler: {s.problems}" if s.problems else ""))
+            lines.append(f"  Seitenbilanz: {s.pages} Seiten = {s.terms()} ({check})")
+            filed = self.filed(plan, accounting)
+            lines.append(f"  Dokumente: {s.documents}, davon im Archiv abgelegt {filed}; Bereich "
+                         f"noch offen (Trennzettel nicht gescannt): {s.open_documents}; fehlende Seiten: "
+                         f"{s.missing_pages}" + (f"; Planfehler: {s.problems}" if s.problems else ""))
+            if s.removed_documents:
+                lines.append(f"  von Gunnar aus dem Archiv entfernt: {s.removed_documents} Dokument(e) mit "
+                             f"{s.removed_pages} Seite(n) - kein Fehler; zurück mit 'papierkram dokumente entfernen "
+                             "--wiederzulassen <id>', der nächste 'scan lauf' legt sie ohne Aufruf wieder ab")
         for name, report in self.stage_reports.items():
             sub = getattr(report, "lines", None)
             if callable(sub):
@@ -206,9 +213,12 @@ class ScanReport:
                 "pruefseite": str(self.store.paths.review_file) if self.store.paths.review_file.exists() else None}
         if self.preview is None:
             plan = self.plan()
-            summary = self.balance()
+            accounting = self.accounting(plan)
+            summary = accounting.summary() if accounting is not None else None
             data["bilanz"] = dict(summary.to_dict(), ausgeglichen=summary.balanced) if summary else None
-            data["abgelegt"] = self.filed(plan)
+            data["abgelegt"] = self.filed(plan, accounting)
+            data["von_gunnar_entfernt"] = ([{"dokument": f"D{nr}", "grund": why}
+                                           for nr, why in sorted(accounting.removed.items())] if accounting else [])
         for name, report in self.stage_reports.items():
             sub = getattr(report, "to_dict", None)
             if callable(sub):

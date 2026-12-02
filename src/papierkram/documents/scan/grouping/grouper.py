@@ -4,12 +4,19 @@
    pile the offerable pages = content pages with a reading, not frozen (in a document decided by hand or
    already filed) and not decided by hand; empty/privacy/unread places become markers; the local proposal
    (LocalProposal) gives likely document starts. The content-less other side of a separator slip (a feed
-   holding only the slip) becomes 'trenner' too.
+   holding only the slip) becomes 'trenner' too. A pile whose offerable pages all carry an own earlier verdict
+   'unklar'/'dublette' with an unchanged basis (VerdictBasis: the page as the model saw it, the models) is settled:
+   no window, no clarification, the verdicts stay. Only something new re-opens it: a page in the pile still to
+   be grouped (a new scan, a page taken out of a document, '--inhalt' by hand), a changed reading, another
+   model. Changes to frozen documents (filed, merged/split by hand) alone never do - they change only marker
+   lines (e.g. 'gehört schon zu D12'), never a page the model could place (measured 2026-12-02: a hand merge
+   renumbered one marker line, two unclear pages were asked again for 0.08 USD).
 2. Windows across feed boundaries (WindowBuilder, default 40 pages): the model (ordnungs_modell, effort
    high) answers with documents in reading order, duplicates and unplaced pages; documents touching the
    last `overlap` pages of a window are offered again at the start of the next one (carry-over). Every
    answer is cached (WindowCache), validated (WindowAnswer); an unusable answer leaves the window's pages
-   as the local proposal, confidence 'niedrig' - never dropped.
+   as the local proposal, confidence 'niedrig' - never dropped. These text-only calls go out pseudonymised
+   (GroupingCall; the cache keeps the real text).
 3. Clarification (Clarifier, klaer_modell = Opus, a fresh verification call at effort xhigh with page images) of low-confidence documents, unplaced pages
    and uncertain documents with missing pages.
 4. The new plan: frozen documents and manual decisions unchanged; a document with exactly the pages of an
@@ -33,6 +40,7 @@ from .page_view import PageView
 from .plan_document import PlanDocument
 from .scan_plan import ScanPlan
 from .stack_pile import StackPile
+from .verdict_basis import VerdictBasis
 from .window_builder import WindowBuilder
 from .window_cache import WindowCache
 
@@ -45,15 +53,16 @@ class Grouper:
     def __init__(self, client, cache: WindowCache, *, model: str = "claude-opus-5-5",
                  clarify_model: str = "claude-opus-5-5", effort: str = GroupingPrompt.EFFORT,
                  clarify_effort: str = GroupingPrompt.CLARIFY_EFFORT, size: int = 40, overlap: int = 6, image_source=None, ledger=None,
-                 clarify: bool = True, budget=None):
+                 clarify: bool = True, budget=None, pseudonymiser=None):
         self.report = GroupingReport()
-        self.call = GroupingCall(client, cache, self.report, ledger, budget)
+        self.call = GroupingCall(client, cache, self.report, ledger, budget, pseudonymiser)
         self.model = model
         self.clarify_model = clarify_model
         self.effort = effort
         self.builder = WindowBuilder(size, overlap)
         self.proposal = LocalProposal()
         self.clarifier = Clarifier(self.call, clarify_model, clarify_effort, image_source) if clarify else None
+        self.basis = VerdictBasis(model, effort, clarify_model if clarify else "", clarify_effort if clarify else "")
 
     def run(self, places, plan: ScanPlan) -> tuple[ScanPlan, GroupingReport]:
         views = PageView.all(places)
@@ -67,17 +76,34 @@ class Grouper:
         slip_sides = self._slip_sides(views, plan, separators)
         separators |= slip_sides
         offerable -= slip_sides
+        verdicts = self._verdicts(views, plan, offerable)
         documents: list[AnsweredDocument] = []
         unplaced: dict[str, str] = {}
         duplicates: dict[str, tuple[str, str]] = {}
+        settled: dict[str, PageDisposition] = {}
         for pile in WindowBuilder.piles(views, separators):
+            pending = {v.hash for v in pile.views if v.hash in offerable}
+            if pending and pending <= verdicts.keys():
+                settled.update({page: verdicts[page] for page in pending})
+                continue
             docs, pages, dups = self._pile(pile, offerable, markers)
             if self.clarifier is not None:
                 docs, pages, dups = self.clarifier.run(pile, docs, pages, dups, markers)
             documents += docs
             unplaced.update(pages)
             duplicates.update(dups)
-        return self._plan(plan, views, documents, unplaced, duplicates, slip_sides, kept), self.report
+        self.report.settled_pages = len(settled)
+        return self._plan(plan, views, documents, unplaced, duplicates, slip_sides, kept, settled), self.report
+
+    def _verdicts(self, views: list[PageView], plan: ScanPlan, offerable: set[str]) -> dict[str, PageDisposition]:
+        """offerable pages whose own earlier verdict 'unklar'/'dublette' still has the basis it was made on"""
+        found = {}
+        for view in views:
+            old = plan.disposition(view.hash)
+            if (view.hash in offerable and old is not None and not old.by_hand and old.kind in ("unklar", "dublette")
+                    and old.basis and old.basis == self.basis.of(view)):
+                found[view.hash] = old
+        return found
 
     @staticmethod
     def _slip_sides(views: list[PageView], plan: ScanPlan, separators: set[str]) -> set[str]:
@@ -174,7 +200,7 @@ class Grouper:
 
     # ---- 4. the new plan
     def _plan(self, old: ScanPlan, views, documents, unplaced, duplicates, slip_sides=frozenset(),
-              kept: dict | None = None) -> ScanPlan:
+              kept: dict | None = None, settled: dict | None = None) -> ScanPlan:
         by_ref = {v.ref: v for v in views}
         plan = ScanPlan(documents=[d for d in old.documents if d.frozen], separators=old.separators.values(),
                         dispositions=[d for d in old.dispositions.values() if d.by_hand], next_nr=old.next_nr)
@@ -195,15 +221,18 @@ class Grouper:
             plan.put_document(PlanDocument(nr=nr, pages=pages, title=answered.title, sender=answered.sender,
                                            date=answered.date, missing=answered.missing, expected=answered.expected,
                                            note=note, confidence=answered.confidence, header_key=header))
-        decided = [(page, "trenner", "", "andere Seite eines Trennzettels") for page in sorted(slip_sides)]
-        decided += [(d.page, "dublette", d.duplicate_of, d.reason) for d in (kept or {}).values()]
-        decided += [(by_ref[ref].hash, "dublette", by_ref[of].hash, reason) for ref, (of, reason) in duplicates.items()]
-        decided += [(by_ref[ref].hash, "unklar", "", reason) for ref, reason in unplaced.items()]
-        for page, kind, of, reason in decided:
+        decided = [(page, "trenner", "", "andere Seite eines Trennzettels", "") for page in sorted(slip_sides)]
+        decided += [(d.page, "dublette", d.duplicate_of, d.reason, "") for d in (kept or {}).values()]
+        decided += [(d.page, d.kind, d.duplicate_of, d.reason, d.basis) for d in (settled or {}).values()]
+        decided += [(by_ref[ref].hash, "dublette", by_ref[of].hash, reason, self.basis.of(by_ref[ref]))
+                    for ref, (of, reason) in duplicates.items()]
+        decided += [(by_ref[ref].hash, "unklar", "", reason, self.basis.of(by_ref[ref]))
+                    for ref, reason in unplaced.items()]
+        for page, kind, of, reason, basis in decided:
             if page in plan.dispositions:       # a manual decision is never replaced
                 continue
             plan.put_disposition(PageDisposition(page, kind, duplicate_of=of, rotation=rotations.get(page),
-                                                 reason=reason))
+                                                 reason=reason, basis=basis))
         for page, rotation in rotations.items():    # a manual rotation survives every regrouping
             if page not in plan.dispositions:
                 plan.put_disposition(PageDisposition(page, rotation=rotation, by_hand=True))

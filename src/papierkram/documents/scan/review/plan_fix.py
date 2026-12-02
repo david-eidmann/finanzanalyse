@@ -44,8 +44,8 @@ class PlanFix:
         out = self.ctx.output
         self.plan.save(self.store.paths.plan_file)
         result = ReviewPage(self.store, self.settings.separator_side).write(self.plan)
-        accounting = PageAccounting(self.places, self.plan, separator_mode=self.settings.separator_side,
-                                    feeds=len(self.store.feeds()))
+        accounting = PageAccounting.of_store(self.store, self.plan, self.settings.separator_side,
+                                             feeds=len(self.store.feeds()), places=self.places)
         out.info(f"Gunnar, {done}.")
         for nr in dict.fromkeys(documents):
             out.line("  " + self.describe(accounting, nr))

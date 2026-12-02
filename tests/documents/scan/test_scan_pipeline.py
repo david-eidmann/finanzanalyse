@@ -5,7 +5,10 @@ call for the filed documents; a rerun makes no call at all; the page balance add
 locally with no call; the PDF page takes the rotation of the reading of record (not the verification's), and a
 manual rotation ('scan seite --drehen') wins and replaces the filed document (header from the cache). A family
 scan gets no header call; with [pseudonym] familiengespraeche_zur_api on it gets a pseudonymised one, and the
-document filed before with a local header is updated in place (hand changes kept). Invented data only."""
+document filed before with a local header is updated in place (hand changes kept). A document Gunnar removed
+from the archive is accounted as 'entfernt' (no fault) and comes back without a call once re-admitted. Invented
+data only."""
+import json
 from unittest import mock
 
 import pypdfium2 as pdfium
@@ -220,3 +223,54 @@ class PipelineTest(ScanSpineCase):
         self.assertEqual(([], []), (reading.requests, header.requests), "a rerun: no call")
         self.assertNotIn("Abschrift und Kopf erneuert (Abschrift geändert)", data["ablegen"]["zahlen"])
         self.assertEqual(renewed_bytes, renewed.sidecar_path.read_bytes(), "and no rewrite")
+
+    def test_a_document_gunnar_removed_is_accounted_as_removed_and_comes_back_when_readmitted(self):
+        self.feed(self.quick, "Scan2026-01-05_100000.pdf", pages=1, seed=0)
+        self.feed(self.quick, "Scan2026-01-05_101000.pdf", pages=2, seed=1)
+        self.run_all()
+        docs = self.archived()
+        self.assertEqual(2, len(docs))
+        gone = docs[0]
+        code, out, err = self.cli("dokumente", "entfernen", gone.sha256[:8], "--ja", "--grund", "Kopie eines anderen")
+        self.assertEqual(0, code, out + err)
+        plan = ScanPlan.load(self.store().paths.plan_file)
+        removed = next(d for d in plan.documents if d.filing is not None and d.filing.sha256 == gone.sha256)
+        pages = len(removed.pages)
+
+        data, reading, grouping, header = self.run_all()        # exit code 0: no fault
+        self.assertEqual(([], [], []), (reading.requests, grouping.calls, header.requests))
+        balance = data["bilanz"]
+        self.assertTrue(balance["ausgeglichen"], balance)
+        self.assertEqual((1, 1, pages), (balance["documents"], balance["removed_documents"], balance["removed_pages"]))
+        self.assertEqual(3, balance["document_pages"] + balance["removed_pages"])
+        self.assertEqual(1, data["abgelegt"])
+        self.assertEqual([{"dokument": removed.ref, "grund": "Kopie eines anderen"}], data["von_gunnar_entfernt"])
+        self.assertNotIn("nicht im Archiv", data["bereich"]["zahlen"])
+        self.assertEqual(1, data["bereich"]["zahlen"]["von Gunnar entfernt"])
+        self.assertEqual(1, data["ablegen"]["zahlen"]["von Gunnar entfernt"])
+        self.assertEqual([], [i for i in data["bereich"]["dokumente"] if i["dokument"] == removed.ref])
+        code, out, err = self.cli("scan", "stand", "--json")
+        self.assertEqual(0, code, out + err)
+        stand = json.loads(out)["ordnung"]
+        self.assertEqual((1, pages, []), (stand["removed_documents"], stand["removed_pages"], stand["probleme"]))
+        review = self.store().paths.review_file.read_text(encoding="utf-8")
+        self.assertIn("Von Gunnar entfernt (1)", review)
+        self.assertIn("Kopie eines anderen", review)
+        self.assertIn(f"--wiederzulassen {gone.sha256[:8]}", review)
+        code, out, err = self.cli("scan", "stand")
+        self.assertIn(f"+ {pages} von Gunnar entfernt", out)
+
+        code, out, err = self.cli("dokumente", "entfernen", "--wiederzulassen", gone.sha256[:8])
+        self.assertEqual(0, code, out + err)
+        data, reading, grouping, header = self.run_all()
+        self.assertEqual(([], [], []), (reading.requests, grouping.calls, header.requests), "back without a call")
+        self.assertEqual(1, data["ablegen"]["zahlen"]["wieder zugelassen"])
+        self.assertEqual(2, len(self.archived()))
+        self.assertIn(gone.sha256, {d.sha256 for d in self.archived()})
+        self.assertEqual((2, 0), (data["bilanz"]["documents"], data["bilanz"]["removed_documents"]))
+        self.assertEqual(2, data["abgelegt"])
+
+        data, _, _, header = self.run_all()
+        self.assertEqual([], header.requests)
+        self.assertNotIn("wieder zugelassen", data["ablegen"]["zahlen"])
+        self.assertEqual(2, data["ablegen"]["zahlen"]["schon abgelegt"])

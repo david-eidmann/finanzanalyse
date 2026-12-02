@@ -1,5 +1,6 @@
 """The markup of the review page (ReviewPage): summary with the check sum, what needs Gunnar, the documents
-per chunk in scan order, the separators, everything sorted out, the fix commands. Every value from the store,
+per chunk in scan order, the separators, everything sorted out, the documents Gunnar took out of the archive
+(status 'entfernt': reason and the way back, no fix command), the fix commands. Every value from the store,
 plan or readings is data and escaped here (html.escape; links percent-encoded). Each page place is rendered by
 `_figure` exactly once; `text()` checks that and puts any place no section took into a last section."""
 from __future__ import annotations
@@ -44,7 +45,7 @@ class ReviewHtml:
     # ---- the page
     def text(self) -> str:
         summary = self.acc.summary()
-        body = [self._attention(), self._documents(), self._separators(), self._sorted_out()]
+        body = [self._attention(), self._documents(), self._separators(), self._sorted_out(), self._removed()]
         rest = [s for s in self.statuses if s.position not in self.shown]
         if rest:
             self.warnings.append(f"{len(rest)} Seite(n) fiel(en) in keinen Abschnitt - unten unter 'Rest' gezeigt")
@@ -70,15 +71,13 @@ class ReviewHtml:
                 ("Trennblatt-Seiten", s.separators), ("Dubletten", s.duplicates),
                 ("fehlende Seiten", s.missing_pages), ("unklar", s.unclear),
                 ("Dokumente ohne Trenner (offen)", s.open_documents), ("Sicherheit mittel", mid),
+                ("von Gunnar entfernt", f"{s.removed_documents} Dokument(e), {s.removed_pages} Seite(n)"),
                 ("Kosten bisher", cost), ("geschrieben", self.now.strftime("%d.%m.%Y %H:%M"))]
         table = "".join(f"<div><dt>{esc(k)}</dt><dd>{esc(v)}</dd></div>" for k, v in rows)
-        check = (f"{s.pages} Seiten gescannt = {s.document_pages} in Dokumenten + {s.empty} leer + "
-                 f"{s.privacy} Sichtschutz + {s.separators} Trenner + {s.duplicates} Dubletten + "
-                 f"{s.unclear} unklar")
+        check = f"{s.pages} Seiten gescannt = {s.terms()}"
         warnings = list(self.warnings)
         if not s.balanced:
-            total = (s.document_pages + s.empty + s.privacy + s.separators + s.duplicates + s.unclear)
-            warnings.insert(0, f"Die Seitenbilanz geht nicht auf: {s.pages} gescannt, aber {total} zugeordnet")
+            warnings.insert(0, f"Die Seitenbilanz geht nicht auf: {s.pages} gescannt, aber {s.assigned} zugeordnet")
         warnings += [f"Stapelplan: {p}" for p in self.acc.problems]
         ok = not warnings
         box = (f'<p class="check {"ok" if ok else "bad"}"><b>{esc(check)}</b>'
@@ -93,7 +92,8 @@ class ReviewHtml:
                 f"{box}<dl class=\"sum\">{table}</dl>{tools}"
                 f'<nav><a href="#achtung">Ansehen</a> <a href="#dokumente">Dokumente</a> '
                 f'<a href="#trenner">Trennblätter</a> <a href="#aussortiert">Aussortiert</a> '
-                f'<a href="#befehle">Befehle</a></nav></header>')
+                + ('<a href="#entfernt">Entfernt</a> ' if s.removed_pages else "")
+                + '<a href="#befehle">Befehle</a></nav></header>')
 
     # ---- what needs Gunnar
     def _attention(self) -> str:
@@ -118,7 +118,7 @@ class ReviewHtml:
                             f"{esc('; '.join(reasons))}{self._commands(cmds)}</li>")
         if docs:
             parts.append(f"<h3>Dokumente zum Ansehen ({len(docs)})</h3><ul class=\"att\">{''.join(docs)}</ul>")
-        others = [(st, self._doubt(st)) for st in self.statuses if st.status not in ("dokument", "unklar")]
+        others = [(st, self._doubt(st)) for st in self.statuses if st.status not in ("dokument", "unklar", "entfernt")]
         others = [(st, why) for st, why in others if why]
         if others:
             items = "".join(f'<li><a href="#p-{esc(st.ref)}">{esc(st.ref)}</a> ({esc(st.status)}): '
@@ -258,6 +258,26 @@ class ReviewHtml:
                  "doch Inhalt, hol sie zurück:</p>" + self._commands([f"{CMD} seite {example} --inhalt"]))
         return self._section("aussortiert", "Aussortiert", intro + "".join(parts))
 
+    def _removed(self) -> str:
+        """the documents Gunnar took out of the archive: their pages, the reason, the way back (no fault)"""
+        removed = [d for d in self.plan.documents if self.acc.document_pages(d.nr, "entfernt")]
+        if not removed:
+            return ""
+        parts = []
+        for d in removed:
+            pages = self.acc.document_pages(d.nr, "entfernt")
+            why = self.acc.removed.get(d.nr, "")
+            back = f"papierkram dokumente entfernen --wiederzulassen {d.filing.sha256[:8]}"
+            parts.append(f'<article class="doc removed" id="D{d.nr}"><h4>D{d.nr} &middot; '
+                         f'{esc(d.title or "(ohne Titel)")}</h4><p class="meta">{len(pages)} Seite(n)'
+                         + (f" &middot; Grund: {esc(why)}" if why else "") + "</p>"
+                         f'<div class="pages">{"".join(self._figure(s) for s in pages)}</div>'
+                         f"{self._commands([back])}</article>")
+        intro = ("<p>Gunnar, diese Dokumente hast du selbst aus dem Archiv genommen - kein Fehler, ihre Seiten sind "
+                 "hier verbucht und gehen nirgends mehr hin. Zurück holt sie der Befehl darunter; der nächste "
+                 "<code>papierkram scan lauf</code> legt sie dann ohne neuen Aufruf wieder ab.</p>")
+        return self._section("entfernt", f"Von Gunnar entfernt ({len(removed)})", intro + "".join(parts))
+
     # ---- cheat sheet
     def _cheat_sheet(self) -> str:
         d1 = self.documents[0] if self.documents else None
@@ -319,7 +339,9 @@ class ReviewHtml:
         note = PageVerdict.note(place.record)
         if note:
             flags.append(("", note))
-        if s.status not in ("dokument",):
+        if s.status == "entfernt":
+            flags.append(("", f"von Gunnar entfernt (D{s.document}, Seite {s.index})"))
+        elif s.status != "dokument":
             flags.append(("", f"{s.status} ({s.source})"))
         flag_html = "".join(f'<span class="flag {c}">{esc(t)}</span>' for c, t in flags)
         raw = "roh/" + quote(feed.file) + f"#page={place.number}"

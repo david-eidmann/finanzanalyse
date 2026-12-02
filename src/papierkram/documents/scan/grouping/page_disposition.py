@@ -1,7 +1,9 @@
 """What the grouping or Gunnar decided about one page outside of a document: kind leer | sichtschutz |
 trenner | dublette (duplicate_of = the page it repeats) | unklar | inhalt (by hand: the page has content
 although a reader called it empty) | "" (only a manual rotation). rotation: always a manual rotation, clockwise
-degrees (None = as read); the grouping carries it over into every new plan, also onto its own dispositions. by_hand: Gunnar decided; the grouping never overrides it."""
+degrees (None = as read); the grouping carries it over into every new plan, also onto its own dispositions. by_hand: Gunnar decided; the grouping never overrides it.
+basis: what the grouping's own 'unklar'/'dublette' verdict was based on (VerdictBasis; optional key 'grundlage',
+since 2026-12-02 - older plans lack it, such a verdict is asked again once)."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -17,11 +19,13 @@ class PageDisposition:
     rotation: int | None = None
     by_hand: bool = False
     reason: str = ""
+    basis: str = ""
 
     KINDS = ("", "leer", "sichtschutz", "trenner", "dublette", "unklar", "inhalt")
     FINAL = ("leer", "sichtschutz", "trenner", "dublette", "unklar")   # a final status of its own
     ROTATIONS = (None, 0, 90, 180, 270)
     KEYS = ("seite", "art", "dublette_von", "drehung", "von_hand", "grund")
+    OPTIONAL = ("grundlage",)
 
     def __post_init__(self):
         if self.kind not in self.KINDS:
@@ -36,12 +40,16 @@ class PageDisposition:
         return not self.kind and self.rotation is None
 
     def to_dict(self) -> dict:
-        return {"seite": self.page, "art": self.kind, "dublette_von": self.duplicate_of, "drehung": self.rotation,
+        data = {"seite": self.page, "art": self.kind, "dublette_von": self.duplicate_of, "drehung": self.rotation,
                 "von_hand": self.by_hand, "grund": self.reason}
+        if self.basis:
+            data["grundlage"] = self.basis
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "PageDisposition":
-        if not isinstance(data, dict) or set(data) != set(cls.KEYS):
+        if not isinstance(data, dict) or not set(cls.KEYS) <= set(data) <= set(cls.KEYS + cls.OPTIONAL):
             raise ScanError(f"stapel.json: Seiten-Eintrag hat nicht die Felder {cls.KEYS}: {data!r}")
         return cls(page=str(data["seite"]), kind=str(data["art"]), duplicate_of=str(data["dublette_von"]),
-                   rotation=data["drehung"], by_hand=bool(data["von_hand"]), reason=str(data["grund"]))
+                   rotation=data["drehung"], by_hand=bool(data["von_hand"]), reason=str(data["grund"]),
+                   basis=str(data.get("grundlage", "")))

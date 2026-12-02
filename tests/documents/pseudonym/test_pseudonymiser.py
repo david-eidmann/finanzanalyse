@@ -78,6 +78,23 @@ class VariantTest(unittest.TestCase):
                 self.assertEqual(masked != text, hit, masked)
                 self.assertEqual(s.reveal(masked), text)
 
+    def test_every_spelling_of_a_term_gets_one_placeholder_a_wildcard_term_one_per_word(self):
+        s = session()
+        self.assertEqual(s.mask("Konrad BEISPIELMANN, Musterstr. 3 / beispielmann, KONRAD, Musterstrasse 3"),
+                         "[PERSON-1] [NACHNAME-1], [ORT-1] 3 / [NACHNAME-1], [PERSON-1], [ORT-1] 3")
+        self.assertEqual(s.reveal("[NACHNAME-1]"), "BEISPIELMANN", "the spelling seen first")
+        wild = Pseudonymiser.from_config(Config.from_dict({"privat": {"nur_lokal": ["Tom*"]}})).session("Test")
+        self.assertEqual(wild.mask("Tomas, Tomke, TOMAS"), "[VORNAME-1], [VORNAME-2], [VORNAME-3]")
+
+    def test_lenient_reveal_keeps_an_unknown_placeholder_and_lists_it(self):
+        s = session()
+        s.mask("Konrad")
+        data = s.reveal_data({"a": ["[PERSON-1] und [PERSON-4]", "NUMMER-2"]}, strict=False)
+        self.assertEqual(data, {"a": ["Konrad und [PERSON-4]", "NUMMER-2"]})
+        self.assertEqual(s.unknown, ["PERSON-4", "NUMMER-2"])
+        with self.assertRaises(PseudonymAnswerError):
+            s.reveal_data({"a": "[PERSON-4]"})
+
     def test_genitive_s_stays_outside(self):
         self.assertEqual(session().mask("Beispielmanns Auto"), "[NACHNAME-1]s Auto")
 

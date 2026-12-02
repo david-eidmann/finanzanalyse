@@ -5,9 +5,15 @@ get):
 - mask(text): every listed term (PseudonymTerms) and every pattern find (SensitivePatterns) becomes a
   placeholder; overlapping finds: the longer one wins, then the lower rank (a listed term before a pattern).
   The same original string gets the same placeholder in every text of the call (the system text included,
-  which is masked with the listed terms only, never with the patterns - Pseudonymiser.mask_all). replacements counts the occurrences replaced, by_kind per kind.
+  which is masked with the listed terms only, never with the patterns - Pseudonymiser.mask_all); so does
+  every spelling of one listed term without wildcard ('Beispielmann', 'BEISPIELMANN', 'Beispielmanns'):
+  the model must see that it is the same name (the grouping links pages by it, Gunnar 2026-12-02). Such a
+  placeholder maps back to the spelling seen first. replacements counts the occurrences replaced, by_kind per kind.
 - reveal(text): every placeholder of the call back to its original; a placeholder the call never sent is a
-  PseudonymAnswerError (the answer is not stored).
+  PseudonymAnswerError (the answer is not stored). strict=False (the grouping of 'scan lauf', whose paid
+  answers are cached even when unusable): such a placeholder stays as it is and is listed in `unknown` - the
+  caller treats the answer as unusable.
+- reveal_data(data): the same for an already parsed JSON answer (reveal_json is built on it).
 - reveal_json(raw): the model's JSON answer with every string value revealed (keys untouched), as JSON
   again for the ordinary parser; before that, a protected TERM in the raw answer that the outgoing text did
   not contain - and that the unmasked part of the request (the system text: tag catalogue) does not explain
@@ -37,12 +43,13 @@ class PseudonymSession:
         self._patterns = patterns
         self.label = label                       # the case in error messages (file name, 'Einordnung 3')
         self._unmasked = unmasked                # what goes out unmasked (system text): terms there are no guess
-        self._by_original: dict[tuple[str, str], str] = {}
+        self._by_original: dict[tuple[str, str, str], str] = {}   # (kind, term or string, "term"|"")
         self._by_placeholder: dict[tuple[str, int], str] = {}
         self._counters: dict[str, int] = {}
         self.replacements = 0
         self.by_kind: dict[str, int] = {}
         self.unsent: list[str] = []              # kinds of protected terms the answer named, the call never sent
+        self.unknown: list[str] = []             # placeholders ('PERSON-7') the answer named, the call never sent
 
     # --- outgoing ----------------------------------------------------------------------------------
     def mask(self, text: str, patterns: bool = True) -> str:
@@ -50,7 +57,7 @@ class PseudonymSession:
         spans = self._chosen(self._finds(text, patterns))
         out, at = [], 0
         for span in spans:
-            out += [text[at:span.start], self._placeholder(span.kind, text[span.start:span.end])]
+            out += [text[at:span.start], self._placeholder(span.kind, text[span.start:span.end], span.same)]
             at = span.end
             self.replacements += 1
             self.by_kind[span.kind] = self.by_kind.get(span.kind, 0) + 1
@@ -58,8 +65,8 @@ class PseudonymSession:
         return "".join(out)
 
     def _finds(self, text: str, patterns: bool = True) -> list[SensitiveSpan]:
-        spans = [SensitiveSpan(m.start(), m.end(), t.kind, t.rank) for t in self._terms for m in t.regex.finditer(text)
-                 if m.end() > m.start()]
+        spans = [SensitiveSpan(m.start(), m.end(), t.kind, t.rank, t.same) for t in self._terms
+                 for m in t.regex.finditer(text) if m.end() > m.start()]
         return spans + self._patterns.find(text) if patterns else spans
 
     @staticmethod
@@ -71,8 +78,8 @@ class PseudonymSession:
                 taken.append(span)
         return sorted(taken, key=lambda s: s.start)
 
-    def _placeholder(self, kind: str, original: str) -> str:
-        key = (kind, original)
+    def _placeholder(self, kind: str, original: str, same: str = "") -> str:
+        key = (kind, same, "term") if same else (kind, original, "")
         if key not in self._by_original:
             number = self._counters.get(kind, 0) + 1
             self._counters[kind] = number
@@ -86,10 +93,15 @@ class PseudonymSession:
         return len(self._by_placeholder)
 
     # --- answer -------------------------------------------------------------------------------------
-    def reveal(self, text: str) -> str:
+    def reveal(self, text: str, strict: bool = True) -> str:
         def back(m) -> str:
             key = (m.group(1), int(m.group(2)))
             if key not in self._by_placeholder:
+                if not strict:
+                    name = f"{m.group(1)}-{m.group(2)}"
+                    if name not in self.unknown:
+                        self.unknown.append(name)
+                    return m.group(0)
                 raise PseudonymAnswerError(f"{self.label}: Antwort der API enthält den Platzhalter {m.group(1)}-"
                                            f"{m.group(2)}, den der Aufruf nicht gesendet hat - nichts gespeichert")
             return self._by_placeholder[key]
@@ -100,16 +112,20 @@ class PseudonymSession:
             data = json.loads(raw)
         except (json.JSONDecodeError, TypeError):
             return raw
-        self._check_guess(data)
-        return json.dumps(self._walk(data), ensure_ascii=False)
+        return json.dumps(self.reveal_data(data), ensure_ascii=False)
 
-    def _walk(self, value):
+    def reveal_data(self, data, strict: bool = True):
+        """a parsed JSON answer with every string value revealed (keys untouched); notices as reveal_json"""
+        self._check_guess(data)
+        return self._walk(data, strict)
+
+    def _walk(self, value, strict: bool = True):
         if isinstance(value, str):
-            return self.reveal(value)
+            return self.reveal(value, strict)
         if isinstance(value, list):
-            return [self._walk(v) for v in value]
+            return [self._walk(v, strict) for v in value]
         if isinstance(value, dict):
-            return {k: self._walk(v) for k, v in value.items()}
+            return {k: self._walk(v, strict) for k, v in value.items()}
         return value
 
     def _check_guess(self, data) -> None:

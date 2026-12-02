@@ -10,6 +10,11 @@ Settled states, never retried in a loop: 'gespeichert', 'schon im Archiv' (same 
 from the stage 'bereich'), 'entfernt' (Gunnar removed that content earlier: recorded with an empty path).
 A failure is named per document; it stays unfiled and is tried again by the next run.
 
+A filed document Gunnar took out of the archive ('dokumente entfernen', PlanView.accounting.removed) is counted
+as FilingReport.REMOVED and left alone. Once he re-admits it ('--wiederzulassen'), a filed document that is no
+longer in the archive is filed again from the caches (its header entry, the page readings: no call); the intake
+no longer refuses its bytes.
+
 A document whose header request the bank rule refused (HeaderEntry.bank, see HeaderStage) is filed all the same:
 transcript from the page cache, header built locally without a call, scan note extended by BANK_NOTE, counted
 as its own group. Its [transkription]: quelle 'api' (the transcript is the API's page readings), modell = the
@@ -97,9 +102,15 @@ class FilingStage:
 
     # --- one planned document ------------------------------------------------------------------------
     def _prepare(self, view: PlanView, doc: PlanDocument):
-        if doc.filing is not None and doc.filing.current:
-            self.report.counts["schon abgelegt"] += 1
+        if doc.nr in view.accounting.removed:
+            self.report.counts[FilingReport.REMOVED] += 1
             return None
+        if doc.filing is not None and doc.filing.current:
+            if not (view.removals.readmitted(doc) and self._path_of(doc.filing.sha256) == ""):
+                self.report.counts["schon abgelegt"] += 1
+                return None
+            self.report.count("wieder zugelassen", doc.ref, "von Gunnar wieder zugelassen - wird neu abgelegt "
+                              "(Abschrift und Kopf aus dem Zwischenspeicher)")
         pages = view.pages(doc)
         if not len(pages):
             return None

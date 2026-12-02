@@ -1,5 +1,9 @@
 """Exactly one final status for every page place of the scan (page n of D | leer | sichtschutz | trenner |
-dublette | unklar), the invariant check and the summary numbers.
+dublette | unklar | entfernt), the invariant check and the summary numbers.
+
+removed (D-number -> reason, RemovedDocuments): the documents Gunnar took out of the archive; their pages keep
+their place and index but have status 'entfernt' - not among the documents, not a fault, never filed or sent
+again. of_store() builds the accounting with them, derived from the archive's removal record at that moment.
 
 Precedence: a manual decision in the plan (disposition by hand) > the grouping (document membership,
 grouping dispositions) > the reading > the cheap check > the local class (the last three are
@@ -15,15 +19,18 @@ from .accounting_summary import AccountingSummary
 from .chunk_labels import ChunkLabels
 from .page_status import PageStatus
 from .page_view import PageView
+from .removed_documents import RemovedDocuments
 from .scan_plan import ScanPlan
 
 
 class PageAccounting:
     BASE = {"leer": "leer", "leer_sicher": "leer", "sichtschutz": "sichtschutz", "trenner": "trenner"}
 
-    def __init__(self, places, plan: ScanPlan, separator_mode: str = "danach", feeds: int | None = None):
+    def __init__(self, places, plan: ScanPlan, separator_mode: str = "danach", feeds: int | None = None,
+                 removed: dict[int, str] | None = None):
         self.views = places if places and isinstance(places[0], PageView) else PageView.all(places)
         self.plan = plan
+        self.removed: dict[int, str] = dict(removed or {})
         self.problems: list[str] = []
         self._feeds = feeds if feeds is not None else len({v.feed_nr for v in self.views})
         self._statuses = self._decide()
@@ -32,6 +39,15 @@ class PageAccounting:
             self._by_hash.setdefault(status.hash, status)
         self.chunks = ChunkLabels(self.views, self._statuses, plan, separator_mode)
 
+    @classmethod
+    def of_store(cls, store, plan: ScanPlan, separator_mode: str = "danach", feeds: int | None = None,
+                 places=None, removals: RemovedDocuments | None = None) -> "PageAccounting":
+        """the accounting of the store's page places (or places) under plan, with the documents Gunnar removed
+        from the archive (removals, else read from the archive's removal record now)"""
+        removals = removals if removals is not None else RemovedDocuments.of_store(store)
+        places = places if places is not None else store.places()
+        return cls(places, plan, separator_mode, feeds, removed=removals.reasons(plan))
+
     # ---- queries
     def statuses(self) -> list[PageStatus]:
         return list(self._statuses)
@@ -39,8 +55,9 @@ class PageAccounting:
     def status(self, page_hash: str) -> PageStatus | None:
         return self._by_hash.get(page_hash)
 
-    def document_pages(self, nr: int) -> list[PageStatus]:
-        pages = [s for s in self._statuses if s.status == "dokument" and s.document == nr]
+    def document_pages(self, nr: int, status: str = "dokument") -> list[PageStatus]:
+        """the pages of document nr in reading order (status 'entfernt': those of a removed document)"""
+        pages = [s for s in self._statuses if s.status == status and s.document == nr]
         return sorted(pages, key=lambda s: s.index)
 
     def summary(self) -> AccountingSummary:
@@ -54,7 +71,9 @@ class PageAccounting:
             separators=count["trenner"], duplicates=count["dublette"],
             missing_pages=sum(len(d.missing) for d in documents), unclear=count["unklar"],
             open_documents=sum(1 for d in documents if self.chunks.label(d.nr).open),
-            problems=len(self.problems))
+            problems=len(self.problems),
+            removed_documents=len({s.document for s in self._statuses if s.status == "entfernt"}),
+            removed_pages=count["entfernt"])
 
     # ---- decision
     def _decide(self) -> list[PageStatus]:
@@ -84,7 +103,9 @@ class PageAccounting:
                 if member.get(page) == document.nr:
                     n += 1
                     index[page] = n
-        return [replace(s, index=index.get(s.hash)) if s.status == "dokument" else s for s in statuses]
+        return [replace(s, index=index.get(s.hash),
+                        status="entfernt" if s.document in self.removed else s.status)
+                if s.status == "dokument" else s for s in statuses]
 
     def _one(self, view: PageView, numbers: list[int]) -> PageStatus:
         disposition = self.plan.disposition(view.hash)

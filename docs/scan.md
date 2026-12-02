@@ -32,6 +32,17 @@ Jede gescannte Seite steht nach einem Lauf in genau einem dieser Zustände (`sca
 | `trenner` | Trennzettel (oder seine zweite Seite); trägt das Kürzel des Haufens davor |
 | `dublette` | dieselbe Seite nochmal (z. B. Kopie mit Stempel); nennt das Original |
 | `unklar` | niemand kann sie sicher einordnen: für Gunnar auf der Prüfseite, **nie** stillschweigend verworfen |
+| `entfernt` | Seite n von Dokument `D12`, das Gunnar selbst aus dem Archiv genommen hat (`dokumente entfernen`); kein Fehler |
+
+**Von Gunnar entfernte Dokumente.** Nimmt Gunnar ein abgelegtes Scan-Dokument mit `papierkram dokumente entfernen` aus dem
+Archiv, stehen seine Seiten danach als `entfernt` in der Bilanz: Sie zählen nicht unter „Dokumente“ und nicht als „abgelegt“,
+nicht als „fehlt im Archiv“, nicht als Problem und ergeben keinen Fehler-Exitcode; die Summenzeile endet mit „+ r von Gunnar
+entfernt“, `scan lauf` und `scan stand` nennen die Zahl und (JSON `von_gunnar_entfernt`) den Grund aus dem Vermerk, die Prüfseite
+zeigt sie im eigenen Abschnitt „Von Gunnar entfernt“ mit Grund und dem Befehl zurück. Gespeichert wird dafür nichts: Bei jedem
+Lauf vergleicht das Programm die Ablage im Plan (`sha256`) mit dem Vermerk des Archivs (`entfernt.toml`, über dessen Klasse
+gelesen, `scan/grouping/removed_documents.py`). Ein solches Dokument bekommt nie einen Aufruf, wird nicht wieder abgelegt und
+nicht neu gruppiert. **Zurück:** `papierkram dokumente entfernen --wiederzulassen <id>`; der nächste `scan lauf` legt es aus
+Seitenspeicher und Kopf-Zwischenspeicher wieder ab, ohne Aufruf („wieder zugelassen“ in der Ablage).
 
 Regeln dahinter: Eine Seite, die irgendeine Stufe als Inhalt gesehen hat, ist nie `leer` (der Fall „billiges Modell zweifelt,
 Lesung und Prüflesung sagen leer“ zählt als leer). Inhalt ohne Dokument und ungelesener Inhalt werden `unklar`. Von Lesung und Prüflesung gilt die, die Inhalt oder einen Trennzettel sieht, wenn die andere das nicht tut (Inhalt gegen leer: Inhalt); `unklar` wird eine Seite, wenn die geltende Lesung leer (oder Sichtschutz) sagt und die andere nicht, etwa `unklar` (`scan/ai/page_verdict.py`), und wenn die einzige Lesung leer sagt, die billige Prüfung aber Inhalt sah.
@@ -47,7 +58,7 @@ Seitenverweise für Gunnar und die Befehle: `<Stapel-Nr>.<Seite>` (z. B. `12.3`)
 |---|---|---|
 | `aufnehmen` | jeden Stapel byte-genau nach `daten/scan/roh/` kopieren, neu hashen, erst dann aus dem Eingang entfernen; je Seite Hash, lokale Befunde (Klasse, Drehung, Fingerabdruck), Seitenakte schreiben | keine API |
 | `lesen` | (1) **prüfen**: nur Seiten, die lokal „vielleicht leer“ oder Sichtschutz sind: leer, sichtschutz, inhalt oder unklar; (2) **lesen**: je Seite ein Aufruf mit dem Seitenbild (Art, Drehung, Dokumentart, Absender, Datum, Titel, Referenzen, Seite x von y, Anfang und Ende, Kürzel und Text beim Trennzettel, Abschrift); (3) **prüflesen**: eine zweite, frische und anders gefragte Lesung zweifelhafter Seiten (unklare Art, schlechte Lesbarkeit, Handschrift, Trennzettel, Widerspruch zur billigen Prüfung); sie ersetzt die erste nie, sondern steht daneben; (4) nur mit `--gruendlich` **drittlesen**: lesen Lesung und Prüflesung Zahlen verschieden, entscheidet eine Drittlesung jede strittige Stelle am Bild (siehe unten) | prüfen billig (`claude-haiku-5-5`), lesen `claude-opus-5-5` (Aufwand mittel, mit `--gruendlich` hoch), prüflesen `claude-opus-5-5` (Aufwand `xhigh`), drittlesen `claude-opus-5-5` (Aufwand `max`) |
-| `ordnen` | nur Text: über die gesamte Seitenfolge (Stapel in Scanreihenfolge, Fenster von 40 Seiten mit 6 Seiten Überlappung, auch über Dateigrenzen) entscheiden: Dokumente, Reihenfolge, fehlende Seiten, Dubletten, unklare Seiten. Zweifelsfälle (nicht eingeordnete Seiten, unsichere Dokumente, fehlende Seiten mit fernen Partnern im Stapel, typisch 0 bis 2 je Stapel): ein zweiter, frisch gefragter Aufruf **mit den Seitenbildern** | `claude-opus-5-5`, Aufwand hoch |
+| `ordnen` | nur Text, pseudonymisiert (wie jeder Textaufruf, `docs/archiv.md` „Pseudonymisierte Textaufrufe“; die Klärung mit Bildern nicht): über die gesamte Seitenfolge (Stapel in Scanreihenfolge, Fenster von 40 Seiten mit 6 Seiten Überlappung, auch über Dateigrenzen) entscheiden: Dokumente, Reihenfolge, fehlende Seiten, Dubletten, unklare Seiten. Zweifelsfälle (nicht eingeordnete Seiten, unsichere Dokumente, fehlende Seiten mit fernen Partnern im Stapel, typisch 0 bis 2 je Stapel): ein zweiter, frisch gefragter Aufruf **mit den Seitenbildern** | `claude-opus-5-5`, Aufwand hoch |
 | `kopf` | je Dokument der vorhandene Kopf-Aufruf des Archivs (Titel, Absender, Datum, Zusammenfassung, Schlagwörter, Betrag, Frist, Handlungsbedarf, Referenzen) auf der zusammengesetzten Abschrift | ein kurzer Text-Aufruf je Dokument (rund 0,03 USD); Modell: `--modell`, sonst mit `--gruendlich` `claude-opus-5-5`, sonst `[dokumente] modell`; der Zwischenspeicher-Schlüssel enthält Seitenfolge, Abschrift, Prompt-Version und Modell |
 | `ablegen` | je Dokument ein PDF aus den Rohstapeln (Original-JPEGs, Drehung gesetzt, Lesereihenfolge, Leer-, Sichtschutz- und Trennseiten weggelassen), über den vorhandenen Eingang mit fertiger Abschrift (kein Aufruf); alle Tore des Eingangs gelten (schon im Archiv, früher entfernt, Zwilling, Liste „nicht aufgenommen“) | keine API |
 | `bereich` | Bereich je Dokument aus dem Trennzettel (siehe unten); offene Dokumente später nachtragen | keine API |
@@ -76,6 +87,26 @@ nennt die Zahl und die Kosten („Köpfe nachholen“, JSON `vorschau_daten.koep
 „davon statt lokalem Kopf“ (kopf) und „Kopf ersetzt“ (ablegen). Der Kopf-Zwischenspeicher bekommt dafür zwei optionale
 Schlüssel (`pseudonymisiert`, `statt_privat`); ältere Einträge bleiben gültig.
 
+**Ordnen pseudonymisiert.** Jeder Textaufruf des Ordnens (jedes Fenster, eine Klärung ohne Bild) geht wie jeder Textaufruf
+pseudonymisiert hinaus (Begriffe aus `[pseudonym]`/`[privat]` und die Muster als Platzhalter `[ART-n]`, je Aufruf nummeriert; der
+Systemtext nur mit den Begriffen der Liste maskiert, der Platzhalter-Hinweis vor dem Fenstertext; `scan/grouping/grouping_call.py`).
+Die Antwort wird **vor** dem Zwischenspeichern in `daten/scan/fenster/` und vor dem Schreiben des Plans zurückübersetzt: Speicher
+und Plan halten echten Text. Der Schlüssel ist der Hash der **unmaskierten** Eingabe: alle bezahlten Einträge bleiben gültig, ein
+Lauf über einen unveränderten Stapel zahlt nichts. Neuer optionaler Schlüssel `pseudonymisiert` im Eintrag: `ersetzungen`,
+`nicht_gesendet` (Arten geschützter Begriffe, die die Antwort nannte, obwohl sie nie gesendet wurden: Hinweis „Antwort nennt einen
+geschützten Begriff (Art …)“, die Antwort bleibt) und `unbekannt` (Platzhalter, die der Aufruf nie sandte: die Antwort ist wie jede
+unbrauchbare Gruppierungsantwort unbrauchbar, bezahlt, in `kosten.jsonl`, zwischengespeichert, ihre Seiten bleiben der lokale
+Vorschlag mit Sicherheit `niedrig`, ein neuer Lauf scheitert gleich, ohne zu zahlen). Ist die Tabelle `[pseudonym]`/`[privat]`
+kaputt, scheitert die Stufe **vor** dem Senden (fail closed), der Plan wird nicht neu geschrieben; ein Lauf mit lauter
+zwischengespeicherten Fenstern merkt nichts davon. Berichtszeile „Pseudonymisiert: N Textaufruf(e) mit zusammen M Ersetzung(en)“
+(JSON Stufe `ordnen`: `pseudonymisiert` {`aufrufe`, `ersetzungen`}, `hinweise`). Die **Klärung mit Bildern** (`ordnen_klaeren`) ist
+ein Bildaufruf und bleibt unmaskiert, auch die Abschriften darin: Maskieren neben den Bildern derselben Seiten schützt nichts, und
+jedes Seitenbild ging schon in „lesen“ an die API. **Grenzen:** eine auf zwei Seiten verschieden geschriebene Kennung bekommt zwei
+Platzhalter, eine nur mit Bezeichner maskierte kurze Nummer ist auf einer Seite Platzhalter und auf der anderen lesbar, OCR-Fehllesungen
+und durch Silbentrennung zerrissene Namen werden nicht maskiert. Echter A/B-Vergleich (4 Fenster, 160 Seiten, 1,72 USD): 2 Fenster
+gleich, in 2 fasste der maskierte Aufruf Dokumente zusammen, die der unmaskierte getrennt hatte (3 zu 1, 2 zu 1; die getrennten waren
+„mittel“); Reihenfolge, fehlende Seiten, Dubletten und Unplatziertes sonst gleich.
+
 **Abgelegtes Dokument, dessen Abschrift sich geändert hat** (z. B. eine Drittlesung hat eine Zahl entschieden): `kopf`
 erkennt es daran, dass der Kopf aus einer anderen Abschrift gemacht wurde (`abschrift_sha256` des Zwischenspeichers ≠
 Abschrift jetzt), prüft Bankregel und Namensliste wie immer und macht **einen** neuen Kopf-Aufruf (Eintrag mit
@@ -91,6 +122,22 @@ Dokument inzwischen abgelegt (oder von Hand entschieden) ist, wird nicht noch ei
 (im Fenster nur als Markierung). Vorher wurde sie neu gefragt, das Modell sah das Original nur noch als Markierung und machte
 aus ihr ein eigenes Dokument (so erklärt sich der Lauf vom 2026-12-02, in dem 24 Dublettenseiten zu 19 neuen Dokumenten
 wurden).
+
+**Unklar bleibt unklar, bis etwas Neues kommt.** Ein Lauf, der nichts Neues bringt, bezahlt kein Ordnen und keine Klärung.
+Das Ordnen merkt sich zu jeder Seite, die es `unklar` (oder Dublette) gelassen hat, die Grundlage seines Urteils (`grundlage`
+im Seiten-Eintrag von `stapel.json`: Hash der Seite, wie das Modell sie sah, und der Modelle samt Aufwand). Sind in einem
+Stapelteil (zwischen zwei Trennzetteln) alle noch anzubietenden Seiten solche Urteile mit unveränderter Grundlage, wird der
+Teil nicht gefragt, die Urteile bleiben (Lauf-Bericht: „… nicht neu gefragt“). Neu gefragt wird erst, wenn im selben Teil
+etwas Neues liegt: eine neu gescannte Seite, eine Seite, die von Hand aus einem Dokument genommen oder auf `--inhalt` gesetzt
+wurde, eine geänderte Lesung oder ein anderes Ordnungs-/Klärmodell; dann wird der ganze Teil wie gewohnt in Fenstern gefragt
+(unveränderte Fenster aus dem Zwischenspeicher). Gunnars Hebel für eine einzelne unklare Seite ist `scan seite … --nach/--neu`.
+Nicht neu gefragt wird wegen abgelegter oder von Hand verbundener/getrennter Dokumente: sie ändern im Fenster nur
+Markierungszeilen („gehört schon zu D12 (abgelegt)“), keine Seite, die das Modell einordnen könnte. Gemessen am Lauf vom
+2026-12-02: `scan verbinden` hatte eine Seite von D426 zu D228 geholt; genau diese eine Markierungszeile änderte den
+Zwischenspeicher-Schlüssel des Fensters 53.9..65.1 (zwei unklare Seiten) und seiner Klärung, beide wurden neu bezahlt
+(0,08 USD). Ebenso fragte der Lauf nach dem Ablegen die unklaren Seiten erneut, weil ihre Nachbarn nun Markierungen waren.
+Seiten-Einträge ohne `grundlage` (ältere Pläne) werden einmal wie bisher gefragt (unveränderte Fenster kosten nichts) und
+bekommen sie dabei.
 
 **Modelle und Einstellungen** (`[scan]` in `settings.toml`, alles optional, nur Gunnar ändert sie; ein unbekannter Schlüssel
 oder falscher Typ ist ein Fehler mit dem Schlüsselnamen):
@@ -140,7 +187,7 @@ daten/scan/roh/<name>.pdf          der Rohstapel, byte-identisch (anderer Inhalt
 daten/scan/roh/<name>.json         Stapelakte: Nr (= Scanreihenfolge), SHA-256, Zeiten, gesperrt, Seitenhashes
 daten/scan/seiten/<hh>/<hash>.json Seitenakte: lokale Befunde, Prüfung, alle Lesungen, Drittlesungen (Seitenspeicher, „Cache“)
 daten/scan/stapel.json             der Plan: Dokumente, Trennzettel, Verbleib je Seite, Handentscheidungen
-daten/scan/fenster/<key>.json      zwischengespeicherte Antworten der Gruppierung (Schlüssel = Hash der Eingabe)
+daten/scan/fenster/<key>.json      zwischengespeicherte Antworten der Gruppierung (Schlüssel = Hash der unmaskierten Eingabe)
 daten/scan/koepfe/<key>.json       zwischengespeicherte Kopf-Aufrufe (Schlüssel = Hash aus Seitenfolge, Abschrift, Prompt-Version, Modell)
 daten/scan/kosten.jsonl            Kostenbuch: eine Zeile je bezahltem Aufruf (Stufe, Modell, Tokens, USD, Schlüssel, Zeit)
 daten/scan/ablage/                 Zwischenablage zusammengesetzter PDFs, nur während des Laufs
@@ -261,7 +308,7 @@ Alle Felder der Begleitdatei (Tabelle in `docs/archiv.md`, „Begleitdatei“):
 
 `daten/scan/pruefung.html` ist eine eigenständige Seite (Doppelklick, ohne Netz): je Dokument seine Seiten als Vorschaubilder in
 Lesereihenfolge mit Titel, Absender, Bereich und `scan_hinweis`; dazu die Trennzettel mit gelesenem Kürzel, die Leer-, Sichtschutz-
-und Dublettenseiten und vor allem alles `unklar` und alle Zweifel zwischen Lesung und Prüflesung; oben steht die Summenzeile „N Seiten
+und Dublettenseiten, die von Gunnar entfernten Dokumente und vor allem alles `unklar` und alle Zweifel zwischen Lesung und Prüflesung; oben steht die Summenzeile „N Seiten
 gescannt = a in Dokumenten + b leer + … “ (grün: jede Seite genau einmal). Zu jedem Fall steht der Befehl zum Kopieren. Die Seite ist
 rund 8 KB je Seite groß (1000 Seiten etwa 8 MB), das erste Erzeugen dauert für 1000 Seiten gut eine Minute, danach Sekunden. `scan stand` schreibt sie neu, jeder
 Lauf auch; die Seite zeigt nur und ändert nichts. Prüfen heißt: ein Blick auf Dokumente mit Hinweis, auf `unklar` und auf die Trennzettel (stimmt das Kürzel?). Wer

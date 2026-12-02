@@ -1,15 +1,20 @@
 """What one grouping run did: per window (and clarification) the pages, whether the answer came from the
-cache, tokens, cost, seconds and failures; totals for 'scan lauf'."""
+cache, tokens, cost, seconds and failures; totals for 'scan lauf'. A call paid in this run that went out
+pseudonymised carries `pseudonymisiert` (replacements; None otherwise) and `hinweise` (kinds of protected terms
+its answer named that it never sent - a notice, never the term)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal
+
+from ...pseudonym.pseudonym_session import PseudonymSession
 
 
 @dataclass
 class GroupingReport:
     calls: list[dict] = field(default_factory=list)     # one entry per window / clarification
     frozen_documents: int = 0
+    settled_pages: int = 0      # 'unklar'/'dublette' kept unasked: nothing new in their pile (Grouper)
 
     def add(self, **entry) -> None:
         self.calls.append(entry)
@@ -30,6 +35,18 @@ class GroupingReport:
     def usd(self) -> Decimal:
         """cost of the calls paid in THIS run (cache hits cost nothing now)"""
         return sum((Decimal(c["usd"]) for c in self.calls if not c["cached"] and c["usd"]), Decimal(0))
+
+    @property
+    def pseudonymised_calls(self) -> int:
+        return sum(1 for c in self.calls if c.get("pseudonymisiert") is not None)
+
+    @property
+    def replacements(self) -> int:
+        return sum(c.get("pseudonymisiert") or 0 for c in self.calls)
+
+    def notices(self) -> list[str]:
+        """one line per kind of protected term named by answers that were never sent it"""
+        return PseudonymSession.notices(k for c in self.calls for k in c.get("hinweise", ()))
 
     @property
     def seconds(self) -> float:

@@ -20,7 +20,7 @@ Repo-Ordner behält seinen alten Namen).
   `akten add` - jeweils ohne `--lokal` -, `dokumente einstufen` und `dokumente mailtexte --namen-nachholen` ohne `--dry-run`, `scan lauf` siehe unten) nur auf Gunnars Anweisung: jeder kostet Geld und schickt das
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` und `inbox/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
-  ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`). Reine Textaufrufe gehen pseudonymisiert an die API (`[pseudonym]` in `settings.toml`, `docs/archiv.md`), außer dem Ordnen von `scan lauf` (unmaskiert); die Begriffsliste und den Schalter `familiengespraeche_zur_api` setzt nur Gunnar.
+  ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`). Reine Textaufrufe gehen pseudonymisiert an die API (`[pseudonym]` in `settings.toml`, `docs/archiv.md`); die Begriffsliste und den Schalter `familiengespraeche_zur_api` setzt nur Gunnar.
 - **`scan lauf` ohne `--dry-run`** (`docs/scan.md`) ist ein echter API-Aufruf: er sendet jedes Seitenbild an die API und kostet Geld,
   nur auf Gunnars Anweisung (erst `--dry-run`, Schätzung nennen). `inbox/lokal/` und `--lokal` gehen nie an die API.
 - **Nie von Hand in `daten/scan/`** (Rohstapel, Seitenspeicher, Plan, Kostenbuch): nur über `papierkram`. `scan trennen|verbinden|seite|trenner`

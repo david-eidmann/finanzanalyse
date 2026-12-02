@@ -1820,7 +1820,7 @@ papierkram dokumente ausschliessen --wiederzulassen <eintrag>
   Dokument selbst (PDF, Bild; eine `.txt` als Text), bei einem lokal gelesenen Typ (Word, Excel, CSV, HTML …) **nur der
   lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen (bei einem Mail-Gespräch `.mailtext` die letzten
   60.000), nie die Datei, der Dateiname mit der Typbezeichnung (beim Abschreiben auch die Seitenzahl), der Katalog der
-  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). Aufrufe, die **nur Text** senden (Kopf-Aufruf auf lokal gelesenem Text, `.txt`, Einordnung, Einstufung), gehen pseudonymisiert hinaus (Abschnitt „Pseudonymisierte Textaufrufe“); **nicht** das Ordnen von `scan lauf`, das nur Text sendet, aber unmaskiert. **Nie** an die API gehen
+  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). Aufrufe, die **nur Text** senden (Kopf-Aufruf auf lokal gelesenem Text, `.txt`, Einordnung, Einstufung), gehen pseudonymisiert hinaus (Abschnitt „Pseudonymisierte Textaufrufe“); auch das Ordnen von `scan lauf` (nur Text) geht pseudonymisiert hinaus. **Nie** an die API gehen
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
   `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft; der Eingangslauf liest nur die Dateien direkt
   in `lokal/`, eine tiefer liegende Datei kommt nur als ausdrücklicher Dateipfad hinein und ist dann immer lokal, ein
@@ -1898,12 +1898,15 @@ Liste leer und nichts ändert sich. Agenten schlagen die Zeilen nur vor, Gunnar 
 ## Pseudonymisierte Textaufrufe (`[pseudonym]` in `settings.toml`)
 
 Die Textaufrufe des Archivs gehen pseudonymisiert hinaus: der Kopf-Aufruf auf lokal gelesenem Text (Office,
-Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt`, der Einordnungsaufruf der privaten Namen und der Aufruf von `dokumente einstufen`.
-**PDF- und Bild-Aufrufe nicht** (nicht Teil dieser Stufe; ihr Systemtext nennt weiter Gunnar), ebenso nicht die Aufrufe von
-`scan lauf` außer dem Kopf-Aufruf: die Seitenaufrufe (Bilder) und das **Ordnen**, das nur Text sendet (die Abschriften der
-Seiten), aber über `ClaudeTranscriber.structured_call` unmaskiert hinausgeht (`scan/grouping/scan_model_adapter.py`). Code:
+Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt`, der Einordnungsaufruf der privaten Namen, der Aufruf von `dokumente einstufen` und das **Ordnen** von `scan lauf` (jedes Fenster
+und eine Klärung ohne Bild; die Antwort wird vor dem Zwischenspeichern und vor dem Plan zurückübersetzt, `docs/scan.md`).
+**PDF- und Bild-Aufrufe nicht** (nicht Teil dieser Stufe; ihr Systemtext nennt weiter Gunnar), ebenso nicht die Bildaufrufe von
+`scan lauf`: die Seitenaufrufe und die Klärung mit Bildern (`ordnen_klaeren`). Code:
 `src/papierkram/documents/pseudonym/` (die Modul-Docstrings sind die Beschreibung).
 
+- **Eine Schreibweise, ein Platzhalter:** jede Schreibweise eines Listenbegriffs ohne Joker (Groß-/Kleinschreibung, ä/ae, ß/ss,
+  Musterstr./Musterstraße, Genitiv) bekommt je Aufruf **einen** Platzhalter und wird auf die zuerst gesehene Schreibweise
+  zurückübersetzt (vorher bekamen „Konrad“ und „KONRAD“ zwei); Begriffe mit Joker behalten einen Platzhalter je Wort.
 - **Ablauf:** Vor dem Aufruf werden empfindliche Zeichenfolgen zu Platzhaltern `[ART-n]`: `VORNAME`, `NACHNAME`, `PERSON`,
   `FIRMA`, `ORT`, `BEGRIFF` (aus der Liste), `MAIL`, `IBAN`, `BIC`, `TEL`, `STEUER`, `SVNR`, `KVNR`, `GEBURT`, `KFZ`,
   `NUMMER` (aus Mustern), `TEXT` (ein Platzhalter, der schon im Text stand). Die Nummerierung gilt **je Aufruf** (keine
@@ -2021,4 +2024,12 @@ nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiede
     neben `NACHNAME` ist ein Familienmitglied).
   - PDF- und Bild-Aufrufe sind nicht pseudonymisiert, und ihr Systemtext nennt weiter Gunnar; der Schlagwortkatalog
     (im Systemtext) wird in Textaufrufen nur mit den Begriffen der Liste maskiert, in PDF- und Bild-Aufrufen gar nicht; das
-    Ordnen von `scan lauf` sendet die Abschriften der Seiten unmaskiert; Gunnars Vorname in den Programmtexten wird nur maskiert, wenn er unter `personen` steht.
+    Gunnars Vorname in den Programmtexten wird nur maskiert, wenn er unter `personen` steht.
+  - Die Klärung mit Bildern (`ordnen_klaeren`) sendet die Abschriften neben den Seitenbildern unmaskiert (Maskieren neben den
+    Bildern derselben Seiten schützt nichts).
+  - Maskieren kann das Ordnen schwächen: eine Kennung, die auf zwei Seiten verschieden geschrieben ist („VS-2026-004711“ und
+    „VS 2026 004711“), bekommt zwei Platzhalter; eine kurze Nummer, die nur mit Bezeichner maskiert wird („Kundennummer: 4711“ gegen
+    bloße „4711“), ist auf einer Seite Platzhalter und auf der anderen lesbar; OCR-Fehlschreibungen eines Namens und ein durch
+    Silbentrennung zerrissener Name werden gar nicht maskiert. Echter A/B-Vergleich (4 Fenster, 160 Seiten): 2 Fenster gleich, in
+    2 Fenstern fasste der maskierte Aufruf Dokumente zusammen, die der unmaskierte getrennt hatte (3 zu 1, 2 zu 1; die getrennten
+    waren „mittel“).

@@ -21,11 +21,20 @@ class GroupingStageReport:
         g = self.grouping
         lines = [f"Ordnung: {g.paid_calls} Aufruf(e) bezahlt ({CostEstimate.text(g.usd)}), {g.cache_hits} aus dem "
                  f"Zwischenspeicher, {len(g.failures)} unbrauchbare Antwort(en)"]
+        if g.settled_pages:
+            lines.append(f"{g.settled_pages} unklare Seite(n)/Dublette(n) ohne neuen Anlass nicht neu gefragt "
+                         "(Entscheidung bleibt)")
+        if g.pseudonymised_calls:
+            lines.append(f"Pseudonymisiert: {g.pseudonymised_calls} Textaufruf(e) mit zusammen {g.replacements} "
+                         "Ersetzung(en)")
+        lines += [f"Hinweis: {n}" for n in g.notices()]
         if self.summary is not None:
             s = self.summary
             lines.append(f"Dokumente {s.documents} ({s.document_pages} Seiten), unklar {s.unclear}, Dubletten "
                          f"{s.duplicates}, fehlende Seiten {s.missing_pages}, leer {s.empty}, Sichtschutz {s.privacy}, "
-                         f"Trenner {s.separators}, ohne Bereich {s.open_documents}")
+                         f"Trenner {s.separators}, ohne Bereich {s.open_documents}"
+                         + (f", von Gunnar entfernt {s.removed_documents} ({s.removed_pages} Seiten)"
+                            if s.removed_documents else ""))
         if self.unread:
             lines.append(f"{self.unread} Seite(n) noch nicht gelesen - nicht geordnet, zählen als unklar; ein neuer "
                          "Lauf liest und ordnet sie")
@@ -39,6 +48,8 @@ class GroupingStageReport:
     def to_dict(self) -> dict:
         g = self.grouping
         return {"aufrufe_bezahlt": g.paid_calls, "aus_zwischenspeicher": g.cache_hits, "usd": str(g.usd),
-                "unbrauchbar": len(g.failures), "stand": self.summary.to_dict() if self.summary else None,
+                "unbrauchbar": len(g.failures), "unveraendert_nicht_gefragt": g.settled_pages,
+                "pseudonymisiert": {"aufrufe": g.pseudonymised_calls, "ersetzungen": g.replacements},
+                "hinweise": g.notices(), "stand": self.summary.to_dict() if self.summary else None,
                 "ungelesen": self.unread, "gesperrt": self.blocked, "angehalten": self.stopped,
                 "aufrufe": g.calls}
