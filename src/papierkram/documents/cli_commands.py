@@ -35,6 +35,9 @@ COMMANDS = [
      "dasselbe Papier in zwei Dateien: Fassungen zeigen, suchen, verknüpfen, trennen (nichts wird gelöscht)"),
     ("dokumente nicht-aufgenommen", _P + "dokumente_nicht_aufgenommen_command:DokumenteNichtAufgenommenCommand",
      "was nicht ins Archiv kam: gescheiterte und ausgelassene Dateien, Anhänge und Ordner, mit Grund und Kosten"),
+    ("dokumente ausschliessen", _P + "dokumente_ausschliessen_command:DokumenteAusschliessenCommand",
+     "Einträge der Liste 'nicht aufgenommen' für immer ausschließen (Vorschau; mit --ja und --grund wirklich), "
+     "Vermerk ausgeschlossen.toml"),
     ("dokumente entfernen", _P + "dokumente_entfernen_command:DokumenteEntfernenCommand",
      "Dokumente wieder aus dem Archiv nehmen (Vorschau; mit --ja und --grund wirklich), Vermerk entfernt.toml"),
     ("dokumente bereich", _P + "dokumente_bereich_command:DokumenteBereichCommand",

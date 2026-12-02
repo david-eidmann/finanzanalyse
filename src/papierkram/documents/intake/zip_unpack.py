@@ -41,7 +41,9 @@ from ...core.atomic_writer import AtomicWriter
 from ..archive.provenance import Provenance
 from ..filetypes.file_category import FileCategory
 from ..filetypes.file_types import FileTypes
+from ..notfiled.excluded_sources import ExcludedSources
 from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_key import NotFiledKey
 from ..notfiled.not_filed_reason import NotFiledReason
 from .bank_statement_error import BankStatementError
 from .bank_statement_guard import BankStatementGuard
@@ -62,15 +64,18 @@ class ZipUnpack:
     END_RECORD_SPAN = 22 + 0xFFFF               # end-of-central-directory record plus the longest comment
 
     def __init__(self, staging: ZipStaging, rules: SourceRules, excluded: tuple[str, ...] = (),
-                 boilerplate: BoilerplateNames | None = None, path_check=None):
+                 boilerplate: BoilerplateNames | None = None, path_check=None,
+                 excluded_sources: ExcludedSources | None = None):
         """boilerplate: the Beipack names for this archive's source (folder walk, mail), None: not applied
         (drop zone, a file given by name, --mit-beipack); path_check: the bank folder rule (check_path
-        raises BankStatementError), None for a local archive"""
+        raises BankStatementError), None for a local archive; excluded_sources: the members Gunnar
+        excluded by their place ('dokumente ausschliessen') - entry 'ausgeschlossen', never written"""
         self.staging = staging
         self.rules = rules
         self.excluded = tuple(excluded)
         self.boilerplate = boilerplate
         self.path_check = path_check
+        self.excluded_sources = excluded_sources or ExcludedSources()
         self._folders: list[Path] = []
         self._total = 0
         self._entries = 0
@@ -129,6 +134,9 @@ class ZipUnpack:
             container.not_filed.append(NotFiledEntry.of(here, reason, self.bare(text, shown_name), name=shown_name,
                                                         size_bytes=info.file_size, same_name_index=index, path=at))
 
+        excluded = self.excluded_sources.by_key(NotFiledKey.of(here, index, at))
+        if excluded is not None:            # Gunnar excluded this member: never written, never read
+            return entry(NotFiledReason.EXCLUDED, excluded.text())
         if not name.file_name:
             return entry(NotFiledReason.UNREADABLE, f"{shown}: Eintrag {info.filename!r} hat keinen brauchbaren "
                                                     "Namen - nicht entpackt")

@@ -45,6 +45,7 @@ daten/dokumente/<jahr>/           das Archiv
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.pdf   Original, byte-identisch
   2026-11-14_beispielwerke-jahresabrechnung-strom_a3f9c2e1.md    Begleitdatei: Kopf und Abschrift
 daten/dokumente/entfernt.toml     Vermerk der entfernten Dokumente (`dokumente entfernen`, siehe „Entfernen“)
+daten/dokumente/ausgeschlossen.toml  Vermerk der ausgeschlossenen Quellen (`dokumente ausschliessen`, siehe „Ausschließen“)
 regeln/tags.toml                  Schlagwort-Katalog (committet)
 regeln/archivquellen.toml         Quellen-Regeln: Bankordner, Ausschlüsse, Mail-Absender (committet)
 ```
@@ -196,6 +197,7 @@ Textebene des PDFs, ein Scan ohne Textebene hat eine leere Abschrift.
 | Verknüpfung Dokument <-> Buchung | `document_link` (nur DB, Backup) | – |
 | Quellen, die nicht im Archiv liegen, und was die API dafür kostete | `document_not_filed`, `document_paid_failure` (nur DB; die Quellen selbst bleiben unverändert) | – (kein Spiegel: `reindex` rührt beide nicht an, siehe „Nicht aufgenommen“) |
 | Entfernte Dokumente (wer, wann, warum; hält sie vom Eingang fern) | `daten/dokumente/entfernt.toml` | – (zur Laufzeit gelesen, siehe „Entfernen“) |
+| Ausgeschlossene Quellen der Liste „nicht aufgenommen“ (wer, wann, warum; hält sie von jedem Lauf fern) | `daten/dokumente/ausgeschlossen.toml` | – (zur Laufzeit gelesen, siehe „Ausschließen“) |
 | Tag-Katalog, Beschreibungen, Beziehungen | `regeln/tags.toml` | zur Laufzeit gelesen |
 | Akten (Stammdaten) | `akten/**/akte.toml` | `contract*` |
 
@@ -685,6 +687,7 @@ einzeln, die ausgelassenen einzeln bei einem Filter oder bis 20 Stück), die Ans
 | | `bild` | Mail-Bild, das nicht verlangt (`--bilder`: „Bild (nur mit --bilder)“) oder zu klein (`--bild-min-kb`) war; GIF und ICO (fast immer Logo oder Mail-Dekoration). Ein nicht verlangtes Bild ab `--bild-min-kb` wählt seine Mail aus, die Zeile kommt dann aus dem Mail-Index, die Mail wird nicht gelesen; kleinere Bilder und GIF/ICO wählen keine Mail aus |
 | | `keine_unterlage` | Datei, die nie eine Unterlage ist (Code, Konfiguration, Programm, Schriftart, Signatur `.p7s`, Kontaktkarte, Geodaten) oder eine HTML-Seite mit weniger als 40 sichtbaren Zeichen; braucht nichts von Gunnar, kein Fehler, Exit-Code 0 (Abschnitt „Andere Dateitypen“) |
 | | `entfernt` | von Gunnar entfernt: der SHA-256 steht im Vermerk `entfernt.toml` (Abschnitt „Entfernen“); nichts gelesen, nichts gesendet, kein Fehler; der Text nennt Tag, Grund und den Befehl zum Wiederzulassen |
+| | `ausgeschlossen` | von Gunnar ausgeschlossen: der Ort (oder der Inhalt) steht im Vermerk `ausgeschlossen.toml` (Abschnitt „Ausschließen“); nicht geöffnet, nicht entpackt, nicht gesendet, nie erneut versucht (auch nicht mit `--nochmal`), kein Fehler; Text „von Gunnar ausgeschlossen am …: <Grund> - wieder zulassen: …“ |
 | | `ordnermuster` | ein ausgeschlossener Ordner (`--ohne`, `[ordner] ausschluss`; **eine** Zeile je Ordner, Typ `ordner`, mit der Zahl der Dateien darin, die nicht gelesen wurden), eine ausgeschlossene oder ignorierte Datei (`temp_*` oder Punktname, auch im Eingang und in `lokal/`: „ignoriert (versteckt oder temp_*)“, einzeln, nicht gelesen; Ordner: eine Zeile), ein Unterordner des Eingangs, eine Verknüpfung oder Junction, die ein Ordnerlauf nicht verfolgt („Verknüpfung nicht verfolgt (Ziel …) - das Ziel selbst angeben“, Typ `ordner`), oder bei `uebernehmen` alles, was die Übernahme übergeht: ignorierte Namen und Unterordner in `akten/<bereich>/<akte>/dokumente/` und `_unsortiert/` (je Unterordner eine Zeile), der `dokumente/`-Ordner einer Akte mit ungültigem Schlüssel (eine Zeile), eine Datei direkt in `akten/<bereich>/` und eine Datei oder ein Ordner neben `dokumente/` außer `akte.toml` und `*.md` |
 
 **Ohne Zeile bleiben nur diese Ausnahmen:**
@@ -707,7 +710,9 @@ vorher, was er gesammelt hat; die bereitgestellten Quellen stehen als `nicht_ver
 (wie `[[herkunft]]`: bei einer Mail Datum, Absender, Betreff, Anhang, Message-ID, Nummer im Mail-Index; sonst Pfad und
 Änderungszeit), erstes und letztes Sehen, die Zahl der **Versuche** (echte Läufe, die die Quelle unabgelegt sahen;
 Vorschauen zählen nicht), die `id` (SHA-256, nur wenn die Datei gelesen wurde: ausgelassene und nie gezogene
-Mail-Anhänge haben keine; Name und Größe kommen dann aus dem Mail-Index) und, was die API für denselben Inhalt
+Mail-Anhänge haben keine; Name und Größe kommen dann aus dem Mail-Index), den `eintrag` (SHA-256 des Schlüssels
+unten: jede Zeile hat einen, derselbe Ort immer denselben; im Text die ersten 8 Zeichen, für `dokumente
+ausschliessen`) und, was die API für denselben Inhalt
 schon gekostet hat (Aufrufe und USD aus dem Gedächtnis „Bezahlt und gescheitert“, über den SHA-256). Eine Zeile steht
 für einen Ort, nicht für einen Inhalt: der Schlüssel ist bei einer Mail `mail:<Message-ID>:<Anhang>` (ohne Message-ID
 `#<Mail-Nr>`), bei einer Datei `datei:<Pfad>`, im Eingang `eingang:<Pfad>`; bei **jeder** Art bekommt ein zweiter
@@ -738,7 +743,8 @@ nicht). Beim Schreiben löscht ein Lauf nur nach genauem Schlüssel (was er selb
 Ausblenden nach dem Ort geschieht nur beim Lesen (die Zeile bleibt in der Tabelle). So zeigt die Liste nie, was schon
 im Archiv liegt. **Veraltete Zeilen bleiben:** eine gelöschte oder umbenannte Datei oder ein
 Ordner, dessen Ausschluss entfernt wurde, steht weiter da, bis die Quelle abgelegt wird; es gibt keinen Befehl, der
-eine Zeile von Hand entfernt. Eine Zeile einer früheren Regel (etwa `dateityp` „anderer Typ“ für einen Mail-Anhang aus der
+eine Zeile von Hand entfernt. Was Gunnar nie haben will (etwa Anhänge von Phishing-Mails), schließt
+`dokumente ausschliessen` aus: die Zeile bleibt, aber als `ausgeschlossen` (ausgelassen, kein Fehler; Abschnitt „Ausschließen“). Eine Zeile einer früheren Regel (etwa `dateityp` „anderer Typ“ für einen Mail-Anhang aus der
 Zeit, als `mails` nur PDF und Bilder nahm) bekommt den heutigen Grund, sobald ein Lauf denselben Ort wieder ansieht; für
 Mails geht das gezielt mit `dokumente mails --ids <Nummern>` (die Nummern stehen in `nicht-aufgenommen --json` unter
 `herkunft.mail_id`): eine Vorschau macht aus Signaturen, Kontaktkarten und GIFs `ausgelassen`, ein echter Lauf legt die
@@ -1717,6 +1723,54 @@ papierkram dokumente entfernen --wiederzulassen <id>
 - Agenten führen `--ja` nur auf Gunnars ausdrückliche Anweisung für benannte Dokumente oder eine benannte Auswahl aus
   (`CLAUDE.md`).
 
+## Ausschließen (`papierkram dokumente ausschliessen`)
+
+Eine Quelle der Liste „nicht aufgenommen“, die nie ins Archiv soll (z. B. ZIP-Anhänge von Phishing-Mails, keine
+Unterlage), für immer ausschließen. `dokumente entfernen` kennt nur, was schon im Archiv lag; dies ist das
+Gegenstück für Quellen, die nie hineinkamen. Code: `src/papierkram/documents/notfiled/` (`ExclusionRecord`,
+`ExclusionEntry`, `ExcludedSources`), Befehl `documents/commands/dokumente_ausschliessen_command.py`.
+
+```
+papierkram dokumente ausschliessen <eintrag>… [--ja --grund TEXT]
+papierkram dokumente ausschliessen --liste
+papierkram dokumente ausschliessen --wiederzulassen <eintrag>
+```
+
+- **Auswahl:** `<eintrag>` ist der `eintrag` einer Zeile (`nicht-aufgenommen` zeigt die ersten 8 Zeichen, `--json`
+  ihn ganz) oder ihre `id` (SHA-256, wenn die Bytes gelesen wurden), jeweils ab 8 Zeichen. Ein Eintrag, der nicht
+  (mehr) auf der Liste steht, oder ein mehrdeutiger ist ein Fehler, der ihn nennt; dann wird nichts geändert. Eine
+  schon ausgeschlossene Zeile wird genannt und übergangen.
+- **Vorschau zuerst:** ohne `--ja` zeigt der Befehl je Zeile Eintrag, Name, Größe, Fundort und den bisherigen Grund;
+  es wird nichts geändert. Die letzte Zeile nennt den Befehl.
+- **`--ja` braucht `--grund TEXT`** (sonst Fehler, nichts geändert). Unter der Laufsperre:
+  1. Der **Vermerk** `daten/dokumente/ausgeschlossen.toml` bekommt je Quelle einen Eintrag `[[ausgeschlossen]]`:
+     `schluessel` (der Schlüssel der Zeile, also der Ort: `mail:<Message-ID>:<Anhang>`, `datei:<Pfad>`,
+     `eingang:<Pfad>`, ein ZIP-Mitglied mit `!/<Pfad im Archiv>`), `id` (SHA-256, nur wenn die Liste ihn kannte),
+     `name`, `groesse`, `fundort`, `grund`, `vorher_grund`, `vorher_text` (der Grund der Zeile davor),
+     `ausgeschlossen_am`, `ausgeschlossen_von`. Geschrieben über `AtomicWriter`, vor dem Ersetzen zurückgelesen.
+  2. Die Zeile steht sofort als `ausgeschlossen` (Art `ausgelassen`) auf der Liste.
+  Beim Ausschließen wird von der Quelle nichts geöffnet, entpackt oder gesendet; ein nie gezogener Mail-Anhang
+  wird auch nicht gezogen (der Schlüssel ist der Ort, nicht der Inhalt).
+- **Es kommt nicht wieder:** jeder Lauf fragt den Vermerk, bevor er eine Quelle öffnet: `dokumente mails` je
+  Anhang nach dem Ort (eine Mail, in der sonst nichts verlangt ist, wird gar nicht gelesen; wird sie für einen
+  anderen Anhang gelesen, schreibt das Mail-Modul alle Anhänge in den Bereitstellungsordner, der ausgeschlossene
+  wird ungelesen gelöscht wie jeder vom Index verworfene), ein ZIP-Archiv vor dem Entpacken (nach dem Ort, nach dem
+  Hashen auch nach dem Inhalt), ein ZIP-Mitglied vor dem Schreiben, jede andere Quelle (Eingang, schneller Eingang,
+  Dateien, Ordner, `uebernehmen`, `akten add`, Mail-Gespräche von `mailtexte` und Scans, soweit sie über den
+  Eingang laufen) vor dem Hashen nach dem Ort und danach nach dem Inhalt (dieselben Bytes an einem anderen Ort
+  bleiben auch draußen; schon Abgelegtes bleibt abgelegt). Sie steht dann als `ausgeschlossen` auf der Liste,
+  ist kein Fehler (Exit-Code 0), wird nie erneut versucht, auch nicht mit `--nochmal`, und bleibt liegen, wo sie
+  liegt. Ist der Vermerk unlesbar, bricht der Lauf ab (nichts wird aufgenommen).
+- **Für einen Mail-Anhang** gilt der Ausschluss nur diesem Anhang, nicht der ganzen Mail (außer die Zeile ist ein
+  Mail-Gespräch von `mailtexte`).
+- **`--liste`** zeigt den Vermerk: was wann von wem warum ausgeschlossen wurde und ob es wieder zugelassen ist.
+- **Weg zurück:** `--wiederzulassen <eintrag>` (ab 8 Zeichen) markiert den Eintrag mit `wieder_zugelassen_am` und
+  `_von`; er bleibt als Geschichte stehen, hält die Quelle aber nicht mehr fern, und die Zeile bekommt ihren
+  früheren Grund zurück. Der nächste Lauf, der die Quelle sieht, behandelt sie normal.
+- **Sicherung:** der Vermerk liegt neben `entfernt.toml` im Archivordner und wird mit ihm gesichert
+  (`backup run`, `docs/backup.md`); `DocumentStore` übergeht ihn beim Lesen der Jahresordner.
+- Agenten führen `--ja` nur auf Gunnars ausdrückliche Anweisung für benannte Einträge aus (`CLAUDE.md`).
+
 ## Kommandos
 
 | Kommando | Zweck |
@@ -1742,6 +1796,7 @@ papierkram dokumente entfernen --wiederzulassen <id>
 | `dokumente akte <ref> <bereich/akte> [--entfernen]` | Dokument einer Akte zuordnen oder lösen; warnt bei unbekannter Akte |
 | `dokumente reindex [--pruefen] [--json]` | Index aus den Begleitdateien neu aufbauen, Unstimmigkeiten melden; mit `--pruefen` Exit-Code 1 bei Problemen |
 | `dokumente entfernen <ref>… [--mail-adresse A]… [--ja --grund TEXT]`, `--liste`, `--wiederzulassen <id>` | Dokumente wieder aus dem Archiv nehmen (ohne `--ja` nur Vorschau), Vermerk `entfernt.toml` zeigen, wieder zulassen (siehe „Entfernen“) |
+| `dokumente ausschliessen <eintrag>… [--ja --grund TEXT]`, `--liste`, `--wiederzulassen <eintrag>` | Quellen der Liste „nicht aufgenommen“ für immer ausschließen (ohne `--ja` nur Vorschau), Vermerk `ausgeschlossen.toml` zeigen, wieder zulassen (siehe „Ausschließen“) |
 | `dokumente bereich <ref> [<kürzel> [text…]] [--offen \| --kein]` | Bereich (Trennzettel-Kürzel und Text) eines Dokuments zeigen, von Hand setzen, als offen markieren oder entfernen (`docs/scan.md`) |
 | `scan lauf`, `scan stand`, `scan trennen\|verbinden\|seite\|trenner` | Scan-Stapel zu Dokumenten, Bilanz und Korrekturen (`docs/scan.md`, nicht hier) |
 | `akten add <datei> --akte K\|_unsortiert [--art A] [--datum D] [--titel T] [--from-inbox] [--verschieben] [--lokal] [--modell ID]` | wie `intake` für eine Datei, mit Akte (`docs/akten.md`) |

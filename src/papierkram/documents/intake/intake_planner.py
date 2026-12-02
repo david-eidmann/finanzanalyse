@@ -1,5 +1,9 @@
 """The read-only first pass of the intake, per source in the given order:
 
+0. its place is on the exclusion record (Intake.excluded_sources: Gunnar excluded it with 'dokumente
+   ausschliessen') -> left out before the file is opened or hashed, 'ausgeschlossen' on the list
+   (ExcludedSourceError); after hashing the same for an excluded content (not for one already in
+   the store);
 1. hash -> already in the store? ("schon im Archiv", no call; its place of discovery is recorded in
    the second pass); else on the removal record (RemovalRecord: Gunnar removed that content) -> left
    out on purpose, 'entfernt' on the list 'nicht aufgenommen' (RemovedDocumentError);
@@ -64,6 +68,7 @@ from ..transcription.output_limit import OutputLimit
 from ..transcription.page_ranges import PageRanges
 from .bank_statement_error import BankStatementError
 from .cost_estimate import CostEstimate
+from .excluded_source_error import ExcludedSourceError
 from .failure_reason import FailureReason
 from .file_inspection import FileInspection
 from .intake_error import IntakeError
@@ -118,6 +123,10 @@ class IntakePlanner:
                                   private_name=source.private_name)
         p = PlannedSource(source, result, index=index)
         try:
+            excluded = intake.excluded_sources()
+            place = excluded.by_key(source.not_filed(NotFiledReason.EXCLUDED, "").source_key)
+            if place is not None:           # Gunnar excluded this source: not even hashed
+                raise ExcludedSourceError(source.path.name, place)
             if not source.path.is_file():
                 raise IntakeError(f"{source.path.name}: Datei nicht gefunden")
             result.size_bytes = source.path.stat().st_size
@@ -125,6 +134,9 @@ class IntakePlanner:
             p.existing = intake.store.find(p.sha256)
             if p.existing is not None:
                 return p
+            content = excluded.by_sha(p.sha256)
+            if content is not None:         # the content of a source Gunnar excluded, found at another place
+                raise ExcludedSourceError(source.path.name, content)
             removed = self._removed().get(p.sha256)
             if removed is not None:         # Gunnar took this content out of the archive: left out
                 result.removed = True

@@ -11,7 +11,7 @@ Code: `src/papierkram/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt „Ba
 | `state.toml` (was das Programm sich merkt: Kennung des Cloud-Ordners; ältere Sicherungen haben sie nicht) | `state-JJJJ-MM-TT.toml` | `db\state-JJJJ-MM-TT.toml.age` |
 | Rohdateien `daten\bank\…` | – (liegen ja schon in `daten\`) | `bank\<SHA-256>.age`, je Inhalt einmal |
 | Verzeichnis der Rohdateien | – | `bank_manifest.json.age` (Pfad → SHA-256, Größe, Datum, `missing_since`, `replaced`) |
-| Dokumentenarchiv `daten\dokumente\…` (Originale und Begleitdateien, `docs/archiv.md`) | – (liegen ja schon in `daten\`) | `dokumente\<SHA-256>.age`, je Inhalt einmal |
+| Dokumentenarchiv `daten\dokumente\…` (Originale und Begleitdateien, die Vermerke `entfernt.toml` und `ausgeschlossen.toml`, `docs/archiv.md`) | – (liegen ja schon in `daten\`) | `dokumente\<SHA-256>.age`, je Inhalt einmal |
 | Verzeichnis des Archivs | – | `dokumente_manifest.json.age` (wie das Bank-Manifest; Pfade relativ zu `daten\dokumente`) |
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
 | Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `state.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |

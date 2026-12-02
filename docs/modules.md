@@ -98,7 +98,7 @@ Das Modul `automation` liefert über `automation/cli_commands.py` das Kommando `
 (`SourceCollector.quick()`/`bank_inbox()`). Seine Tests liegen in `tests/automation/`.
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
-`dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `dubletten`, `transkribieren`, `uebernehmen`, `einstufen`, `einstufung`, `liste`, `zeige`, `suche`,
+`dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `ausschliessen`, `dubletten`, `transkribieren`, `uebernehmen`, `einstufen`, `einstufung`, `liste`, `zeige`, `suche`,
 `fristen`, `tag`, `tags`, `akte`, `reindex`, `entfernen`, `bereich`) und die Gruppe `scan` (`lauf`, `stand`, `trennen`, `verbinden`, `seite`, `trenner`). `dubletten` ist ein Kommando mit Unterwort als Argument
 (`liste`, `suchen`, `verknuepfen`, `trennen`), wie `tag`/`tags`. `tag` und `tags` sind Kommandos, keine Gruppen (ein Pfad kann nicht beides sein): ihre
 Unterkommandos `add`/`remove` bzw. `umbenennen` sind Argumente.

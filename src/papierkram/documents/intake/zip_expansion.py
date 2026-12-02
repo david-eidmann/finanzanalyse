@@ -26,7 +26,11 @@ so nothing outside the staging is ever deleted because of a member (the staging 
 An archive for the API below a bank folder ([ordner] bankunterlagen) or a mixed one ([ordner]
 bankunterlagen_gemischt: a ZIP is no checkable text PDF) is refused as a whole with the bank rule's own
 text (path_check), before it is opened: its members would lie in the staging, where the folder rule no
-longer sees them."""
+longer sees them.
+
+An archive Gunnar excluded ('dokumente ausschliessen', by its place or its content) is refused as a
+whole without being unpacked ('ausgeschlossen', ausgelassen); an excluded member is not written
+(ZipUnpack)."""
 from __future__ import annotations
 
 import logging
@@ -34,6 +38,8 @@ import logging
 from ...core.file_hash import FileHash
 from ..filetypes.file_category import FileCategory
 from ..filetypes.file_types import FileTypes
+from ..notfiled.excluded_sources import ExcludedSources
+from ..notfiled.exclusion_entry import ExclusionEntry
 from ..notfiled.not_filed_reason import NotFiledReason
 from .bank_statement_error import BankStatementError
 from .boilerplate_names import BoilerplateNames
@@ -49,13 +55,16 @@ log = logging.getLogger("papierkram.documents.intake")
 
 class ZipExpansion:
     def __init__(self, staging: ZipStaging, rules: SourceRules, excluded: tuple[str, ...] = (),
-                 path_check=None):
+                 path_check=None, excluded_sources: ExcludedSources | None = None):
         """excluded: the run's --ohne patterns; path_check: the bank rule's folder check (BankStatementGuard
-        or BankRule: check_path raises BankStatementError) - None only in tests that need no bank folder"""
+        or BankRule: check_path raises BankStatementError) - None only in tests that need no bank folder;
+        excluded_sources: what Gunnar excluded (Intake.excluded_sources) - an excluded archive is not
+        unpacked (by its place before it is hashed, by its content after), an excluded member not written"""
         self.staging = staging
         self.rules = rules
         self.excluded = tuple(excluded)
         self.path_check = path_check
+        self.excluded_sources = excluded_sources or ExcludedSources()
 
     @staticmethod
     def is_archive(source: IntakeSource) -> bool:
@@ -77,6 +86,9 @@ class ZipExpansion:
         return result
 
     def _container(self, source: IntakeSource, boilerplate: BoilerplateNames | None) -> ZipContainer:
+        excluded = self.excluded_sources.by_key(source.not_filed(NotFiledReason.EXCLUDED, "").source_key)
+        if excluded is not None:
+            return self._excluded(source, excluded)
         if not source.local and self.path_check is not None:
             try:
                 self.path_check.check_path(source.path)
@@ -90,7 +102,18 @@ class ZipExpansion:
             text = f"{source.path.name}: ZIP-Archiv nicht lesbar ({e.strerror or type(e).__name__})"
             return ZipContainer(source, refusal=source.not_filed(NotFiledReason.UNREADABLE,
                                                                  ZipUnpack.bare(text, source.path.name)), reason=text)
+        excluded = self.excluded_sources.by_sha(sha256)
+        if excluded is not None:
+            return self._excluded(source, excluded)
         path_check = None if source.local else self.path_check
-        container = ZipUnpack(self.staging, self.rules, self.excluded, boilerplate, path_check).run(source)
+        container = ZipUnpack(self.staging, self.rules, self.excluded, boilerplate, path_check,
+                              self.excluded_sources).run(source)
         container.sha256 = sha256
         return container
+
+    @staticmethod
+    def _excluded(source: IntakeSource, entry: ExclusionEntry) -> ZipContainer:
+        """an archive Gunnar excluded: refused as a whole, nothing of it unpacked (ausgelassen, not a failure)"""
+        text = entry.text()
+        return ZipContainer(source, refusal=source.not_filed(NotFiledReason.EXCLUDED, text),
+                            reason=f"{source.original_name}: {text}")

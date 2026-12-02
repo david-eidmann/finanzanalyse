@@ -12,6 +12,7 @@ from ...mail.mail_extractor import MailExtractor
 from ...mail.search_hit import SearchHit
 from ..archive.provenance import Provenance
 from ..notfiled.not_filed_entry import NotFiledEntry
+from ..notfiled.not_filed_key import NotFiledKey
 from ..notfiled.not_filed_reason import NotFiledReason
 
 
@@ -46,6 +47,11 @@ class MailAttachmentPlace:
             seen[name] = seen.get(name, 0) + 1
             keys.append((name, seen[name]))
         return keys
+
+    def source_keys(self) -> list[str]:
+        """per attachment of the hit (same order as hit.attachments): its key on the list (NotFiledKey) -
+        the key an entry of entries() gets"""
+        return [NotFiledKey.of(self.provenance(name), index) for name, index in self.keys()]
 
     def entries(self, reasons: list[tuple[NotFiledReason, str] | None]) -> list[NotFiledEntry]:
         """per attachment of the hit (same order as hit.attachments): None (no entry) or (reason, text)"""

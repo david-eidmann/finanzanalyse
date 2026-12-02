@@ -6,7 +6,8 @@ does not select (live, UnselectedMailRun; they are never on the list) with the c
 (JSON 'mailtexte_nicht_ausgewaehlt', null without a mail index).
 
 Text: the counts per kind and reason (with the code for --grund), then the failed sources one by one
-(name, reason, where found, how often seen, what the API calls for it cost); the left-out ones one by
+(name, reason, where found, how often seen, what the API calls for it cost, the 'eintrag' handle that
+'dokumente ausschliessen' takes); the left-out ones one by
 one when a filter is given or when there are at most LEFT_OUT_SHOWN, else the hint how to list them -
 so every entry is reachable by name. --json: everything (counts, entries with all fields)."""
 from __future__ import annotations
@@ -109,5 +110,6 @@ class DokumenteNichtAufgenommenCommand(Command):
                          + f", {CostEstimate.text(e.paid_usd)}")
         if e.sha256:
             facts.append(f"id {e.sha256[:8]}")
+        facts.append(f"eintrag {e.handle[:8]}")       # for 'dokumente ausschliessen'
         lines.append("      " + "; ".join(f for f in facts if f))
         return lines

@@ -14,9 +14,13 @@ Two sources of the same place (two attachments of the same name in one mail, two
 archive whose paths are equal or differ only in case): the caller counts them in their order (the
 mail's attachment list - the index's 'position' order -, the archive's member list); the first keeps
 the plain key, the n-th gets '#<n>' appended (same_name_index) - for every kind, so the one that got
-in never takes the row of the one that did not."""
+in never takes the row of the one that did not.
+
+handle(key): the short handle of a place for commands ('eintrag' in JSON, 'dokumente ausschliessen'):
+the SHA-256 of the key's text - every row has one, also a mail attachment that was never read."""
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -24,6 +28,11 @@ from ..archive.provenance import Provenance
 
 
 class NotFiledKey:
+    @staticmethod
+    def handle(source_key: str) -> str:
+        """64 hex characters, the same for the same place in every run"""
+        return hashlib.sha256(source_key.encode("utf-8")).hexdigest()
+
     @staticmethod
     def of(provenance: Provenance, same_name_index: int = 1, path: Path | None = None) -> str:
         """path: where the source lies (used for 'eingang', whose provenance has only the name)"""

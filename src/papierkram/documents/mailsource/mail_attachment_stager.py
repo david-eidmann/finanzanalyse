@@ -1,6 +1,11 @@
 """Turns one selected mail into intake sources, one mail at a time (only that mail's bytes are read;
 its attachments go to disk, never all into memory):
 
+first, an attachment Gunnar excluded ('dokumente ausschliessen', by its place: ExcludedSources.by_key of
+   the key MailAttachmentPlace builds) -> listed as 'ausgeschlossen' first, counted as skipped, never
+   wanted: a mail with nothing else wanted is not read at all; when the mail is read for another
+   attachment, the extractor writes it to staging with the rest and it is deleted unread (as every
+   attachment the index judged unwanted);
 0. a mail from or to a shared mailbox ([mail] ohne_adresse, AddressExclusion on the mail's addresses
    from the index - sender, To, Cc: MailRepository.addresses_by_key, one query per run) -> nothing read, own counter; its wanted attachments (boilerplate included) are listed
    as 'absender' naming the address - also with --lokal and --ids;
@@ -42,6 +47,7 @@ from ..documents_error import DocumentsError
 from ..intake.intake_source import IntakeSource
 from ..intake.source_collector import SourceCollector
 from ..mail_inbox_item import MailInboxItem
+from ..notfiled.excluded_sources import ExcludedSources
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
 from .address_exclusion import AddressExclusion
@@ -56,13 +62,15 @@ log = logging.getLogger("papierkram.documents.mailsource")
 
 
 class MailAttachmentStager:
+    EXCLUDED = "von Gunnar ausgeschlossen"         # the verdict (and skip reason) of an excluded attachment
     MISSING = ("nicht in der Mail gefunden - die Mail hat sich seit dem Mail-Index geändert; "
                "'papierkram mail index' ausführen und erneut starten")
 
     def __init__(self, extractor: MailExtractor, staging: MailStaging, attachment_filter: AttachmentFilter,
                  exclusion: SenderExclusion, collector: SourceCollector, report: MailRunReport,
                  addresses: AddressExclusion = AddressExclusion(()),
-                 mail_addresses: dict[str, set[str]] | None = None):
+                 mail_addresses: dict[str, set[str]] | None = None,
+                 excluded_sources: ExcludedSources | None = None):
         self.extractor = extractor
         self.staging = staging
         self.filter = attachment_filter
@@ -71,12 +79,18 @@ class MailAttachmentStager:
         self.report = report
         self.addresses = addresses
         self.mail_addresses = mail_addresses or {}     # message key -> sender, To, Cc (addresses_by_key)
+        self.excluded_sources = excluded_sources or ExcludedSources()
 
     def stage(self, hit: SearchHit) -> list[IntakeSource]:
         report = self.report
-        verdicts = [self.filter.reason(a["filename"], a["content_type"], a["size"]) for a in hit.attachments]
-        wanted = verdicts.count(None)
         place = MailAttachmentPlace(hit)
+        excluded = [self.excluded_sources.by_key(key) for key in place.source_keys()]
+        verdicts = [self.EXCLUDED if x is not None else self.filter.reason(a["filename"], a["content_type"], a["size"])
+                    for a, x in zip(hit.attachments, excluded)]
+        if any(excluded):       # listed once, before anything else; never wanted, so never read
+            report.skip(self.EXCLUDED, verdicts.count(self.EXCLUDED))
+            self._left_out(place, [(NotFiledReason.EXCLUDED, x.text()) if x is not None else None for x in excluded])
+        wanted = verdicts.count(None)
         address = self.addresses.match(self.mail_addresses.get(hit.message_id, {hit.from_addr}))
         if address:
             report.mails_address_excluded += 1
@@ -93,9 +107,10 @@ class MailAttachmentStager:
         for attachment, reason in zip(hit.attachments, verdicts):
             if reason == AttachmentFilter.BOILERPLATE:
                 report.boilerplate.append(self._boilerplate_name(attachment["filename"], hit.id))
-            elif reason is not None:
+            elif reason is not None and reason != self.EXCLUDED:
                 report.skip(reason)
-        self._left_out(place, [None if v is None else self.filter.not_filed(place.name(a), a["content_type"], v)
+        self._left_out(place, [None if v is None or v == self.EXCLUDED
+                               else self.filter.not_filed(place.name(a), a["content_type"], v)
                                for a, v in zip(hit.attachments, verdicts)])
         if not wanted:
             report.mails_without += 1

@@ -32,6 +32,7 @@ class NotFiledReason(enum.Enum):
     NOT_PAPERWORK = ("keine_unterlage", "ausgelassen",
                      "keine Unterlage (Programm-, Code-, Hilfsdatei oder Mail-Dekoration)")
     REMOVED = ("entfernt", "ausgelassen", "von Gunnar entfernt (dokumente entfernen)")
+    EXCLUDED = ("ausgeschlossen", "ausgelassen", "von Gunnar ausgeschlossen (dokumente ausschliessen)")
 
     def __new__(cls, code: str, kind: str, label: str):
         member = object.__new__(cls)

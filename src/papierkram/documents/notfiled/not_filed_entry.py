@@ -100,13 +100,18 @@ class NotFiledEntry:
     def failed(self) -> bool:
         return self.kind == NotFiledReason.FAILED
 
+    @property
+    def handle(self) -> str:
+        """the handle of its place (NotFiledKey.handle; JSON 'eintrag')"""
+        return NotFiledKey.handle(self.source_key)
+
     def where(self) -> str:
         """where it was found, one German line"""
         return self.provenance.line()
 
     def to_dict(self) -> dict:
         day = lambda d: d.isoformat() if d else None
-        return {"schluessel": self.source_key, "id": self.sha256 or None, "name": self.name,
+        return {"schluessel": self.source_key, "eintrag": self.handle, "id": self.sha256 or None, "name": self.name,
                 "groesse": self.size_bytes, "typ": self.file_type, "art": self.kind, "grund": self.reason.code,
                 "grund_text": self.reason.label, "text": self.reason_text, "herkunft": self.provenance.to_dict(),
                 "zuerst_gesehen": day(self.first_seen), "zuletzt_gesehen": day(self.last_seen),

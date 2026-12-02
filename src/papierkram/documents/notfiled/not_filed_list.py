@@ -10,7 +10,10 @@ Never by a place of discovery alone (a mail place can name two attachments of th
 without sha256 whose place got in is only hidden by NotFiledListing, under its stricter rule.
 
 The entries of one call are unique by key (the last one wins). Called at the end of an intake or mail
-run; the caller holds the archive run lock."""
+run; the caller holds the archive run lock.
+
+relabel(): sets the reason of existing rows by key (kind from the reason; seen, tries and place kept) -
+'dokumente ausschliessen' marks an excluded row at once and puts its old reason back on the way back."""
 from __future__ import annotations
 
 import datetime as dt
@@ -18,6 +21,7 @@ from typing import Iterable
 
 from ..archive.provenance import Provenance
 from .not_filed_entry import NotFiledEntry
+from .not_filed_reason import NotFiledReason
 
 
 class NotFiledList:
@@ -45,6 +49,18 @@ class NotFiledList:
                                 [(k,) for k in dict.fromkeys(archived_keys)])
             self.db.execute(f"DELETE FROM {self.TABLE} WHERE sha256 <> '' "
                             "AND sha256 IN (SELECT sha256 FROM document)")
+
+    def relabel(self, changes: Iterable[tuple[str, NotFiledReason, str]], only: NotFiledReason | None = None) -> int:
+        """changes: (source_key, reason, reason_text); a key without a row is skipped; only: change a row
+        only while it has this reason; returns the rows changed"""
+        changed = 0
+        extra, params = ("AND reason = ?", (only.code,)) if only is not None else ("", ())
+        with self.db.transaction():
+            for key, reason, text in changes:
+                cursor = self.db.execute(f"UPDATE {self.TABLE} SET kind = ?, reason = ?, reason_text = ? "
+                                         f"WHERE source_key = ? {extra}", (reason.kind, reason.code, text, key, *params))
+                changed += cursor.rowcount
+        return changed
 
     @staticmethod
     def _row(e: NotFiledEntry, today: dt.date, tries: int) -> tuple:

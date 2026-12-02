@@ -27,6 +27,8 @@ Repo-Ordner behält seinen alten Namen).
   ändern den Plan und ersetzen ein schon abgelegtes Dokument im Archiv: nur auf Gunnars Wort, nie ein Gruppieren von sich aus.
 - **`dokumente entfernen --ja`** (löscht Original und Begleitdatei aus dem Archiv) nur auf Gunnars ausdrückliche
   Anweisung für benannte Dokumente oder eine benannte Auswahl; vorher die Vorschau (ohne `--ja`) zeigen.
+- **`dokumente ausschliessen --ja`** (hält eine Quelle der Liste „nicht aufgenommen“ für immer fern) nur auf Gunnars
+  ausdrückliche Anweisung für benannte Einträge; vorher die Vorschau (ohne `--ja`) zeigen.
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im

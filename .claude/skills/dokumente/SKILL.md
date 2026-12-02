@@ -93,6 +93,11 @@ Bankregel abgelehnte Gespräche (`bankunterlage`, nur mit `--lokal` und auf sein
    (offene Fristen und „bleibt, weil auch aus …“ nennen), dann auf sein Wort `… --ja --grund "<sein Grund>"`. Was so
    entfernt wurde, lässt der Eingang danach aus (Grund `entfernt`; auch `dokumente mailtexte` nimmt dieses Gespräch samt Zuwachs nicht mehr); zurück nur auf sein Wort mit
    `papierkram dokumente entfernen --wiederzulassen <id>` (`--liste` zeigt den Vermerk).
+   **Ausschließen**, was nie ins Archiv soll (z. B. Anhänge von Phishing-Mails auf der Liste „nicht aufgenommen“), nur wenn
+   Gunnar es für benannte Einträge verlangt: erst die Vorschau `papierkram dokumente ausschliessen <eintrag>…` zeigen (der
+   `eintrag` steht in `nicht-aufgenommen`, ganz in `--json`), dann auf sein Wort `… --ja --grund "<sein Grund>"`. Kein Lauf
+   öffnet die Quelle danach mehr (Grund `ausgeschlossen`, kein Fehler); zurück nur auf sein Wort mit
+   `papierkram dokumente ausschliessen --wiederzulassen <eintrag>` (`--liste` zeigt den Vermerk).
 9. **Bericht** (unten). Importe sichern selbst; sonst nichts weiter anstoßen.
 
 ## Ein Scan-Stapel liegt im Eingang

@@ -66,7 +66,8 @@ class MailArchiveRun:
             staging = stack.enter_context(MailStaging(self.ctx.data_dir))
             stager = MailAttachmentStager(MailExtractor(search, MessageReader(index)), staging, self.filter,
                                           self.exclusion, self.collector, report, self.addresses,
-                                          MailRepository(index).addresses_by_key(h.message_id for h in hits))
+                                          MailRepository(index).addresses_by_key(h.message_id for h in hits),
+                                          self.intake.excluded_sources())
             if hits:
                 self._say(f"Gunnar, ich lese die Anhänge aus {len(hits)} Mail(s) nach {staging.path} "
                           "(beim ersten Lauf über alle Finanzmails dauert das einige Minuten) ...")

@@ -18,6 +18,7 @@ from ...core.atomic_writer import AtomicWriter
 from ...core.data_dir import DataDir
 from ...core.file_hash import FileHash
 from ...core.ignored_file_name import IgnoredFileName
+from ..notfiled.exclusion_record import ExclusionRecord
 from ..removal.removal_record import RemovalRecord
 from .archive_problem import ArchiveProblem
 from .archive_store_error import ArchiveStoreError
@@ -34,6 +35,8 @@ log = logging.getLogger("papierkram.documents.archive.store")
 
 
 class DocumentStore:
+    RECORDS = (RemovalRecord.FILE_NAME, ExclusionRecord.FILE_NAME)     # files that live next to the year folders
+
     def __init__(self, data_dir: DataDir):
         self.data_dir = data_dir
         self.root = data_dir.documents
@@ -59,8 +62,8 @@ class DocumentStore:
         if not self.root.is_dir():
             return result
         for entry in sorted(self.root.iterdir()):
-            if self._skip(entry, result) or (entry.name == RemovalRecord.FILE_NAME and entry.is_file()):
-                continue        # the removal record lives here, next to the year folders
+            if self._skip(entry, result) or (entry.name in self.RECORDS and entry.is_file()):
+                continue        # the removal and exclusion records live here, next to the year folders
             if entry.is_dir() and len(entry.name) == 4 and entry.name.isdigit():
                 self._list_year(entry, result)
             else:

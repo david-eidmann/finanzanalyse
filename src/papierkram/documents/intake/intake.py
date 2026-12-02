@@ -21,6 +21,10 @@ hits Gunnar's private name list (PrivateNames, settings.toml [privat] nur_lokal)
 never reaches the API, and is named as its own group (IntakeSource/IntakeFileResult.private_name). The
 content of a file is not checked against the list.
 
+A source Gunnar excluded ('dokumente ausschliessen', ExclusionRecord: by its place before it is opened,
+by its content once hashed) is left out at the first point that sees it - not unpacked, not read, not
+sent, never retried (excluded_sources; 'ausgeschlossen' on the list, not a failure).
+
 Every run ends by recording the sources it did not archive on the list 'nicht aufgenommen' -
 the callers' pre-intake drops (left_out) and its own results - in a finally (NotFiledRun).
 
@@ -68,6 +72,8 @@ from ..archive.archive_repository import ArchiveRepository
 from ..archive.archive_session import ArchiveSession
 from ..archive.deadline_list import DeadlineList
 from ..archive.document_store import DocumentStore
+from ..notfiled.excluded_sources import ExcludedSources
+from ..notfiled.exclusion_record import ExclusionRecord
 from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
 from ..notfiled.paid_failures import PaidFailures
@@ -148,8 +154,17 @@ class Intake:
         self.guard = BankRule(BankStatementGuard(self.rules), self.bank_copies)     # the bank rule of every type
         self.paid_failures = PaidFailures(ctx.database)
         self.private_names = PrivateNames.from_config(ctx.config)    # file names on the list stay local
+        self._excluded: ExcludedSources | None = None
         self._output_tokens_limit: int | None = None
         self._transcribers: dict[bool, Transcriber] = {}
+
+    def excluded_sources(self) -> ExcludedSources:
+        """the sources Gunnar excluded (ExclusionRecord, 'dokumente ausschliessen'), read once: every path
+        of the intake asks it before it opens a source - the mail stager per attachment, ZipExpansion
+        per archive and member, the planner per source; an unreadable record raises (fail closed)"""
+        if self._excluded is None:
+            self._excluded = ExclusionRecord(self.ctx.data_dir).blocking()
+        return self._excluded
 
     # --- run -----------------------------------------------------------------------------------------
     def run_lock(self) -> contextlib.AbstractContextManager:
@@ -177,7 +192,8 @@ class Intake:
             stack.enter_context(self.run_lock())
             staging = stack.enter_context(ZipStaging(self.ctx.data_dir))   # gone after the run, whatever happens
             try:
-                zips = ZipExpansion(staging, self.rules, excluded, self.guard).expand(sources, boilerplate_names)
+                zips = ZipExpansion(staging, self.rules, excluded, self.guard,
+                                    self.excluded_sources()).expand(sources, boilerplate_names)
                 originals: dict[int, IntakeSource] = {}
                 sources = self._private_sources(zips.sources, originals)
                 not_filed.add(zips.not_filed, [c.source.not_filed(FailureReason.NOT_TRIED, "").source_key
