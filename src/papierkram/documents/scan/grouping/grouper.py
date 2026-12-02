@@ -59,7 +59,11 @@ class Grouper:
         views = PageView.all(places)
         frozen = {p: d for d in plan.documents if d.frozen for p in d.pages}
         self.report.frozen_documents = sum(1 for d in plan.documents if d.frozen)
-        markers, offerable, separators = self._classify(views, plan, frozen)
+        # a duplicate the grouping found of a page that is frozen now (filed / by hand) stays a duplicate: offered
+        # again, the model would see its original only as a marker line and make it a document of its own
+        kept = {d.page: d for d in plan.dispositions.values()
+                if d.kind == "dublette" and not d.by_hand and d.duplicate_of in frozen}
+        markers, offerable, separators = self._classify(views, plan, frozen, kept)
         slip_sides = self._slip_sides(views, plan, separators)
         separators |= slip_sides
         offerable -= slip_sides
@@ -73,7 +77,7 @@ class Grouper:
             documents += docs
             unplaced.update(pages)
             duplicates.update(dups)
-        return self._plan(plan, views, documents, unplaced, duplicates, slip_sides), self.report
+        return self._plan(plan, views, documents, unplaced, duplicates, slip_sides, kept), self.report
 
     @staticmethod
     def _slip_sides(views: list[PageView], plan: ScanPlan, separators: set[str]) -> set[str]:
@@ -93,7 +97,8 @@ class Grouper:
         return sides
 
     # ---- 1. local pre-work
-    def _classify(self, views: list[PageView], plan: ScanPlan, frozen: dict):
+    def _classify(self, views: list[PageView], plan: ScanPlan, frozen: dict, kept: dict | None = None):
+        kept = kept or {}
         markers, offerable, separators, seen = {}, set(), set(), set()
         for view in views:
             disposition = plan.disposition(view.hash)
@@ -110,6 +115,9 @@ class Grouper:
             elif view.hash in frozen:
                 document = next(d for d in plan.documents if view.hash in d.pages)
                 markers[view.hash] = f"gehört schon zu {document.ref} ({'abgelegt' if document.filing else 'von Hand'})"
+            elif view.hash in kept:
+                document = frozen[kept[view.hash].duplicate_of]
+                markers[view.hash] = f"Dublette einer Seite von {document.ref} (schon entschieden)"
             elif manual in ("leer", "sichtschutz", "dublette", "unklar"):
                 markers[view.hash] = f"von Hand entschieden: {manual}"
             elif kind in ("leer", "leer_sicher"):
@@ -165,7 +173,8 @@ class Grouper:
         return set() if offered[0].ref in held else held
 
     # ---- 4. the new plan
-    def _plan(self, old: ScanPlan, views, documents, unplaced, duplicates, slip_sides=frozenset()) -> ScanPlan:
+    def _plan(self, old: ScanPlan, views, documents, unplaced, duplicates, slip_sides=frozenset(),
+              kept: dict | None = None) -> ScanPlan:
         by_ref = {v.ref: v for v in views}
         plan = ScanPlan(documents=[d for d in old.documents if d.frozen], separators=old.separators.values(),
                         dispositions=[d for d in old.dispositions.values() if d.by_hand], next_nr=old.next_nr)
@@ -187,6 +196,7 @@ class Grouper:
                                            date=answered.date, missing=answered.missing, expected=answered.expected,
                                            note=note, confidence=answered.confidence, header_key=header))
         decided = [(page, "trenner", "", "andere Seite eines Trennzettels") for page in sorted(slip_sides)]
+        decided += [(d.page, "dublette", d.duplicate_of, d.reason) for d in (kept or {}).values()]
         decided += [(by_ref[ref].hash, "dublette", by_ref[of].hash, reason) for ref, (of, reason) in duplicates.items()]
         decided += [(by_ref[ref].hash, "unklar", "", reason) for ref, reason in unplaced.items()]
         for page, kind, of, reason in decided:

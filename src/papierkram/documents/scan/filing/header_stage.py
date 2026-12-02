@@ -26,7 +26,12 @@ pseudonymised like every header-only call (ClaudeTranscriber: terms of [pseudony
 placeholders); the bank check stays in front. A header built locally for the name list is then not final:
 every document whose entry is such a one - also a FILED one (catch-up: redo_private) - gets the call; the new
 entry is marked replaces_private, and the filing stage updates the filed document's header (FiledHeaderUpdate).
-A header built locally for the bank reason stays. private_catch_up() lists the filed ones for the preview.
+A header built locally for the bank reason stays.
+A FILED document whose transcript changed since its header was made (the entry's text_sha256 differs from the
+pages' transcript now - e.g. a tie-break 'Drittlesung' settled a number) is treated like a new one: the checks
+in front, then one header call (or the local header); its new entry is marked update_filed and the filing stage
+rewrites the archived sidecar's transcript and header in place (FiledHeaderUpdate). filed_redo() decides both
+reasons; filed_catch_up() lists them for the preview. A filed document Gunnar removed (no path) is never asked.
 An answer naming a protected term the call did not send is stored; the stage counts it as a notice."""
 from __future__ import annotations
 
@@ -73,6 +78,7 @@ class _Job:
     request: TranscriptionRequest
     estimate: Decimal
     replaces_private: bool = False      # the document's header was built locally for the private name list
+    update_filed: bool = False          # the document is filed: its sidecar takes the new header (FiledHeaderUpdate)
 
 
 class HeaderStage:
@@ -119,10 +125,14 @@ class HeaderStage:
         classification = ClassificationRules.load(self.rc.ctx)
         jobs = []
         for doc in view.plan.documents:
-            redo = self.redo_private(doc)
-            if doc.filing is not None and doc.filing.current and not redo:
+            filed = doc.filing is not None and doc.filing.current
+            reason = self.filed_redo(view, doc) if filed else ""
+            if filed and not reason:
                 self.report.counts["abgelegt"] += 1
                 continue
+            redo = reason == self.PRIVATE
+            if reason == self.CHANGED:
+                self.report.count("abgelegt, Abschrift geändert", doc.ref, "neuer Kopf, dann Begleitdatei erneuert")
             pages = view.pages(doc)
             if not len(pages):
                 self.report.count("ohne Seiten", doc.ref, "keine gültige Seite im Plan")
@@ -138,8 +148,9 @@ class HeaderStage:
             key = self.cache.key(pages.hashes, model, text_sha)
             cached = self.cache.get(key)
             if cached is not None and not cached.bank:
-                if redo and not cached.replaces_private:      # the filing stage must still update the filed one
-                    self.cache.put(key, replace(cached, replaces_private=True))
+                if filed and not cached.update_filed:          # the filing stage must still update the filed one
+                    self.cache.put(key, replace(cached, update_filed=True,
+                                                replaces_private=cached.replaces_private or redo))
                 self.report.counts["schon im Cache"] += 1
                 self._use(view, doc, key)
                 continue
@@ -152,33 +163,48 @@ class HeaderStage:
             if refusal:
                 if cached is None or (self.to_api and cached.private):
                     local = LocalTranscriber().transcribe(request)
-                    entry = HeaderEntry.of_result(local, pages.hashes, self._now(), text_sha, bank=refusal)
+                    entry = HeaderEntry.of_result(local, pages.hashes, self._now(), text_sha, bank=refusal,
+                                                  update_filed=filed)
                     self.cache.put(key, entry)
+                elif filed and not cached.update_filed:
+                    self.cache.put(key, replace(cached, update_filed=True))
                 self._use(view, doc, key)
                 self.report.count("privat: Kopf ohne API" if HeaderPrivateCheck.MARK in refusal
                                   else "Bankunterlage: Kopf ohne API", doc.ref, refusal)
                 continue
             jobs.append(_Job(doc, key, pages.hashes, text_sha, request, CostEstimate(model).header(len(text)),
-                             replaces_private=redo or (cached is not None and cached.private)))
+                             replaces_private=redo or (cached is not None and cached.private),
+                             update_filed=filed))
         return jobs
 
-    def redo_private(self, doc: PlanDocument) -> bool:
-        """switch on and the document's header was built locally because of the private name list"""
-        if not self.to_api or not doc.header_key:
-            return False
-        entry = self.cache.get(doc.header_key)
-        return entry is not None and entry.private
+    PRIVATE = "privat"          # header built locally for the private name list, switch now on
+    CHANGED = "abschrift"       # the transcript changed since the header was made
 
-    def private_catch_up(self, view: PlanView, model: str) -> list[tuple[PlanDocument, Decimal]]:
-        """the FILED documents whose header the next run makes anew (redo_private), with the estimate of the
-        call; nothing is sent or written (the preview)"""
+    def filed_redo(self, view: PlanView, doc: PlanDocument) -> str:
+        """why a FILED document (in the archive: it has a path) needs a new header: PRIVATE, CHANGED or ''"""
+        if doc.filing is None or not doc.filing.path or not doc.header_key:
+            return ""
+        entry = self.cache.get(doc.header_key)
+        if entry is None:
+            return ""
+        if self.to_api and entry.private:
+            return self.PRIVATE
+        pages = view.pages(doc)
+        if len(pages) and not pages.blocked and not pages.unread and entry.text_sha256 != pages.transcript_sha256():
+            return self.CHANGED
+        return ""
+
+    def filed_catch_up(self, view: PlanView, model: str) -> list[tuple[PlanDocument, str, Decimal]]:
+        """the FILED documents the next run gives a new header (filed_redo), with the reason and the estimate
+        of the call (an upper bound: the checks in front may build it locally); nothing sent or written"""
         found = []
         for doc in view.plan.documents:
-            if doc.filing is None or not doc.filing.current or not self.redo_private(doc):
+            reason = self.filed_redo(view, doc) if doc.filing is not None and doc.filing.current else ""
+            if not reason:
                 continue
             pages = view.pages(doc)
             if len(pages) and not pages.blocked and not pages.unread:
-                found.append((doc, CostEstimate(model).header(len(pages.transcript())) or Decimal(0)))
+                found.append((doc, reason, CostEstimate(model).header(len(pages.transcript())) or Decimal(0)))
         return found
 
     def _bank(self) -> HeaderBankCheck:
@@ -245,7 +271,7 @@ class HeaderStage:
         if error is None:
             result = future.result()
             entry = HeaderEntry.of_result(result, job.pages, self._now(), job.text_sha256,
-                                          replaces_private=job.replaces_private)
+                                          replaces_private=job.replaces_private, update_filed=job.update_filed)
             self.cache.put(job.key, entry)
             self._paid(job, n, entry.usage, entry.usd, budget, model)
             doc = view.plan.document(job.doc.nr)

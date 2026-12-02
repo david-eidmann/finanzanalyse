@@ -1,7 +1,9 @@
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
+from papierkram.documents.scan.grouping.filing_state import FilingState
 from papierkram.documents.scan.grouping.grouper import Grouper
 from papierkram.documents.scan.grouping.page_accounting import PageAccounting
 from papierkram.documents.scan.grouping.plan_document import PlanDocument
@@ -107,6 +109,22 @@ class GrouperTest(unittest.TestCase):
         self.assertEqual(acc["1.3"].status, "dokument")
         self.assertIn("ordnen_klaeren", {c["stufe"] for c in report.calls})
 
+
+    def test_a_duplicate_of_a_filed_page_stays_a_duplicate_and_is_not_offered_again(self):
+        def dup(offered, images):
+            rest = [r for r in offered if r != "1.2"]
+            return answer([doc(rest)] if rest else [], duplicates=[("1.2", "1.1")] if "1.2" in offered else [])
+        plan, _ = self.grouper(FakeGroupingModel(dup), size=10, overlap=0, clarify=False).run(self.places[:4],
+                                                                                            ScanPlan())
+        h = {p.ref: p.record.hash for p in self.places[:4]}
+        original = next(d for d in plan.documents if h["1.1"] in d.pages)
+        plan.put_document(replace(original, filing=FilingState("f" * 64, "2026/x.pdf", original.pages)))
+        model = FakeGroupingModel(lambda offered, images: answer([doc(offered)]))
+        again, _ = self.grouper(model, size=10, overlap=0, clarify=False).run(self.places[:4], plan)
+        self.assertNotIn("1.2", {r for c in model.calls for r in c["offered"]})
+        self.assertEqual(("dublette", h["1.1"]), (again.disposition(h["1.2"]).kind,
+                                                  again.disposition(h["1.2"]).duplicate_of))
+        self.assertEqual(len(plan.documents), len(again.documents), "no new document from the duplicate")
 
 class FarPartnerTest(unittest.TestCase):
     def test_document_with_missing_pages_is_clarified_with_a_far_partner_of_the_same_sender(self):

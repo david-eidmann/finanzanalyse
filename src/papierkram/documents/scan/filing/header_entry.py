@@ -8,7 +8,10 @@ the intake stores (transcript and usage from the caller). The classification of 
 Optional keys, written only when set (older entries lack them and stay readable): 'pseudonymisiert' - the call
 went out pseudonymised, its replacements (TranscriptionResult.pseudonymised: the sidecar's '# Pseudonymisiert'
 line); 'statt_privat' - this API header replaces one built locally because of the private name list (HeaderStage
-with [pseudonym] familiengespraeche_zur_api on): a document filed with the local one gets it (FiledHeaderUpdate)."""
+with [pseudonym] familiengespraeche_zur_api on): a document filed with the local one gets it (FiledHeaderUpdate);
+'abgelegt_erneuern' - the header was made for a document that is FILED already (text changed since, e.g. a
+tie-break settled a number, or the private catch-up): the filing stage rewrites that document's sidecar and then
+drops the key (FiledHeaderUpdate) - so a rerun does nothing."""
 from __future__ import annotations
 
 import datetime as dt
@@ -27,7 +30,7 @@ from .header_private_check import HeaderPrivateCheck
 class HeaderEntry:
     VERSION = 1
     KEYS = ("version", "seiten", "modell", "prompt_version", "usage", "usd", "datum", "kopf", "abschrift_sha256")
-    OPTIONAL = ("bankregel", "pseudonymisiert", "statt_privat")
+    OPTIONAL = ("bankregel", "pseudonymisiert", "statt_privat", "abgelegt_erneuern")
     HEADER_KEYS = ("datum", "absender", "titel", "kurzname", "zusammenfassung", "tags", "betrag_cent", "faellig",
                    "frist", "frist_text", "handlungsbedarf", "referenzen")
     CLASSIFICATION_KEYS = ("wichtigkeit", "kategorie")
@@ -43,6 +46,7 @@ class HeaderEntry:
     bank: str = ""
     pseudonymised: int | None = None      # replacements of the pseudonymised call; None = not known / not one
     replaces_private: bool = False        # replaces a header built locally for the private name list
+    update_filed: bool = False            # made for a filed document whose sidecar still has to take it
 
     @property
     def private(self) -> bool:
@@ -55,7 +59,7 @@ class HeaderEntry:
 
     @classmethod
     def of_result(cls, result: TranscriptionResult, pages: tuple[str, ...], made: str, text_sha256: str,
-                  bank: str = "", replaces_private: bool = False) -> "HeaderEntry":
+                  bank: str = "", replaces_private: bool = False, update_filed: bool = False) -> "HeaderEntry":
         usage = result.usage if result.modell else None
         header = {"datum": cls._day(result.datum), "absender": result.absender, "titel": result.titel,
                   "kurzname": result.kurzname, "zusammenfassung": result.zusammenfassung, "tags": list(result.tags),
@@ -68,7 +72,8 @@ class HeaderEntry:
                    usage=UsageRecord.to_dict(usage) if usage is not None else {},
                    usd=UsageRecord.usd(usage) if usage is not None else "", made=made, header=header,
                    text_sha256=text_sha256, bank=bank,
-                   pseudonymised=result.pseudonymised if result.modell else None, replaces_private=replaces_private)
+                   pseudonymised=result.pseudonymised if result.modell else None, replaces_private=replaces_private,
+                   update_filed=update_filed)
 
     @property
     def usage_record(self) -> TranscriptionUsage | None:
@@ -100,7 +105,8 @@ class HeaderEntry:
                 "datum": self.made, "kopf": dict(self.header), "abschrift_sha256": self.text_sha256,
                 **({"bankregel": self.bank} if self.bank else {}),
                 **({"pseudonymisiert": self.pseudonymised} if self.pseudonymised is not None else {}),
-                **({"statt_privat": True} if self.replaces_private else {})}
+                **({"statt_privat": True} if self.replaces_private else {}),
+                **({"abgelegt_erneuern": True} if self.update_filed else {})}
 
     @classmethod
     def from_dict(cls, data: dict, where: str) -> "HeaderEntry":
@@ -112,7 +118,8 @@ class HeaderEntry:
                    usage=dict(data["usage"]), usd=str(data["usd"]), made=str(data["datum"]), header=dict(data["kopf"]),
                    text_sha256=str(data["abschrift_sha256"]), bank=str(data.get("bankregel", "")),
                    pseudonymised=int(data["pseudonymisiert"]) if data.get("pseudonymisiert") is not None else None,
-                   replaces_private=bool(data.get("statt_privat", False)))
+                   replaces_private=bool(data.get("statt_privat", False)),
+                   update_filed=bool(data.get("abgelegt_erneuern", False)))
 
     @staticmethod
     def _day(value: dt.date | None) -> str | None:

@@ -76,6 +76,22 @@ nennt die Zahl und die Kosten („Köpfe nachholen“, JSON `vorschau_daten.koep
 „davon statt lokalem Kopf“ (kopf) und „Kopf ersetzt“ (ablegen). Der Kopf-Zwischenspeicher bekommt dafür zwei optionale
 Schlüssel (`pseudonymisiert`, `statt_privat`); ältere Einträge bleiben gültig.
 
+**Abgelegtes Dokument, dessen Abschrift sich geändert hat** (z. B. eine Drittlesung hat eine Zahl entschieden): `kopf`
+erkennt es daran, dass der Kopf aus einer anderen Abschrift gemacht wurde (`abschrift_sha256` des Zwischenspeichers ≠
+Abschrift jetzt), prüft Bankregel und Namensliste wie immer und macht **einen** neuen Kopf-Aufruf (Eintrag mit
+`abgelegt_erneuern`); `ablegen` schreibt dann Abschrift **und** Kopf der Begleitdatei an Ort und Stelle neu (gleiche PDF,
+gleiche id; von Hand Geändertes bleibt nach `[transkription.stand]`, die Teile des `scan_hinweis`, die das Programm schreibt,
+werden neu gebildet, andere bleiben) und nimmt die Marke weg - der nächste Lauf tut nichts. Gezählt als „abgelegt,
+Abschrift geändert“ (kopf) und „Abschrift und Kopf erneuert“ (ablegen); die Vorschau nennt „Köpfe erneuern“ (nur für schon
+gemachte Drittlesungen). Eine per Drittlesung geklärte Seite gilt nicht mehr als „Lesung unsicher“, der Hinweis sagt
+„per Drittlesung geklärt: Seite …“. Ein von Gunnar entferntes Dokument bekommt nie einen Aufruf.
+
+**Dubletten abgelegter Seiten bleiben Dubletten.** Eine Seite, die das Ordnen als Dublette einer Seite erkannt hat, deren
+Dokument inzwischen abgelegt (oder von Hand entschieden) ist, wird nicht noch einmal angeboten: sie behält ihre Entscheidung
+(im Fenster nur als Markierung). Vorher wurde sie neu gefragt, das Modell sah das Original nur noch als Markierung und machte
+aus ihr ein eigenes Dokument (so erklärt sich der Lauf vom 2026-12-02, in dem 24 Dublettenseiten zu 19 neuen Dokumenten
+wurden).
+
 **Modelle und Einstellungen** (`[scan]` in `settings.toml`, alles optional, nur Gunnar ändert sie; ein unbekannter Schlüssel
 oder falscher Typ ist ein Fehler mit dem Schlüsselnamen):
 

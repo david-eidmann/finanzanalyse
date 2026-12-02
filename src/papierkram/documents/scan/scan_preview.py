@@ -7,7 +7,8 @@ feed sends nothing), the grouping (GroupingCostEstimate.USD_PER_PAGE over the pa
 document) and the header calls (documents are unknown before the grouping: estimated from those pages with
 GroupingCostEstimate.PAGES_PER_DOCUMENT, each priced by the intake's CostEstimate.header at the header model),
 and the filed documents whose header the next run makes anew because it was built locally for the private name
-list ([pseudonym] familiengespraeche_zur_api on: HeaderStage.private_catch_up, priced by their transcripts).
+list ([pseudonym] familiengespraeche_zur_api on) or whose transcript changed since its header was made (a settled
+tie-break) - HeaderStage.filed_catch_up, priced by their transcripts; tie-breaks this run makes are not in it.
 Cached pages of feeds not collected this time that wait for a tie-break (--gruendlich) are counted too - a real
 run makes it over the whole cache."""
 from __future__ import annotations
@@ -80,29 +81,36 @@ class ScanPreview:
         one = CostEstimate(model).header(int(g.PAGES_PER_DOCUMENT * g.CHARS_PER_PAGE)) or Decimal(0)
         headers = (one * documents).quantize(Decimal("0.01"))
         catch_up = self._catch_up(model)
-        catch_up_usd = sum((e for _, e in catch_up), Decimal(0)).quantize(Decimal("0.01"))
-        total = grouping + headers + catch_up_usd + (Decimal(reading_usd) if reading_usd else Decimal(0))
+        private = [e for _, reason, e in catch_up if reason == HeaderStage.PRIVATE]
+        changed = [e for _, reason, e in catch_up if reason == HeaderStage.CHANGED]
+        catch_up_usd = sum(private, Decimal(0)).quantize(Decimal("0.01"))
+        changed_usd = sum(changed, Decimal(0)).quantize(Decimal("0.01"))
+        total = grouping + headers + catch_up_usd + changed_usd + (Decimal(reading_usd) if reading_usd else Decimal(0))
         lines = [f"Ordnen: {pages} Seiten noch in keinem Dokument, je ~{g.USD_PER_PAGE} USD = {grouping} USD",
                  f"Köpfe: Dokumente sind vor dem Ordnen unbekannt - aus den Seiten geschätzt ~{documents} "
                  f"(~{g.PAGES_PER_DOCUMENT} Seiten je Dokument), je ~{one.quantize(Decimal('0.001'))} USD "
                  f"({model}) = {headers} USD"]
-        if catch_up:
-            lines.append(f"Köpfe nachholen: {len(catch_up)} abgelegte Dokumente mit lokal erstelltem Kopf wegen der "
+        if private:
+            lines.append(f"Köpfe nachholen: {len(private)} abgelegte Dokumente mit lokal erstelltem Kopf wegen der "
                          f"privaten Namensliste bekommen den Kopf-Aufruf (pseudonymisiert, [pseudonym] "
                          f"familiengespraeche_zur_api) = {catch_up_usd} USD ({model})")
+        if changed:
+            lines.append(f"Köpfe erneuern: {len(changed)} abgelegte Dokumente, deren Abschrift sich geändert hat "
+                         f"(Drittlesung), bekommen einen neuen Kopf, die Begleitdatei Abschrift und Kopf = "
+                         f"{changed_usd} USD ({model})")
         return {"ordnen_seiten": pages, "ordnen_usd": str(grouping), "dokumente_geschaetzt": documents,
                 "koepfe_usd": str(headers), "kopf_modell": model, "koepfe_nachholen": len(catch_up),
-                "koepfe_nachholen_usd": str(catch_up_usd), "schaetzung_gesamt_usd": str(total),
+                "koepfe_nachholen_usd": str(catch_up_usd), "koepfe_erneuern": len(changed),
+                "koepfe_erneuern_usd": str(changed_usd), "schaetzung_gesamt_usd": str(total),
                 "schaetzung_weiter": lines}
 
     def _catch_up(self, model: str) -> list:
-        """the filed documents whose header the next run makes anew (switch on, local header for the name list)"""
+        """(document, reason, estimate) of the filed documents whose header the next run makes anew"""
         from .filing.header_stage import HeaderStage
         from .filing.plan_view import PlanView
-        stage = HeaderStage(self.rc)
-        if not stage.to_api or not self.rc.store.paths.plan_file.is_file():
+        if not self.rc.store.paths.plan_file.is_file():
             return []
-        return stage.private_catch_up(PlanView(self.rc.store, self.rc.settings.separator_side), model)
+        return HeaderStage(self.rc).filed_catch_up(PlanView(self.rc.store, self.rc.settings.separator_side), model)
 
     def _tie_breaks_elsewhere(self, known: set) -> list:
         """(local, record) of cached pages outside the collected feeds that a thorough run would tie-break"""
