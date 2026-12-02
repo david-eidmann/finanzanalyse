@@ -34,7 +34,7 @@ Jede gescannte Seite steht nach einem Lauf in genau einem dieser Zustände (`sca
 | `unklar` | niemand kann sie sicher einordnen: für Gunnar auf der Prüfseite, **nie** stillschweigend verworfen |
 
 Regeln dahinter: Eine Seite, die irgendeine Stufe als Inhalt gesehen hat, ist nie `leer` (der Fall „billiges Modell zweifelt,
-Lesung und Prüflesung sagen leer“ zählt als leer). Inhalt ohne Dokument, ungelesener Inhalt und eine Seite, die nur eine der beiden Lesungen als leer sieht, werden `unklar`.
+Lesung und Prüflesung sagen leer“ zählt als leer). Inhalt ohne Dokument und ungelesener Inhalt werden `unklar`. Von Lesung und Prüflesung gilt die, die Inhalt oder einen Trennzettel sieht, wenn die andere das nicht tut (Inhalt gegen leer: Inhalt); `unklar` wird eine Seite, wenn die geltende Lesung leer (oder Sichtschutz) sagt und die andere nicht, etwa `unklar` (`scan/ai/page_verdict.py`), und wenn die einzige Lesung leer sagt, die billige Prüfung aber Inhalt sah.
 Das Programm prüft die Bilanz (keine Seite in zwei Dokumenten, keine unbekannte Seite, keine fehlende); eine Verletzung steht
 unter „Probleme“ in `scan stand`. Fehlende Seiten eines Dokuments (z. B. Seite 3 von 4 fehlt) stehen im `scan_hinweis` des Dokuments.
 Seitenverweise für Gunnar und die Befehle: `<Stapel-Nr>.<Seite>` (z. B. `12.3`), Dokumente `D<Nr>` (Nummern werden nie wiederverwendet).
@@ -64,7 +64,7 @@ bekannt, Vertrauliches gehört deshalb nach `inbox/lokal/` (siehe „Was nie an 
 **Private Namen vor dem Kopf-Aufruf.** Nennt die Abschrift jemanden aus `[privat]` (`nur_lokal`, `familienname`), gibt es bei
 ausgeschaltetem Schalter `[pseudonym] familiengespraeche_zur_api` **keinen** Kopf-Aufruf: lokal gebauter Kopf (Titel, Absender,
 Datum aus der Gruppierung, keine Zusammenfassung, keine Frist) und der Vermerk „nennt einen Namen der privaten Namensliste: Kopf
-ohne API erstellt“. Mit **eingeschaltetem** Schalter (Gunnar 2026-12-02) sperrt ein Treffer nicht mehr: das Dokument bekommt den
+ohne API erstellt“. Die Namensliste wird dabei **vor** der Bankregel geprüft: trifft sie, gilt der Grund „privat“ und die Bankregel prüft dieses Dokument in diesem Lauf nicht mehr (`scan/filing/header_stage.py`). Mit **eingeschaltetem** Schalter (Gunnar 2026-12-02) sperrt ein Treffer nicht mehr: das Dokument bekommt den
 normalen Kopf-Aufruf, der wie jeder reine Textaufruf **pseudonymisiert** hinausgeht (Begriffe aus `[pseudonym]` und `[privat]`
 als Platzhalter, `docs/archiv.md` „Pseudonymisierte Textaufrufe“); die Bankregel prüft weiter davor. **Nachholen:** ein schon
 abgelegtes Dokument, dessen Kopf wegen der Namensliste lokal gebaut wurde, bekommt beim nächsten `scan lauf` genau diesen
@@ -108,7 +108,7 @@ oder falscher Typ ist ein Fehler mit dem Schlüsselnamen):
 Gunnars Entscheidung: In der ganzen Pipeline ist `claude-opus-5-5` das stärkste Modell. Widersprechen sich Lesung und Prüflesung
 einer Seite (Art, Kürzel eines Trennzettels, Drehung, Zahlen in der Abschrift), entsteht ein **Zweifel**: Er steht mit dem Grund auf
 der Prüfseite und im `scan_hinweis` des Dokuments. Eine Inhaltsseite bleibt in ihrem Dokument (auch wenn die Prüflesung „leer“ sagt),
-und eine Seite fällt nie heraus; nur wenn eine Lesung Inhalt sieht und die andere nichts, wird die Seite `unklar`.
+und eine Seite fällt nie heraus; sieht eine Lesung Inhalt und die andere leer, gilt die Inhaltslesung. `unklar` wird die Seite, wenn die geltende Lesung leer sagt und die andere nicht leer (etwa `unklar`).
 
 **Gründlich-Modus** (`--gruendlich`): Jede Seite, die nicht lokal sicher leer ist, wird auch vom Lesemodell gelesen (zweite
 Meinung zur billigen Prüfung); sieht irgendeine Lesung Inhalt, ist die Seite nie leer. Der Aufwand des Lesers
@@ -130,7 +130,7 @@ Zweifel „Zahlen weichen ab“ und auf der Prüfseite „Lesung unsicher“ (au
 geklärt“; unleserliche Stellen bleiben als „Drittlesung offen: Lesung '…', Prüflesung '…'“ markiert. Das Ordnen sieht weiter die
 Abschrift ohne Drittlesung (sein Zwischenspeicher bleibt gültig, kein neues Ordnen); der Kopf-Zwischenspeicher hängt an der Abschrift,
 darum bekommt genau ein noch nicht abgelegtes Dokument mit einer geänderten Seite beim nächsten Lauf einen neuen Kopf-Aufruf und wird
-abgelegt. Schon abgelegte Dokumente behalten vorerst ihre Abschrift im Archiv. Kosten: geschätzt rund 0,2 USD je Seite (noch nicht
+abgelegt. Ein schon abgelegtes Dokument mit einer so geänderten Seite wird ebenso behandelt: Prüfungen davor, ein neuer Kopf-Aufruf (oder der lokale Kopf), dann werden Abschrift und Kopf seiner Begleitdatei an Ort und Stelle erneuert (siehe oben). Kosten: geschätzt rund 0,2 USD je Seite (noch nicht
 gemessen); Stufe `drittlesen` in `kosten.jsonl`, in `--dry-run` und `scan stand` gezählt.
 
 ## Was wo liegt (`daten/scan/`)
@@ -154,8 +154,9 @@ Kopf-Cache sparen Geld (sie sind nur dann zu ersetzen, wenn Gunnar das Bezahlte 
 bis auf die Handentscheidungen ein Ergebnis der Gruppierung. Geschrieben wird alles atomar (`AtomicWriter`, JSON UTF-8,
 sortierte Schlüssel). **Agenten schreiben nie von Hand in `daten/scan/`**, nur über `papierkram`.
 
-`daten/scan/roh/` ist noch **nicht** in der verschlüsselten Cloud-Sicherung (das Backup spiegelt nur `bank/` und `dokumente/`).
-Solange das so ist, sind die Rohstapel nur auf diesem Rechner; die abgelegten Dokumente selbst sind gesichert. Vorschlag:
+Nichts unter `daten/scan/` ist in der Sicherung (die Cloud-Sicherung spiegelt nur `bank/` und `dokumente/`, `backup/backup_layout.py`).
+Solange das so ist, gibt es Rohstapel, Seitenakten mit den bezahlten Lesungen, den Plan mit den Handentscheidungen und das Kostenbuch
+nur auf diesem Rechner; die abgelegten Dokumente selbst sind gesichert. Vorschlag:
 `scan/roh/` als dritten gespiegelten Baum aufnehmen (Entscheidung Gunnar, `docs/backup.md`).
 
 ## Cache, Wiederaufnahme, Kosten
@@ -326,7 +327,7 @@ Alle anderen Dateien gehen wie bisher durch den Eingang (`docs/archiv.md`).
 
 ## Grenzen und offene Punkte
 
-- `daten/scan/roh/` ist nicht in der Cloud-Sicherung (siehe oben).
+- Nichts unter `daten/scan/` ist in der Sicherung, auch nicht die Rohstapel und der Plan mit den Handentscheidungen (siehe oben).
 - Der Trennzettel bestimmt den Bereich nur über die Scanreihenfolge; wird ein Haufen in mehreren Durchgängen gescannt, entscheidet
   der nächste Zettel danach (bis dahin `bereich_offen`).
 - Eine Seite hat genau einen Verbleib; ein Papier, das über zwei Haufen liegt, ist ein Fall für `scan seite … --nach`.

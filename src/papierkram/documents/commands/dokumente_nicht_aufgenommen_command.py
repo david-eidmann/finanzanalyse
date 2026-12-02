@@ -1,5 +1,5 @@
 """papierkram dokumente nicht-aufgenommen [--art gescheitert|ausgelassen] [--grund <code>]
-[--quelle mail|datei|eingang] [--json]: the list 'nicht aufgenommen' - every source place a run of
+[--quelle mail|datei|eingang|scan] [--json]: the list 'nicht aufgenommen' - every source place a run of
 'dokumente intake' or 'dokumente mails' looked at and did not archive (NotFiledListing; what got in
 since by any way is not shown). With a mail index, a last line counts the mails 'dokumente mailtexte'
 does not select (live, UnselectedMailRun; they are never on the list) with the command that lists them
@@ -34,7 +34,7 @@ class DokumenteNichtAufgenommenCommand(Command):
                             help="nur gescheiterte oder nur ausgelassene Quellen")
         parser.add_argument("--grund", choices=NotFiledReason.codes(), metavar="CODE",
                             help="nur dieser Grund: " + ", ".join(NotFiledReason.codes()))
-        parser.add_argument("--quelle", choices=Provenance.KINDS, help="nur Mails, Dateien/Ordner oder der Eingang")
+        parser.add_argument("--quelle", choices=Provenance.KINDS, help="nur Mails, Dateien/Ordner, den Eingang oder Scan-Stapel")
         parser.add_argument("--json", action="store_true", help="Ausgabe als JSON")
 
     def run(self, args, ctx) -> int:
@@ -76,7 +76,7 @@ class DokumenteNichtAufgenommenCommand(Command):
                     out.lines(self._entry(e), prefix="")
             else:
                 out.line("Ausgelassen einzeln: 'papierkram dokumente nicht-aufgenommen --art ausgelassen' "
-                         "(oder --grund <code>, --quelle mail|datei|eingang).")
+                         "(oder --grund <code>, --quelle mail|datei|eingang|scan).")
         self._unselected_line(out, unselected)
         return 0
 

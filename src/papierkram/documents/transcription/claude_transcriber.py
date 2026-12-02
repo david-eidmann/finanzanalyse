@@ -45,8 +45,9 @@ translation, refusal fallback and usage; ONE text block of excerpts (never a doc
 answer, effort NamePrompt.EFFORT, max_tokens NamePrompt.MAX_TOKENS; an answer that is not the schema is
 an InvalidTranscriptionResponseError carrying the usage. Nothing of the question is logged.
 
-Pseudonymised (documents/pseudonym, Pseudonymiser): every call that sends ONLY text - the header-only call,
-the transcription of a .txt file (its text block), the name classification - masks every text block of the
+Pseudonymised (documents/pseudonym, Pseudonymiser): the text-only calls of this class - the header-only call,
+the transcription of a .txt file (its text block), the name classification, pseudonymised_call (the
+classification backfill) - mask every text block of the
 request in ONE per-call session (the system text - the program's own, it names Gunnar - with the listed
 terms only, so its example numbers stay) before it is sent, with the
 placeholder note in front of the user text; the answer's JSON is mapped back (reveal_json) before it is
@@ -54,7 +55,9 @@ parsed, so nothing stored holds a placeholder. A pseudonymiser that cannot run r
 the call (nothing sent); an answer with a placeholder the call never sent raises PseudonymAnswerError with the
 usage (paid failure); a protected term the answer names but the call did not send is stored and its kind put
 into the result's `pseudonym_unsent` (a notice of the run). The result's `pseudonymised` is the number
-of replacements (None for a PDF or image call, which is never masked)."""
+of replacements (None for a PDF or image call, which is never masked). NOT masked either: structured_call
+itself, the seam of the scan calls - the page calls (images) and the grouping of 'scan lauf', which sends
+only text (documents/scan/grouping/scan_model_adapter.py) but goes out unmasked."""
 from __future__ import annotations
 
 import base64
@@ -206,7 +209,8 @@ class ClaudeTranscriber(Transcriber):
         refusal fallback) -> (parse(answer_text, answered_by, usage) or the answer text, answered_by, usage).
         Every SDK error is translated (ApiCallError, scrubbed); refusal, max_tokens, another stop reason, an
         answer without text and every TranscriptionError of parse carry the usage of the paid call. The shared
-        seam of the name classification and the scan pages (documents/scan/ai/ScanModelClient)."""
+        seam of the name classification and the scan calls (documents/scan/ai/ScanModelClient, the grouping's
+        ScanModelAdapter); it masks nothing itself."""
         model = params["model"]
         message = self._call(name, params)
         answered_by = getattr(message, "model", None) or model

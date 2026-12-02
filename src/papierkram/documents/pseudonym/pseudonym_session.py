@@ -4,8 +4,8 @@ get):
 
 - mask(text): every listed term (PseudonymTerms) and every pattern find (SensitivePatterns) becomes a
   placeholder; overlapping finds: the longer one wins, then the lower rank (a listed term before a pattern).
-  The same original string gets the same placeholder in every text of the call (system text excepted: it is
-  never masked). replacements counts the occurrences replaced, by_kind per kind.
+  The same original string gets the same placeholder in every text of the call (the system text included,
+  which is masked with the listed terms only, never with the patterns - Pseudonymiser.mask_all). replacements counts the occurrences replaced, by_kind per kind.
 - reveal(text): every placeholder of the call back to its original; a placeholder the call never sent is a
   PseudonymAnswerError (the answer is not stored).
 - reveal_json(raw): the model's JSON answer with every string value revealed (keys untouched), as JSON

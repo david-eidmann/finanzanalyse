@@ -30,7 +30,7 @@ class ScanRun:
     _P = PACKAGE + "."
     STAGES: tuple[tuple[str, str], ...] = (
         ("aufnehmen", _P + "ingest_stage:IngestStage"),
-        ("lesen", _P + "reading_stage:ReadingStage"),               # pruefen + lesen (+ klaeren with --gruendlich)
+        ("lesen", _P + "reading_stage:ReadingStage"),               # pruefen + lesen + klaeren (+ drittlesen with --gruendlich)
         ("ordnen", _P + "grouping.grouping_stage:GroupingStage"),
         ("kopf", _P + "filing.header_stage:HeaderStage"),
         ("ablegen", _P + "filing.filing_stage:FilingStage"),

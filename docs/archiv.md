@@ -1348,7 +1348,8 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
      **Vornamen** aus Gunnars Liste, den **Familiennamen** (falls angegeben) und **Ausschnitte um den Namen**: je Treffer die
      Zeile (höchstens 300 Zeichen; eine längere Zeile wird auf 300 Zeichen um den Treffer gekürzt, dann ohne Nachbarn) mit
      bis zu 150 Zeichen der Zeile davor und 150 der Zeile danach, jeder Ausschnitt einmal, höchstens 8 je Gespräch
-     (`NameExcerpts`, `NamePrompt`). Das Gespräch selbst geht nicht hin. Die API antwortet `familie`, `unklar` oder
+     (`NameExcerpts`, `NamePrompt`). Der Aufruf geht pseudonymisiert hinaus: Vornamen und Familienname als Platzhalter
+     `[VORNAME-n]`/`[NACHNAME-n]`, dazu die Muster (Abschnitt „Pseudonymisierte Textaufrufe“). Das Gespräch selbst geht nicht hin. Die API antwortet `familie`, `unklar` oder
      `nicht_familie`. `familie`/`unklar`
      und jeder Fehlschlag (Aufruf gescheitert, verweigert, Budget leer, kein Schlüssel) heißen **lokal**; nur `nicht_familie`
      nimmt den normalen Weg. Ehrlich gesagt: diese Angaben gehen für die Entscheidung an die API, das ist Gunnars Wahl;
@@ -1476,8 +1477,8 @@ nichts. Im Zweifel ein Wort weglassen: eine Datei zu viel kostet Cent, eine verl
 ## Laufsperre
 
 Zwei schreibende Archivläufe gleichzeitig zerstören sich gegenseitig (früher leerte z. B. ein zweiter
-`dokumente mails` die Zwischenablage des laufenden). Deshalb hält jeder echte Lauf von `intake`, `mails`,
-`uebernehmen`, `akten add` und `eingang` die Sperrdatei `daten/archivlauf.lock` (JSON: Prozess, Rechner, Befehl, seit),
+`dokumente mails` die Zwischenablage des laufenden). Deshalb hält jeder echte Lauf von `intake`, `mails`, `mailtexte` (auch `--namen-nachholen`),
+`uebernehmen`, `akten add`, `eingang`, `einstufen` und `scan lauf` die Sperrdatei `daten/archivlauf.lock` (JSON: Prozess, Rechner, Befehl, seit),
 exklusiv angelegt. Ein zweiter Lauf bricht vor dem ersten Schritt ab: „es läuft schon ein Archivlauf:
 'papierkram dokumente mails' (Prozess N, seit …) - nichts getan“ (Exit-Code 1). Eine Sperre, deren Prozess auf
 diesem Rechner nicht mehr läuft (Absturz), wird erkannt und übernommen. Eine Sperre eines anderen Rechners
@@ -1487,9 +1488,11 @@ Liste „nicht aufgenommen“ schreibt; ist sie belegt, bleibt die Liste unverä
 weiter. Dieselbe Sperre nehmen die
 Befehle, die Begleitdateien umschreiben: `dokumente transkribieren`, `dubletten suchen` (ohne `--dry-run`; es
 schreibt nur den Textabdruck),
-`dubletten verknuepfen` und `dubletten trennen`; läuft schon ein Archivlauf, brechen sie ebenso mit „es läuft
+`dubletten verknuepfen` und `dubletten trennen`, außerdem `scan trennen|verbinden|seite|trenner`, `entfernen --ja`,
+`ausschliessen --ja` und bei beiden `--wiederzulassen`; läuft schon ein Archivlauf, brechen sie ebenso mit „es läuft
 schon ein Archivlauf … - nichts getan“ ab. `dubletten` (`liste`) und `dubletten suchen --dry-run` lesen nur
-und nehmen keine Sperre. `tag` und `akte` nehmen sie (noch) nicht. `ArchiveRunLock.holder(daten)` fragt nur: es
+und nehmen keine Sperre, ebenso die Vorschauen von `einstufen`, `mailtexte --namen-nachholen` und `scan lauf` (`--dry-run`)
+und von `entfernen`/`ausschliessen` (ohne `--ja`). `tag` und `akte` nehmen sie (noch) nicht. `ArchiveRunLock.holder(daten)` fragt nur: es
 liefert die Beschreibung des Laufs, der die Sperre hält (auch eine Sperre eines anderen Rechners oder mit unlesbarem
 Inhalt, deren Besitzer man nicht beurteilen kann), sonst `None` (keine oder verwaiste Sperre), und entfernt, verschiebt
 und schreibt nie etwas; `papierkram ui` entscheidet damit, ob es beim Start den Index auffrischt.
@@ -1577,7 +1580,8 @@ je Bereich zählen (jedes Papier genau ein Paar, die Anteile ergeben zusammen 10
   der API kam (`[transkription] quelle = api`); dazu ein Mail-Gespräch (`.mailtext`) mit `nur_lokal` und API-Kopf, also
   ein von `mailtexte --namen-nachholen` nachgeholtes, aber nur solange `[pseudonym] familiengespraeche_zur_api` an ist.
   **Nie:** jedes andere `nur_lokal` (Ordner `lokal/`, `--lokal`, Zurückhalten, Namensregel im Dateinamen), `quelle lokal`
-  und jedes Papier mit einer Mail von oder an ein gemeinsames Postfach (`[mail] ohne_adresse`). Diese bekommen die
+  und jedes Papier mit einer Mail-Herkunft, deren **Absender** ein gemeinsames Postfach ist (`[mail] ohne_adresse`; geprüft
+  wird nur der Absender der Herkunft, nicht An/Cc). Diese bekommen die
   **Schätzung** ohne Aufruf (`quelle = "geschaetzt"`): je Feld die erste passende `[[schaetzung]]` (Schlagwörter,
   Absender, Titel), sonst `[schaetzung_standard]`.
 - **Messung 2026-12-02** (20 erfundene Dokumente, 8 parallel): `claude-haiku-5-5` 0,0004 USD je Dokument kalt (0,00015 mit
@@ -1811,11 +1815,12 @@ papierkram dokumente ausschliessen --wiederzulassen <eintrag>
   Zeilennummer gemeldet. Fehlt er, sagt der Fehler, wohin er gehört. Agenten zeigen, lesen oder kopieren
   `.env` nie.
 - An die API gehen nur Dateien, die `dokumente intake`, `dokumente mails`, `dokumente mailtexte`,
-  `dokumente transkribieren`, `dokumente uebernehmen`, `dokumente einstufen` oder `akten add` ohne `--lokal` zur API schicken (`einstufen` nur Titel, Absender, Datum, Schlagwörter, Zusammenfassung und die ersten 3.000 Zeichen der Abschrift, pseudonymisiert, nie die Datei; Wer einen Aufruf bekommt: Abschnitt „Einstufung“): das
+  `dokumente transkribieren`, `dokumente uebernehmen`, `dokumente einstufen`, `dokumente mailtexte --namen-nachholen`,
+  `scan lauf` (Seitenbilder, Abschriften fürs Ordnen, Kopf-Aufruf; `docs/scan.md`) oder `akten add` ohne `--lokal` zur API schicken (`einstufen` nur Titel, Absender, Datum, Schlagwörter, Zusammenfassung und die ersten 3.000 Zeichen der Abschrift, pseudonymisiert, nie die Datei; Wer einen Aufruf bekommt: Abschnitt „Einstufung“): das
   Dokument selbst (PDF, Bild; eine `.txt` als Text), bei einem lokal gelesenen Typ (Word, Excel, CSV, HTML …) **nur der
   lokal ausgelesene Text**, höchstens die ersten 60.000 Zeichen (bei einem Mail-Gespräch `.mailtext` die letzten
   60.000), nie die Datei, der Dateiname mit der Typbezeichnung (beim Abschreiben auch die Seitenzahl), der Katalog der
-  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). Aufrufe, die **nur Text** senden (Kopf-Aufruf auf lokal gelesenem Text, `.txt`, Einordnung), gehen pseudonymisiert hinaus (Abschnitt „Pseudonymisierte Textaufrufe“). **Nie** an die API gehen
+  Schlagwörter mit Beschreibungen, das heutige Datum und Hinweise (Datum, Titel, Absender, Schlagwörter, eine Notiz). Aufrufe, die **nur Text** senden (Kopf-Aufruf auf lokal gelesenem Text, `.txt`, Einordnung, Einstufung), gehen pseudonymisiert hinaus (Abschnitt „Pseudonymisierte Textaufrufe“); **nicht** das Ordnen von `scan lauf`, das nur Text sendet, aber unmaskiert. **Nie** an die API gehen
   Dateien in `daten/inbox/dokumente/lokal/` **in jeder Tiefe und auf jedem Weg** (Eingang, Pfad,
   `akten add`; vor der Wahl des Transkribierers ein zweites Mal geprüft; der Eingangslauf liest nur die Dateien direkt
   in `lokal/`, eine tiefer liegende Datei kommt nur als ausdrücklicher Dateipfad hinein und ist dann immer lokal, ein
@@ -1823,7 +1828,7 @@ papierkram dokumente ausschliessen --wiederzulassen <eintrag>
   Dokumente mit `nur_lokal = true`
   (Textebene lokal, keine Metadaten geraten), Dateien mit einem Namen aus `[privat] nur_lokal` im Dateinamen und
   Mail-Gespräche mit einem solchen Namen (siehe „Private Namen“; mit `[pseudonym] familiengespraeche_zur_api = true` gehen sie pseudonymisiert durch den Kopf-Aufruf, siehe „Pseudonymisierte Textaufrufe“; nur für unklare Gespräche gehen Betreff, Beteiligte,
-  getroffene Vornamen, Familienname und Ausschnitte um den Namen an die API, um sie einzuordnen). Entschieden wird nach der Identität der Ordner, nicht nach
+  getroffene Vornamen, Familienname und Ausschnitte um den Namen pseudonymisiert an die API, die Namen als Platzhalter, um sie einzuordnen). Entschieden wird nach der Identität der Ordner, nicht nach
   der Schreibweise: auch `\\?\C:\…`, ein UNC-Pfad auf denselben Ordner, eine Verknüpfung (Junction) in
   `lokal/` hinein oder aus `lokal/` heraus führen nicht an die API. Lässt sich der Ort nicht feststellen,
   gilt die Datei als lokal. Der Eingang des Archivs ist vom Eingang der Bankimporte
@@ -1892,9 +1897,11 @@ Liste leer und nichts ändert sich. Agenten schlagen die Zeilen nur vor, Gunnar 
 
 ## Pseudonymisierte Textaufrufe (`[pseudonym]` in `settings.toml`)
 
-Jeder API-Aufruf, der **nur Text** sendet, geht pseudonymisiert hinaus: der Kopf-Aufruf auf lokal gelesenem Text (Office,
+Die Textaufrufe des Archivs gehen pseudonymisiert hinaus: der Kopf-Aufruf auf lokal gelesenem Text (Office,
 Tabellen, HTML, Mail-Gespräche `.mailtext`), die Abschrift einer `.txt`, der Einordnungsaufruf der privaten Namen und der Aufruf von `dokumente einstufen`.
-**PDF- und Bild-Aufrufe nicht** (nicht Teil dieser Stufe; ihr Systemtext nennt weiter Gunnar). Code:
+**PDF- und Bild-Aufrufe nicht** (nicht Teil dieser Stufe; ihr Systemtext nennt weiter Gunnar), ebenso nicht die Aufrufe von
+`scan lauf` außer dem Kopf-Aufruf: die Seitenaufrufe (Bilder) und das **Ordnen**, das nur Text sendet (die Abschriften der
+Seiten), aber über `ClaudeTranscriber.structured_call` unmaskiert hinausgeht (`scan/grouping/scan_model_adapter.py`). Code:
 `src/papierkram/documents/pseudonym/` (die Modul-Docstrings sind die Beschreibung).
 
 - **Ablauf:** Vor dem Aufruf werden empfindliche Zeichenfolgen zu Platzhaltern `[ART-n]`: `VORNAME`, `NACHNAME`, `PERSON`,
@@ -2012,5 +2019,6 @@ nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiede
     Betreff bleibt aber lesbar.
   - Thema, Beträge, Daten und seltene Gegenseiten können einen Fall erkennbar machen; Platzhalter verraten Aufbau (ein `VORNAME`
     neben `NACHNAME` ist ein Familienmitglied).
-  - PDF- und Bild-Aufrufe sind nicht pseudonymisiert, und ihr Systemtext nennt weiter Gunnar; der Schlagwortkatalog geht
-    unverändert hinaus; Gunnars Vorname in den Programmtexten wird nur maskiert, wenn er unter `personen` steht.
+  - PDF- und Bild-Aufrufe sind nicht pseudonymisiert, und ihr Systemtext nennt weiter Gunnar; der Schlagwortkatalog
+    (im Systemtext) wird in Textaufrufen nur mit den Begriffen der Liste maskiert, in PDF- und Bild-Aufrufen gar nicht; das
+    Ordnen von `scan lauf` sendet die Abschriften der Seiten unmaskiert; Gunnars Vorname in den Programmtexten wird nur maskiert, wenn er unter `personen` steht.

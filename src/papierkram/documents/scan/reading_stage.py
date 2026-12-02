@@ -1,5 +1,6 @@
 """Stage 'lesen' of 'scan lauf': the paid per-page work over the page cache - the cheap check ('pruefen'), the
-reading ('lesen') and with --gruendlich the second opinion - done by AI's ReadingRun, which stores every
+reading ('lesen'), the second reading of doubtful pages ('klaeren') and with --gruendlich the tie-break of
+disputed numbers ('drittlesen') - done by AI's ReadingRun, which stores every
 answer in the page record the moment it arrives and writes the ledger. Blocked feeds are never sent (ReadingRun
 skips every page that occurs only in blocked feeds). Its report goes into the run report under 'lesen'; a stop
 (budget, API key refused, repeated API errors) is copied into report.stopped - a budget stop is no failure."""
