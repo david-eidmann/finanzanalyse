@@ -1,11 +1,11 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
 # 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
-# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
-# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+# Stand der Prüfung: 03.12.2026 (Belege in notizen.md). vertragsnummer = Kontonummer (Gunnars Entscheidung
+# vom 03.12.2026); IBAN, Kartennummern und Beträge stehen nicht im Repo.
 titel = "1822direkt Konto"
 anbieter = "1822direkt Gesellschaft der Frankfurter Sparkasse mbH"
 art = "girokonto"   # Konto mit SparkassenCard (girocard); genaue Kontoart nicht im Archiv
-vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+vertragsnummer = "1243849370"   # Kontonummer laut 5d9b82a0 und Abschlussbuchung vom 05.03.2021
 status = "beendet"
 notizen = "notizen.md"
 

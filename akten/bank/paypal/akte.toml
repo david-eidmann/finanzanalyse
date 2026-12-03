@@ -1,0 +1,26 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Stand der Prüfung: 03.12.2026 (Belege in notizen.md). Keine Mailadresse und keine Kontokennung im Repo
+# (Gunnars Vorgabe vom 03.12.2026).
+titel = "PayPal-Konto"
+anbieter = "PayPal (Europe) S.à r.l. et Cie, S.C.A."
+art = "zahlungsdienst"
+vertragsnummer = ""   # bewusst leer: keine Kontokennung im Repo
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""   # unbekannt; Lastschriftmandat fürs Sparkassen-Girokonto bestätigt 2019 (1fbc37a4)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = ""
+
+# Kein [[zahlungsempfaenger]]: über PayPal laufen Zahlungen an viele Händler und Abos. Ein Block mit PayPals
+# Gläubiger-ID hängte jede dieser Lastschriften an diese Akte, und Abos, die über PayPal bezahlt werden, fielen
+# aus der Meldung "wiederkehrende Zahlung ohne Akte" heraus.

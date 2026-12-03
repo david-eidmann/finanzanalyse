@@ -9,7 +9,8 @@ Repo-Ordner behält seinen alten Namen).
 
 - **Nie committen:** Kontodaten, Kontoauszüge, Bankexporte, Datenbanken, Mails, Schlüssel,
   Zugangsdaten, **Dokumente** (Originale und Abschriften). Bankdaten und Dokumente liegen nur in
-  `daten/` (gitignored), nirgends sonst im Repo.
+  `daten/` (gitignored), nirgends sonst im Repo. Einzige Ausnahme (Gunnars Entscheidung vom 03.12.2026): die
+  Kontonummer in `vertragsnummer` einer Akte unter `akten/bank/`; IBAN und Kartennummern stehen auch dort nicht.
 - **Nie `git clean -x`** (auch nicht `-X`/`-fdx`) – es löscht `daten/` mit DB und Rohdateien.
 - **Nie von Hand in `daten/` schreiben** (Datenbank, Rohdateien, `state.toml`): nur über `papierkram`.
   Dateien in den Eingang `daten/inbox/` (auch `inbox/dokumente/`) und in den schnellen Eingang `inbox/` im Repo-Ordner (auch `inbox/lokal/`) legen ist erlaubt, daraus löschen nie (das tut nur `papierkram eingang` nach der Ablage). Unter

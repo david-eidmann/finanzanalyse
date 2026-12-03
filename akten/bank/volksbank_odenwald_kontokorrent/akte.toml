@@ -1,11 +1,11 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
 # 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
-# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
-# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+# Stand der Prüfung: 03.12.2026 (Belege in notizen.md). vertragsnummer = Kontonummer (Gunnars Entscheidung
+# vom 03.12.2026); IBAN, Kartennummern und Beträge stehen nicht im Repo.
 titel = "Kontokorrent Volksbank Odenwald"
 anbieter = "Volksbank Odenwald, Niederlassung der Vereinigte Volksbank Raiffeisenbank eG"
 art = "girokonto"
-vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+vertragsnummer = "1911627"   # Kontonummer (aus der IBAN in de01bb1a und der Auflösungsbuchung)
 status = "beendet"
 notizen = "notizen.md"
 

@@ -1,11 +1,11 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
 # 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
-# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
-# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+# Stand der Prüfung: 03.12.2026 (Belege in notizen.md). vertragsnummer = Kontonummer (Gunnars Entscheidung
+# vom 03.12.2026); IBAN, Kartennummern und Beträge stehen nicht im Repo.
 titel = "ING Girokonto und Extra-Konto"
 anbieter = "ING-DiBa AG"
 art = "girokonto"   # Girokonto mit Extra-Konto (Tagesgeld)
-vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+vertragsnummer = "5416910014"   # Girokonto-Nummer laut 7ccad2b4; das Extra-Konto hat eine eigene
 status = "beendet"
 notizen = "notizen.md"
 

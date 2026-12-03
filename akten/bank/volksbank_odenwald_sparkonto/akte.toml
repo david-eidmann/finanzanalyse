@@ -1,0 +1,22 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Stand der Prüfung: 03.12.2026 (Belege in notizen.md). vertragsnummer = Kontonummer (Gunnars Entscheidung
+# vom 03.12.2026); IBAN, Kartennummern und Beträge stehen nicht im Repo.
+titel = "Sparkonto Volksbank Odenwald"
+anbieter = "Volksbank Odenwald, Niederlassung der Vereinigte Volksbank Raiffeisenbank eG"
+art = "sparkonto"
+vertragsnummer = "131911627"   # Kontonummer (Vollmacht a2a7abf7: "0131911627"; Saldenbestätigung de01bb1a)
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""   # unbekannt; in der Vollmacht von 2011 schon vorhanden (a2a7abf7)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = 2023-10-13   # laut Gunnar (03.12.2026) im Oktober 2023 mit dem Kontokorrent aufgelöst; Tag = dessen Auflösungsbuchung, eigener Löschtag nicht belegt
+
+[zahlung]
+intervall = ""

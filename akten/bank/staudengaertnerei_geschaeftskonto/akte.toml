@@ -1,11 +1,11 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
 # 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
-# Stand der Prüfung: 02.12.2026 (Belege in notizen.md). Konto-/IBAN-Nummern stehen bewusst nicht hier;
-# vertragsnummer bleibt leer, bis Gunnar entscheidet, ob Kontonummern hier stehen dürfen.
+# Stand der Prüfung: 03.12.2026 (Belege in notizen.md). vertragsnummer = Kontonummer (Gunnars Entscheidung
+# vom 03.12.2026); IBAN, Kartennummern und Beträge stehen nicht im Repo.
 titel = "Geschäftskonto Staudengärtnerei (Raiffeisen-Volksbank Miltenberg)"
 anbieter = "Raiffeisen-Volksbank Miltenberg, Niederlassung der Vereinigte Volksbank Raiffeisenbank eG"
 art = "geschaeftskonto"
-vertragsnummer = ""                  # Kontonummer: Gunnars Entscheidung, siehe Kopf
+vertragsnummer = "7195141"   # Kontonummer (aus der IBAN in der Kontoanlagebestätigung, 62ab4614)
 status = "aktiv"
 notizen = "notizen.md"
 

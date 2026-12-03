@@ -18,3 +18,7 @@ Stand: 02.12.2026. **Status: aktiv** (Darlehen wird getilgt).
 
 ## Offen
 - [ ] Der unterschriebene Darlehensvertrag selbst liegt nicht im Archiv.
+- [ ] Die monatliche Rate (Umbuchung vom Girokonto) hängt nicht an dieser Akte: die Zuordnung braucht einen
+      `[[zahlungsempfaenger]]` mit der IBAN des Darlehenskontos (Gläubiger-ID, Mandat und ein brauchbarer Name fehlen
+      der Umbuchung). Seit 03.12.2026 steht die Kontonummer in `vertragsnummer`; die IBAN bleibt außerhalb des Repos,
+      solange Gunnar nichts anderes entscheidet. Bis dahin meldet `akten missing` die Rate als „ohne Akte“.

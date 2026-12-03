@@ -15,4 +15,6 @@ Stand: 02.12.2026. **Status: geschlossen** (Oktober 2023, nur über eine Buchung
 
 ## Offen
 - [ ] Schließungsbestätigung der Bank fehlt.
-- [ ] Das **Sparkonto** derselben Kundennummer ist ungeklärt (siehe `bank/kontenuebersicht`).
+
+Sparkonto derselben Kundennummer: laut Gunnar (03.12.2026) im Oktober 2023 mit diesem Konto aufgelöst, eigene Akte
+`bank/volksbank_odenwald_sparkonto`.

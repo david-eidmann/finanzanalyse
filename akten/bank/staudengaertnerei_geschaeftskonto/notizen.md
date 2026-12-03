@@ -12,5 +12,13 @@ Stand: 02.12.2026. **Status: aktiv.**
 ## Belege (der Akte zugeordnet)
 - `57da7b88` (25.08.2023), `62ab4614` (30.08.2023, Kontoanlagebestätigung im Anhang).
 
+## Entscheidung (Gunnar, 03.12.2026)
+- Das Konto **soll ins Programm** (Umsätze importieren).
+- Die Unterlagen dieses Kontos werden **unvollständig bleiben** (Gunnars Hinweis); fehlende Papiere sind hier kein
+  offener Punkt.
+
 ## Offen
-- [ ] Soll dieses Konto ins Programm (Umsätze importieren), oder bleibt es draußen?
+- [ ] Import: das Programm liest heute nur Sparkasse- und Consorsbank-Dateien (`docs/banking.md` „Formate“,
+      `src/papierkram/banking/importer_catalog.py`). Für dieses Konto braucht es zuerst ein Importformat für den
+      Umsatzexport der Volksbank/Raiffeisenbank (CSV aus dem Online-Banking, ungefiltert, möglichst langer Zeitraum);
+      erst dann legt der erste Import das Konto im Programm an.
