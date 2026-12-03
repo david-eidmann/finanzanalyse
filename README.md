@@ -107,7 +107,9 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | Start | `init` | Datenverzeichnis, Einstellungen und Datenbank anlegen |
 | Eingang | `eingang` | alles aus `inbox/` einsortieren: Bankdateien importieren, Dokumente ins Archiv (`--dry-run` zuerst; dazu `--lokal`, `--budget`, `--limit`, `--parallel`, `--modell`, `--nochmal`, `--ausfuehrlich`, `--json` wie bei `dokumente intake`; ohne `--akte`, `--tag`, `--ohne`, `--mit-beipack`) |
 | Banking | `import` | Bankdateien importieren und ablegen (Dateien oder `--inbox`) |
-| | `status` | Konten, abgedeckte Zeiträume, Lücken, Saldenabgleich |
+| | `status` | Konten, abgedeckte Zeiträume, Lücken, Saldenabgleich, geschlossene Konten, Hinweis bei langer Stille |
+| | `konto schliessen` | ein Konto ist geschlossen: `<Kontonummer oder IBAN> --am DATUM [--bank BANK] [--json]` |
+| | `konto oeffnen` | Schließung zurücknehmen: `<Kontonummer oder IBAN> [--bank BANK] [--json]` |
 | | `booking cases` | gemeldete Buchungen mit Belegen auflisten |
 | | `booking confirm` | Buchung ist echt (eine Id) bzw. zwei verschiedene Zahlungen (zwei Ids) |
 | | `booking merge` | zwei Buchungen sind dieselbe Zahlung: zusammenführen |

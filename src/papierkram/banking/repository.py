@@ -26,6 +26,13 @@ class BankingRepository:
     def accounts(self) -> list[sqlite3.Row]:
         return self.db.query("SELECT * FROM account ORDER BY bank, kind, account_number")
 
+    def accounts_by_number(self, account_number: str) -> list[sqlite3.Row]:
+        return self.db.query("SELECT * FROM account WHERE account_number = ? ORDER BY bank, id", (account_number,))
+
+    def set_closed_on(self, account_id: int, closed_on: str | None) -> None:
+        """the day the account was closed (ISO), None: open"""
+        self.db.execute("UPDATE account SET closed_on = ? WHERE id = ?", (closed_on, account_id))
+
     def insert_account(self, identity: AccountIdentity) -> int:
         return self.db.execute(
             "INSERT INTO account (bank, account_number, kind, name, owner, storage_key) VALUES (?, ?, ?, ?, ?, ?)",

@@ -60,7 +60,8 @@ class Ledger:
                 bookings=status.bookings,
                 first_booking=self._date(status.first_booking), last_booking=self._date(status.last_booking),
                 complete=self._spans(cov.get("complete")), debits_only=self._spans(cov.get("filtered_only")),
-                uncovered=self._spans(cov.get("uncovered")), balance=self._latest_balance(status.account_id)))
+                uncovered=self._spans(cov.get("uncovered")), balance=self._latest_balance(status.account_id),
+                closed_on=self._date(status.closed_on)))
         return result
 
     def _latest_balance(self, account_id: int) -> tuple[dt.date, int] | None:

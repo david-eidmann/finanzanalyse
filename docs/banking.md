@@ -1,7 +1,8 @@
 # Banking
 
 Das Modul `banking` liest Kontoexporte der Banken ein und legt daraus Buchungen (`bank_transaction`) ab.
-Tabellen: siehe `docs/data_model.md`. Befehle: `papierkram import`, `papierkram status`, `papierkram booking cases|merge|confirm|derive`.
+Tabellen: siehe `docs/data_model.md`. Befehle: `papierkram import`, `papierkram status`, `papierkram booking cases|merge|confirm|derive`,
+`papierkram konto schliessen|oeffnen`.
 
 ## Formate
 
@@ -92,6 +93,24 @@ Export einen Filter auf die Umsatzart erlaubt. Solche Zeiträume gelten später 
   - `clearing`: Consorsbank-Verrechnungskonto. Die IBAN wird aus Bankleitzahl und Kontonummer berechnet, weil die
     Datei keine nennt.
   Passt die Art einer neuen Datei nicht zum angelegten Konto, wird sie abgelehnt.
+- **Geschlossene Konten** (`account.closed_on`, Code `AccountClosing`):
+  - `papierkram konto schliessen <KONTO> --am DATUM [--bank BANK] [--json]` trägt ein, dass das Konto an diesem Tag
+    geschlossen wurde; `papierkram konto oeffnen <KONTO> [--bank BANK] [--json]` nimmt das zurück. `KONTO` ist die
+    Kontonummer, wie `status` sie zeigt (führende Nullen egal), oder eine IBAN, die das Konto je hatte; `--bank`
+    wählt, wenn es die Nummer bei mehreren Banken gibt. `DATUM` als `JJJJ-MM-TT` oder `TT.MM.JJJJ`. Ein zweites
+    `schliessen` ersetzt den Tag. Depots sind ausgenommen (Depot-Modul).
+  - Gespeichert wie die Entscheidungen in `state.toml` als `[[banking.closed_accounts]]` (Bank, Kontonummer, Tag;
+    `AccountClosings`), nach der Transaktion der Datenbank; `account.closed_on` ist die angewandte Form und wird bei
+    jedem Import und von `papierkram booking derive` neu gesetzt – ein Neuaufbau der Datenbank verliert ihn nicht.
+  - Der Tag darf nicht vor der **letzten Buchung** liegen (Fehler nennt deren Tag) und nicht in der Zukunft.
+    Dateizeiträume begrenzen ihn nicht: ein Auszug darf über den letzten Tag hinausreichen (Jahreskontoauszug bis
+    31.12.), und der Import prüft dieselbe Regel – so widersprechen sich Schließen, Import und erneutes Schließen nie.
+  - **Import**: Eine Datei eines geschlossenen Kontos mit Buchungen *nach* dem Schließungstag wird abgelehnt
+    (Konto, Schließungstag, Zahl und Tage der späteren Buchungen, Ausweg `papierkram konto oeffnen <Nummer>`);
+    `import --inbox` und `eingang` lassen sie im Eingang liegen. Ältere Dateien des Kontos werden wie immer importiert.
+  - Wahrheit: `closed_on` sagt, bis wann das Programm Buchungen des Kontos erwartet; das Vertragsende in der Akte
+    (`akten/bank/<akte>/akte.toml`, `[laufzeit] ende`, `status`) ist die Wahrheit über den Vertrag mit der Bank.
+    Beide werden von Hand gepflegt und im Code nicht gekoppelt (Kündigung und letzte Buchung liegen oft auseinander).
 - **Darlehen**: Aus dem Verwendungszweck der Ratenbuchung wird "Saldo" gelesen (wird ein `balance_checkpoint`).
   Zinsen und Tilgung jeder Rate stehen in `loan_payment` (Migrationen 0100/0101, `LoanPaymentDeriver`): eine Zeile
   für **jede** Rate, die sich aufteilen lässt. Eine Rate ist eine Gutschrift auf dem Darlehenskonto, deren
@@ -234,7 +253,7 @@ ungetan und wird als Problem gemeldet; der Import läuft weiter. Entscheidung un
 einer Transaktion; `state.toml` wird zuletzt geschrieben.
 
 `papierkram booking derive [--json]` berechnet die abgeleiteten Tabellen der vorhandenen Datenbank neu (Darlehensraten,
-Umbuchungsverknüpfungen, Entscheidungen), z. B. nach einem Update ohne Neuimport, und meldet nicht aufteilbare
+Umbuchungsverknüpfungen, Entscheidungen, Schließungstage der Konten), z. B. nach einem Update ohne Neuimport, und meldet nicht aufteilbare
 Raten und Widersprüche.
 
 ## Umbuchungen eigener Konten
@@ -314,6 +333,18 @@ PDFs, die kein Kontoauszug sind).
   - "nur aus gefiltertem Export": je Seite benannt (nur Belastungen bzw. nur Gutschriften), die andere Seite
     fehlt; Kontoauszüge (PDF) bzw. ein ungefilterter Export ergänzen.
 - **Monate ohne Buchung** zwischen erster und letzter Buchung.
+- **Geschlossenes Konto** (`konto schliessen`): Kopfzeile „… - geschlossen am TT.MM.JJJJ“; es wartet nicht mehr auf
+  Dateien (kein Stille-Hinweis), Lücken innerhalb seiner Lebenszeit werden weiter gemeldet. Reicht keine Datei bis
+  zum Schließungstag, steht „Lücke bis zur Schließung: keine Datei reicht über <Tag> hinaus, <von>-<bis> fehlt“
+  (letzter Export bzw. Schlussauszug fehlt, oder es gab keine Umsätze mehr). JSON: `closed_on`, `data_until`
+  (letzter Tag der Daten: letzte Buchung oder Ende des jüngsten Dateizeitraums), `missing_before_close`.
+- **Stille** (nur offene Konten, ein Hinweis, kein Fehler): reicht `data_until` länger zurück als die Grenze der
+  Kontoart, steht „Hinweis: seit <Tag> keine Datei/Buchung mehr … ist das Konto geschlossen: `papierkram konto
+  schliessen <Nummer> --am JJJJ-MM-TT`“, am Ende eine Sammelzeile. JSON: `silent_since`, `silence_limit_days`.
+  Grenze (`AccountSilence`, einzige Stelle) = üblicher längster Abstand zweier Buchungen der Art + 62 Tage (zwei
+  Monate ohne Abruf): Giro und Kreditkarte 31 (mindestens monatlich Entgelt bzw. Abrechnung) → 93 Tage; Darlehen 92
+  (Rate monatlich oder höchstens vierteljährlich) → 154; Verrechnungskonto 92 (Dividenden, Sparplan) → 154;
+  Sparkonto 365 (Jahreszins) → 427; sonstige 92 → 154.
 - **Fehlende Kontoauszüge**: Lücken in den Auszugsnummern (für PDF; eine fehlende Nummer 13 wird nie gemeldet).
 - **Saldenabgleich**: Zwischen zwei bekannten Kontoständen müssen die Buchungen genau die Änderung ergeben. Das JSON
   hat `state` (`ok`/`deviation`/`unchecked`); `ok` ist nur wahr, wenn mindestens ein Abschnitt geprüft wurde.

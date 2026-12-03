@@ -72,8 +72,8 @@ Ein Bankkonto (Giro, Darlehen, Verrechnungskonto, Depot, ...).
 | owner | TEXT | nein | Kontoinhaber. |
 | currency | TEXT | ja | Währungscode, 3 Zeichen, Default `EUR`. |
 | storage_key | TEXT | ja | Ordner unter `daten/bank/`, Form `<bank>/<konto>`; dort liegen die Rohdateien. |
-| opened_on | TEXT | nein | Eröffnungsdatum. |
-| closed_on | TEXT | nein | Auflösungsdatum. |
+| opened_on | TEXT | nein | Eröffnungsdatum (noch von keinem Code gelesen oder geschrieben). |
+| closed_on | TEXT | nein | Tag der Schließung: angewandte Form von `[[banking.closed_accounts]]` in `state.toml` (Bank, Kontonummer, Tag; geschrieben von `papierkram konto schliessen`/`oeffnen`, wieder angewandt bei jedem Import und von `booking derive`, übersteht so einen Neuaufbau); nie vor der letzten Buchung. `status` wartet dann nicht mehr auf Dateien, der Import lehnt Buchungen danach ab (`docs/banking.md`, „Konten“). |
 | note | TEXT | nein | Freitext. |
 | created_at | TEXT | ja | Anlagezeitpunkt (UTC). |
 

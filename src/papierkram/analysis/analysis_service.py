@@ -79,9 +79,10 @@ class AnalysisService:
     @staticmethod
     def detect_series(bookings: Iterable[Booking], counterparties: Mapping[int, Counterparty],
                       coverage: Iterable[AccountCoverage]) -> tuple[RecurringSeries, ...]:
-        """RecurringDetector over all bookings, horizon and start per account from its coverage"""
+        """RecurringDetector over all bookings, horizon, start and closing day per account from its coverage"""
         coverage = list(coverage)
         horizon = {c.account_id: c.end for c in coverage if c.end}
         start = {c.account_id: c.start for c in coverage if c.start}
+        closed = {c.account_id: c.closed_on for c in coverage if c.closed_on}
         entries = [(b, counterparties[b.id]) for b in bookings if b.account_id in horizon]
-        return tuple(RecurringDetector(horizon, start).detect(entries))
+        return tuple(RecurringDetector(horizon, start, closed).detect(entries))

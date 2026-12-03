@@ -1,7 +1,8 @@
 """Turns an accepted candidate (or the habitual rest of a stream) into a RecurringSeries.
 
 A series is judged against the latest horizon of the accounts its bookings live on and the earliest
-start of those accounts (start falls back to the account's first booking when not given).
+start of those accounts (start falls back to the account's first booking when not given). A series whose
+accounts are all closed has ended once its next payment would fall after the latest closing day.
 
 annual_cents: fixed/stepped = typical * 12 / interval; variable = mean of the payments of the last
 twelve months (at most 12 / interval slots) * 12 / interval, i.e. the sum of the last year, scaled up
@@ -24,9 +25,11 @@ YEAR_DAYS = 365
 
 
 class SeriesBuilder:
-    def __init__(self, horizon: Mapping[int, dt.date], start: Mapping[int, dt.date]):
+    def __init__(self, horizon: Mapping[int, dt.date], start: Mapping[int, dt.date],
+                 closed: Mapping[int, dt.date] | None = None):
         self.horizon = horizon
         self.start = start
+        self.closed = closed or {}
 
     def horizon_of(self, bookings: Sequence[Booking]) -> dt.date:
         missing = sorted({b.account_id for b in bookings} - set(self.horizon))
@@ -40,6 +43,9 @@ class SeriesBuilder:
         months = fit.interval.months
         status = self._status(members)
         state = status.periodic(fit.interval, members[0].booking_date, fit.next_expected)
+        closed = self._closed_on(members)
+        if closed is not None and fit.next_expected > closed:
+            state = "ended"
         if levels.kind == "variable":
             recent = [AmountLevels.cents(b) for b in fit.primary_bookings[-(12 // months):]]
             annual = round(statistics.fmean(recent) * 12 / months)
@@ -63,7 +69,8 @@ class SeriesBuilder:
             bookings=tuple(bookings), typical_cents=AmountLevels.level(bookings[-AmountLevels.RECENT:]),
             amount_kind="variable", annual_cents=sum(AmountLevels.cents(b) for b in self._last_year(bookings)),
             first_seen=bookings[0].booking_date, last_seen=bookings[-1].booking_date, next_expected=None,
-            status=self._status(bookings).irregular(bookings[0].booking_date), confidence=confidence)
+            status="ended" if self._closed_on(bookings) else self._status(bookings).irregular(bookings[0].booking_date),
+            confidence=confidence)
 
     def payments_last_year(self, bookings: Sequence[Booking]) -> int:
         return len(self._last_year(bookings))
@@ -71,6 +78,13 @@ class SeriesBuilder:
     def _last_year(self, bookings: Sequence[Booking]) -> list[Booking]:
         horizon = self.horizon_of(bookings)
         return [b for b in bookings if 0 <= (horizon - b.booking_date).days < YEAR_DAYS]
+
+    def _closed_on(self, bookings: Sequence[Booking]) -> dt.date | None:
+        """the latest closing day if every account of the bookings is closed, else None"""
+        accounts = {b.account_id for b in bookings}
+        if not accounts or not accounts <= set(self.closed):
+            return None
+        return max(self.closed[a] for a in accounts)
 
     def _status(self, bookings: Sequence[Booking]) -> SeriesStatus:
         accounts = {b.account_id for b in bookings}

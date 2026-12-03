@@ -64,9 +64,12 @@ class PositionPeriod:
 
     @classmethod
     def covers(cls, coverage: AccountCoverage, month: str) -> bool:
-        """True if the complete spans of the account cover the month, give or take a few days at its edges"""
+        """True if the complete spans of the account cover the month, give or take a few days at its edges;
+        a closed account needs them only up to its closing day"""
         first = dt.date.fromisoformat(month + "-01") + dt.timedelta(days=cls.TOLERANCE_DAYS)
-        last = cls.month_end(month) - dt.timedelta(days=cls.TOLERANCE_DAYS)
+        last = coverage.needed_until(cls.month_end(month) - dt.timedelta(days=cls.TOLERANCE_DAYS))
+        if last < first:
+            return True
         day = first
         for a, b in sorted(coverage.complete):
             if a > day:

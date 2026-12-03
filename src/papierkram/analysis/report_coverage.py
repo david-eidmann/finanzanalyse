@@ -30,6 +30,8 @@ class ReportCoverage:
         notes += [f"nur Lastschriften {G.date(a.isoformat())} - {G.date(b.isoformat())}" for a, b in c.debits_only]
         if not c.complete and not c.debits_only and c.bookings:
             notes.append("keine Angabe zur Vollständigkeit")
+        if c.closed_on:
+            notes.append(f"geschlossen am {G.date(c.closed_on.isoformat())}")
         balance = None if c.balance is None else f"{G.money(c.balance[1])} am {G.date(c.balance[0].isoformat())}"
         return {"label": c.label, "kind": c.kind, "from": c.start and c.start.isoformat(),
                 "to": c.end and c.end.isoformat(), "bookings": c.bookings,

@@ -30,6 +30,14 @@ class AccountStatus:
     # bookings an export covering their day does not list: transaction_id, booking_date,
     # amount_cents, missing_in (file names)
     unconfirmed: list[dict] = dataclasses.field(default_factory=list)
+    account_number: str = ""
+    kind: str = ""
+    closed_on: str | None = None    # account.closed_on ('papierkram konto schliessen')
+    data_until: str | None = None   # last day the data reaches: last booking or end of the latest file period
+    # closed: the stretch between data_until and the closing day no file covers (start, end), else None
+    missing_before_close: tuple[str, str] | None = None
+    silent_since: str | None = None  # open account: data_until, if older than the kind's limit (AccountSilence)
+    silence_limit_days: int | None = None
 
     @property
     def has_findings(self) -> bool:
@@ -43,7 +51,8 @@ class AccountStatus:
 
     def lines(self) -> list[str]:
         r = self.reconciliation
-        out = [f"{self.label}" + (f" ({self.iban})" if self.iban else "")]
+        out = [f"{self.label}" + (f" ({self.iban})" if self.iban else "")
+               + (f" - geschlossen am {self._d(self.closed_on)}" if self.closed_on else "")]
         if self.other_ibans:
             out.append(f"  frühere IBAN: {', '.join(self.other_ibans)}")
         span = f"{self._d(self.first_booking)} bis {self._d(self.last_booking)}" if self.bookings else "keine"
@@ -60,7 +69,20 @@ class AccountStatus:
         if self.missing_statements:
             out.append(f"  Lücke: fehlende Kontoauszüge: {', '.join(self.missing_statements)}")
         out.extend(self._reconciliation_lines(r))
+        out.extend(self._end_lines())
         return out
+
+    def _end_lines(self) -> list[str]:
+        """closed: the stretch up to the closing day no file covers; open: the hint when nothing came for long"""
+        if self.missing_before_close:
+            return [f"  Lücke bis zur Schließung: keine Datei reicht über {self._d(self.data_until)} hinaus, "
+                    f"{self._span(self.missing_before_close)} fehlt (letzter Export bzw. Schlussauszug fehlt, "
+                    "oder es gab bis zur Schließung keine Umsätze mehr)"]
+        if self.silent_since:
+            return [f"  Hinweis: seit {self._d(self.silent_since)} keine Datei/Buchung mehr (Grenze für diese Kontoart: "
+                    f"{self.silence_limit_days} Tage) - neuen Export holen; ist das Konto geschlossen: "
+                    f"'papierkram konto schliessen {self.account_number} --am JJJJ-MM-TT'"]
+        return []
 
     def _unconfirmed_lines(self) -> list[str]:
         if not self.unconfirmed:

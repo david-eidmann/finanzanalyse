@@ -1,5 +1,5 @@
-"""papierkram status: per account covered period, bookings, last import, gaps, reconciliation; files
-waiting in the inbox."""
+"""papierkram status: per account covered period, bookings, last import, gaps, reconciliation, closing day
+or the hint that nothing came for long; files waiting in the inbox."""
 from __future__ import annotations
 
 import argparse
@@ -44,6 +44,11 @@ class StatusCommand(Command):
         if unchecked:
             ctx.output.info(f"Bei {len(unchecked)} Konto/Konten ist kein Saldenabgleich möglich (kein oder nur ein "
                             "Kontostand) - ihre Vollständigkeit ist nicht belegt.")
+        silent = [s for s in statuses if s.silent_since]
+        if silent:
+            ctx.output.info(f"Bei {len(silent)} offenen Konto/Konten kommt seit Längerem nichts mehr (Hinweis oben) - "
+                            "neue Exporte holen, oder ein geschlossenes Konto eintragen: 'papierkram konto schliessen "
+                            "<Kontonummer> --am JJJJ-MM-TT'.")
         deviating = sum(1 for s in statuses if s.reconciliation.deviates)
         if deviating:
             ctx.output.warn(f"Gunnar, bei {deviating} Konto/Konten stimmt der Saldenabgleich nicht.")

@@ -12,6 +12,8 @@ from ..core.data_dir import DataDir
 from ..core.errors import UserError
 from ..core.file_hash import FileHash
 from ..db.database import Database
+from .account_closings import AccountClosings
+from .account_lookup import AccountLookup
 from .account_registry import AccountRegistry
 from .bank_file_error import BankFileError
 from .bank_file_importer import BankFileImporter
@@ -50,6 +52,7 @@ class ImportService:
         self.ranks = ContentRank(self.catalog)
         self.renumberer = SlotRenumberer(self.repo)
         self.decisions = BookingDecisions.for_data_dir(data_dir)
+        self.closings = AccountClosings.for_data_dir(data_dir)
 
     def try_import(self, path: Path) -> FileImportResult:
         """like import_file, but a file Gunnar can fix is reported as rejected instead of raised"""
@@ -74,10 +77,13 @@ class ImportService:
             if known is not None:
                 account = self.repo.account(known["account_id"])
                 return FileImportResult(path.name, FileImportResult.KNOWN, format=known["format"],
-                                        account=f"{account['name']} {account['bank']} {account['account_number']}",
+                                        account=AccountLookup.label(account),
                                         rows=known["row_count"], stored_path=known["stored_path"])
             parsed = self.catalog.detect(path).parse(path)
             self._check_booking_days(path, parsed)
+            account = self.repo.account_by_number(parsed.identity.bank, parsed.identity.account_number)
+            if account is not None:
+                self._check_closed(path, parsed, account)
         except NotAStatementError as e:
             return FileImportResult(path.name, FileImportResult.SKIPPED, reason=str(e))
         except UserError as e:
@@ -118,16 +124,34 @@ class ImportService:
                     f"{'in der Zukunft' if booking.booking_date > latest_allowed else 'vor 1990'} - "
                     "Jahr falsch gelesen?")
 
+    @staticmethod
+    def _check_closed(path: Path, parsed: ParsedFile, account) -> None:
+        """a closed account takes no booking after its closing day (AccountClosing has the same rule)"""
+        closed_on = account["closed_on"]
+        if not closed_on:
+            return
+        after = sorted(b.booking_date for b in parsed.bookings if b.booking_date.isoformat() > closed_on)
+        if after:
+            closed = datetime.date.fromisoformat(closed_on)
+            raise BankFileError(
+                f"{path.name}: {AccountLookup.label(account)} ist seit {closed:%d.%m.%Y} geschlossen, die Datei hat "
+                f"{len(after)} Buchung(en) danach ({after[0]:%d.%m.%Y} bis {after[-1]:%d.%m.%Y}) - Gunnar, gehört "
+                f"sie zu diesem Konto? Ist es noch offen: 'papierkram konto oeffnen {account['account_number']}', "
+                "dann erneut importieren")
+
     def _already_imported(self, path: Path, known) -> FileImportResult:
         account = self.repo.account(known["account_id"])
         restored = self.store.restore_if_missing(path, known["stored_path"])
         return FileImportResult(path.name, FileImportResult.KNOWN, format=known["format"],
-                                account=f"{account['name']} {account['bank']} {account['account_number']}",
+                                account=AccountLookup.label(account),
                                 rows=known["row_count"], stored_path=known["stored_path"], archive_restored=restored)
 
     def _merge_file(self, path: Path, sha: str, stored: str, importer: BankFileImporter,
                     parsed: ParsedFile) -> FileImportResult:
         account, created = self.registry.ensure(parsed)
+        self.closings.apply(self.repo)           # an account created anew gets its closing day back
+        account = self.repo.account(account["id"])
+        self._check_closed(path, parsed, account)
         file_id = self.repo.insert_import_file({
             "sha256": sha, "account_id": account["id"], "format": parsed.format, "original_name": path.name,
             "stored_path": stored, "size_bytes": path.stat().st_size,
@@ -137,7 +161,7 @@ class ImportService:
             "exported_at": parsed.exported_at, "statement_year": parsed.statement_year,
             "statement_no": parsed.statement_no, "content_filter": parsed.content_filter})
         result = FileImportResult(path.name, FileImportResult.IMPORTED, format=parsed.format,
-                                  account=f"{account['name']} {account['bank']} {account['account_number']}",
+                                  account=AccountLookup.label(account),
                                   account_created=created, rows=len(parsed.bookings), pending=parsed.pending_count,
                                   stored_path=stored, warnings=list(parsed.warnings),
                                   invalid_value_dates=sum(1 for b in parsed.bookings if b.value_date_raw))

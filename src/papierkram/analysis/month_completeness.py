@@ -1,7 +1,8 @@
 """Which calendar months the data of a set of bank accounts covers completely (docs/analysis.md,
 "Kategoriebericht"): the month range from the first to the last day of their data, and per month
 whether every account covers it - the month in which an account's data begins or ends (the first and
-the current month) is never complete, a hole or 'debits only' in between makes a month incomplete."""
+the current month) is never complete, a hole or 'debits only' in between makes a month incomplete. A closed
+account counts only up to its closing day."""
 from __future__ import annotations
 
 import datetime as dt
@@ -36,7 +37,7 @@ class MonthCompleteness:
         for a in self.accounts:
             if a.start > first_day:
                 return f"Daten erst ab {G.date(a.start.isoformat())}"
-            if a.end < last_day:
+            if a.end < a.needed_until(last_day):
                 return f"Daten nur bis {G.date(a.end.isoformat())}"
             if not PositionPeriod.covers(a, month):
                 return f"Lücke in {a.label}"

@@ -41,6 +41,12 @@ Agent erledigt die Routine und fragt nur gezielt. Mails und Fristen aus der Post
    Imports sichern automatisch.
 3. **Stand prüfen.** `papierkram status` (bzw. `--json`). Je Konto lesen:
    - **Abdeckung/Lücken:** Zeiträume „vollständig abgedeckt“ vs. Lücken und „nur aus gefiltertem Export“.
+   - **Stille/geschlossen:** „Hinweis: seit … keine Datei/Buchung mehr“ heißt: neuen Export erbitten – oder das
+     Konto ist zu. Ist die Schließung belegt (Schlussauszug, Bestätigung der Bank, Akte `akten/bank/…`), Gunnar
+     `papierkram konto schliessen <Nummer> --am <Tag>` vorschlagen und **erst auf sein Wort** ausführen (nie vor der
+     letzten Buchung). Ein geschlossenes Konto zeigt „geschlossen am …“; „Lücke bis zur Schließung“ = Schlussauszug
+     bzw. letzter Export fehlt. Lehnt der Import eine Datei ab, weil das Konto geschlossen ist: fragen, ob die Datei
+     dazugehört; nur auf sein Wort `papierkram konto oeffnen <Nummer>`.
    - **Saldenabgleich:** „stimmt“ ist ok; Abweichung nennen (Betrag, Zeitraum); **„NICHT GEPRÜFT“ ist
      nicht ok**, sondern fehlender Nachweis – als nicht geprüft berichten, nie als in Ordnung.
    - **Buchungen nach dem letzten bekannten Kontostand:** wie weit reicht der Nachweis, wie viele

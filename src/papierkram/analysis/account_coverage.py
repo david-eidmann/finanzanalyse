@@ -19,6 +19,12 @@ class AccountCoverage:
     debits_only: tuple[Span, ...] = ()  # periods known only from exports filtered to debits
     uncovered: tuple[Span, ...] = ()    # holes between complete periods
     balance: tuple[dt.date, int] | None = None   # latest known balance carried forward: (day, cents)
+    closed_on: dt.date | None = None    # the account was closed that day ('papierkram konto schliessen')
+
+    def needed_until(self, day: dt.date) -> dt.date:
+        """the last day up to 'day' this account can have data for: a closed account books nothing after
+        its closing day, so nothing of it can be missing there"""
+        return min(day, self.closed_on) if self.closed_on else day
 
     @property
     def complete_from(self) -> dt.date | None:

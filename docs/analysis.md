@@ -246,7 +246,9 @@ mindestens zwei oder drei Zahlungen (Tabelle). Zahlungen von 0 € zählen nicht
 - **Status** gegenüber dem Datenhorizont des Kontos (letzter Tag, den die Daten erreichen): `ended` (überfällig um
   mehr als ein ganzes Intervall, jährlich 60 Tage), `overdue` (über die Toleranz, noch nicht beendet), `new` (erste
   Zahlung in den letzten 100 Tagen und später als Datenbeginn plus ein Intervall; eine Serie, die mit den Daten
-  beginnt, ist nicht neu), sonst `active` (angezeigt als läuft, neu, überfällig, beendet).
+  beginnt, ist nicht neu), sonst `active` (angezeigt als läuft, neu, überfällig, beendet). Liegt eine Serie nur auf
+  geschlossenen Konten (`papierkram konto schliessen`, `docs/banking.md`) und fiele ihre nächste Zahlung nach dem
+  Schließungstag, ist sie `ended` (eine unregelmäßige Serie solcher Konten ebenso); sie zählt nicht zu den laufenden Kosten.
 - **Schlüssel**: `<Gegenparteischlüssel>|<Richtung>|<Intervall in Monaten>|<Unterscheider>`; der Unterscheider
   hängt nur an der ersten Zahlung, damit neue Zahlungen ihn nicht ändern: `m:<Mandat>`, `irr` (unregelmäßig) oder
   `a<Cent>` (Betrag der ersten Zahlung). Zwei Serien mit gleichem Schlüssel bekommen die Phase angehängt (`-dNN`
@@ -307,7 +309,8 @@ Zahl sagt das. Erstattungen werden mit den Ausgaben verrechnet. Ausgaben gelten 
 
 **Zeitraum** (`PositionPeriod`): die letzten bis zu 12 vollen Kalendermonate, die **jedes** Girokonto vollständig
 abdeckt (mit 3 Tagen Toleranz an den Monatsrändern; abgebrochen wird an der ersten Lücke nach dem ersten
-vollständigen Monat). Sind es weniger, nennt der Text warum und ab wann die Daten vollständig sind. Ohne vollständigen
+vollständigen Monat). Ein geschlossenes Girokonto muss nur bis zu seinem Schließungstag abgedeckt sein (danach kann
+nichts fehlen); ebenso in der Monatsvollständigkeit des Kategorieberichts, und die Datenabdeckung nennt „geschlossen am“. Sind es weniger, nennt der Text warum und ab wann die Daten vollständig sind. Ohne vollständigen
 Monat sind die Zahlen „nicht berechenbar“ mit Grund. Jede Zahl nennt Zeitraum und Konten und was fehlt (andere Konten
 mit Lücken, Konten ohne bekannten Saldo, eigene Konten außerhalb der Daten).
 
