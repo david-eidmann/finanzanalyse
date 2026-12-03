@@ -62,6 +62,49 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
 - [ ] Allgemeine Versicherungsbedingungen (Tarif 6RG) mit Kündigungs- und Beitragsfreistellungsregeln.
 - [ ] Jahresmitteilungen/§92-Bescheinigungen für 2023 und 2024.
 
+## Entwurf: Anfrage an die Generali (03.12.2026, noch nicht verschickt)
+
+Per Post (Einschreiben) oder über das Kundenportal; Kopie mit Sendedatum hier ablegen.
+
+```text
+[Vorname Name]
+Groß-Umstädter Str. 20
+64823 Groß-Umstadt
+
+Generali Deutschland Lebensversicherung AG
+50414 Köln
+
+[Ort], [Datum]
+
+RiesterRente Strategie Plus, Vertragsnummer 4.9 435 686.96
+Meine Kündigung vom Februar 2023
+
+Sehr geehrte Damen und Herren,
+
+im Februar 2023 habe ich den oben genannten Vertrag schriftlich gekündigt; die Kündigung wurde am
+27.02.2023 über Ihren Vermittler (DVAG) eingereicht, der mir am 17.03.2023 den Eingang bei Ihnen
+bestätigt hat. Eine Bestätigung oder Abrechnung von Ihnen habe ich nicht erhalten; Ihre
+Jahresmitteilungen behandeln den Vertrag weiter als laufend.
+
+Bitte teilen Sie mir schriftlich mit:
+
+1. wie Sie meine Kündigung vom Februar 2023 bearbeitet haben und wie der Vertrag heute geführt wird
+   (gekündigt, beitragsfrei gestellt oder mit Beitragsrückstand);
+2. den aktuellen Auszahlungsbetrag bei Kündigung, aufgeschlüsselt nach Altersvorsorgevermögen,
+   Abzügen und der Rückforderung von Zulagen und Steuervorteilen bei schädlicher Verwendung;
+3. welcher Betrag bei einer Übertragung des Guthabens auf einen anderen zertifizierten
+   Altersvorsorgevertrag übertragen würde und welche Kosten dabei anfallen.
+
+Bis zu meiner Entscheidung bitte ich, keine Beiträge einzuziehen; der Vertrag soll bis dahin
+beitragsfrei geführt werden.
+
+Bitte antworten Sie bis zum [Datum, z. B. 4 Wochen].
+
+Mit freundlichen Grüßen
+
+[Unterschrift]
+```
+
 ## Dokumente dieser Akte
 
 56b1e3b4, 3a86d4e2, 697a8132, e4fc22b1, de9db366, af321dbf, b2d3aed6, b63e60c0, 25cc9abd, 93dfe65f, 2b6c220c, 578f4177,
