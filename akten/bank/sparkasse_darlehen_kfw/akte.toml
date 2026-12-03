@@ -27,9 +27,8 @@ art = "hinweis"
 text = "KfW-Tilgungszuschuss wird dem Darlehenskonto gutgeschrieben (Mitteilung der Sparkasse vom 30.09.2026)"
 quelle = ""
 
-# Kein [[zahlungsempfaenger]]: die Raten gehen als Umbuchung vom Girokonto auf das Darlehenskonto. Die Zuordnung
-# (analysis/contract_matcher.py) liest nur Gläubiger-ID, IBAN, Mandatsreferenz oder ein Namensmuster, nie die
-# vertragsnummer. Die Umbuchung trägt keine Gläubiger-ID und kein Mandat; als Gegenpartei heißt sie für die Analyse
-# "Eigenes Konto" (wie jede Umbuchung zwischen eigenen Konten). Erkennbar wäre sie nur an der IBAN des
-# Darlehenskontos – IBANs stehen nicht im Repo. Deshalb meldet 'akten missing' die Rate als "wiederkehrende
-# Zahlung ohne Akte" (Notizen).
+# Die Raten gehen als Umbuchung vom Girokonto auf das Darlehenskonto, ohne Gläubiger-ID und Mandat. Zuordnung über
+# den Gegenparteinamen (Gunnars Entscheidung vom 03.12.2026, statt der IBAN des Darlehenskontos): das Muster trifft
+# am 03.12.2026 genau die Raten; andere Buchungen mit genau diesem Namen würden künftig mitgezogen.
+[[zahlungsempfaenger]]
+name_muster = "^sparkasse (darmstadt und )?dieburg$"

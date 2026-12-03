@@ -1,6 +1,6 @@
 # MLP CampusGirokonto
 
-Stand: 02.12.2026. **Status: geschlossen** (Februar 2021, nur über eine Buchung belegt).
+Stand: 03.12.2026. **Status: geschlossen** (Sparkonto Februar 2021 per Buchung, Girokonto laut Gunnar).
 
 ## Konto
 - CampusGirokonto bei MLP (Kontoauszüge 2016/17 im Archiv, erster vom 02.03.2016), mit Mastercard; laut
@@ -8,13 +8,12 @@ Stand: 02.12.2026. **Status: geschlossen** (Februar 2021, nur über eine Buchung
 - Nie ins Programm importiert.
 - Auflösung: Gutschrift vom 18.02.2021 auf dem Sparkassen-Girokonto „Aufloesung des Kontos“. Korrektur vom
   03.12.2026: die IBAN in dieser Buchung gehört zum **Sparkonto** (Kontonummer laut `15c99e73`), nicht zum
-  CampusGirokonto. Belegt ist damit die Auflösung des Sparkontos; die des CampusGirokontos ist nur zu vermuten
-  (keine spätere Spur im Archiv oder in den Buchungen).
+  CampusGirokonto. Belegt ist damit die Auflösung des Sparkontos. Dass auch das CampusGirokonto geschlossen ist,
+  bestätigt Gunnar am 03.12.2026 („kein Konto mehr bei MLP“); der Tag ist nicht belegt.
 - `vertragsnummer` ist die Nummer des CampusGirokontos; das Sparkonto hat eine eigene, die nicht im Repo steht.
 
 ## Belege
 - Nur Kontoauszüge und die Bankbestätigung; kein Vertrags- oder Schließungspapier, daher nichts zugeordnet.
 
 ## Offen
-- [ ] Schließungsbestätigung der MLP fehlt; ob das CampusGirokonto zugleich mit dem Sparkonto (18.02.2021) oder
-      schon früher geschlossen wurde, ist nicht belegt.
+- Nichts. Eine Schließungsbestätigung der MLP fehlt; Gunnars Auskunft genügt (03.12.2026).

@@ -19,7 +19,7 @@ jeweiligen Akte, sonst nirgends im Repo; IBANs, Kartennummern, Salden und Beträ
 | Volksbank Odenwald, Sparkonto | – | geschlossen | Oktober 2023 mit dem Kontokorrent (Gunnars Auskunft 03.12.2026) | `bank/volksbank_odenwald_sparkonto` |
 | Consorsbank, Gemeinschafts-Girokonto | – | geschlossen | gelöscht, Bestätigung 28.10.2022 | `bank/consorsbank_gemeinschaftskonto` |
 | 1822direkt, Konto | – | geschlossen | Saldoausgleich wegen Auflösung 05.03.2021 (Buchung) | `bank/1822direkt` |
-| MLP, CampusGirokonto (+ Sparkonto) | – | geschlossen | Sparkonto aufgelöst 18.02.2021 (Buchung); Girokonto vermutlich zugleich | `bank/mlp_campusgirokonto` |
+| MLP, CampusGirokonto (+ Sparkonto) | – | geschlossen | Sparkonto aufgelöst 18.02.2021 (Buchung); Girokonto geschlossen laut Gunnar (03.12.2026), Tag offen | `bank/mlp_campusgirokonto` |
 | ING, Girokonto + Extra-Konto | – | geschlossen | Extra-Konto gelöscht 11.01.2021, Girokonto-Löschung am 08.01.2021 zugesagt | `bank/ing` |
 | Postbank, Giro plus | – | geschlossen | letzter Abschluss 15.10.2019, Saldo 0 (indirekt) | `bank/postbank_giro` |
 
