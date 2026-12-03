@@ -73,7 +73,12 @@ Ohne Aufschlag läge 2027 bei ≈ 2.024 / 1,63 ≈ **1.240 €**. Marktvergleich
 ## Offene Punkte
 
 - [x] Mail an Heiko Vogler mit Kilometerstand abgesendet (27.11.2026).
-- [ ] Rücknahme der Neueinstufung + Erstattung 2025/2026 (706,29 € für 2025, rund 735 € für 2026): unbeantwortet.
+- [x] Rücknahme der Neueinstufung: Vogler-Büro 01.12.2026 („Korrektur Fahrleistung KFZ“), Nachträge der Generali vom
+      01.12.2026 (Mails 02.12.2026, noch nicht im Archiv): Fahrleistung rückwirkend ab 01.01.2026 auf höchstens
+      6.000 km, Beitrag 2026 neu **1.005,94 €** (SF 4 / 49 %, R6), Gutschrift **901,81 €** aufs Sparkassenkonto
+      (das Schreiben über 72,65 € soll laut Vogler ignoriert werden). **2025 wird nicht korrigiert** (laut Vogler).
+      Neue Beitragsrechnung 2027 angekündigt.
+- [ ] Gutschrift 901,81 € auf dem Konto prüfen.
 - [ ] Nach Unterschrift: Versicherungsschein prüfen (SF 5, Regionalklasse, Beitrag, Fahrleistung 6.000 km,
       Fahreralter); Widerruf 14 Tage ab Zugang.
 - [ ] **Fahreralter prüfen:** DA-X 1818 nur für Fahrer < 60 (außer bei Vertragsbeginn mitversichert). Falls die Mutter
