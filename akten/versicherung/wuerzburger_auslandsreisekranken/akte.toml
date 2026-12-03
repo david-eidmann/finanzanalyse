@@ -1,0 +1,40 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Versicherungsschein 21.06.2020 (d070e806), IPID (6ea30cb1), Abschlussmail TravelSecure (b9ae80ce),
+# Beitragsrechnungen 2021-2024 (7185d2a8, 2a68b16f, 7fbc265a, 2a2d4552), Kündigung durch den Versicherer 13.02.2025 (d8fb0521).
+titel = "DAV Auslandsreisekranken (Single), Würzburger 36025331 - beendet 2025"
+anbieter = "Würzburger Versicherungs-AG"   # Marke TravelSecure; Makler Bernhard Reiseversicherungsmakler GmbH
+art = "auslandsreisekranken"
+vertragsnummer = "36025331"              # Internet-Versicherungsschein-Nr. DAV:8703026
+status = "beendet"                       # Versicherer kündigte zum 22.06.2025 (Kooperation mit dem DAV beendet)
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2020-06-22
+erstes_ende = 2021-06-21      # "vom 22.06.2020 bis 22.06.2021", Zeitraum beginnt/endet um 00:00 Uhr des Tages
+dauer = ""
+verlaengerung = "12 Monate"
+kuendigungsfrist = "3 Monate" # "Sofern die Versicherung nicht drei Monate vor Ablauf gekündigt wird ..."
+kuendigungsfrist_text = ""
+# Kündigung "zum 22.06.2025" (d8fb0521). Da der Versicherungszeitraum laut Schein um 00:00 Uhr des Tages endet,
+# ist der letzte versicherte Tag der 21.06.2025 (gleiche Lesart wie erstes_ende).
+ende = 2025-06-21
+
+[zahlung]
+intervall = "jährlich"        # SEPA-Lastschrift kurz nach dem 22.06., zuletzt 02.07.2024
+
+# Buchungen 6,00 € am 25.06.2020, 01.07.2021, 01.07.2022, 03.07.2023, 02.07.2024. Gläubiger-ID steht nur 2020 und 2024
+# in der Buchung, der Name der Gegenseite nur 2023 und 2024 ("Wurzburger Versicherungs-AG"); 2021/2022 trägt
+# den Namen nur im Verwendungszweck.
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE30ZZZ00000030954"
+
+[[zahlungsempfaenger]]
+name_muster = "w(ü|ue|u)rzburger vers"
+
+[[beitrag]]
+ab = 2020-06-22
+betrag = "6,00"
+festgesetzt = 2020-06-21
+quelle = "2020-06-21_wuerzburger-auslandsreisekrankenversicherung_d070e806.pdf"
+notiz = "versicherungsteuerfrei; unverändert bis 2024/2025 (Rechnungen 7185d2a8, 2a68b16f, 7fbc265a, 2a2d4552)"

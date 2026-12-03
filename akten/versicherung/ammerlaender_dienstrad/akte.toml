@@ -1,0 +1,44 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Versicherungsschein 18.05.2026 mit Bedingungen FVK Diensträder 02.2024 (8b640f2e); Schadenfall Verschleiß
+# 14.10.2026 (200ada04, 7ff90f15, 2a207fd2) und Antwort des Versicherers 27.10.2026 (6c7de6d8). Siehe notizen.md.
+titel = "Dienstrad E-Bike Fahrrad-Vollkasko, Ammerländer 1019836571 (VN CORAmaps GmbH)"
+anbieter = "Ammerländer Versicherung VVaG"
+art = "fahrrad_vollkasko"
+vertragsnummer = "1019836571"         # Versicherungsschein-Nr.; darin Vertrag (1) "FVK Diensträder", Objekt-Nr. 1
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2026-05-01
+erstes_ende = 2029-04-30      # "Ablauf 01.05.2029, 00.00 Uhr" (Laufzeit 3 Jahre, § 12 Nr. 2)
+dauer = ""
+verlaengerung = "12 Monate"   # "verlängert sich stillschweigend um jeweils ein Jahr" (§ 12 Nr. 2)
+kuendigungsfrist = "3 Monate" # "spätestens drei Monate vor dem Ablauf des jeweiligen Versicherungsjahres" (beide Seiten)
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"        # "Zahlweise: jährlich", Inkasso SEPA, Hauptfälligkeit laut Schein 01.01.
+
+# Kein [[zahlungsempfaenger]]: Versicherungsnehmer und Zahler ist die CORAmaps GmbH; in Gunnars importierten Konten
+# gibt es keine Buchung an die Ammerländer.
+
+[[beitrag]]
+ab = 2026-05-01
+betrag = "119,95"
+festgesetzt = 2026-05-18
+quelle = "2026-05-18_ammerlaender-versicherung-police-dienstraeder_8b640f2e.pdf"
+notiz = "netto 100,80 + Versicherungsteuer 19,15; zahlt die CORAmaps GmbH; Beitragsrechnung kommt laut Schein gesondert (nicht im Archiv)"
+
+[[termin]]
+datum = 2026-10-27
+art = "frist"
+text = "Schaden Nr. 2026053879 (Verschleiß Kette/Bremsbeläge, gemeldet 14.10.2026): Versicherer verlangt ausgefüllte Schadenanzeige und Reparaturrechnung (unter 500 €) bzw. vorab Kostenvoranschlag (über 500 €) - offen"
+quelle = "2026-10-27_ammerlaender-versicherung-verschleissschaden-e-bike_6c7de6d8.mailtext"
+
+[[termin]]
+datum = 2029-01-31
+art = "hinweis"
+text = "Letzter Tag für eine Kündigung zum Ende der Erstlaufzeit 01.05.2029 (3 Monate vorher, Eingang beim Versicherer); Kündigen kann nur der Versicherungsnehmer CORAmaps GmbH"
+quelle = "2026-05-18_ammerlaender-versicherung-police-dienstraeder_8b640f2e.pdf"

@@ -1,0 +1,30 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Bescheid "Beginn der Zuständigkeit" 11.09.2023 (2f29cb31), SEPA-Mandat 28.09.2023 (4c1dc74b); kein
+# Beitragsbescheid im Archiv (siehe notizen.md).
+titel = "Gesetzliche Unfallversicherung Staudengärtnerei, SVLFG 111/19/0000466442"
+anbieter = "Landwirtschaftliche Berufsgenossenschaft (SVLFG)"
+art = "unfall_berufsgenossenschaft"
+vertragsnummer = "111/19/0000466442"     # Aktenzeichen; Unternehmens-Nr. 8754 9606 1815 001
+status = "aktiv"                         # Pflichtversicherung, solange die Gärtnerei betrieben wird
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2023-09-01           # Zuständigkeit ab 01.09.2023 (2f29cb31)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = "Keine Kündigung: Versicherung kraft Gesetzes mit Eröffnung des Unternehmens, endet mit dessen Einstellung (2f29cb31)"
+ende = ""
+
+[zahlung]
+intervall = "jährlich"        # "Beiträge werden jährlich rückwirkend für das abgelaufene Kalenderjahr erhoben", dazu Vorschüsse
+
+# Lastschrift laut Mandat (4c1dc74b) vom Geschäftskonto der Staudengärtnerei bei der Volksbank Odenwald; dieses Konto ist
+# noch nicht importiert. Die Gläubiger-ID gilt nur für die Berufsgenossenschaft (Kranken-/Pflegekasse: DE56LKK...,
+# Alterskasse: DE56LAK...). Mandatsreferenz sollte separat mitgeteilt werden, liegt nicht vor.
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE56LBG00000143200"
+
+# Kein [[beitrag]]: kein Beitrags- oder Vorschussbescheid im Archiv.

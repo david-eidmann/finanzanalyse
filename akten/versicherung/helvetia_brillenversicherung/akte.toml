@@ -1,0 +1,34 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: zwei Beitrittsbestätigungen vom 28.08.2026 (4c15ed8d, 49fd5515), Bedingungen Ausgabe 01/2024 (e1bb4226),
+# Informationsblatt (e5464d97). Zwei Mitgliedschaften für zwei Kaufrechnungen, eine Akte (siehe notizen.md).
+titel = "Brillenversicherung Optik Hallmann (Helvetia), 2 Beitritte 2026-2028"
+anbieter = "Helvetia Global Solutions Ltd"   # Versicherer; Administrator Qover NV; Versicherungsnehmer der Gruppe: Optik Hallmann GmbH
+art = "brillenversicherung"
+vertragsnummer = "M-EYE1672201-6282346"     # zweite Mitgliedschaft: M-EYE1672201-8811887 (49fd5515)
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2026-08-28
+erstes_ende = 2028-08-27      # beide Bestätigungen: Ende des Versicherungsschutzes 2028-08-27
+dauer = ""
+verlaengerung = "keine"       # "endet automatisch am Ende der Laufzeit, ohne die Möglichkeit einer Verlängerung"
+kuendigungsfrist = ""
+kuendigungsfrist_text = "Mitgliedschaft 2 Jahre fest; Widerruf binnen 14 Tagen nach Beitritt; Kündigung nur binnen 1 Monat nach Mitteilung wesentlicher Änderungen des Gruppenvertrags; endet auch nach einem bezahlten Schaden"
+ende = ""
+
+[zahlung]
+intervall = ""                # Einmalprämie: Gesamtbetrag beim Kauf an den Optiker (AVB X.), kein Turnus
+
+# Kein [[zahlungsempfaenger]]: Prämie beim Brillenkauf im Geschäft bezahlt; keine Buchung an Hallmann/Helvetia in den
+# importierten Konten.
+
+# Einmalprämie nicht als [[beitrag]] eingetragen: akte.toml kennt keine Zahlweise "einmalig" ([[beitrag]] verlangt
+# ein Intervall, PaymentInterval). Die Angaben, auskommentiert:
+# [[beitrag]]
+# ab = 2026-08-28
+# betrag = "68,00"
+# festgesetzt = 2026-08-28
+# quelle = "2026-08-28_hallmann-brillenversicherung-beitrittsbestaetigung_4c15ed8d.pdf"
+# notiz = "Einmalprämie für 2 Jahre, Summe zweier Beitritte: 49,00 (-6282346, Kaufpreis 388,00) + 19,00 (-8811887, Kaufpreis 49,00, Beleg 49fd5515)"

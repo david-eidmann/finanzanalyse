@@ -1,0 +1,39 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quelle: Beitragsrechnung 11.10.2025 (be5786c1) und Lastschriften auf dem Girokonto; kein Versicherungsschein im Archiv.
+titel = "Privathaftpflicht, Hausrat, Glas, Unfall (Generali Vermögenssicherungspolice 560-PK-010117344306)"
+anbieter = "Generali Deutschland Versicherung AG"   # Vermittler: DVAG, Direktion Heiko Vogler
+art = "privathaftpflicht_hausrat_glas_unfall"
+vertragsnummer = "560-PK-010117344306"   # Buchungstext: "010117344306 HAUSRAT/GLAS/HAFTPFL/UNFALL"
+status = "aktiv"                         # Lastschrift 01.12.2025 für 01.12.2025-01.12.2026, kein Endschreiben
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""                   # nicht belegt; erste Lastschrift 03.02.2025 (461,29 €, Buchungstext "231224")
+erstes_ende = ""              # Versicherungsjahr 01.12.-01.12. (Rechnung 2025), Laufzeitklausel fehlt
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""         # Rechnung verweist nur auf "Kündigungsmöglichkeit gemäß AVB"
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"        # "Sie zahlen jährlich", Lastschrift am 01.12. vom Girokonto
+
+# Gläubiger-ID allein reicht nicht: dieselbe ID nutzt Generali für Kfz und Wohngebäude; die Mandatsreferenz trennt.
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE05ZZZ00000028688"
+mandatsreferenz = "00MREF000000037792387"
+
+[[beitrag]]
+ab = 2025-12-01
+betrag = "501,93"
+festgesetzt = 2025-10-11
+quelle = "2025-10-11_generali-beitragsrechnung-vermoegenssicherungspolice_be5786c1.pdf"
+notiz = "Haftpflicht 101,98 (inkl. 10 % Angleichungszuschlag) + Hausrat 194,96 (180 qm) + Glas 82,66 + Unfall 122,33"
+
+[[termin]]
+datum = 2026-12-01
+art = "hinweis"
+text = "Jahresbeitrag 2026/2027 fällig (Lastschrift); die Rechnung dazu ist nicht im Archiv"
+quelle = ""

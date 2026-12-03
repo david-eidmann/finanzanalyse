@@ -1,0 +1,44 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quelle: Beitragsanpassung April 2024 mit Nachträgen zum 01.06.2024, 01.12.2024 und 28.12.2024 (ec352613).
+# Versicherungsnehmerin und versicherte Person: die Ehefrau.
+titel = "Auslandsreise-Krankenversicherung der Ehefrau, Envivas 699/410082128 - beendet"
+anbieter = "Envivas Krankenversicherung AG"   # Generali-Gruppe
+art = "auslandsreisekranken"
+vertragsnummer = "699/410082128"
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2016-12-28           # "Versicherungsbeginn: 28.12.2016" (Nachtrag)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+# Nachtrag "Vertragsstand zum 28.12.2024: Kein versicherter Tarif vorhanden" -> letzter versicherter Tag 27.12.2024.
+# Wer gekündigt hat und warum, steht in keinem Papier.
+ende = 2024-12-27
+
+[zahlung]
+intervall = "jährlich"        # "jährlich zu zahlender Beitrag"; Lastschrift von einem Konto, das nicht Gunnars ist
+
+# Keine Buchung auf Gunnars importierten Konten.
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE16ZZZ00000028684"
+mandatsreferenz = "18MREF000000001694046"
+
+[[zahlungsempfaenger]]
+name_muster = "envivas"
+
+[[beitrag]]
+ab = 2024-06-01
+betrag = "11,90"
+quelle = "2026-12-02_envivas-krankenversicherung-ag-beitragsanpassung_ec352613.pdf"
+notiz = "Tarif TravelXN; Schreiben 'im April 2024'; bisheriger Gesamtbeitrag ebenfalls 11,90"
+
+[[beitrag]]
+ab = 2024-12-01
+betrag = "14,90"
+quelle = "2026-12-02_envivas-krankenversicherung-ag-beitragsanpassung_ec352613.pdf"
+notiz = "Beitragsanpassung; Sonderkündigungsrecht 2 Monate nach Zugang des Schreibens"

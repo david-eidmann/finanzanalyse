@@ -1,0 +1,56 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Beitragsrechnungen 10.03.2024 (526ad354), 08.03.2025 (1ddaba16), 07.03.2026 (7e9b5cd4), Antrag auf
+# Wechsel des Versicherungsnehmers 25.04.2024 (37a5bb66); kein Versicherungsschein im Archiv (siehe notizen.md).
+titel = "Wohngebäude (nur Feuer) Groß-Umstädter-Str. 20, Generali 560-PK-010062101346"
+anbieter = "Generali Deutschland Versicherung AG"   # Vermittler: DVAG, Direktion Heiko Vogler
+art = "wohngebaeude_feuer"
+vertragsnummer = "560-PK-010062101346"   # "VERMÖGENSSICHERUNGSPOLICE Wohngebäudeversicherung"
+status = "aktiv"                         # Rechnung 2026/2027 liegt vor, kein Kündigungs- oder Endschreiben
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""                   # nicht belegt; Versicherungsnehmer seit 01.04.2024 Gunnar (vorher der Vater, 37a5bb66)
+erstes_ende = ""              # Versicherungsjahr läuft jeweils 01.05. bis 01.05. (Rechnungen), Laufzeitklausel fehlt
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""         # steht in keiner Rechnung; Versicherungsschein/VGB fehlen
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"        # "Sie zahlen jährlich", Lastschrift am 01.05.
+
+# Lastschrift laut Rechnungen nicht von Gunnars Girokonto, sondern von einem Konto bei der Raiffeisen-Volksbank
+# Miltenberg (Kontoinhaber laut Rechnung 2025 nicht Gunnar); dieselbe Mandatsreferenz wie beim Wohngebäudevertrag
+# des Vaters 560-PK-010062083719. In den importierten Konten gibt es daher keine Buchung zu dieser Akte.
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE05ZZZ00000028688"
+mandatsreferenz = "00MREF000000010971839"
+
+[[beitrag]]
+ab = 2024-05-01
+betrag = "398,94"
+festgesetzt = 2024-03-10
+quelle = "2024-03-10_generali-deutschland-versicherung-ag-beitragsrechnung_526ad354.pdf"
+notiz = "120 qm, gleitender Neuwertfaktor 26,1; Rechnung noch an den Vater als Versicherungsnehmer"
+
+[[beitrag]]
+ab = 2025-05-01
+betrag = "408,13"
+festgesetzt = 2025-03-08
+quelle = "2025-03-08_generali-wohngebaeude-beitragsrechnung-2025_1ddaba16.pdf"
+notiz = "Neuwertfaktor 26,1 -> 26,7 (Widerspruch möglich, dann Unterversicherung)"
+
+[[beitrag]]
+ab = 2026-05-01
+betrag = "424,98"
+festgesetzt = 2026-03-07
+quelle = "2026-03-07_generali-wohngebaeude-beitragsrechnung-2026_7e9b5cd4.pdf"
+notiz = "Neuwertfaktor 26,7 -> 27,8; nur Feuer (Brand, Blitzschlag, Explosion, Implosion, Verpuffung)"
+
+[[termin]]
+datum = 2027-05-01
+art = "hinweis"
+text = "Nächste Jahresfälligkeit (Lastschrift vom Konto in Miltenberg); Rechnung kam bisher Anfang März"
+quelle = ""

@@ -1,0 +1,33 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Versicherungszertifikat (823857cd, Mail 37863 vom 08.07.2024), Bedingungen (8b5a25f7), Informationsblatt
+# (e1d2248c); Gerät laut eBay-Bestellbestätigung Mail 32543. Die PIN aus dem Zertifikat steht bewusst nicht hier.
+titel = "eBay Garantieverlängerung Saugroboter, Allianz Assistance 200000434989"
+anbieter = "AWP P&C S.A., Niederlassung Niederlande (Allianz Global Assistance Europe)"
+art = "garantieverlaengerung"
+vertragsnummer = "200000434989"
+status = "aktiv"              # Schutz läuft vom 08.07.2026 bis 07.07.2028
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2026-07-08           # "Versicherungsbeginn 08/07/2026" (24 Monate nach Anschaffung 08.07.2024)
+erstes_ende = 2028-07-07      # "Versicherungsende 07/07/2028"
+dauer = ""
+verlaengerung = "keine"       # endet automatisch, ohne Mitteilung (Informationsblatt)
+kuendigungsfrist = ""
+kuendigungsfrist_text = "jederzeit kündbar mit anteiliger Erstattung der Prämie (Informationsblatt e1d2248c)"
+ende = ""
+
+[zahlung]
+intervall = ""                # Einmalprämie beim Kauf am 08.07.2024 über eBay, kein Turnus
+
+# Kein [[zahlungsempfaenger]]: bezahlt mit der eBay-Bestellung (PayPal), keine eigene Buchung an die Allianz.
+
+# Einmalprämie nicht als [[beitrag]] eingetragen: akte.toml kennt keine Zahlweise "einmalig" ([[beitrag]] verlangt
+# ein Intervall, PaymentInterval). Die Angaben, auskommentiert:
+# [[beitrag]]
+# ab = 2024-07-08
+# betrag = "38,50"
+# festgesetzt = 2024-07-08
+# quelle = "2024-07-08_allianz-assistance-garantieverlaengerung-zertifikat_823857cd.pdf"
+# notiz = "Einmalprämie inkl. 6,15 Versicherungsteuer für den Schutz 08.07.2026-07.07.2028; die eBay-Bestellbestätigung (Mail 32543) nennt 37,00"

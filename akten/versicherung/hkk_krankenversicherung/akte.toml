@@ -1,0 +1,27 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Begrüßung und Mitgliedsbescheinigung 09.08.2021 (a4be143e, 7c044b43), Wechselbestätigung 11.08.2021
+# (7ea5457a), Antrag 04.08.2021 (6dadb6ce), Meldebescheinigung CORAmaps 16.08.2021 (b8b5fc38), Zusatzbeitrag 2022
+# (6a3d6c3b). Kein späteres hkk-Schreiben im Archiv (siehe notizen.md).
+titel = "Gesetzliche Kranken- und Pflegeversicherung hkk (Arbeitnehmer, seit 01.04.2021)"
+anbieter = "hkk Handelskrankenkasse"
+art = "gesetzliche_krankenversicherung"
+vertragsnummer = "1410981007"            # 2021 "Interimsnummer", im Schreiben zum Zusatzbeitrag 2022 "Versichertennummer"
+status = "aktiv"                         # kein Kündigungs- oder Endschreiben; 2023 laut SVLFG-Formularen noch hkk-versichert
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2021-04-01           # Mitgliedschaft ab 01.04.2021 (a4be143e, 7c044b43, b8b5fc38)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""            # Pflichtmitgliedschaft, keine Laufzeit in den Papieren
+kuendigungsfrist = ""
+kuendigungsfrist_text = "Wechsel durch Mitgliedsantrag bei einer neuen Kasse; bei Erhöhung des Zusatzbeitrags Sonderkündigungsrecht (2022: Antrag bis 31.01., Ende der Mitgliedschaft 31.03., 6a3d6c3b)"
+ende = ""
+
+[zahlung]
+intervall = "monatlich"       # Beitrag per Lohnabzug über den Arbeitgeber (CORAmaps GmbH), keine eigene Buchung
+
+# Kein [[zahlungsempfaenger]]: die Beiträge gehen über die Gehaltsabrechnung, nicht über Gunnars Konten.
+# Kein [[beitrag]]: der Beitrag ist ein Prozentsatz des Gehalts; Zusatzbeitrag ab 01.01.2022 0,69 % (6a3d6c3b),
+# spätere Sätze stehen in keinem Papier im Archiv.

@@ -1,0 +1,35 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Teilnahmebestätigung 06.12.2018 (a7de3b0b); Bankbuchungen 03/2019-12/2020. Kein Kündigungsschreiben im Archiv.
+titel = "Handyschutzbrief Samsung Galaxy S5, Schutzbrief24 5196625/1 - beendet"
+anbieter = "Schutzbrief24 Verwaltungs- und Vertriebsgesellschaft mbH"   # Gruppenvertrag, Partner AXA
+art = "geraeteschutz_handy"
+vertragsnummer = "5196625/1"             # im Verwendungszweck "1-25-5196625-P"
+status = "beendet"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2018-12-05
+erstes_ende = ""
+dauer = "12 Monate"           # "Versicherungsdauer: 12 Monate (Mindestlaufzeit danach monatlich kündbar)"
+verlaengerung = "unbefristet"
+kuendigungsfrist = ""
+kuendigungsfrist_text = "Mindestlaufzeit 12 Monate, danach monatlich kündbar"
+# NICHT BELEGT: kein Kündigungs- oder Endschreiben. Abgeleitet aus den Buchungen: letzte Monatsprämie 1,45 € am
+# 01.12.2020, ab Januar 2021 keine mehr; angenommen ist das Ende des letzten bezahlten Monats.
+ende = 2020-12-31
+
+[zahlung]
+intervall = "monatlich"       # Lastschrift zum 1. des Monats, erstmals laut Bestätigung am 01.01.2019
+
+# Die Buchungen tragen keinen Namen der Gegenseite und keine Gläubiger-ID; "Schutzbrief24" steht nur im
+# Verwendungszweck. Das Muster greift deshalb bei den vorhandenen Buchungen nicht.
+[[zahlungsempfaenger]]
+name_muster = "schutzbrief24"
+
+[[beitrag]]
+ab = 2019-01-01
+betrag = "1,45"
+festgesetzt = 2018-12-06
+quelle = "2018-12-06_schutzbrief24-teilnahmebestaetigung-handyschutzbrief_a7de3b0b.pdf"
+notiz = "netto 1,22 € + 19 % Versicherungsteuer; Basic-PLUS-Paket, Deckungssumme 200 €"

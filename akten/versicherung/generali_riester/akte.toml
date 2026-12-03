@@ -1,0 +1,46 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Versicherungsschein 13.11.2021 (56b1e3b4), Jahresmitteilungen 2021 (697a8132), 2022 (de9db366), 2025 (2b6c220c,
+# 578f4177, fecb59f5), Beitragsfreistellungsbitte 26.04.2022 (e4fc22b1), Kündigung 2023 (b63e60c0, 25cc9abd);
+# Buchungen Girokonto 12/2021-03/2023 (siehe notizen.md).
+titel = "Riester-Rente Strategie Plus, Generali 4.9 435 686.96"
+anbieter = "Generali Deutschland Lebensversicherung AG"   # Vermittler DVAG
+art = "riester_rente"
+vertragsnummer = "4.9 435 686.96"        # "RiesterRente STRATEGIE PLUS", Tarif 6RG
+status = "aktiv"                         # Kündigung Februar 2023 laut Vermittler eingegangen, Generali führt den Vertrag aber
+                                         # weiter (Wertmitteilung und §92-Bescheinigung für 2025); keine Kündigungsbestätigung
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2021-12-01                      # Versicherungsschein 56b1e3b4
+erstes_ende = 2060-11-30                 # Ablauf der Beitragszahlung 30.11.2060, Rentenbeginn 01.12.2060 (56b1e3b4)
+dauer = ""
+verlaengerung = "keine"                  # danach Rente, keine Verlängerung
+kuendigungsfrist = ""                    # Bedingungen nicht im Archiv
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "monatlich"                  # Lastschrift am Monatsersten, seit 04/2023 keine Beiträge
+
+# Buchungen 2021-2023 ohne Gläubiger-ID und Mandat; Name "Generali Deutschland Lebensversiche[rung]" bzw.
+# "AachenMunchener Lebensversicherung". Die Wunschpolice (versicherung/generali_wunschpolice_rente) bucht unter
+# demselben Namen, aber mit Gläubiger-ID, und wird über diese zugeordnet.
+[[zahlungsempfaenger]]
+name_muster = '(generali deutschland|aachenm\w*) lebensvers'
+
+[[beitrag]]
+ab = 2021-12-01
+betrag = "50,00"
+festgesetzt = 2021-11-13
+quelle = "2021-11-13_generali-versicherungsschein-riesterrente_56b1e3b4.pdf"
+notiz = "anfänglicher Monatsbeitrag, Dynamik 3 %"
+
+# Seit 04/2023 keine Beiträge (letzte Buchung 01.03.2023; bis 31.12.2025 insgesamt 400,00 €, 2025 keine: 2b6c220c,
+# fecb59f5). Ein Beitrag 0,00 ist im Format nicht erlaubt; die Beitragsfreistellung ist nicht schriftlich bestätigt.
+
+[[termin]]
+datum = 2027-01-01
+art = "hinweis"
+text = "Riester-Reform und Altersvorsorgedepot ab 01.01.2027 (DVAG-Rundmails 2026, nicht in dieser Akte); Folgen für diesen Vertrag nicht belegt"
+quelle = ""

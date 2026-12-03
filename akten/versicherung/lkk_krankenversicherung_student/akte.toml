@@ -1,0 +1,53 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Ende der Familienversicherung 02.11.2018 (05d6cea5), Beitragsbescheid 12.12.2018 (8efff9cf), Beitragsänderungen
+# (bb7e1195, 1568927e, 109b69e7), Beendigung zum 31.03.2021 (a5e7691a) und die monatlichen Lastschriften 2019-2021.
+titel = "Studentische Kranken- und Pflegeversicherung LKK (SVLFG), 30.11.2018-31.03.2021"
+anbieter = "Landwirtschaftliche Kranken- und Pflegekasse (SVLFG)"
+art = "krankenversicherung_student"
+vertragsnummer = "131/19/0000466442"     # Aktenzeichen; in den Lastschriften Kassenzeichen 0000466442
+status = "beendet"                       # Bescheid a5e7691a: Ende mit Ablauf des 31.03.2021
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2018-11-30           # Versicherung als Student ab 30.11.2018 (05d6cea5, 8efff9cf)
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""
+kuendigungsfrist_text = ""
+ende = 2021-03-31             # ab 01.04.2021 hkk (versicherung/hkk_krankenversicherung)
+
+[zahlung]
+intervall = "monatlich"       # fällig am drittletzten Bankarbeitstag des Monats (bb7e1195)
+
+# Kein [[zahlungsempfaenger]]: in den Buchungen 2019-2021 ist der Name leer ("SVLFG Krankenkasse Beitrag MM/JJ 0000466442"
+# steht nur im Verwendungszweck), Gläubiger-ID und Mandat fehlen. Ein name_muster "svlfg" würde die späteren
+# SVLFG-Buchungen der Gärtnerei und der Familie fangen; eine IBAN gehört nicht ins Repo.
+
+[[beitrag]]
+ab = 2018-12-01
+betrag = "84,50"
+festgesetzt = 2018-12-12
+quelle = "2018-12-12_svlfg-beitragsbescheid-studentenversicherung_8efff9cf.pdf"
+notiz = "Dezember 2018; für den 30.11.2018 anteilig 2,82"
+
+[[beitrag]]
+ab = 2019-01-01
+betrag = "87,75"
+festgesetzt = 2018-12-18
+quelle = "2018-12-18_svlfg-beitragsaenderung-kv-pv-2019_bb7e1195.pdf"
+notiz = "Pflegeversicherung +0,5 %; schon im Bescheid 8efff9cf angekündigt"
+
+[[beitrag]]
+ab = 2019-10-01
+betrag = "100,59"
+festgesetzt = 2019-09-12
+quelle = "2019-09-12_lkk-beitragsaenderung-korrektur-wirksamkeit_109b69e7.pdf"
+notiz = "BAföG-Bedarfssatz; 1568927e nannte zuerst den 01.09.2019, korrigiert auf 01.10.2019 (Buchungen ab 29.10.2019)"
+
+[[beitrag]]
+ab = 2020-10-01
+betrag = "101,67"
+quelle = ""
+notiz = "nur aus den Lastschriften ab 28.10.2020; das Schreiben dazu fehlt (9f7319f6 ist nur Seite 2 vom 29.09.2020)"

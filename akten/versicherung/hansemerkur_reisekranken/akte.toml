@@ -1,0 +1,44 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Online-Buchungsbestätigung 31.12.2014 (53676438) und die jährlichen Lastschriften 2020-2026 in den
+# importierten Buchungen; kein Versicherungsschein und keine Bedingungen im Archiv (siehe notizen.md).
+titel = "Jahres-Reise-Krankenversicherung HanseMerkur 781526354"
+anbieter = "HanseMerkur Reiseversicherung AG"
+art = "reisekranken"
+vertragsnummer = "781526354"             # Buchungsbestätigung Nr.; Mandatsreferenz 781526354G60011
+status = "aktiv"                         # Lastschrift zuletzt 07.01.2026, kein Kündigungs- oder Endschreiben
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""                   # gebucht 31.12.2014, erste angegebene Reise 03.01.2015; Versicherungsschein fehlt
+erstes_ende = ""              # Lastschriften nennen jeweils "01.01.JJJJ", Laufzeitklausel fehlt
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""         # steht in keinem Papier im Archiv; Bedingungen fehlen
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"        # Lastschrift Anfang Januar, Zweck "781526354G60011 01.01.JJJJ Versicherung"
+
+# Ab 2025 mit Gläubiger-ID und Mandat; 2020-2022 stand "HANSEMERKUR VERS." nur im Verwendungszweck (Name leer),
+# 2023/2024 im Namen.
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE74ZZZ00000066149"
+mandatsreferenz = "781526354G60011"
+
+[[zahlungsempfaenger]]
+name_muster = "hansemerkur"
+
+[[beitrag]]
+ab = 2015-01-01
+betrag = "17,00"
+festgesetzt = 2014-12-31
+quelle = "2014-12-31_hansemerkur-buchungsbestaetigung-reisekrankenversicherung_53676438.pdf"
+notiz = "Einzelpersonentarif, Produktcode 01151, bis 56 Tage je Reise, bis zum 65. Geburtstag; 2020-2026 jedes Jahr 17,00 abgebucht"
+
+[[termin]]
+datum = 2027-01-01
+art = "hinweis"
+text = "Nächste Jahreslastschrift 17,00 (bisher jeweils zwischen 04. und 07. Januar abgebucht)"
+quelle = ""

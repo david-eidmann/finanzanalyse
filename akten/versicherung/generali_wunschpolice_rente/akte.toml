@@ -1,0 +1,67 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Versicherungsschein 08.06.2011 (e0218e84), Anträge 27.04.2011 (f3c4d67f, c20edf2d), Dynamiknachträge
+# 2012 (6af3fc48), 2015 (04e4d45c), 2019 (2c080b84), 2021 (81bd1fc9), 2022 (81df0676), 2026 (d390f109),
+# SEPA-Mandat 07.04.2026 (4432e1be, a50a64e4); Buchungen Girokonto ab 04.05.2026 (siehe notizen.md).
+titel = "Fondsgebundene Rentenversicherung mit EU-Zusatzversicherung, Generali Wunschpolice 4.5 780 907.92"
+anbieter = "Generali Deutschland Lebensversicherung AG"   # vormals AachenMünchener Lebensversicherung AG; Vermittler DVAG, Heiko Vogler
+art = "rentenversicherung_fondsgebunden"
+vertragsnummer = "4.5 780 907.92"        # "WUNSCHPOLICE STRATEGIE No. 1", Tarif GRBMYRD; im SEPA-Mandat "4578090700"
+status = "aktiv"                         # Dynamiknachtrag 2026 und laufende Lastschriften bis 02.11.2026
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2011-06-01                      # Versicherungsschein e0218e84
+erstes_ende = 2058-05-31                 # Ende der Ansparphase: Rentenbeginn 01.06.2058, EUZV-Ablauf 31.05.2058 24 Uhr (e0218e84)
+dauer = ""
+verlaengerung = "keine"                  # danach Rente oder Kapitalabfindung, keine Verlängerung
+kuendigungsfrist = ""                    # Kündigungs-/Rückkaufsklausel steht in den AVB, die nicht im Archiv sind
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "monatlich"                  # Lastschrift am Monatsersten
+
+# Seit 05/2026 Lastschrift vom importierten Girokonto; vorher von einem Konto bei der Volksbank Odenwald bzw.
+# Vereinigte VB RB (nicht importiert). Dieselbe Mandatsreferenz steht 2021 auf dem Riester-Versicherungsschein
+# (versicherung/generali_riester, 56b1e3b4).
+[[zahlungsempfaenger]]
+glaeubiger_id = "DE54ZZZ00000028679"
+mandatsreferenz = "00MREF000000028659634"
+
+[[beitrag]]
+ab = 2011-06-01
+betrag = "34,19"
+festgesetzt = 2011-06-08
+quelle = "2011-06-08_aachenmuenchener-lebensversicherung-ag-versicherungsschein_e0218e84.pdf"
+notiz = "Zahlbeitrag (Tarifbeitrag 48,80 minus Überschussanrechnung); EU-Rente 1.000,00 €"
+
+[[beitrag]]
+ab = 2015-06-01
+betrag = "39,57"
+quelle = "2026-12-02_aachenmuenchener-dynamiknachtrag-rentenversicherung-2015_04e4d45c.pdf"
+notiz = "Dynamik 5 % (Schreiben April 2015); vorher zu zahlen 37,69 (Erhöhungen 2013/2014 ohne Schreiben im Archiv); EU-Rente 1.146,39 €"
+
+[[beitrag]]
+ab = 2019-06-01
+betrag = "48,10"
+quelle = "2026-12-02_aachenmuenchener-dynamiknachtrag-rentenversicherung-2019_2c080b84.pdf"
+notiz = "Dynamik 5 % (Schreiben April 2019); vorher zu zahlen 45,81; EU-Rente 1.361,13 €"
+
+[[beitrag]]
+ab = 2022-06-01
+betrag = "55,69"
+quelle = "2026-12-02_generali-dynamiknachtrag-rentenversicherung-2022_81df0676.pdf"
+notiz = "Dynamik (Schreiben April 2022); EU-Rente 1.536,89 €"
+
+[[beitrag]]
+ab = 2026-06-01
+betrag = "67,73"
+quelle = "2026-12-02_generali-dynamiknachtrag-rentenversicherung-2026_d390f109.pdf"
+notiz = "Dynamik 5 % (Schreiben April 2026): tariflich 96,70 minus Überschuss 28,97; vorher zu zahlen 64,49; EU-Rente 1.791,78 €"
+
+[[termin]]
+datum = 2027-07-01
+art = "hinweis"
+text = "Dynamikerhöhung zum 01.06. kann bis 01.07. abgelehnt werden; das Schreiben kam bisher jeweils im April (zuletzt d390f109)"
+quelle = "2026-12-02_generali-dynamiknachtrag-rentenversicherung-2026_d390f109.pdf"

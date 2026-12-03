@@ -1,0 +1,33 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quelle: Versicherungsschein mit Informationsblatt, Bedingungen und Rechnung vom 21.11.2024 (575c10df, Mail 37792);
+# Bestellung laut Amazon-Bestellbestätigung Mail 35081. Siehe notizen.md.
+titel = "Amazon Geräteschutz Körperpflegeprodukt, Assurant AMZ34711-05228"
+anbieter = "Assurant Europe Insurance N.V."
+art = "geraeteschutz"
+vertragsnummer = "AMZ34711-05228"
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2024-11-21
+erstes_ende = 2027-11-20      # "Enddatum 20.11.2027"; laut Schein kommen automatisch 15 Tage Lieferzeit hinzu
+dauer = ""
+verlaengerung = "keine"       # 3 Jahre fest
+kuendigungsfrist = ""
+kuendigungsfrist_text = "jederzeit mit sofortiger Wirkung kündbar, anteilige Erstattung der Prämie (AVB Ziffer 7)"
+ende = ""
+
+[zahlung]
+intervall = ""                # Einmalprämie über Amazon bezahlt, kein Turnus
+
+# Kein [[zahlungsempfaenger]]: Prämie mit der Amazon-Bestellung bezahlt.
+
+# Einmalprämie nicht als [[beitrag]] eingetragen: akte.toml kennt keine Zahlweise "einmalig" ([[beitrag]] verlangt
+# ein Intervall, PaymentInterval). Die Angaben, auskommentiert:
+# [[beitrag]]
+# ab = 2024-11-21
+# betrag = "2,39"
+# festgesetzt = 2024-11-21
+# quelle = "2024-11-21_assurant-protection-geraeteschutz-versicherungsschein_575c10df.pdf"
+# notiz = "Einmalprämie für 3 Jahre inkl. 0,38 Versicherungsteuer"

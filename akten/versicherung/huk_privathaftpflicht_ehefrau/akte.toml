@@ -1,0 +1,45 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Beitragsrechnungen Juli 2025 (1a4de276) und Juli 2026 (7c7e6328), SEPA-Mandat (leer) mit Zahlschein
+# 56,94 € (20b99da3); kein Versicherungsschein im Archiv (siehe notizen.md). Versicherungsnehmerin: die Ehefrau.
+titel = "Privathaftpflicht der Ehefrau, HUK-COBURG 737/257782-Z-14"
+anbieter = "HUK-COBURG-Allgemeine Versicherung AG"
+art = "privathaftpflicht"
+vertragsnummer = "737/257782-Z-14"       # Verwendungszweck 73725778214 (2025) bzw. 737257782Z14 (2026)
+status = "aktiv"                         # Rechnung ab 27.09.2026 liegt vor, kein Kündigungs- oder Endschreiben
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""                   # nicht belegt
+erstes_ende = ""              # Hauptfälligkeit 27.09. (Rechnungen); Laufzeitklausel fehlt
+dauer = ""
+verlaengerung = ""            # steht in keiner Rechnung; Versicherungsschein fehlt
+kuendigungsfrist = ""         # steht in keiner Rechnung; Versicherungsschein fehlt
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"        # "Ihr Jahresbeitrag", Überweisung bis 27.09.
+
+# Zahlung per Überweisung (kein Lastschriftmandat erteilt, 20b99da3 ist unausgefüllt). Auf Gunnars importierten
+# Konten gibt es keine Buchung an die HUK-COBURG; das Muster greift, falls eine kommt.
+[[zahlungsempfaenger]]
+name_muster = "huk-coburg"
+
+[[beitrag]]
+ab = 2025-09-27
+betrag = "53,26"
+quelle = "2026-12-02_huk-coburg-allgemeine-versicherung-ag-beitragsrechnung_1a4de276.pdf"
+notiz = "Rechnung 'im Juli 2025'; vorher 49,00 €/Jahr; Classic (Single), 50 Mio. € Versicherungssumme"
+
+[[beitrag]]
+ab = 2026-09-27
+betrag = "56,94"
+quelle = "2026-12-02_huk-coburg-allgemeine-versicherung-ag-beitragsrechnung_7c7e6328.pdf"
+notiz = "Rechnung 'im Juli 2026', Überweisung bis 27.09.2026; ob bezahlt, ist nicht belegt"
+
+[[termin]]
+datum = 2027-09-27
+art = "hinweis"
+text = "Nächste Hauptfälligkeit; Beitragsrechnung kam bisher im Juli (mit Sonderkündigungsrecht bei Erhöhung, 1 Monat nach Erhalt)"
+quelle = ""
