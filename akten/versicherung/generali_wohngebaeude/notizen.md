@@ -48,6 +48,43 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
 - [ ] Unterschriebene Fassung des Wechselantrags / Bestätigung des Versicherungsnehmerwechsels (Nachtrag).
 - [ ] Mail-Anhang „2026-03-09_VSNR_010.062.101.346.pdf“ (Mail 40017) – vermutlich dieselbe Rechnung wie 7e9b5cd4.
 
+## Entwurf: Mail an die DVAG (04.12.2026, noch nicht verschickt)
+
+An den DVAG-Vermittler (Adresse wie in `versicherung/generali_kfz`). Antwort und Unterlagen ins Archiv
+(`inbox\`), dann diese Akte nachziehen.
+
+```text
+Betreff: Wohngebäude 560-PK-010062101346 und Haftpflicht 560-PK-010117344306 – PV-Anlage, Wohnfläche, Deckung
+
+Hallo Herr Vogler,
+
+zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346, Groß-Umstädter Str. 20, 64823
+Groß-Umstadt) und meinem Generali-Bündel mit Privathaftpflicht (560-PK-010117344306) habe ich ein paar
+Fragen. Bitte klären Sie sie mit der Generali und antworten Sie mir schriftlich.
+
+1. PV-Anlage: Auf dem Haus ist seit 09.09.2024 eine Photovoltaikanlage mit 10,2 kWp in Betrieb, die ins
+   Netz einspeist. Ist sie der Generali gemeldet? Falls nicht, melden Sie sie bitte hiermit an.
+   a) Ist die Anlage in der Wohngebäudeversicherung gegen Feuer mitversichert, und ist ein Brand am Haus,
+      den ein Defekt der Anlage auslöst, gedeckt?
+   b) Ist die Anlage einschließlich der Einspeisung in meiner Privathaftpflicht eingeschlossen?
+2. Wohnfläche: Die Wohngebäudeversicherung rechnet mit 120 qm. 2024 wurde das Haus aufgestockt und
+   umgebaut; meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie, ob die Versicherungssumme noch
+   stimmt und keine Unterversicherung besteht, und nennen Sie mir den Beitrag mit der richtigen Fläche.
+3. Angebot: Was kosten zusätzlich
+   a) die Sparten Leitungswasser, Sturm/Hagel und Elementar in der Wohngebäudeversicherung,
+   b) eine eigene Photovoltaikversicherung (Allgefahren inkl. Ertragsausfall) –
+   oder ist die Anlage über (a) mit abzudecken?
+4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein der Wohngebäudeversicherung mit
+   den Versicherungsbedingungen (VGB) und die Bestätigung des Versicherungsnehmerwechsels auf mich
+   (beantragt zum 01.04.2024).
+5. Zahlung: Der Beitrag wird über ein älteres Mandat von einem Konto bei der Raiffeisen-Volksbank
+   Miltenberg eingezogen. Welches Konto ist das genau? Ich möchte künftig von meinem eigenen Konto zahlen –
+   bitte schicken Sie mir dafür ein SEPA-Mandat.
+
+Vielen Dank und viele Grüße
+[Name]
+```
+
 ## Dokumente dieser Akte
 
 526ad354, 1ddaba16, 7e9b5cd4, 37a5bb66.
