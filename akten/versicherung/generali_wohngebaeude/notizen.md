@@ -59,16 +59,15 @@ Betreff: Meine Generali-Verträge – Wohngebäude/PV, Haftpflicht, Kfz DA-X 181
 Hallo Herr Vogler,
 
 zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346) und meinem Generali-Bündel mit
-Privathaftpflicht (560-PK-010117344306) habe ich ein paar Fragen. Ich möchte keine neuen Verträge oder
+Privathaftpflicht (560-PK-010117344306) sowie zu meinen beiden Kfz-Verträgen habe ich ein paar Fragen. Ich möchte keine neuen Verträge oder
 Sparten, sondern nur, dass die bestehenden stimmen. Bitte klären Sie das mit der Generali und antworten
 Sie mir schriftlich.
 
 1. Welches Haus: Auf dem Grundstück Groß-Umstädter Str. 20 stehen zwei Wohnhäuser, unseres und das meiner
    Eltern; für das Haus meiner Eltern läuft ein eigener Feuervertrag (560-PK-010062083719). Bitte
    bestätigen Sie, dass mein Vertrag nur unser Haus versichert und der meiner Eltern nur deren Haus.
-2. Wohnfläche: Mein Vertrag rechnet mit 120 qm. Unser Haus wurde 2024 aufgestockt und umgebaut; meine
-   Hausratversicherung nennt 180 qm. Bitte passen Sie die Wohnfläche an, damit keine Unterversicherung
-   besteht, und nennen Sie mir den neuen Beitrag.
+2. Wohnfläche: Mein Vertrag rechnet mit 120 qm, meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie,
+   ob die Angaben in beiden Verträgen zusammenpassen.
 3. PV-Anlage: Auf unserem Haus ist seit 09.09.2024 eine Photovoltaikanlage mit 10,2 kWp in Betrieb, die
    ins Netz einspeist. Bitte melden Sie sie der Generali, falls das noch nicht geschehen ist. Mir geht es
    nur um Schäden, die durch die Anlage entstehen, nicht um Schäden an der Anlage selbst:
