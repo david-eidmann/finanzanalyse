@@ -54,32 +54,34 @@ An den DVAG-Vermittler (Adresse wie in `versicherung/generali_kfz`). Antwort und
 (`inbox\`), dann diese Akte nachziehen.
 
 ```text
-Betreff: Wohngebäude 560-PK-010062101346 und Haftpflicht 560-PK-010117344306 – PV-Anlage, Wohnfläche, Deckung
+Betreff: Wohngebäude 560-PK-010062101346 und Haftpflicht 560-PK-010117344306 – PV-Anlage, Wohnfläche, Zahlung
 
 Hallo Herr Vogler,
 
-zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346, Groß-Umstädter Str. 20, 64823
-Groß-Umstadt) und meinem Generali-Bündel mit Privathaftpflicht (560-PK-010117344306) habe ich ein paar
-Fragen. Bitte klären Sie sie mit der Generali und antworten Sie mir schriftlich.
+zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346) und meinem Generali-Bündel mit
+Privathaftpflicht (560-PK-010117344306) habe ich ein paar Fragen. Ich möchte keine neuen Verträge oder
+Sparten, sondern nur, dass die bestehenden stimmen. Bitte klären Sie das mit der Generali und antworten
+Sie mir schriftlich.
 
-1. PV-Anlage: Auf dem Haus ist seit 09.09.2024 eine Photovoltaikanlage mit 10,2 kWp in Betrieb, die ins
-   Netz einspeist. Ist sie der Generali gemeldet? Falls nicht, melden Sie sie bitte hiermit an.
-   a) Ist die Anlage in der Wohngebäudeversicherung gegen Feuer mitversichert, und ist ein Brand am Haus,
-      den ein Defekt der Anlage auslöst, gedeckt?
-   b) Ist die Anlage einschließlich der Einspeisung in meiner Privathaftpflicht eingeschlossen?
-2. Wohnfläche: Die Wohngebäudeversicherung rechnet mit 120 qm. 2024 wurde das Haus aufgestockt und
-   umgebaut; meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie, ob die Versicherungssumme noch
-   stimmt und keine Unterversicherung besteht, und nennen Sie mir den Beitrag mit der richtigen Fläche.
-3. Angebot: Was kosten zusätzlich
-   a) die Sparten Leitungswasser, Sturm/Hagel und Elementar in der Wohngebäudeversicherung,
-   b) eine eigene Photovoltaikversicherung (Allgefahren inkl. Ertragsausfall) –
-   oder ist die Anlage über (a) mit abzudecken?
-4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein der Wohngebäudeversicherung mit
-   den Versicherungsbedingungen (VGB) und die Bestätigung des Versicherungsnehmerwechsels auf mich
-   (beantragt zum 01.04.2024).
-5. Zahlung: Der Beitrag wird über ein älteres Mandat von einem Konto bei der Raiffeisen-Volksbank
-   Miltenberg eingezogen. Welches Konto ist das genau? Ich möchte künftig von meinem eigenen Konto zahlen –
-   bitte schicken Sie mir dafür ein SEPA-Mandat.
+1. Welches Haus: Auf dem Grundstück Groß-Umstädter Str. 20 stehen zwei Wohnhäuser, unseres und das meiner
+   Eltern; für das Haus meiner Eltern läuft ein eigener Feuervertrag (560-PK-010062083719). Bitte
+   bestätigen Sie, dass mein Vertrag nur unser Haus versichert und der meiner Eltern nur deren Haus.
+2. Wohnfläche: Mein Vertrag rechnet mit 120 qm. Unser Haus wurde 2024 aufgestockt und umgebaut; meine
+   Hausratversicherung nennt 180 qm. Bitte passen Sie die Wohnfläche an, damit keine Unterversicherung
+   besteht, und nennen Sie mir den neuen Beitrag.
+3. PV-Anlage: Auf unserem Haus ist seit 09.09.2024 eine Photovoltaikanlage mit 10,2 kWp in Betrieb, die
+   ins Netz einspeist. Bitte melden Sie sie der Generali, falls das noch nicht geschehen ist. Mir geht es
+   nur um Schäden, die durch die Anlage entstehen, nicht um Schäden an der Anlage selbst:
+   a) Ist ein Brand an unserem Haus, den ein Defekt der Anlage auslöst, in der Wohngebäudeversicherung
+      gedeckt?
+   b) Sind Schäden, die die Anlage Dritten zufügt, über meine Privathaftpflicht gedeckt, auch mit der
+      Einspeisung ins Netz?
+4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein mit den Versicherungsbedingungen
+   (VGB) und die Bestätigung des Versicherungsnehmerwechsels auf mich (beantragt zum 01.04.2024).
+5. Zahlung: Mein Vertrag und der meiner Eltern werden über dasselbe ältere Mandat von einem Konto bei der
+   Raiffeisen-Volksbank Miltenberg eingezogen. Den Beitrag für meinen Vertrag möchte ich künftig von
+   meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern
+   bleibt, wie er ist.
 
 Vielen Dank und viele Grüße
 [Name]
