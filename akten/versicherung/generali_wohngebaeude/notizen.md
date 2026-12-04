@@ -54,7 +54,7 @@ An den DVAG-Vermittler (Adresse wie in `versicherung/generali_kfz`). Antwort und
 (`inbox\`), dann diese Akte nachziehen.
 
 ```text
-Betreff: Wohngebäude 560-PK-010062101346 und Haftpflicht 560-PK-010117344306 – PV-Anlage, Wohnfläche, Zahlung
+Betreff: Meine Generali-Verträge – Wohngebäude/PV, Haftpflicht, Kfz DA-X 1818 und DA-V 200
 
 Hallo Herr Vogler,
 
@@ -82,6 +82,13 @@ Sie mir schriftlich.
    Raiffeisen-Volksbank Miltenberg eingezogen. Den Beitrag für meinen Vertrag möchte ich künftig von
    meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern
    bleibt, wie er ist.
+6. Mercedes A 150, DA-X 1818 (560-K-984367840): Bitte schicken Sie mir das verbindliche Angebot für die
+   Kfz-Haftpflicht ab 01.01.2027 mit dem endgültigen Jahresbeitrag. Ihr Antrag vom 30.11.2026 (Vorschlag
+   VJUZGLWG3, 595,56 €/Jahr, 6.000 km) nennt noch SF 4 und Regionalklasse R6; laut Rechnung vom 26.11.2026
+   gelten ab 2027 SF 5 und R7. Wie hoch ist der Beitrag mit diesen Werten? Ich brauche die Antwort vor dem
+   26.12.2026, weil bis dahin mein Sonderkündigungsrecht wegen der Beitragserhöhung läuft.
+7. Opel Vivaro, DA-V 200 (Staudengärtnerei): Der Kilometerstand am [Datum] beträgt [km-Stand] km. Bitte
+   melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung (15.000 km/Jahr) passt.
 
 Vielen Dank und viele Grüße
 [Name]
