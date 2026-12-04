@@ -82,7 +82,8 @@ Sie mir schriftlich.
    meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern
    bleibt, wie er ist.
 6. Mercedes A 150, DA-X 1818 (560-K-984367840): Bitte schicken Sie mir das verbindliche Angebot für die
-   Kfz-Haftpflicht ab 01.01.2027 mit dem endgültigen Jahresbeitrag. Ihr Antrag vom 30.11.2026 (Vorschlag
+   Kfz-Haftpflicht ab 01.01.2027 mit dem endgültigen Jahresbeitrag – nur Haftpflicht, ohne Teil- oder
+   Vollkasko. Ihr Antrag vom 30.11.2026 (Vorschlag
    VJUZGLWG3, 595,56 €/Jahr, 6.000 km) nennt noch SF 4 und Regionalklasse R6; laut Rechnung vom 26.11.2026
    gelten ab 2027 SF 5 und R7. Wie hoch ist der Beitrag mit diesen Werten? Ich brauche die Antwort vor dem
    26.12.2026, weil bis dahin mein Sonderkündigungsrecht wegen der Beitragserhöhung läuft.
