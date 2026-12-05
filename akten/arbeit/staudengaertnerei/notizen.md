@@ -38,6 +38,15 @@ Grundstück `haus/grundbesitz_semd`.
   Notizen (c22d3674); vorläufige Sachkonten 09/2023 Bank und Außenkasse (813dd608, cbb2444a); vorläufige BWA 2015
   und 2016 (360d1063, efb9f6b9; Umsatz 134.985 € bzw. 125.106 €).
 
+## Gewächshaus-Heizung (Schornsteinfeger)
+
+- Flüssiggas-Lufterhitzer im Gewächshaus (Objekt 2990.000 des Bezirksschornsteinfegers): Feuerstättenbescheid
+  20.04.2024 (ecf1f731). Abgaswegeüberprüfung jährlich 01.10.–31.12., Emissionsmessung 2025 und 2027.
+- Erledigt: Prüfung 2024 (7ebc32a7), Messung 2025 (e6f66f61). Rechnungen: 2023 71,19 € (8665fd0b), 2024 94,03 €
+  (3c1dc71b), 2025 83,86 € (035beaaa).
+- [ ] Abgaswegeüberprüfung 2026: bis 31.12.2026, Nachweis bis 14.01.2027; noch kein Papier im Archiv.
+- Alle Papiere und Fristen des Schornsteinfegers (auch Wohnhäuser): Akte `haus/schornsteinfeger`.
+
 ## Offen
 
 - [x] Notarkosten 3.819,10 € (Zahlungserinnerung 02/2024, 44abb196): laut Gunnar bezahlt (05.12.2026); Zahlungsbeleg nicht im Archiv.

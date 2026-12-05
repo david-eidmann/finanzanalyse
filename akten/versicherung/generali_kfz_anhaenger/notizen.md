@@ -14,12 +14,15 @@ Beiträge maschinenlesbar in [akte.toml](akte.toml). Fahrzeugpapiere und HU: Akt
   (6e256b91 vom 28.12.2023). Zahlweise jährlich mit 5 % Nachlass, Lastschrift vom Firmenkonto, Mandatsreferenz
   00MREF000000034949885.
 - Beitrag **2025: 50,50 €** (01.01.2025–01.01.2026, Lastschrift 01.01.2025; 183eb0ee, mit AKB-Änderung Motorsport).
+- Beitrag **2026: 54,55 €** (01.01.2026–01.01.2027, Lastschrift 01.01.2026; c8387c28). Tarifanpassung: ohne sie wären
+  es 50,50 € gewesen. Das Sonderkündigungsrecht (ein Monat nach Erhalt der Rechnung, Ende 2025) ist abgelaufen.
 - Grüne Karte gültig 05.12.2023–05.12.2028 (3f420296).
 - Der Antrag DA-V 200 (bbfd1b60, Beratungsprotokoll) nennt 230570759 als bestehenden Kfz-Vertrag – das ist dieser.
 
 ## Was fehlt
 
-- [ ] Beitragsrechnungen 2026 und 2027 (Ende November jeweils; ob Erhöhung und Sonderkündigungsrecht, offen).
+- [ ] Beitragsrechnung 2027 (kommt Ende November; ob Erhöhung und Sonderkündigungsrecht, offen). Die Rechnung 2026
+      liegt seit dem Scan vom 05.12.2026 abends vor (c8387c28).
 - [ ] Kündigungsfrist/Verlängerung (AKB G.1.2): nicht in Schein und Rechnung abgedruckt. [allgemein, nicht belegt]
       Kfz üblich: ein Monat zum Ablauf 01.01.
 - [ ] Scan 183eb0ee: Seiten 2–5 der Rechnung fehlen laut Gruppierung (Vertragsinformationen unvollständig).

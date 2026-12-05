@@ -1,0 +1,52 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Feuerstättenbescheide 20.04.2024 (ecf1f731, Gewächshaus) und 05.04.2025 (d3c912ef, Objekt 2989.000);
+# Bescheinigungen und Jahresrechnungen 2022-2025. Angelegt 05.12.2026. Gebühren je Jahr: Tabelle in notizen.md.
+titel = "Bezirksschornsteinfeger: Feuerstättenbescheide, Kehrung und Messungen (Str. 20/20 A, Gewächshaus)"
+anbieter = "Gerald Gölz, bevollmächtigter Bezirksschornsteinfeger (Bezirk Darmstadt 29)"
+art = "schornsteinfeger"
+vertragsnummer = ""                  # kein Vertrag; Objektnummern 2988.000 (Holzöfen Str. 20), 2989.000 (Str. 20 A), 2990.000 (Gewächshaus)
+status = "thema"                     # hoheitliche Pflichten aus Feuerstättenbescheiden, keine Vertragsakte
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""
+erstes_ende = ""
+dauer = ""
+verlaengerung = ""
+kuendigungsfrist = ""                # nicht kündbar: Bescheide gelten bis zum nächsten Bescheid
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"               # je Objekt eine Jahresrechnung im Dezember; Zahlungsweg laut Papier nicht belegt
+
+[[zahlungsempfaenger]]
+name_muster = "g(ö|oe|o)lz"
+glaeubiger_id = "DE59ZZZ00000876175"   # steht auf den Rechnungen ab 2023
+
+# Gebühren nicht als [[beitrag]]: drei Objekte mit je eigener Jahresrechnung, Beträge schwanken (Tabelle in notizen.md).
+
+[[termin]]
+datum = 2026-12-31
+art = "frist"
+text = "Gewächshaus Gas-Lufterhitzer: Abgaswegeüberprüfung 2026 (jährlich 01.10.-31.12.); Nachweis spätestens 14.01.2027 beim Bezirksschornsteinfeger; für 2026 noch kein Papier im Archiv"
+quelle = "2024-04-20_goelz-feuerstaettenbescheid-gasheizung-gewaechshaus_ecf1f731.pdf"
+
+[[termin]]
+datum = 2026-12-31
+art = "frist"
+text = "Objekt 2989.000 (Str. 20 A): Kehrung Schornstein des Raumheizers, 2. Termin 2026 (01.10.-31.12.); Nachweis binnen 14 Tagen, spätestens 14.01.2027; kein Nachweis 2025/2026 im Archiv"
+quelle = "2025-04-05_goelz-feuerstaettenbescheid-schornstein_d3c912ef.pdf"
+
+[[termin]]
+datum = 2027-05-31
+art = "frist"
+text = "Objekt 2989.000 (Str. 20 A): Kehrung Schornstein des Raumheizers, 1. Termin 2027 (01.03.-31.05.); Nachweis spätestens 14.06.2027"
+quelle = "2025-04-05_goelz-feuerstaettenbescheid-schornstein_d3c912ef.pdf"
+
+[[termin]]
+datum = 2027-12-31
+art = "frist"
+text = "Gewächshaus Gas-Lufterhitzer: Emissionsmessung 2027 (01.10.-31.12.2027) und Abgaswegeüberprüfung 2027; Nachweis spätestens 14.01.2028"
+quelle = "2024-04-20_goelz-feuerstaettenbescheid-gasheizung-gewaechshaus_ecf1f731.pdf"
