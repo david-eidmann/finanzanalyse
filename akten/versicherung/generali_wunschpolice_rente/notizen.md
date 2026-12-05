@@ -1,7 +1,8 @@
 # Fondsgebundene Rentenversicherung mit EU-Zusatzversicherung, Generali Wunschpolice 4.5 780 907.92
 
 Stand: 03.12.2026. Grundlage: Archivdokumente (Ids = erste 8 Stellen) und die importierten Bankbuchungen.
-Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
+Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml). Übersicht mit Diagrammen (Beiträge, Leistungen,
+Sonderregelungen): [generali_wunschpolice_rente.html](../../../uebersichten/versicherung/generali_wunschpolice_rente.html).
 
 ## Vertrag
 

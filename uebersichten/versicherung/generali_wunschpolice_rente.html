@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wunschpolice Strategie No. 1 – Übersicht</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9; --surface: #ffffff; --ink: #191919; --ink2: #666666;
+  --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,.10); --hover: rgba(11,11,11,.05);
+  --hv: #257de0; --hv-soft: #9dc8f7; --eu: #f47230; --eu-soft: #f9b08a; --ueb: #cfcfcf;
+  --sc-all: #6a4ce2; --sc-third: #00b894; --sc-none: #8a8a8a;
+  --warn-bg: #fff6e0; --warn-line: #fbb315;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink2: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,.10); --hover: rgba(255,255,255,.06);
+    --hv: #338ced; --hv-soft: #1757ac; --eu: #e76624; --eu-soft: #9c4a1f; --ueb: #4a4a4a;
+    --sc-all: #9887ef; --sc-third: #00a888; --sc-none: #8a8a8a;
+    --warn-bg: #2a2413; --warn-line: #fbb315;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1040px; margin: 0 auto; padding: 28px 16px 64px; }
+h1 { font-size: 30px; line-height: 1.2; margin: 0 0 4px; text-wrap: balance; }
+h2 { font-size: 21px; margin: 44px 0 6px; }
+h3 { font-size: 15px; margin: 0 0 2px; }
+p { margin: 6px 0; max-width: 78ch; }
+.sub { color: var(--ink2); margin: 0; }
+.lead { font-size: 17px; margin-top: 14px; }
+.muted { color: var(--ink2); }
+.small { font-size: 13px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 14px 0; }
+.card > .cap { color: var(--ink2); font-size: 13px; margin: 0 0 10px; max-width: 90ch; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 20px 0 0; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.tile .l { color: var(--ink2); font-size: 13px; }
+.tile .v { font-size: 25px; font-weight: 600; line-height: 1.25; margin: 2px 0; }
+.tile .d { color: var(--ink2); font-size: 13px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.grid2 > .card, .grid3 > .card { margin: 0; }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.scroll { overflow-x: auto; }
+.scroll > .inner { min-width: 660px; }
+svg { display: block; width: 100%; height: auto; overflow: visible; }
+svg text { font: 12px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--ink2); font-variant-numeric: tabular-nums; }
+svg text.strong { fill: var(--ink); font-weight: 600; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .axis { stroke: var(--axis); stroke-width: 1; }
+svg .hit { fill: transparent; }
+svg .hit:hover { fill: var(--hover); }
+.f-hv { fill: var(--hv); } .f-hvs { fill: var(--hv-soft); } .f-eu { fill: var(--eu); } .f-ueb { fill: var(--ueb); }
+.s-hv { stroke: var(--hv); } .s-eu { stroke: var(--eu); }
+.s-all { stroke: var(--sc-all); } .s-third { stroke: var(--sc-third); } .s-none { stroke: var(--sc-none); }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dash { stroke-dasharray: 5 5; }
+.ring { stroke: var(--surface); stroke-width: 2; }
+.derived { fill-opacity: .45; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink2); margin: 0 0 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.sw.line { width: 16px; height: 0; border-top: 2px solid; border-radius: 0; }
+.sw.hv { background: var(--hv); } .sw.hvs { background: var(--hv-soft); } .sw.eu { background: var(--eu); }
+.sw.eus { background: var(--eu-soft); } .sw.ueb { background: var(--ueb); }
+.sw.half { opacity: .45; background: var(--ink2); }
+.sw.all { border-color: var(--sc-all); } .sw.third { border-color: var(--sc-third); } .sw.none { border-color: var(--sc-none); }
+/* Anteilsbalken */
+.seg { display: flex; gap: 2px; height: 28px; margin: 4px 0 2px; }
+.seg > div { border-radius: 4px; color: #fff; font-size: 12px; font-weight: 600; line-height: 28px; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 3px; }
+.seg .hv { background: var(--hv); } .seg .eu { background: var(--eu); } .seg .eus { background: var(--eu-soft); padding: 0; }
+.seg .ueb { background: var(--ueb); color: var(--ink); }
+.seglabel { font-size: 13px; color: var(--ink2); margin-top: 12px; }
+/* Zeitstrahl */
+.tl { position: relative; padding: 34px 0 40px; }
+.tl .row { display: flex; gap: 2px; height: 24px; margin-bottom: 2px; }
+.tl .row > div { font-size: 12px; font-weight: 600; color: #fff; line-height: 24px; padding: 0 8px; white-space: nowrap; overflow: hidden; border-radius: 4px; }
+.tl .row .gap { background: none; }
+.tl .mark { position: absolute; top: 28px; bottom: 34px; width: 0; border-left: 1px solid var(--ink); }
+.tl .mark.now { border-left-width: 2px; }
+.tl .lab { position: absolute; font-size: 12px; white-space: nowrap; color: var(--ink2); }
+.tl .lab b { color: var(--ink); }
+.tl .lab.top { top: 6px; } .tl .lab.bot { bottom: 8px; }
+/* waagerechte Balken */
+.hrow { display: grid; grid-template-columns: minmax(150px, 230px) 1fr; gap: 4px 12px; align-items: center; margin: 9px 0; }
+.hrow .n { font-size: 13px; }
+.hrow .t { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hrow .b { display: flex; gap: 2px; height: 18px; flex: none; }
+.hrow .b i { display: block; height: 18px; min-width: 3px; border-radius: 0 4px 4px 0; }
+.hrow .b i.g { border-radius: 0; }
+.hrow .val { font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.switch { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin: 2px 0 10px; }
+.switch button { font: inherit; font-size: 13px; padding: 5px 12px; border: 0; background: transparent; color: var(--ink2); cursor: pointer; }
+.switch button[aria-pressed="true"] { background: var(--hover); color: var(--ink); font-weight: 600; }
+/* Tabellen */
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child, td.t, th.t { text-align: left; }
+td.t { white-space: normal; }
+th { color: var(--ink2); font-weight: 600; }
+td.est { color: var(--ink2); }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--ink2); font-size: 13px; }
+/* Regeln */
+.rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.rules .card { margin: 0; }
+.rules ul { margin: 6px 0 0; padding-left: 18px; }
+.rules li { margin: 5px 0; }
+.src { font: 11px ui-monospace, Consolas, monospace; color: var(--ink2); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+.note { background: var(--warn-bg); border-left: 3px solid var(--warn-line); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 14px 0; }
+.note p { margin: 2px 0; }
+#tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+  border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.18); padding: 8px 10px; font-size: 13px; max-width: 300px; }
+#tip b { display: block; margin-bottom: 3px; }
+#tip .r { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; }
+#tip .r span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--ink2); }
+#tip .r.sum { border-top: 1px solid var(--grid); margin-top: 3px; padding-top: 3px; }
+#tip .q { color: var(--ink2); font-size: 12px; margin-top: 4px; }
+@media print { .card, .tile { break-inside: avoid; } #tip { display: none; } }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Wunschpolice Strategie No. 1</h1>
+<p class="sub">Generali Deutschland Lebensversicherung AG (bis 2019 AachenMünchener) · Nr. 4.5 780 907.92 · Tarif GRBMYRD · Vermittler DVAG · Stand 05.12.2026</p>
+<p class="lead">Dem Namen nach eine fondsgebundene Rentenversicherung, dem Geld nach eine Erwerbsunfähigkeitsversicherung: Von 96,70 € Tarifbeitrag im Monat sichern 87,77 € die Erwerbsunfähigkeit ab, 8,93 € fließen in den DWS-Fonds für die Rente ab 2058.</p>
+
+<div class="tiles">
+  <div class="tile"><div class="l">Du zahlst</div><div class="v">67,73 €</div><div class="d">im Monat seit 01.06.2026, Tarif 96,70 € minus Überschuss 28,97 €</div></div>
+  <div class="tile"><div class="l">Bei Erwerbsunfähigkeit</div><div class="v">1.791,78 €</div><div class="d">Rente im Monat plus Beitragsbefreiung, längstens bis 31.05.2058</div></div>
+  <div class="tile"><div class="l">Ab 01.06.2058 garantiert</div><div class="v">14,53 €</div><div class="d">Rente im Monat, oder 4.564,48 € einmalig; mit Fondsertrag mehr, nicht garantiert</div></div>
+  <div class="tile"><div class="l">Vertragswert am 01.04.2026</div><div class="v">5.172,96 €</div><div class="d">davon 4.131,58 € aus der Erwerbsunfähigkeits-Zusatzversicherung, 1.041,38 € Altersvorsorge</div></div>
+  <div class="tile"><div class="l">Nächste Frist</div><div class="v">01.07.2027</div><div class="d">Dynamik 2027 ablehnen, falls nicht gewünscht; das Schreiben kommt im April</div></div>
+</div>
+
+<h2>Laufzeit</h2>
+<div class="card">
+  <p class="cap">47 Jahre Vertragslaufzeit, davon 15½ vorbei. Der Schutz bei Erwerbsunfähigkeit und die Beitragszahlung enden am selben Tag, an dem die Rente beginnt.</p>
+  <div class="scroll"><div class="inner">
+    <div class="tl">
+      <div class="lab top" style="left:26.4%; transform:translateX(-50%)"><b>heute</b> · 05.12.2026</div>
+      <div class="lab top" style="left:71.5%; transform:translateX(-100%); padding-right:6px"><b>01.06.2053</b> frühester Rentenbeginn</div>
+      <div class="row"><div style="width:80%; background:var(--eu)">Erwerbsunfähigkeit versichert: Rente und Beitragsbefreiung</div><div class="gap" style="width:20%"></div></div>
+      <div class="row"><div style="width:80%; background:var(--hv)">Ansparphase: Beiträge fließen in den DWS-Fonds</div><div style="width:20%; background:var(--hv-soft); color:var(--ink)">Rente oder Kapital →</div></div>
+      <div class="mark" style="left:0"></div>
+      <div class="mark now" style="left:26.4%"></div>
+      <div class="mark" style="left:71.5%"></div>
+      <div class="mark" style="left:80%"></div>
+      <div class="lab bot" style="left:0"><b>01.06.2011</b> Beginn</div>
+      <div class="lab bot" style="left:80%; transform:translateX(-50%)"><b>31.05.2058</b> Schutz endet · <b>01.06.2058</b> Rentenbeginn</div>
+    </div>
+  </div></div>
+</div>
+
+<h2>Beiträge</h2>
+<p>Der Tarifbeitrag hat sich seit 2011 fast verdoppelt (48,80 € → 96,70 €), weil die jährliche Dynamik von 5 % meist angenommen wurde. Abgebucht wird weniger: Die Generali rechnet Überschüsse aus der Erwerbsunfähigkeits-Zusatzversicherung an, in allen belegten Jahren 33 % von deren Beitrag. Garantiert ist dieser Abzug immer nur für das laufende Jahr.</p>
+
+<div class="card">
+  <h3>Wohin der Beitrag seit 01.06.2026 geht</h3>
+  <div class="seglabel">Tarifbeitrag 96,70 € im Monat</div>
+  <div class="seg" role="img" aria-label="Tarifbeitrag 96,70 €: Altersvorsorge 8,93 €, Erwerbsunfähigkeitsrente 87,05 €, Beitragsbefreiung 0,72 €">
+    <div class="hv" style="width:9.23%" title="Altersvorsorge (Hauptversicherung): 8,93 € · 9 %">9 %</div>
+    <div class="eu" style="width:90.02%" title="Erwerbsunfähigkeitsrente: 87,05 € · 90 %">90 % · 87,05 € Erwerbsunfähigkeitsrente</div>
+    <div class="eus" style="width:0.75%" title="Beitragsbefreiung bei Erwerbsunfähigkeit: 0,72 € · 1 %"></div>
+  </div>
+  <div class="seglabel">Davon zahlst du 67,73 €, den Rest deckt der Überschuss</div>
+  <div class="seg" role="img" aria-label="Zahlbeitrag 67,73 €: Altersvorsorge 8,93 €, Erwerbsunfähigkeit netto 58,80 €; Überschuss 28,97 €">
+    <div class="hv" style="width:9.23%" title="Altersvorsorge: 8,93 € · 13 % des Zahlbeitrags">8,93 €</div>
+    <div class="eu" style="width:60.81%" title="Erwerbsunfähigkeit nach Abzug des Überschusses: 58,80 € · 87 % des Zahlbeitrags">58,80 € Erwerbsunfähigkeit · 87 % des Zahlbeitrags</div>
+    <div class="ueb" style="width:29.96%" title="Überschussanteile 2026, nicht gezahlt: 28,97 €">28,97 € Überschuss</div>
+  </div>
+  <div class="legend" style="margin-top:12px">
+    <span><i class="sw hv"></i>Altersvorsorge (Hauptversicherung, DWS-Fonds)</span>
+    <span><i class="sw eu"></i>Erwerbsunfähigkeit: Rente</span>
+    <span><i class="sw eus"></i>Erwerbsunfähigkeit: Beitragsbefreiung (0,72 €)</span>
+    <span><i class="sw ueb"></i>Überschuss, nicht gezahlt</span>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Monatsbeitrag je Versicherungsjahr, 2011 bis 2026</h3>
+  <p class="cap">Säulenhöhe = Tarifbeitrag. Blau und Orange zusammen sind der abgebuchte Zahlbeitrag, Grau der angerechnete Überschuss. Jahre ohne Schreiben im Archiv sind heller und aus den Nachbarjahren abgeleitet.</p>
+  <div class="legend">
+    <span><i class="sw hv"></i>Altersvorsorge</span>
+    <span><i class="sw eu"></i>Erwerbsunfähigkeit, nach Überschuss</span>
+    <span><i class="sw ueb"></i>Überschuss, nicht gezahlt</span>
+    <span><i class="sw half"></i>heller: abgeleitet</span>
+  </div>
+  <div class="scroll"><div class="inner" id="c-beitrag"></div></div>
+  <details><summary>Als Tabelle</summary><div class="scroll" id="t-beitrag"></div>
+    <p class="small muted">~ = abgeleitet. Annahmen: Die Erhöhung 2012 wurde abgelehnt (handschriftlicher Widerspruch auf dem Schreiben, Versand nicht belegt), 2013 und 2014 angenommen; das passt zum belegten Stand vor dem 01.06.2015 (Tarif 53,81 €, EU-Rente 1.096,30 €). Zwischenjahre: gleichmäßiger Anstieg zwischen den belegten Werten, Überschuss 33 % des EU-Beitrags.</p>
+  </details>
+</div>
+
+<div class="card">
+  <h3>Ausblick: Tarifbeitrag bis 2058 je nach Dynamik</h3>
+  <p class="cap">Reine Rechnung mit 5 % je angenommener Erhöhung auf 96,70 €. Abgebucht werden derzeit rund 70 % des Tarifbeitrags; ob der Überschuss so bleibt, ist offen. „Jede dritte“ ist die Annahme, mit der die Generali ihre Beispielrechnungen macht. Wie lange der Dynamikplan läuft, steht in den Bedingungen; die Beispiele rechnen bis zum 43. Versicherungsjahr (2053).</p>
+  <div class="legend">
+    <span><i class="sw line all"></i>jede Erhöhung bis 2053</span>
+    <span><i class="sw line third"></i>jede dritte (2029, 2032, … 2053)</span>
+    <span><i class="sw line none"></i>keine weitere</span>
+  </div>
+  <div class="scroll"><div class="inner" id="c-ausblick"></div></div>
+  <details><summary>Als Tabelle</summary><div class="scroll" id="t-ausblick"></div></details>
+</div>
+
+<h2>Leistungen</h2>
+<p>Zwei Leistungen mit sehr unterschiedlichem Gewicht: eine hohe Monatsrente, falls du vor Juni 2058 erwerbsunfähig wirst, und eine kleine Altersleistung ab Juni 2058.</p>
+
+<div class="card">
+  <h3>Größenvergleich, Euro im Monat</h3>
+  <div id="c-vergleich"></div>
+</div>
+
+<div class="card">
+  <h3>Versicherte Erwerbsunfähigkeitsrente im Monat</h3>
+  <p class="cap">Sie wächst nur über angenommene Dynamikerhöhungen und endet am 31.05.2058. Gestrichelt: Verlauf, wenn keine weitere Erhöhung angenommen wird. Punkte sind belegte Werte.</p>
+  <div class="scroll"><div class="inner" id="c-eurente"></div></div>
+  <p class="small muted" style="margin-top:10px">Jede Erhöhung kauft weniger Schutz als die davor: 5 % mehr Tarifbeitrag brachten 2012 noch 4,87 % mehr EU-Rente, 2015 4,57 %, 2019 4,29 % und 2026 3,82 %. Seit 2011 ist der Tarifbeitrag um 98 % gestiegen, die EU-Rente um 79 %.</p>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Altersleistung ab 01.06.2058</h3>
+    <p class="cap">Beispielrechnung der Generali vom April 2026 je nach jährlichem Fondswachstum. Dunkel: garantiert. Hell: nicht garantiert.</p>
+    <div class="switch" role="group" aria-label="Annahme">
+      <button type="button" id="sw-weiter" aria-pressed="true">Weiterzahlen</button>
+      <button type="button" id="sw-frei" aria-pressed="false">Beitragsfrei seit 04/2026</button>
+    </div>
+    <div id="c-alter"></div>
+    <div class="legend" style="margin-top:8px"><span><i class="sw hv"></i>garantiert</span><span><i class="sw hvs"></i>nicht garantiert</span></div>
+    <p class="small muted">„Weiterzahlen“ unterstellt, dass du die Dynamik 2026 und danach jede dritte annimmst. Je 10.000 € Kapital über der Garantie zahlt die Generali mindestens 27,05 € Rente im Monat.</p>
+  </div>
+  <div class="card">
+    <h3>Vertragswert laut Wertmitteilung</h3>
+    <p class="cap">Vier Fünftel des Werts sind Rücklage der Erwerbsunfähigkeits-Zusatzversicherung, nicht Fondsguthaben.</p>
+    <div class="legend"><span><i class="sw hv"></i>Altersvorsorge (Fonds und übriges)</span><span><i class="sw eu"></i>Kapital der EU-Zusatzversicherung</span></div>
+    <div id="c-wert"></div>
+    <p class="small muted">Fondsguthaben am 01.04.2026: 3,843458 Anteile DWS Funds Invest ZukunftsStrategie zu 267,90 € = 1.029,66 € (Risikoklasse 4 von 7).</p>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Wie sich die Prognose der Generali verschoben hat</h3>
+  <p class="cap">Leistung zum 01.06.2058 laut jeweiligem Schreiben. Die Prognose unterstellt 6 % Fondswachstum im Jahr und jede dritte Dynamik.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Schreiben</th><th>Garantierte Rente</th><th>Garantiertes Kapital</th><th>Rente bei 6 %</th><th>Kapital bei 6 %</th></tr>
+    <tr><td>Versicherungsschein 06/2011</td><td>8,11 €</td><td>2.547,46 €</td><td>55,10 €</td><td>13.303 €</td></tr>
+    <tr><td>Nachtrag 04/2012 (Angebot)</td><td>8,50 €</td><td>2.671,39 €</td><td>45,30 €</td><td>10.932 €</td></tr>
+    <tr><td>Nachtrag 04/2015</td><td>9,31 €</td><td>2.920,38 €</td><td>54,30 €</td><td>14.505 €</td></tr>
+    <tr><td>Nachtrag 04/2019</td><td>11,05 €</td><td>3.467,42 €</td><td>49,90 €</td><td>15.436 €</td></tr>
+    <tr><td>Nachtrag 04/2021</td><td class="est">nicht im Archiv</td><td class="est">nicht im Archiv</td><td>51,60 €</td><td>16.078 €</td></tr>
+    <tr><td>Nachtrag 04/2026</td><td>14,53 €</td><td>4.564,48 €</td><td>55,80 €</td><td>17.140 €</td></tr>
+  </table>
+  </div>
+</div>
+
+<div class="note">
+  <p><b>Eingezahlt und vorhanden.</b> Bis 31.05.2026 hast du rund <span id="sum-zahl">8.450</span> € gezahlt (Zwischenjahre abgeleitet). In die Altersvorsorge flossen davon rund 1.135 € Tarifbeitrag; das folgt aus der Beitragsgarantie (4.564,48 € minus 384 künftige Monate zu 8,93 €). Das Kapital der Hauptversicherung stand am 01.04.2026 bei 1.041,38 €.</p>
+</div>
+
+<h2>Aussteigen oder pausieren</h2>
+<p>Kündigen kannst du vor Rentenbeginn jederzeit, beitragsfrei stellen ebenfalls. Beides trifft vor allem die Erwerbsunfähigkeitsabsicherung.</p>
+<div class="grid2">
+  <div class="card">
+    <h3>Beitragsfreistellung <span class="muted small">Stand 01.04.2026</span></h3>
+    <table>
+      <tr><td class="t">Beitragsbefreiung bei Erwerbsunfähigkeit</td><td>erlischt</td></tr>
+      <tr><td class="t">Erwerbsunfähigkeitsrente im Monat</td><td>307,30 € statt 1.791,78 €</td></tr>
+      <tr><td class="t">Garantierte Altersrente ab 2058</td><td>3,50 € statt 14,53 €</td></tr>
+      <tr><td class="t">Garantiertes Kapital 2058</td><td>1.104 € statt 4.564 €</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h3>Kündigung <span class="muted small">Stand 01.04.2026</span></h3>
+    <table>
+      <tr><td class="t">Auszahlungsbetrag gesamt</td><td>5.172,99 €</td></tr>
+      <tr><td class="t">davon aus der EU-Zusatzversicherung</td><td>4.131,61 €</td></tr>
+      <tr><td class="t">Stornoabzug Hauptversicherung</td><td>100,00 €</td></tr>
+      <tr><td class="t">Stornoabzug EU-Zusatzversicherung</td><td>540,00 € + 2,44 €</td></tr>
+      <tr><td class="t">Erwerbsunfähigkeitsschutz</td><td>endet</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Garantiewerte, wenn du bis zum jeweiligen 31.05. weiterzahlst und dann aufhörst</h3>
+  <p class="cap">Aus dem Anhang zum Nachtrag 2026, ohne künftige Überschüsse und Dynamik. Der garantierte Rückkaufswert stammt bis 2057 allein aus der EU-Zusatzversicherung: Die Rücklage wächst bis 2043 und wird bis 2056 aufgebraucht. Erst 2058 greift die Beitragsgarantie der Hauptversicherung.</p>
+  <div class="grid3">
+    <div><div class="small"><b>Garantierter Rückkaufswert</b>, €</div><div id="c-g1"></div></div>
+    <div><div class="small"><b>Beitragsfreie EU-Rente</b>, € im Monat</div><div id="c-g2"></div></div>
+    <div><div class="small"><b>Beitragsfreie Altersrente ab 2058</b>, € im Monat</div><div id="c-g3"></div></div>
+  </div>
+  <details><summary>Als Tabelle</summary><div class="scroll" id="t-garantie"></div></details>
+  <p class="small muted">Offen: Die Tabelle nennt bis 2039 eine beitragsfreie EU-Rente von 0,00 €, dasselbe Schreiben für den 01.04.2026 aber 307,30 €. Woher der Unterschied kommt, steht nicht in den Unterlagen.</p>
+</div>
+
+<h2>Sonderregelungen</h2>
+<p>Was der Vertrag über Beitrag und Leistung hinaus regelt. In Klammern die Fundstelle im Archiv.</p>
+<div class="rules">
+  <div class="card">
+    <h3>Dynamik</h3>
+    <ul>
+      <li>Jedes Jahr zum 01.06. steigt der Tarifbeitrag um 5 %, ohne Gesundheitsprüfung. Im Antrag ist die vorgedruckte 6 von Hand auf 5 % geändert. <span class="src">e0218e84</span> <span class="src">f3c4d67f</span></li>
+      <li>Ablehnen geht bis 01.07. des Jahres; dann bleiben Beitrag und Schutz wie zuvor, zu viel Abgebuchtes wird verrechnet. <span class="src">d390f109</span></li>
+      <li>Das Recht auf weitere Erhöhungen kann erlöschen. Nach wie vielen Ablehnungen, steht in den Dynamikbedingungen (DYNB GRB 03.11), die fehlen. <span class="src">e0218e84</span></li>
+      <li>Aus jeder Erhöhung entsteht eine eigene Erhöhungsversicherung nach demselben Tarif mit denselben Endterminen. <span class="src">d390f109</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Wenn du erwerbsunfähig wirst</h3>
+    <ul>
+      <li>Die Generali zahlt die Rente, solange die Erwerbsunfähigkeit dauert, längstens bis 31.05.2058. <span class="src">e0218e84</span></li>
+      <li>Sie übernimmt in der Zeit alle Beiträge, auch die für künftige Dynamikerhöhungen, selbst wenn der Dynamikplan erloschen oder abgewählt ist. Die Altersvorsorge wächst also weiter. <span class="src">e0218e84</span></li>
+      <li>Die EU-Rente selbst wird in der Zeit nicht per Dynamik erhöht; Überschüsse erhöhen sie. <span class="src">d390f109</span> <span class="src">e0218e84</span></li>
+      <li>„Erwerbsunfähigkeit“ ist hier nicht die Erwerbsminderung des Sozialrechts und keine Berufsunfähigkeit. Die Definition steht in den EUZVB 03.11, die fehlen. <span class="src">c20edf2d</span></li>
+      <li>Kein Schutz unter anderem bei vorsätzlicher Straftat, Krieg oder absichtlicher Herbeiführung. Besserung oder Wiederaufnahme einer Arbeit musst du melden. <span class="src">c20edf2d</span></li>
+      <li>Eingestuft in Berufsgruppe 2; beim Antrag warst du Student. <span class="src">e0218e84</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Rechte ohne neue Gesundheitsprüfung</h3>
+    <ul>
+      <li>Umtausch der EU-Zusatzversicherung: „nach 5 Jahren, zu Beginn einer Ausbildung / Studium oder bei erstmaliger Aufnahme einer beruflichen Tätigkeit“. In was getauscht wird und ob die Anlässe noch offen sind, regeln die EUZVB. <span class="src">e0218e84</span></li>
+      <li>Leistungen erhöhen bei bestimmten Ereignissen im familiären oder beruflichen Umfeld. Welche Ereignisse und Fristen, steht in den AVB. <span class="src">e0218e84</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Rentenbeginn und Auszahlung</h3>
+    <ul>
+      <li>Vereinbart ist der 01.06.2058. Vorziehen geht auf jeden Monatsersten ab 01.06.2053. <span class="src">d390f109</span></li>
+      <li>Wahl zwischen lebenslanger Rente, Kapitalabfindung oder einer Mischung; vorgezogene Teilauszahlungen und Teilrenten sind möglich und senken die Garantie. <span class="src">e0218e84</span></li>
+      <li>Beitragsgarantie: Zum 01.06.2058 steht mindestens die Summe der Beiträge der Hauptversicherung bereit, nicht die der EU-Zusatzversicherung. <span class="src">e0218e84</span></li>
+      <li>Rentengarantiezeit „längstmöglich“: gezahlt wird lebenslang, mindestens 35 Jahre. <span class="src">c20edf2d</span></li>
+      <li>Im Rentenbezug kostet die Verwaltung 1,50 € je 100 € Jahresrente. <span class="src">c20edf2d</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Geldanlage</h3>
+    <ul>
+      <li>100 % DWS Funds Invest ZukunftsStrategie, ein Dachfonds. Nur was die Garantie erfordert, liegt im sonstigen Vermögen der Generali. <span class="src">c20edf2d</span></li>
+      <li>Kapital, das die Garantie nicht braucht, kannst du auf bis zu 8 weitere Fonds verteilen. Wechsel sind kostenlos, ohne Ausgabeaufschlag. <span class="src">e0218e84</span> <span class="src">d390f109</span></li>
+      <li>Wertsicherungsoption: Seit 01.06.2016 kannst du zu jedem Monatsende den Geldwert des vorhandenen Deckungskapitals sichern lassen. <span class="src">e0218e84</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Beitrag und Kosten</h3>
+    <ul>
+      <li>Der Überschussabzug stammt aus der EU-Zusatzversicherung und ist nur für das laufende Jahr garantiert. Der Zahlbeitrag kann sich deshalb auch ohne Dynamik ändern. <span class="src">c20edf2d</span> <span class="src">e0218e84</span></li>
+      <li>Bei Abschluss waren je Monatsbeitrag 6,01 € Service- und Verwaltungskosten eingerechnet (0,68 € Hauptversicherung, 5,33 € EU), nach Überschuss 4,25 €. <span class="src">c20edf2d</span></li>
+      <li>Bleibt ein Folgebeitrag aus, setzt die Generali eine Frist von mindestens zwei Wochen; danach entfällt oder sinkt der Schutz. <span class="src">c20edf2d</span></li>
+      <li>Die Beiträge sind von der Versicherungsteuer befreit. <span class="src">d390f109</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Todesfall</h3>
+    <ul>
+      <li>Vor Rentenbeginn wird das vorhandene Kapital der Hauptversicherung ausgezahlt: 1.048,14 € am 01.04.2026. Aus der EU-Zusatzversicherung gibt es im Todesfall nichts. <span class="src">d390f109</span></li>
+      <li>Während der Rentengarantiezeit laufen die garantierten Renten an die Hinterbliebenen weiter. <span class="src">e0218e84</span></li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Steuern bei Auszahlung</h3>
+    <ul>
+      <li>Bei Kapitalabfindung sind die Erträge steuerpflichtig: 25 % Kapitalertragsteuer plus 5,5 % Solidaritätszuschlag, gegebenenfalls Kirchensteuer. <span class="src">d390f109</span></li>
+      <li>Bist du bei Auszahlung mindestens 60 und lief der Vertrag mindestens 12 Jahre, ist laut Schreiben nur die Hälfte der Erträge steuerpflichtig. <span class="src">d390f109</span></li>
+      <li>Vor einer Auszahlung fragt die Generali deine Religionszugehörigkeit beim Bundeszentralamt für Steuern ab; dem kannst du widersprechen. <span class="src">d390f109</span></li>
+    </ul>
+  </div>
+</div>
+
+<h2>Was ansteht und was fehlt</h2>
+<div class="grid2">
+  <div class="card">
+    <h3>Entscheidungen</h3>
+    <ul>
+      <li><b>Dynamik 2027:</b> annehmen oder bis 01.07.2027 ablehnen. Annehmen heißt rund 4,84 € mehr Tarifbeitrag im Monat (etwa 3,40 € mehr Zahlbeitrag) und voraussichtlich knapp 4 % mehr EU-Rente.</li>
+      <li><b>Umtauschrecht:</b> klären, ob es noch besteht und in welche Absicherung.</li>
+      <li><b>Dauer der Dynamik:</b> klären, nach wie vielen Ablehnungen das Recht erlischt.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Fehlt im Archiv</h3>
+    <ul>
+      <li>Bedingungen: AVB GRB 03.11, DYNB GRB 03.11, EUZVB 03.11. Sie regeln Kündigung, Beitragsfreistellung, Umtausch und die Definition der Erwerbsunfähigkeit.</li>
+      <li>Dynamiknachträge 2013, 2014, 2016 bis 2018, 2020 und 2023 bis 2025.</li>
+      <li>Ob der Widerspruch gegen die Dynamik 2012 abgeschickt wurde.</li>
+      <li>Bestätigung der Generali zum neuen SEPA-Mandat vom 07.04.2026; der Nachtrag 2026 nennt noch das alte Konto, abgebucht wird seit 04.05.2026 vom neuen.</li>
+    </ul>
+  </div>
+</div>
+
+<h2>Quellen</h2>
+<div class="card small">
+  <p>Alle Zahlen stammen aus den Abschriften im Archiv (Kennung = erste 8 Stellen der Dokument-Id). Keine Anlage- oder Rechtsberatung.</p>
+  <p><span class="src">e0218e84</span> Versicherungsschein 08.06.2011 ·
+  <span class="src">f3c4d67f</span> <span class="src">c20edf2d</span> Antrag 27.04.2011 mit Beispielrechnung und Produktinformationsblatt ·
+  <span class="src">6af3fc48</span> Dynamiknachtrag 2012 ·
+  <span class="src">04e4d45c</span> 2015 ·
+  <span class="src">2c080b84</span> 2019 ·
+  <span class="src">81bd1fc9</span> 2021 ·
+  <span class="src">81df0676</span> 2022 ·
+  <span class="src">d390f109</span> 2026 mit Wertmitteilung zum 01.04.2026</p>
+  <p class="muted">Akte: akten/versicherung/generali_wunschpolice_rente</p>
+</div>
+
+</main>
+<div id="tip" hidden></div>
+
+<script>
+(() => {
+'use strict';
+const NS = 'http://www.w3.org/2000/svg';
+const $ = s => document.querySelector(s);
+const num = (v, d = 2) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const eur = (v, d = 2) => num(v, d) + ' €';
+const r2 = v => Math.round(v * 100) / 100;
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/* ---------- Tooltip ---------- */
+const tip = $('#tip');
+function showTip(evt, html) {
+  tip.innerHTML = html; tip.hidden = false;
+  const pad = 14, r = tip.getBoundingClientRect();
+  let x = evt.clientX + pad, y = evt.clientY + pad;
+  if (x + r.width > innerWidth - 8) x = evt.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = evt.clientY - r.height - pad;
+  tip.style.left = Math.max(8, x) + 'px'; tip.style.top = Math.max(8, y) + 'px';
+}
+const hideTip = () => { tip.hidden = true; };
+const row = (cls, name, val, sum) => `<div class="r${sum ? ' sum' : ''}"><span>${cls ? `<i class="sw ${cls}"></i>` : ''}${name}</span><span>${val}</span></div>`;
+
+/* ---------- Diagrammrahmen ---------- */
+function frame(host, o) {
+  const m = o.m, w = o.w, h = o.h;
+  const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, role: 'img', 'aria-label': o.label }, host);
+  const X = v => m.l + (v - o.x0) / (o.x1 - o.x0) * (w - m.l - m.r);
+  const Y = v => h - m.b - v / o.y1 * (h - m.t - m.b);
+  o.yTicks.forEach(t => {
+    el('line', { x1: m.l, x2: w - m.r, y1: Y(t), y2: Y(t), class: t === 0 ? 'axis' : 'grid' }, svg);
+    el('text', { x: m.l - 8, y: Y(t) + 4, 'text-anchor': 'end' }, svg, o.yFmt(t));
+  });
+  o.xTicks.forEach(t => el('text', { x: X(t.v != null ? t.v : t), y: h - m.b + 18, 'text-anchor': 'middle' }, svg, t.t != null ? t.t : String(t)));
+  return { svg, X, Y, w, h, m, top: m.t, bottom: h - m.b };
+}
+function topRounded(x, y, w, h, r) {
+  r = Math.min(r, h, w / 2);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+function hit(f, xa, xb, html) {
+  const r = el('rect', { x: f.X(xa), y: f.top, width: f.X(xb) - f.X(xa), height: f.bottom - f.top, class: 'hit' }, f.svg);
+  r.addEventListener('pointermove', e => showTip(e, html));
+  r.addEventListener('pointerleave', hideTip);
+}
+
+/* ---------- Daten: Versicherungsjahre ab 01.06. ---------- */
+// belegt: Werte aus Versicherungsschein und Dynamiknachträgen; a = Annahme; fehlende Felder werden abgeleitet
+const D = [
+  { y: 2011, tarif: 48.80, hv: 4.48, bb: 0.35, er: 43.97, zahl: 34.19, rente: 1000.00, q: 'Versicherungsschein 2011, Antrag' },
+  { y: 2012, tarif: 48.80, zahl: 34.19, rente: 1000.00, a: 1, q: 'Annahme: Erhöhung 2012 abgelehnt (Angebot 51,24 € / 1.048,65 €, handschriftlich widersprochen)' },
+  { y: 2013, tarif: 51.24, a: 1, q: 'Annahme: Erhöhung angenommen, kein Schreiben im Archiv' },
+  { y: 2014, tarif: 53.81, zahl: 37.69, rente: 1096.30, q: 'Stand vor dem 01.06.2015 laut Nachtrag 2015' },
+  { y: 2015, tarif: 56.50, hv: 5.19, bb: 0.41, er: 50.90, zahl: 39.57, rente: 1146.39, q: 'Nachtrag 2015' },
+  { y: 2016, q: 'kein Schreiben im Archiv' },
+  { y: 2017, q: 'kein Schreiben im Archiv' },
+  { y: 2018, tarif: 65.42, zahl: 45.81, rente: 1305.20, q: 'Stand vor dem 01.06.2019 laut Nachtrag 2019' },
+  { y: 2019, tarif: 68.70, hv: 6.31, bb: 0.49, er: 61.90, zahl: 48.10, rente: 1361.13, q: 'Nachtrag 2019' },
+  { y: 2020, q: 'kein Schreiben im Archiv' },
+  { y: 2021, rente: 1476.83, q: 'Nachtrag 2021 (nur EU-Rente genannt)' },
+  { y: 2022, zahl: 55.69, rente: 1536.89, q: 'Nachtrag 2022 (Zahlbeitrag und EU-Rente)' },
+  { y: 2023, q: 'kein Schreiben im Archiv' },
+  { y: 2024, q: 'kein Schreiben im Archiv' },
+  { y: 2025, tarif: 92.09, zahl: 64.49, rente: 1725.91, q: 'Stand vor dem 01.06.2026 laut Nachtrag 2026' },
+  { y: 2026, tarif: 96.70, hv: 8.93, bb: 0.72, er: 87.05, zahl: 67.73, rente: 1791.78, q: 'Nachtrag 2026' },
+];
+D.forEach(d => { d.raw = {}; ['tarif', 'hv', 'zahl', 'rente'].forEach(k => d.raw[k] = d[k] != null && !d.a); });
+function fill(key, geo) {
+  const known = D.map((d, i) => d[key] != null ? i : -1).filter(i => i >= 0);
+  D.forEach((d, i) => {
+    if (d[key] != null) return;
+    const a = Math.max(...known.filter(k => k < i)), b = Math.min(...known.filter(k => k > i)), t = (i - a) / (b - a);
+    d[key] = geo ? D[a][key] * Math.pow(D[b][key] / D[a][key], t) : D[a][key] + (D[b][key] - D[a][key]) * t;
+  });
+}
+fill('tarif', true); fill('rente', true);
+D.forEach(d => { d.share = d.hv != null ? d.hv / d.tarif : null; });
+fill('share', false);
+D.forEach(d => {
+  d.tarif = r2(d.tarif); d.rente = r2(d.rente);
+  if (d.hv == null) d.hv = r2(d.share * d.tarif);
+  if (d.zahl == null) d.zahl = r2(d.tarif - 0.33 * (d.tarif - d.hv));
+  d.eu = r2(d.zahl - d.hv);          // Erwerbsunfähigkeit nach Überschuss
+  d.ueb = r2(d.tarif - d.zahl);      // angerechneter Überschuss
+  d.ok = d.raw.zahl;                 // Zahlbeitrag belegt
+});
+
+/* ---------- Beitrag 2011-2026 ---------- */
+(function () {
+  const f = frame($('#c-beitrag'), { w: 920, h: 340, m: { t: 16, r: 176, b: 30, l: 52 }, x0: 2010.5, x1: 2026.5, y1: 100,
+    yTicks: [0, 25, 50, 75, 100], yFmt: v => v + ' €', xTicks: D.map(d => d.y),
+    label: 'Monatsbeitrag je Versicherungsjahr 2011 bis 2026, gestapelt nach Altersvorsorge, Erwerbsunfähigkeit und Überschuss' });
+  const bw = 24, gap = 2;
+  D.forEach(d => {
+    const x = f.X(d.y) - bw / 2, cls = d.ok ? '' : ' derived';
+    const y0 = f.Y(0), y1 = f.Y(d.hv), y2 = f.Y(d.zahl), y3 = f.Y(d.tarif);
+    el('rect', { x, y: y1, width: bw, height: y0 - y1, class: 'f-hv' + cls }, f.svg);
+    el('rect', { x, y: y2, width: bw, height: y1 - y2 - gap, class: 'f-eu' + cls }, f.svg);
+    el('path', { d: topRounded(x, y3, bw, y2 - y3 - gap, 4), class: 'f-ueb' + cls }, f.svg);
+    const est = k => d.raw[k] ? '' : '~ ';
+    hit(f, d.y - .5, d.y + .5,
+      `<b>Ab 01.06.${d.y}</b>` +
+      row('hv', 'Altersvorsorge', est('hv') + eur(d.hv)) +
+      row('eu', 'Erwerbsunfähigkeit', est('zahl') + eur(d.eu)) +
+      row('', 'Zahlbeitrag', est('zahl') + eur(d.zahl), 1) +
+      row('ueb', 'Überschuss', est('zahl') + eur(d.ueb)) +
+      row('', 'Tarifbeitrag', est('tarif') + eur(d.tarif), 1) +
+      (d.er ? `<div class="q">EU-Tarif: Rente ${eur(d.er)}, Beitragsbefreiung ${eur(d.bb)}</div>` : '') +
+      `<div class="q">${d.q}</div>`);
+  });
+  // Direktbeschriftung an der letzten Säule
+  const L = D[D.length - 1], lx = f.X(L.y) + bw / 2;
+  [[(L.zahl + L.tarif) / 2, 'Überschuss', '−' + eur(L.ueb)], [(L.hv + L.zahl) / 2, 'Erwerbsunfähigkeit', eur(L.eu)], [L.hv / 2, 'Altersvorsorge', eur(L.hv)]]
+    .forEach(([v, name, val]) => {
+      el('line', { x1: lx + 3, x2: lx + 10, y1: f.Y(v), y2: f.Y(v), class: 'axis' }, f.svg);
+      const t = el('text', { x: lx + 14, y: f.Y(v) + 4 }, f.svg);
+      el('tspan', { class: 'strong' }, t, val); el('tspan', { dx: 6 }, t, name);
+    });
+  const t0 = el('text', { x: lx + 14, y: f.Y(L.tarif) + 2 }, f.svg);
+  el('tspan', { class: 'strong' }, t0, eur(L.tarif)); el('tspan', { dx: 6 }, t0, 'Tarifbeitrag');
+  el('line', { x1: lx + 3, x2: lx + 10, y1: f.Y(L.tarif), y2: f.Y(L.tarif), class: 'axis' }, f.svg);
+
+  // Tabelle
+  const m = (d, k, v) => `<td${d.raw[k] ? '' : ' class="est"'}>${d.raw[k] ? '' : '~ '}${eur(v)}</td>`;
+  $('#t-beitrag').innerHTML = '<table><tr><th>Ab 01.06.</th><th>Tarifbeitrag</th><th>Altersvorsorge</th><th>EU (Tarif)</th><th>Überschuss</th><th>Zahlbeitrag</th><th>EU-Rente</th><th class="t">Grundlage</th></tr>' +
+    D.map(d => `<tr><td>${d.y}</td>${m(d, 'tarif', d.tarif)}${m(d, 'hv', d.hv)}${m(d, d.raw.hv ? 'hv' : 'x', r2(d.tarif - d.hv))}${m(d, 'zahl', d.ueb)}${m(d, 'zahl', d.zahl)}${m(d, 'rente', d.rente)}<td class="t">${d.q}</td></tr>`).join('') + '</table>';
+  const paid = D.filter(d => d.y <= 2025).reduce((s, d) => s + 12 * d.zahl, 0);
+  $('#sum-zahl').textContent = num(Math.round(paid / 50) * 50, 0);
+})();
+
+/* ---------- Ausblick ---------- */
+(function () {
+  const base = 96.70, fut = [];
+  for (let y = 2026; y <= 2057; y++) {
+    const n = Math.min(y, 2053) - 2026;
+    fut.push({ y, none: base, third: base * Math.pow(1.05, Math.floor(n / 3)), all: base * Math.pow(1.05, n) });
+  }
+  const f = frame($('#c-ausblick'), { w: 920, h: 300, m: { t: 16, r: 176, b: 30, l: 52 }, x0: 2026, x1: 2058, y1: 400,
+    yTicks: [0, 100, 200, 300, 400], yFmt: v => v + ' €', xTicks: [2026, 2030, 2035, 2040, 2045, 2050, 2053, 2058],
+    label: 'Tarifbeitrag im Monat bis 2058 in drei Dynamik-Szenarien' });
+  const step = k => fut.map((p, i) => (i ? 'V' + f.Y(p[k]) : 'M' + f.X(p.y) + ',' + f.Y(p[k])) + 'H' + f.X(p.y + 1)).join('');
+  [['none', 's-none', 'keine weitere'], ['third', 's-third', 'jede dritte'], ['all', 's-all', 'jede Erhöhung']].forEach(([k, cls, name]) => {
+    el('path', { d: step(k), class: 'line ' + cls }, f.svg);
+    const last = fut[fut.length - 1], t = el('text', { x: f.X(2058) + 8, y: f.Y(last[k]) + 4 }, f.svg);
+    el('tspan', { class: 'strong' }, t, eur(last[k])); el('tspan', { dx: 6 }, t, name);
+  });
+  fut.forEach(p => hit(f, p.y, p.y + 1,
+    `<b>Ab 01.06.${p.y}</b>` + row('all', 'jede Erhöhung', eur(p.all)) + row('third', 'jede dritte', eur(p.third)) + row('none', 'keine weitere', eur(p.none)) +
+    `<div class="q">Tarifbeitrag im Monat. Zahlbeitrag bei 70 %: ${eur(p.all * .7)} / ${eur(p.third * .7)} / ${eur(p.none * .7)}</div>`));
+  const sum = k => fut.reduce((s, p) => s + 12 * p[k], 0);
+  $('#t-ausblick').innerHTML = '<table><tr><th>Szenario</th><th>Tarifbeitrag ab 06/2053</th><th>Summe Tarifbeiträge 06/2026–05/2058</th><th>davon rund 70 % zu zahlen</th></tr>' +
+    [['keine weitere Erhöhung', 'none'], ['jede dritte Erhöhung', 'third'], ['jede Erhöhung bis 2053', 'all']].map(([n, k]) =>
+      `<tr><td>${n}</td><td>${eur(fut[fut.length - 1][k])}</td><td>${eur(sum(k), 0)}</td><td>${eur(sum(k) * .7, 0)}</td></tr>`).join('') + '</table>';
+})();
+
+/* ---------- Größenvergleich ---------- */
+(function () {
+  const rows = [['Rente bei Erwerbsunfähigkeit, bis 05/2058', 1791.78, 'eu'], ['Altersrente ab 06/2058 bei 6 % Fondswachstum', 55.80, 'hvs'], ['Altersrente ab 06/2058, garantiert', 14.53, 'hv']];
+  $('#c-vergleich').innerHTML = rows.map(([n, v, c]) =>
+    `<div class="hrow"><div class="n">${n}</div><div class="t"><div class="b" style="width:${(v / 1791.78 * 82).toFixed(2)}%"><i style="width:100%; background:var(--${c === 'hvs' ? 'hv-soft' : c})"></i></div><span class="val">${eur(v)}</span></div></div>`).join('');
+})();
+
+/* ---------- EU-Rente ---------- */
+(function () {
+  const f = frame($('#c-eurente'), { w: 920, h: 320, m: { t: 26, r: 30, b: 30, l: 60 }, x0: 2011, x1: 2059, y1: 2000,
+    yTicks: [0, 500, 1000, 1500, 2000], yFmt: v => num(v, 0) + ' €', xTicks: [2011, 2015, 2020, 2025, 2030, 2035, 2040, 2045, 2050, 2055, 2058],
+    label: 'Versicherte Erwerbsunfähigkeitsrente im Monat 2011 bis 2058' });
+  const L = D[D.length - 1];
+  const past = D.map((d, i) => (i ? 'V' + f.Y(d.rente) : 'M' + f.X(d.y) + ',' + f.Y(d.rente)) + 'H' + f.X(d.y + 1)).join('');
+  el('path', { d: past, class: 'line s-eu' }, f.svg);
+  el('path', { d: `M${f.X(2027)},${f.Y(L.rente)}H${f.X(2058)}V${f.Y(0)}`, class: 'line s-eu dash' }, f.svg);
+  el('line', { x1: f.X(2026.5), x2: f.X(2026.5), y1: f.top - 6, y2: f.bottom, class: 'axis' }, f.svg);
+  el('text', { x: f.X(2026.5) + 5, y: f.top - 10 }, f.svg, 'heute');
+  D.filter(d => d.raw.rente).forEach(d => el('circle', { cx: f.X(d.y), cy: f.Y(d.rente), r: 4, class: 'f-eu ring' }, f.svg));
+  el('text', { x: f.X(2011) + 2, y: f.Y(1000) + 18, class: 'strong' }, f.svg, '1.000,00 €');
+  el('text', { x: f.X(2026) - 8, y: f.Y(L.rente) - 8, class: 'strong', 'text-anchor': 'end' }, f.svg, eur(L.rente));
+  el('text', { x: f.X(2042.5), y: f.Y(L.rente) - 9, 'text-anchor': 'middle' }, f.svg, 'unverändert ohne weitere Dynamik');
+  el('text', { x: f.X(2058) - 6, y: f.Y(900), 'text-anchor': 'end' }, f.svg, 'Schutz endet 31.05.2058');
+  D.forEach(d => hit(f, d.y, d.y + 1, `<b>Ab 01.06.${d.y}</b>` + row('eu', 'EU-Rente im Monat', (d.raw.rente ? '' : '~ ') + eur(d.rente)) + `<div class="q">${d.raw.rente ? d.q : 'abgeleitet aus den belegten Nachbarjahren'}</div>`));
+  hit(f, 2027, 2058, `<b>01.06.2027 bis 31.05.2058</b>` + row('eu', 'EU-Rente im Monat', eur(L.rente)) + '<div class="q">wenn keine weitere Dynamikerhöhung angenommen wird</div>');
+})();
+
+/* ---------- Altersleistung ---------- */
+(function () {
+  const S = {
+    weiter: { g: [14.53, 4564], rows: [['1 %', 20.80, 6402], ['4 %', 36.00, 11032], ['6 %', 55.80, 17140], ['8 %', 89.20, 27363]] },
+    frei: { g: [3.50, 1104], rows: [['1 %', 4.50, 1411], ['4 %', 11.70, 3592], ['6 %', 21.70, 6667], ['8 %', 39.70, 12203]] },
+  };
+  const max = 89.20, host = $('#c-alter');
+  function draw(k) {
+    const s = S[k];
+    host.innerHTML = `<div class="hrow"><div class="n">garantiert</div><div class="t"><div class="b" style="width:${(s.g[0] / max * 52).toFixed(2)}%"><i style="width:100%; background:var(--hv)"></i></div><span class="val">${eur(s.g[0])} · ${eur(s.g[1], 0)}</span></div></div>` +
+      s.rows.map(([p, r, c]) => `<div class="hrow"><div class="n">bei ${p} Wachstum im Jahr</div><div class="t"><div class="b" style="width:${(r / max * 52).toFixed(2)}%"><i class="g" style="width:${(s.g[0] / r * 100).toFixed(2)}%; background:var(--hv)"></i><i style="flex:1; background:var(--hv-soft)"></i></div><span class="val">${eur(r)} · ${eur(c, 0)}</span></div></div>`).join('') +
+      '<p class="small muted">Rente im Monat · oder Kapital einmalig</p>';
+    $('#sw-weiter').setAttribute('aria-pressed', k === 'weiter'); $('#sw-frei').setAttribute('aria-pressed', k === 'frei');
+  }
+  $('#sw-weiter').addEventListener('click', () => draw('weiter'));
+  $('#sw-frei').addEventListener('click', () => draw('frei'));
+  draw('weiter');
+})();
+
+/* ---------- Vertragswert ---------- */
+(function () {
+  const W = [{ x: 2012.25, t: '04/2012', total: 27.57, eu: 0 }, { x: 2015.25, t: '04/2015', total: 755.51, eu: 591.00 },
+    { x: 2019.25, t: '04/2019', total: 1899.67, eu: 1528.67 }, { x: 2026.25, t: '04/2026', total: 5172.96, eu: 4131.58 }];
+  const f = frame($('#c-wert'), { w: 460, h: 280, m: { t: 24, r: 30, b: 30, l: 58 }, x0: 2011, x1: 2027.5, y1: 6000,
+    yTicks: [0, 2000, 4000, 6000], yFmt: v => num(v, 0) + ' €', xTicks: W.map(p => ({ v: p.x, t: p.t })), label: 'Vertragswert 2012, 2015, 2019 und 2026' });
+  const bw = 24;
+  W.forEach(p => {
+    const hv = p.total - p.eu, x = f.X(p.x) - bw / 2, y0 = f.Y(0), y1 = f.Y(hv), y2 = f.Y(p.total);
+    if (p.eu > 0) {
+      el('rect', { x, y: y1, width: bw, height: Math.max(y0 - y1, 1), class: 'f-hv' }, f.svg);
+      el('path', { d: topRounded(x, y2, bw, y1 - y2 - 2, 4), class: 'f-eu' }, f.svg);
+    } else el('path', { d: topRounded(x, y1 - 2, bw, y0 - y1 + 2, 2), class: 'f-hv' }, f.svg);
+    el('text', { x: f.X(p.x), y: y2 - 7, 'text-anchor': 'middle', class: 'strong' }, f.svg, eur(p.total, 0));
+    hit(f, p.x - 1.2, p.x + 1.2, `<b>Stand 01.${p.t.replace('/', '.')}</b>` + row('eu', 'EU-Zusatzversicherung', eur(p.eu)) + row('hv', 'Altersvorsorge', eur(hv)) + row('', 'Vertragswert', eur(p.total), 1));
+  });
+})();
+
+/* ---------- Garantiewerte 2027-2058 (Anhang Nachtrag 2026) ---------- */
+(function () {
+  const rk = [4698.42, 5186.06, 5668.95, 6143.37, 6602.74, 7050.04, 7475.52, 7881.20, 8255.75, 8592.09, 8892.42, 9159.13, 9396.77, 9601.41, 9762.03, 9865.30, 9884.15, 9791.59, 9560.35, 9163.42, 8610.99, 7896.88, 7020.17, 6002.54, 4877.64, 3686.18, 2505.71, 1426.10, 505.76, 0, 0, 4564.48];
+  const ar = [3.93, 4.25, 4.61, 4.95, 5.29, 5.65, 6.01, 6.32, 6.66, 7.03, 7.37, 7.71, 8.05, 8.42, 8.77, 9.12, 9.45, 9.81, 10.14, 10.49, 10.81, 11.17, 11.52, 11.86, 12.21, 12.54, 12.90, 13.25, 13.59, 13.94, 14.26, 14.53];
+  const er = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 744.80, 774.18, 802.94, 830.61, 856.18, 878.53, 896.39, 908.17, 913.78, 911.60, 899.33, 874.41, 832.96, 767.95, 670.46, 525.41, 288.93, 0, 0];
+  const yr = i => 2027 + i;
+  function small(id, data, o) {
+    const f = frame($(id), { w: 320, h: 220, m: { t: 24, r: 16, b: 28, l: 48 }, x0: 2027, x1: 2058, y1: o.y1, yTicks: o.ticks, yFmt: o.fmt, xTicks: [2027, 2040, 2050, 2058], label: o.label });
+    const n = o.cut || data.length;
+    const pts = data.slice(0, n).map((v, i) => f.X(yr(i)) + ',' + f.Y(v));
+    el('path', { d: 'M' + pts.join('L') + `V${f.Y(0)}H${f.X(2027)}Z`, class: o.fill, 'fill-opacity': .1 }, f.svg);
+    el('path', { d: 'M' + pts.join('L'), class: 'line ' + o.stroke }, f.svg);
+    (o.marks || []).forEach(([i, cls, txt, anchor, dy]) => {
+      el('circle', { cx: f.X(yr(i)), cy: f.Y(data[i]), r: 4, class: cls + ' ring' }, f.svg);
+      el('text', { x: f.X(yr(i)) + (anchor === 'end' ? -7 : anchor === 'start' ? 7 : 0), y: f.Y(data[i]) + dy, 'text-anchor': anchor, class: 'strong' }, f.svg, txt);
+    });
+    const cross = el('line', { y1: f.top, y2: f.bottom, class: 'axis', visibility: 'hidden' }, f.svg);
+    const dot = el('circle', { r: 4, class: o.fill + ' ring', visibility: 'hidden' }, f.svg);
+    const ov = el('rect', { x: f.m.l, y: f.top, width: f.w - f.m.l - f.m.r, height: f.bottom - f.top, fill: 'transparent' }, f.svg);
+    ov.addEventListener('pointermove', e => {
+      const b = f.svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * f.w;
+      const i = Math.max(0, Math.min(data.length - 1, Math.round((px - f.m.l) / (f.w - f.m.l - f.m.r) * 31)));
+      cross.setAttribute('x1', f.X(yr(i))); cross.setAttribute('x2', f.X(yr(i))); cross.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', f.X(yr(i))); dot.setAttribute('cy', f.Y(data[i])); dot.setAttribute('visibility', 'visible');
+      showTip(e, `<b>31.05.${yr(i)}</b>` + row('', o.name, eur(data[i])));
+    });
+    ov.addEventListener('pointerleave', () => { hideTip(); cross.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); });
+  }
+  small('#c-g1', rk, { y1: 10000, ticks: [0, 5000, 10000], fmt: v => num(v, 0), name: 'Garantierter Rückkaufswert', label: 'Garantierter Rückkaufswert 2027 bis 2058', fill: 'f-eu', stroke: 's-eu', cut: 31,
+    marks: [[16, 'f-eu', '9.884 € (2043)', 'middle', -10], [31, 'f-hv', '4.564 €', 'end', 4]] });
+  small('#c-g2', er, { y1: 1000, ticks: [0, 500, 1000], fmt: v => num(v, 0), name: 'Beitragsfreie EU-Rente im Monat', label: 'Garantierte beitragsfreie Erwerbsunfähigkeitsrente 2027 bis 2058', fill: 'f-eu', stroke: 's-eu',
+    marks: [[21, 'f-eu', '913,78 € (2048)', 'middle', -10]] });
+  small('#c-g3', ar, { y1: 15, ticks: [0, 5, 10, 15], fmt: v => String(v), name: 'Beitragsfreie Altersrente im Monat', label: 'Garantierte beitragsfreie Altersrente ab 2058, 2027 bis 2058', fill: 'f-hv', stroke: 's-hv',
+    marks: [[0, 'f-hv', '3,93 €', 'start', 18], [31, 'f-hv', '14,53 €', 'end', -8]] });
+  $('#t-garantie').innerHTML = '<table><tr><th>Termin</th><th>Garantierter Rückkaufswert</th><th>Beitragsfreie Altersrente ab 2058</th><th>Beitragsfreie EU-Rente</th></tr>' +
+    rk.map((v, i) => `<tr><td>31.05.${yr(i)}</td><td>${eur(v)}</td><td>${eur(ar[i])}</td><td>${eur(er[i])}</td></tr>`).join('') + '</table>';
+})();
+})();
+</script>
+</body>
+</html>
