@@ -1,0 +1,32 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Vertragsbestätigung 04.09.2023 (10dd74c4), Ab-/Ummeldung 28.08.2023 (d2961f1f); angelegt 05.12.2026
+# aus dem Scan-Lauf. Spätere Schreiben und Buchungen fehlen (Firmenkonto nicht importiert).
+titel = "Strom ENTEGA Ökostrom eco, Vertragskonto 2004092470 (Gärtnerei Ernst-Reuter-Str. 25a)"
+anbieter = "ENTEGA Plus GmbH"
+art = "strom"
+vertragsnummer = "2004092470"        # Vertragskonto; Zähler 864391, Marktlokation 51189161180
+status = "aktiv"                     # kein Kündigungs- oder Endschreiben im Archiv; Fortbestand nicht belegt
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2023-09-01                  # "Lieferbeginn 01.09.2023"
+dauer = "12 Monate"                  # Mindestlaufzeit und Preisgarantie 12 Monate
+erstes_ende = 2024-08-31
+verlaengerung = ""                   # was nach 08/2024 gilt, steht in keinem Papier
+kuendigungsfrist = ""                # nicht in der Bestätigung
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "monatlich"              # Abschlag per SEPA-Lastschrift vom Firmenkonto
+
+[[zahlungsempfaenger]]
+mandatsreferenz = "101200001972065"  # ENTEGA, Gläubiger-ID DE29ZZZ00000219734 (gleich wie haus/entega_strom)
+
+[[beitrag]]
+ab = 2023-09-21
+betrag = "37,00"
+festgesetzt = 2023-09-04
+quelle = "2023-09-04_entega-vertragsbestaetigung-oekostrom-gaertnerei_10dd74c4.pdf"
+notiz = "Abschlag; 26,47 ct/kWh, Grundpreis 176,76 €/Jahr brutto; erste Rechnung für März 2024 angekündigt"

@@ -1,0 +1,37 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quellen: Versicherungsschein 28.12.2023 (6e256b91), Beitragsrechnung 2025 (183eb0ee), Grüne Karte (3f420296);
+# angelegt 05.12.2026 aus dem Scan-Lauf („Übernahmeordner“).
+titel = "Kfz-Haftpflicht Anhänger DA-Q 1233 (Saris, Staudengärtnerei)"
+anbieter = "Generali Deutschland Versicherung AG"
+art = "kfz_haftpflicht"
+vertragsnummer = "560-K-230570759"
+status = "aktiv"                     # Rechnung 2025 im Archiv; Rechnungen 2026/2027 fehlen, kein Endschreiben
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = 2023-12-05                  # Schein: "Neuvertrag ab dem 05.12.2023 (0 Uhr)"
+erstes_ende = 2023-12-31             # erste Periode bis 01.01.2024 0 Uhr, nächster Zahlungstermin 01.01.2024
+verlaengerung = "12 Monate"          # jährliche Beitragsrechnungen 01.01.–01.01. (183eb0ee); Klausel selbst (AKB G.1.2) nicht im Archiv
+kuendigungsfrist = ""                # weder im Schein noch in der Rechnung abgedruckt (AKB fehlen)
+kuendigungsfrist_text = ""
+ende = ""
+
+[zahlung]
+intervall = "jährlich"               # "jährlich (Nachlass 5%)", Lastschrift vom Firmenkonto
+
+[[zahlungsempfaenger]]
+mandatsreferenz = "00MREF000000034949885"   # Generali, Gläubiger-ID DE05ZZZ00000028688 (wie alle Generali-Kfz-Verträge)
+
+[[beitrag]]
+ab = 2023-12-05
+betrag = "42,13"
+festgesetzt = 2023-12-28
+quelle = "2023-12-28_generali-kfz-haftpflicht-anhaenger-versicherungsschein_6e256b91.pdf"
+notiz = "Jahresbeitrag Kfz-Haftpflicht (100 Mio. pauschal, 15 Mio. je Person), inkl. 6,73 VersSt; Erstbeitrag 3,04 für 05.12.2023–01.01.2024"
+
+[[beitrag]]
+ab = 2025-01-01
+betrag = "50,50"
+quelle = "2026-12-05_generali-beitragsrechnung-kfz-anhaenger-2025_183eb0ee.pdf"
+notiz = "Beitragsrechnung 2025 (Datum der Rechnung nicht erfasst), Lastschrift 01.01.2025, inkl. 8,06 VersSt; Beitrag 2024 nicht im Archiv"

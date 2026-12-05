@@ -1,0 +1,31 @@
+# Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
+# 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
+# Quelle: Vertrag mit Begleitschreiben 28.11.2024 (46dc9367, Ausfertigung 26.11.2024); angelegt 05.12.2026 aus dem Scan-Lauf.
+titel = "Flüssiggas und Behältermiete PROGAS (Staudengärtnerei, Groß-Umstädter Str. 20)"
+anbieter = "PROGAS GmbH & Co KG"
+art = "fluessiggas"
+vertragsnummer = "beda20241126094148"   # Kundennummer 396400
+status = "aktiv"
+notizen = "notizen.md"
+
+[laufzeit]
+beginn = ""                          # "mit dem bei Unterschrift des Kunden eingesetzten Datum" - Datum nicht im Scan; Ausfertigung 26.11.2024
+erstes_ende = ""                     # zwei Jahre ab Beginn, also etwa Ende November 2026 (Beginn unbekannt)
+verlaengerung = "unbefristet"        # "verlängert sich automatisch auf unbestimmte Zeit"
+kuendigungsfrist = "1 Monat"         # zum Ende der zwei Jahre; danach jederzeit mit einem Monat
+kuendigungsfrist_text = "Textform, ein Monat zum vereinbarten Vertragsende (zwei Jahre ab Unterschrift); nach automatischer Verlängerung jederzeit mit einer Frist von einem Monat (Ziff. 9)"
+ende = ""
+
+[zahlung]
+intervall = "jährlich"               # Behältermiete jährlich zum 30.06.; Gas je Lieferung nach Rechnung
+
+[[zahlungsempfaenger]]
+name_muster = "progas"
+glaeubiger_id = "DE20ZZZ00000041028"
+
+[[beitrag]]
+ab = 2024-11-26
+betrag = "219,00"
+festgesetzt = 2024-11-26
+quelle = "2024-11-28_progas-fluessiggas-liefer-und-mietvertrag_46dc9367.pdf"
+notiz = "nur Behältermiete (2.700-l-Behälter oberirdisch, 18,25 €/Monat brutto), abgerechnet zum 30.06.; Gas extra: erste Lieferung 97,58 € je 100 l brutto, spätere Preise nach Vereinbarung"
