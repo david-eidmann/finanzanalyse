@@ -6,6 +6,11 @@ the stages that are not built yet, and why the run stopped. Once a plan exists (
 balance comes from GROUP's PageAccounting summary (documents, empty, privacy, separators, duplicates, missing
 pages, unclear, open chunk, removed by Gunnar) - never recounted here; the cost per stage from the ledger lines
 of this run. A document Gunnar took out of the archive is not counted as filed.
+direct_cost: what this run paid directly (its ledger lines without the batch mark) - the budget's measure
+(ScanRunContext.budget_left); answers fetched from a batch were counted when they were submitted. The cost line
+names the part booked from batches ('davon über Batch'); the section 'batch' (ScanBatch) comes in through
+stage_reports. The preview names both prices (immediate and through --batch, ScanPreview). rounds: with --warten
+the stage reports of every earlier round (ScanRun.new_round) - shown before the last round's, none is lost.
 lines(): plain German; to_dict(): the same as JSON."""
 from __future__ import annotations
 
@@ -36,6 +41,7 @@ class ScanReport:
         self.stages_done: list[str] = []
         self.not_built: list[str] = []
         self.stage_reports: dict[str, object] = {}
+        self.rounds: list[dict[str, object]] = []      # --warten: the stage reports of the earlier rounds
         self.stopped: str | None = None                 # why the run stopped early
         self.stopped_in: str | None = None              # the stage that stopped it
         self.skipped: list[str] = []                    # paid stages left out after a budget stop
@@ -72,10 +78,24 @@ class ScanReport:
     def cost(self) -> Decimal:
         return self.store.ledger.total() - self.cost_before
 
+    def _run_entries(self) -> list[dict]:
+        """the ledger lines of this run"""
+        return self.store.ledger.entries()[self._ledger_start:]
+
+    @property
+    def direct_cost(self) -> Decimal:
+        """USD this run paid directly (its ledger lines without the batch mark)"""
+        return self.store.ledger.direct_total(self._run_entries())
+
+    @property
+    def batch_cost(self) -> tuple[int, Decimal]:
+        """(calls, USD) of this run's ledger lines booked from batches"""
+        return self.store.ledger.batch_total(self._run_entries())
+
     def stage_costs(self) -> dict[str, Decimal]:
         """USD per ledger stage (pruefen, lesen, klaeren, ordnen, ordnen_klaeren, kopf) of this run's calls"""
         costs: dict[str, Decimal] = {}
-        for entry in self.store.ledger.entries()[self._ledger_start:]:
+        for entry in self._run_entries():
             stage = str(entry.get("stufe", ""))
             costs[stage] = costs.get(stage, Decimal(0)) + self.store.ledger.usd_of(entry)
         return costs
@@ -129,14 +149,18 @@ class ScanReport:
                 lines.append(f"  von Gunnar aus dem Archiv entfernt: {s.removed_documents} Dokument(e) mit "
                              f"{s.removed_pages} Seite(n) - kein Fehler; zurück mit 'papierkram dokumente entfernen "
                              "--wiederzulassen <id>', der nächste 'scan lauf' legt sie ohne Aufruf wieder ab")
-        for name, report in self.stage_reports.items():
-            sub = getattr(report, "lines", None)
-            if callable(sub):
-                lines += [f"  {line}" for line in sub()]
+        for number, reports in enumerate(self.rounds, 1):
+            lines.append(f"  Runde {number} (vor dem Warten auf den Batch):")
+            lines += [f"    {line}" for line in self._report_lines(reports)]
+        if self.rounds:
+            lines.append(f"  Runde {len(self.rounds) + 1}:")
+        lines += [f"  {line}" for line in self._report_lines(self.stage_reports)]
         costs = self.stage_costs()
         per_stage = ", ".join(f"{k} {usd(v)}" for k, v in costs.items()) or "keine Aufrufe"
-        lines.append(f"  Kosten dieses Laufs: {usd(self.cost)} ({per_stage}); alle Scan-Läufe zusammen "
-                     f"{usd(self.store.ledger.total())} (scan/kosten.jsonl)")
+        calls, batch_usd = self.batch_cost
+        from_batch = f"; davon über Batch {calls} Aufruf(e), {usd(batch_usd)}" if calls else ""
+        lines.append(f"  Kosten dieses Laufs: {usd(self.cost)} ({per_stage}{from_batch}); alle Scan-Läufe "
+                     f"zusammen {usd(self.store.ledger.total())} (scan/kosten.jsonl)")
         lines += self._source_lines()
         if self.store.paths.review_file.exists() and "pruefseite" not in self.stage_reports:
             lines.append(f"  Prüfseite: {self.store.paths.review_file}")
@@ -150,6 +174,24 @@ class ScanReport:
             lines.append(f"  Noch nicht gebaut: {', '.join(self.not_built)} - diese Schritte hat der Lauf nicht "
                          "gemacht.")
         return lines
+
+    @staticmethod
+    def _report_lines(reports: dict[str, object]) -> list[str]:
+        lines = []
+        for report in reports.values():
+            sub = getattr(report, "lines", None)
+            if callable(sub):
+                lines += sub()
+        return lines
+
+    @staticmethod
+    def _report_dicts(reports: dict[str, object]) -> dict:
+        data = {}
+        for name, report in reports.items():
+            sub = getattr(report, "to_dict", None)
+            if callable(sub):
+                data[name] = sub()
+        return data
 
     def _source_lines(self) -> list[str]:
         lines = []
@@ -204,6 +246,7 @@ class ScanReport:
                            for s in self.sources],
                 "seiten": total, "klassen": dict(kinds), "gelesen": read,
                 "kosten_usd": str(self.cost), "kosten_gesamt_usd": str(self.store.ledger.total()),
+                "kosten_batch_usd": str(self.batch_cost[1]),
                 "entfernt": self.removed, "bleiben": [{"datei": a, "grund": b} for a, b in self.stays],
                 "keine_stapel": [{"datei": a, "grund": b} for a, b in self.not_feeds],
                 "andere_dateien": self.other_files, "hinweise": self.notes,
@@ -219,10 +262,9 @@ class ScanReport:
             data["abgelegt"] = self.filed(plan, accounting)
             data["von_gunnar_entfernt"] = ([{"dokument": f"D{nr}", "grund": why}
                                            for nr, why in sorted(accounting.removed.items())] if accounting else [])
-        for name, report in self.stage_reports.items():
-            sub = getattr(report, "to_dict", None)
-            if callable(sub):
-                data[name] = sub()
+        data.update(self._report_dicts(self.stage_reports))
+        if self.rounds:
+            data["runden_vorher"] = [self._report_dicts(reports) for reports in self.rounds]
         if self.preview is not None:
             data["vorschau_daten"] = self.preview
         return data

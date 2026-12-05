@@ -75,7 +75,8 @@ finanzanalyse/
                              Budget, Kontoauszugsschutz, ZIP-Entpacken), mailsource/ (`dokumente mails`: Mail-Anhänge),
                              versions/ (Fassungen, `dokumente dubletten`), transcription/ (Claude-API),
                              filetypes/ (die Typentabelle), localtext/ (lokale Leser für Office, Tabellen, HTML …),
-                             scan/ (`scan lauf`: Scan-Stapel zu Dokumenten, mit local/, ai/, grouping/, filing/, review/)
+                             scan/ (`scan lauf`: Scan-Stapel zu Dokumenten, mit local/, ai/, grouping/, filing/, review/),
+                             batch/ (Batch-API, allgemein: Buch, Eingang, Schalter; von `scan lauf --batch` genutzt)
     ui/                      `papierkram ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
     mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
@@ -148,7 +149,7 @@ inbox/_entpackt/     entpackte ZIP-Archive eines Archivlaufs: nur während des L
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
 scan/                Scan-Stapel: roh/ (Rohstapel), seiten/ (Seitenspeicher), stapel.json (Plan), fenster/, koepfe/,
-                     kosten.jsonl, pruefung.html (`docs/scan.md`)
+                     kosten.jsonl, batch.json und batch/ (Batch-Buch und -Eingang), pruefung.html (`docs/scan.md`)
 backups/             lokale Sicherungen der DB
 ```
 
@@ -246,7 +247,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `dokumente tag`, `tags`, `akte` | documents | Schlagwörter und Aktenzuordnung ändern, Schlagwörter auflisten und zusammenführen |
 | `dokumente reindex` | documents | Dokumentenindex aus den Begleitdateien neu aufbauen |
 | `dokumente entfernen` | documents | Dokumente wieder aus dem Archiv nehmen (Vorschau, `--ja --grund`), Vermerk `entfernt.toml` hält sie vom Eingang fern (`--wiederzulassen`) |
-| `scan lauf`, `scan stand` | documents | Scan-Stapel (Scanner-Einzüge) zu einzelnen Dokumenten ablegen (`--dry-run` zuerst), Seitenbilanz (`docs/scan.md`) |
+| `scan lauf`, `scan stand` | documents | Scan-Stapel (Scanner-Einzüge) zu einzelnen Dokumenten ablegen (`--dry-run` zuerst; `--batch` über die Batch-API zum Batch-Preis, alle bezahlten Stufen), Seitenbilanz (holt offene Batches ab, `--batch-verwerfen`) (`docs/scan.md`) |
 | `scan trennen`, `verbinden`, `seite`, `trenner` | documents | Gruppierung eines Scan-Stapels von Hand korrigieren |
 | `dokumente bereich` | documents | Bereich (Trennzettel) eines Dokuments zeigen, setzen oder entfernen |
 | `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |

@@ -16,6 +16,7 @@ from papierkram.documents.scan.grouping.page_accounting import PageAccounting
 from papierkram.documents.scan.grouping.page_disposition import PageDisposition
 from papierkram.documents.scan.grouping.scan_plan import ScanPlan
 from papierkram.documents.scan.grouping.window_cache import WindowCache
+from papierkram.documents.scan.scan_run_context import ScanRunContext
 
 from .fake_grouping_model import FakeGroupingModel, answer, by_letter
 from .fake_places import letter, stack
@@ -109,14 +110,14 @@ class GroupingStageTest(unittest.TestCase):
         self.places[-2].record.reading = None          # 3.1: content, not read yet
         self.places[-2].record.kind = "inhalt"
         self.ledger = FakeLedger()
-        paths = SimpleNamespace(root=root / "scan", windows=root / "fenster", plan_file=root / "stapel.json")
+        paths = SimpleNamespace(root=root / "scan", windows=root / "fenster", plan_file=root / "stapel.json",
+                                batch_file=root / "batch.json", batch_inbox=root / "batch")
         self.store = SimpleNamespace(places=lambda: self.places, paths=paths, ledger=self.ledger,
                                      raw_path=lambda feed: root / "x.pdf")
         settings = SimpleNamespace(group_model="claude-opus-5-5", clarify_model="claude-opus-5-5",
                                    separator_side="danach")
-        self.options = SimpleNamespace(local=False, budget=Decimal(10))
-        self.rc = SimpleNamespace(ctx=SimpleNamespace(config=Config.from_dict({})), store=self.store, settings=settings, options=self.options,
-                                  say=lambda text: None)
+        self.options = SimpleNamespace(local=False, budget=Decimal(10), batch=False, batch_group=False)
+        self.rc = ScanRunContext(SimpleNamespace(config=Config.from_dict({})), self.store, settings, self.options)
 
     def tearDown(self):
         self.tmp.cleanup()

@@ -20,18 +20,26 @@ no_transcript: why a local document has no transcript (NoTranscript: scan, image
 password, broken) - the local transcriber stores it without text and marks why; "" = it has one.
 
 classification: the rules of regeln/einstufung.toml (ClassificationRules) - set, the prompt carries the rubric
-and catalogue and the answer fills wichtigkeit and kategorie (ClassificationPrompt); None: the old prompt."""
+and catalogue and the answer fills wichtigkeit and kategorie (ClassificationPrompt); None: the old prompt.
+
+batch_slot: what the call asks for on the batch path (documents/batch/BatchSlot: subject and compat, set by the
+caller that gates it, e.g. the header stage of 'scan lauf'); ClaudeTranscriber adds the fingerprint of the masking.
+None: no identity of its own (the gate keys it by its parameters). Not part of the request sent."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..classification.classification_rules import ClassificationRules
 from ..localtext.extracted_text import ExtractedText
 from .document_media_type import DocumentMediaType
 from .page_range import PageRange
 from .transcription_hints import TranscriptionHints
+
+if TYPE_CHECKING:
+    from ..batch.batch_slot import BatchSlot
 
 
 @dataclass(frozen=True)
@@ -49,6 +57,7 @@ class TranscriptionRequest:
     extracted: ExtractedText | None = None
     no_transcript: str = ""
     classification: "ClassificationRules | None" = None     # rules -> the answer also classifies the document
+    batch_slot: "BatchSlot | None" = None                    # the identity on the batch path (BatchSlot)
 
     def __post_init__(self):
         object.__setattr__(self, "path", Path(self.path))

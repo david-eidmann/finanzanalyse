@@ -21,15 +21,21 @@
    and uncertain documents with missing pages.
 4. The new plan: frozen documents and manual decisions unchanged; a document with exactly the pages of an
    old one keeps its number and header key, one with the same first page keeps its number; others get new
-   numbers (never reused). Duplicates -> disposition 'dublette', unplaced -> 'unklar'."""
+   numbers (never reused). Duplicates -> disposition 'dublette', unplaced -> 'unklar'.
+
+Batch (gate, GroupingCall): a pile whose next window or clarification waits for the Message Batches API (queued
+now or in an open batch) stops there; the other piles go on (so one round queues the next window of EVERY pile).
+After all piles: GroupingBatchWait when a pile waited - no plan from a half grouping."""
 from __future__ import annotations
 
 import hashlib
 import logging
 from datetime import datetime
 
+from ...transcription.errors import BatchPendingError
 from .answered_document import AnsweredDocument
 from .clarifier import Clarifier
+from .grouping_batch_wait import GroupingBatchWait
 from .grouping_call import GroupingCall
 from .grouping_origin import GroupingOrigin
 from .grouping_prompt import GroupingPrompt
@@ -53,9 +59,9 @@ class Grouper:
     def __init__(self, client, cache: WindowCache, *, model: str = "claude-opus-5-5",
                  clarify_model: str = "claude-opus-5-5", effort: str = GroupingPrompt.EFFORT,
                  clarify_effort: str = GroupingPrompt.CLARIFY_EFFORT, size: int = 40, overlap: int = 6, image_source=None, ledger=None,
-                 clarify: bool = True, budget=None, pseudonymiser=None):
+                 clarify: bool = True, budget=None, pseudonymiser=None, gate=None):
         self.report = GroupingReport()
-        self.call = GroupingCall(client, cache, self.report, ledger, budget, pseudonymiser)
+        self.call = GroupingCall(client, cache, self.report, ledger, budget, pseudonymiser, gate)
         self.model = model
         self.clarify_model = clarify_model
         self.effort = effort
@@ -81,18 +87,26 @@ class Grouper:
         unplaced: dict[str, str] = {}
         duplicates: dict[str, tuple[str, str]] = {}
         settled: dict[str, PageDisposition] = {}
+        waiting = 0
         for pile in WindowBuilder.piles(views, separators):
             pending = {v.hash for v in pile.views if v.hash in offerable}
             if pending and pending <= verdicts.keys():
                 settled.update({page: verdicts[page] for page in pending})
                 continue
-            docs, pages, dups = self._pile(pile, offerable, markers)
-            if self.clarifier is not None:
-                docs, pages, dups = self.clarifier.run(pile, docs, pages, dups, markers)
+            try:
+                docs, pages, dups = self._pile(pile, offerable, markers)
+                if self.clarifier is not None:
+                    docs, pages, dups = self.clarifier.run(pile, docs, pages, dups, markers)
+            except BatchPendingError as e:
+                log.info("grouping pile waits for a batch: %s", e)
+                waiting += 1
+                continue
             documents += docs
             unplaced.update(pages)
             duplicates.update(dups)
         self.report.settled_pages = len(settled)
+        if waiting:
+            raise GroupingBatchWait(waiting)
         return self._plan(plan, views, documents, unplaced, duplicates, slip_sides, kept, settled), self.report
 
     def _verdicts(self, views: list[PageView], plan: ScanPlan, offerable: set[str]) -> dict[str, PageDisposition]:

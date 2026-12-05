@@ -1,7 +1,8 @@
 """The tie-break call of one page (TieBreakPrompt) -> PageTieBreak. Gets the page bands (JPEGs, upright) and
 the disputed places (NumberDisputes of the reading and the verification reading); an answer for a place that
 was not asked is dropped, a place without an answer stays undecided. A schema mismatch is a paid failure
-(TranscriptionError with usage, raised by ScanModelClient). Thread-safe (no state per call)."""
+(TranscriptionError with usage, raised by ScanModelClient). slot: the call's BatchSlot on the batch path (ReadingRun
+builds it). Thread-safe (no state per call)."""
 from __future__ import annotations
 
 from datetime import datetime
@@ -21,11 +22,16 @@ class TieBreaker:
         self.model = model
         self.effort = effort
 
+    def _arguments(self, disputes: tuple[NumberDispute, ...]) -> dict:
+        """the arguments of the call (ScanModelClient.call) besides the images"""
+        return dict(model=self.model, system=TieBreakPrompt.system_text(), schema=TieBreakPrompt.schema(),
+                    effort=self.effort, max_tokens=TieBreakPrompt.MAX_TOKENS,
+                    text=TieBreakPrompt.user_text(list(disputes)))
+
     def decide(self, bands: tuple[bytes, ...], disputes: tuple[NumberDispute, ...], basis: str, rotation: int,
-               name: str = "Seite") -> PageTieBreak:
-        answer = self.client.call(name, self.model, TieBreakPrompt.system_text(), TieBreakPrompt.schema(),
-                                  self.effort, TieBreakPrompt.MAX_TOKENS, image_jpeg=bands[0],
-                                  text=TieBreakPrompt.user_text(list(disputes)), images=tuple(bands[1:]))
+               name: str = "Seite", slot=None) -> PageTieBreak:
+        answer = self.client.call(name, image_jpeg=bands[0], images=tuple(bands[1:]), **self._arguments(disputes),
+                                  slot=slot)
         asked = {d.nr: d for d in disputes}
         decisions, seen = [], set()
         for item in answer.answer["entscheide"]:

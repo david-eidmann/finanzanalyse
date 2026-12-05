@@ -22,9 +22,9 @@ Repo-Ordner behält seinen alten Namen).
   Dokument an die API. Dateien in `inbox/dokumente/lokal/` und `inbox/lokal/` (jede Tiefe) gehen nie an die API.
   Bankunterlagen gehen nie an die API; `[freigabe] bankunterlagen_sha256` in `regeln/archivquellen.toml`
   ergänzen Agenten nur auf Gunnars ausdrückliche Anweisung für benannte Dateien (`docs/archiv.md`). Reine Textaufrufe gehen pseudonymisiert an die API (`[pseudonym]` in `settings.toml`, `docs/archiv.md`); die Begriffsliste und den Schalter `familiengespraeche_zur_api` setzt nur Gunnar.
-- **`scan lauf` ohne `--dry-run`** (`docs/scan.md`) ist ein echter API-Aufruf: er sendet jedes Seitenbild an die API und kostet Geld,
+- **`scan lauf` ohne `--dry-run`** (`docs/scan.md`) ist ein echter API-Aufruf: er sendet jedes Seitenbild an die API und kostet Geld (auch `--batch` reicht die Seitenbilder ein und kostet Geld; `scan stand` fragt offene Batches ab und holt Ergebnisse, kostet nichts, sendet nichts Neues),
   nur auf Gunnars Anweisung (erst `--dry-run`, Schätzung nennen). `inbox/lokal/` und `--lokal` gehen nie an die API.
-- **Nie von Hand in `daten/scan/`** (Rohstapel, Seitenspeicher, Plan, Kostenbuch): nur über `papierkram`. `scan trennen|verbinden|seite|trenner`
+- **Nie von Hand in `daten/scan/`** (Rohstapel, Seitenspeicher, Plan, Kostenbuch, Batch-Buch): nur über `papierkram`. `scan trennen|verbinden|seite|trenner`
   ändern den Plan und ersetzen ein schon abgelegtes Dokument im Archiv: nur auf Gunnars Wort, nie ein Gruppieren von sich aus.
 - **`dokumente entfernen --ja`** (löscht Original und Begleitdatei aus dem Archiv) nur auf Gunnars ausdrückliche
   Anweisung für benannte Dokumente oder eine benannte Auswahl; vorher die Vorschau (ohne `--ja`) zeigen.

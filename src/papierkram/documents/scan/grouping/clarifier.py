@@ -4,11 +4,14 @@ model could not place, a lone page that is not sure, or a not-sure document with
 a weak neighbour (which might be the missing page) - each together with its neighbouring documents in the
 pile. The
 cluster's pages are offered again, now with the images of the pages in question (upright, downscaled);
-the answer replaces the cluster. An unusable answer leaves the first grouping as it was."""
+the answer replaces the cluster. An unusable answer leaves the first grouping as it was.
+A cluster whose call waits for the Message Batches API (BatchPendingError) does not stop the others: every
+cluster of the pile is asked (queued) in the same round, then the first wait is raised."""
 from __future__ import annotations
 
 import logging
 
+from ...transcription.errors import BatchPendingError
 from .answered_document import AnsweredDocument
 from .grouping_call import GroupingCall
 from .grouping_window import GroupingWindow
@@ -98,13 +101,20 @@ class Clarifier:
             clusters.append(sorted(joined))
         clusters.sort()
         replaced: dict[int, tuple] = {}
+        waits: list[BatchPendingError] = []
         for cluster in clusters:
-            result = self._ask(pile, [units[j] for j in cluster], [j for j in cluster if j in asked],
-                               units, by_ref, markers, duplicates)
+            try:
+                result = self._ask(pile, [units[j] for j in cluster], [j for j in cluster if j in asked],
+                                   units, by_ref, markers, duplicates)
+            except BatchPendingError as e:
+                waits.append(e)
+                continue
             if result is not None:
                 replaced[cluster[0]] = result
                 for j in cluster[1:]:
                     replaced[j] = None
+        if waits:
+            raise waits[0]
         new_documents, new_unplaced = [], {}
         for i, unit in enumerate(units):
             if i in replaced:

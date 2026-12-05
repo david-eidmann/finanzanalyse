@@ -59,11 +59,12 @@ class ModelCatalog:
 
     @classmethod
     def cost(cls, model: str, input_tokens: int, output_tokens: int, cache_write_tokens: int = 0,
-             cache_read_tokens: int = 0, cache_write_long_tokens: int = 0) -> Decimal | None:
-        """estimated cost in USD (ModelPricing.cost); None if the model's price is unknown"""
+             cache_read_tokens: int = 0, cache_write_long_tokens: int = 0, batch: bool = False) -> Decimal | None:
+        """estimated cost in USD (ModelPricing.cost; batch: the batch price); None if the model's price is
+        unknown"""
         pricing = cls.pricing(model)
         return None if pricing is None else pricing.cost(input_tokens, output_tokens, cache_write_tokens,
-                                                         cache_read_tokens, cache_write_long_tokens)
+                                                         cache_read_tokens, cache_write_long_tokens, batch=batch)
 
     @classmethod
     def ranged_input_factor(cls, model: str, calls: int) -> Decimal | None:

@@ -24,6 +24,8 @@ from papierkram.documents.scan.grouping.page_accounting import PageAccounting
 from papierkram.documents.scan.grouping.page_view import PageView
 from papierkram.documents.scan.grouping.scan_plan import ScanPlan
 from papierkram.documents.scan.grouping.window_cache import WindowCache
+from papierkram.documents.scan.scan_run_context import ScanRunContext
+from papierkram.documents.scan.scan_run_options import ScanRunOptions
 
 from .fake_grouping_model import FakeGroupingModel, answer, doc
 from .fake_places import letter, stack
@@ -181,11 +183,12 @@ class PaidAnswersStayValidTest(unittest.TestCase):
             ledger = SimpleNamespace(rows=[], append=lambda *a, **k: ledger.rows.append(a))
             store = SimpleNamespace(places=lambda: places, ledger=ledger, raw_path=lambda feed: root / "x.pdf",
                                     paths=SimpleNamespace(root=root / "scan", windows=root / "fenster",
-                                                          plan_file=root / "stapel.json"))
-            rc = SimpleNamespace(ctx=SimpleNamespace(config=Config.from_dict(SETTINGS)), store=store,
-                                 settings=SimpleNamespace(group_model="claude-opus-5-5",
-                                                          clarify_model="claude-opus-5-5", separator_side="danach"),
-                                 options=SimpleNamespace(local=False, budget=Decimal(10)), say=lambda text: None)
+                                                          plan_file=root / "stapel.json",
+                                                          batch_file=root / "batch.json", batch_inbox=root / "batch"))
+            rc = ScanRunContext(SimpleNamespace(config=Config.from_dict(SETTINGS)), store,
+                                SimpleNamespace(group_model="claude-opus-5-5", clarify_model="claude-opus-5-5",
+                                                separator_side="danach"),
+                                ScanRunOptions(budget=Decimal(10)))
 
             def report():
                 return SimpleNamespace(cost=Decimal(0), stage_reports={}, stopped=None, failed=False, notes=[])

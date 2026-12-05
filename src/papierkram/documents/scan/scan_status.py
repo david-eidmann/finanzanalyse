@@ -3,7 +3,7 @@ feeds (blocked ones named), pages per final class (PageRecord.kind), read / stil
 feeds are never read), the tie-breaks of disputed numbers (settled / open / still to do, AI's PageVerdict),
 cost per stage and model from the ledger (the tie-break as stage 'drittlesen').
 
-Further sections (the grouping's accounting, the review page) hook in through SECTIONS: 'module:Class', built
+Further sections (the grouping's accounting, the batches of 'scan lauf --batch', the review page) hook in through SECTIONS: 'module:Class', built
 as Class(store) when its module exists, with .lines() and .to_dict() - one more line there, nothing else."""
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from .scan_store import ScanStore
 class ScanStatus:
     SECTIONS: tuple[tuple[str, str], ...] = (
         ("ordnung", "papierkram.documents.scan.grouping.grouping_status:GroupingStatus"),
+        ("batch", "papierkram.documents.scan.scan_batch_status:ScanBatchStatus"),     # open batches, offline
         ("pruefseite", "papierkram.documents.scan.review.review_section:ReviewSection"),   # rewrites pruefung.html
     )
 

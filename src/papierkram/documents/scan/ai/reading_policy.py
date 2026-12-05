@@ -32,11 +32,20 @@ EMPTY = ("leer", "sichtschutz")
 
 
 class ReadingPolicy:
+    # the prompt version of every paid step (paid failures, given up, the batch slot's compat)
+    VERSIONS = {"pruefen": CheckPrompt.VERSION, "lesen": PagePrompt.VERSION, "klaeren": VerifyPrompt.VERSION,
+                "drittlesen": TieBreakPrompt.VERSION}
+
     def __init__(self, read_model: str, clarify_model: str | None, thorough: bool = False, reread: bool = False):
         self.read_model = read_model
         self.clarify_model = clarify_model
         self.thorough = thorough
         self.reread = reread
+
+    @property
+    def stages(self) -> tuple[str, ...]:
+        """every stage this policy can ask for (the tie-break only when thorough)"""
+        return tuple(s for s in self.VERSIONS if s != "drittlesen" or self.thorough)
 
     def next_step(self, record, blocked: bool) -> str | None:
         if blocked or record.local.kind == "leer_sicher":
@@ -102,6 +111,4 @@ class ReadingPolicy:
 
     @staticmethod
     def given_up(record, stage: str) -> bool:
-        version = {"pruefen": CheckPrompt.VERSION, "lesen": PagePrompt.VERSION, "klaeren": VerifyPrompt.VERSION,
-                   "drittlesen": TieBreakPrompt.VERSION}[stage]
-        return record.failures_of(stage, version) >= PageFailure.MAX_PER_STAGE
+        return record.failures_of(stage, ReadingPolicy.VERSIONS[stage]) >= PageFailure.MAX_PER_STAGE

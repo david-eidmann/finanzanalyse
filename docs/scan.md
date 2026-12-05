@@ -189,7 +189,9 @@ daten/scan/seiten/<hh>/<hash>.json Seitenakte: lokale Befunde, Prüfung, alle Le
 daten/scan/stapel.json             der Plan: Dokumente, Trennzettel, Verbleib je Seite, Handentscheidungen
 daten/scan/fenster/<key>.json      zwischengespeicherte Antworten der Gruppierung (Schlüssel = Hash der unmaskierten Eingabe)
 daten/scan/koepfe/<key>.json       zwischengespeicherte Kopf-Aufrufe (Schlüssel = Hash aus Seitenfolge, Abschrift, Prompt-Version, Modell)
-daten/scan/kosten.jsonl            Kostenbuch: eine Zeile je bezahltem Aufruf (Stufe, Modell, Tokens, USD, Schlüssel, Zeit)
+daten/scan/kosten.jsonl            Kostenbuch: eine Zeile je bezahltem Aufruf (Stufe, Modell, Tokens, USD, Schlüssel, Zeit; bei `--batch` Kennzeichen `batch`, `batch_id`, `anfrage`; geschrieben beim Abholen)
+daten/scan/batch.json              Batch-Buch: offene Batches (laufende Nr. „B3“, zufällige Marke für die `custom_id`s, Stufe, Anfragen mit Gegenstand, Zähler), nur Hashes und Namen, keine Inhalte; nie von Hand ändern
+daten/scan/batch/<key>.json        Batch-Eingang: je abgeholter Antwort eine Datei, bis die Stufe sie gespeichert hat; nie von Hand ändern
 daten/scan/ablage/                 Zwischenablage zusammengesetzter PDFs, nur während des Laufs
 daten/scan/vorschau/<hh>/...jpg     Vorschaubilder der Prüfseite (Cache, jederzeit neu erzeugbar)
 daten/scan/pruefung.html           die Prüfseite
@@ -226,6 +228,117 @@ nur auf diesem Rechner; die abgelegten Dokumente selbst sind gesichert. Vorschla
   niedrig, mittel und hoch geben fast gleiche Abschriften bei 0,052, 0,058 und 0,065 USD); Prüflesung einer zweifelhaften Seite 0,06 bis 0,18 USD (Mittel 0,095); Gruppierung 0,008 bis 0,011 USD je
   Seite; Kopf-Aufruf 0,02 bis 0,05 USD je Dokument (Mittel 0,03); ein Pilot mit 27 Seiten kostete mit `--gruendlich` rund 0,09 USD je Seite (147 s bei `--parallel 4`). Für 912 Seiten
   schätzte die Vorschau etwa 70 USD (normal) bzw. 81 USD (`--gruendlich`); bei `--parallel 8` dauert das gut 40 Minuten.
+
+## Batch-Modus (`--batch`)
+
+Standard bleibt der sofortige Lauf. `scan lauf --batch` ist eine ausdrückliche Wahl: **alle** bezahlten Stufen (Lesen, Ordnen, Dokumentköpfe)
+gehen über die Batch-API von Anthropic (Batch-Preisfaktor, Ergebnis später, je Runde höchstens 24 h, meist unter 1 h). Sinnvoll bei einem großen
+Rückstau, bei dem Gunnar nicht auf die Antworten wartet. Code: `documents/batch/` (allgemein, `docs/modules.md`) und `documents/scan/scan_batch.py`.
+
+**Ablauf in Runden.** Ein Lauf fragt zuerst offene Batches ab und holt Fertiges in den lokalen Eingang `daten/scan/batch/`. Danach laufen die Stufen
+der Reihe nach: Jede nimmt Abgeholtes (Seitenakte, `fenster/`, `koepfe/`, **wie beim sofortigen Lauf**), merkt den
+nächsten Schritt vor, reicht **einen** Batch ein (ab 32 MB oder 1000 Anfragen mehrere, bei großem Rückstau schon während des Laufs: B1, B2 …) und meldet „wartet auf Batch“.
+Die späteren bezahlten Stufen warten dann (wie bei einem Budget-Halt, der Lauf endet ohne Fehler). Von den freien Stufen läuft, solange noch Anfragen in einem offenen Batch stecken, nur `pruefseite`;
+`ablegen` und `bereich` warten auf den Durchgang, in dem nichts mehr offen ist (abgelegt wird also erst am Ende, nicht Runde für Runde): ein vorzeitiges Ablegen würde die Fenster
+des Ordnens ändern und denselben Stapelteil in der nächsten Runde neu bezahlen lassen. Ein Budget-Halt ohne offenen Batch bleibt wie bisher (die freien Stufen laufen).
+
+Was Gunnar zwischen den Runden sieht: Ohne `--warten` endet der Lauf mit der Zeile „wartet auf Batch: N Anfrage(n) der Stufe … eingereicht (B3 …), geschätzt X - '<Kommando>'
+holt ab und macht weiter“. Das gedruckte **Weiter-Kommando** nennt jede Option, die die Anfragen prägt (`--batch`, `--gruendlich` auch dann, wenn eine Drittlesung wartet oder schon abgeholt
+ist, `--modell`); `--warten` und `--budget` gehören nicht dazu. Derselbe Befehl holt später ab und macht weiter. Mit `--warten` bleibt der Lauf stehen, zeigt jede
+Minute den Stand und läuft Runde für Runde durch (Strg+C bricht sauber ab, alles steht im Batch-Buch); der Schlussbericht nennt jede Runde („Runde 1 (vor dem Warten auf den Batch)“, JSON `runden_vorher`).
+Abgeholtes wird vor allem anderen verbucht: ein Budget-Halt verhindert das nie. Bei Budget-Halt und gleichzeitig Vorgemerktem nennt „Angehalten“ das Budget, das Warten steht im Abschnitt „Batch“ des Berichts.
+
+| Runde | was eingereicht wird |
+|---|---|
+| 1 | `pruefen` (lokal „vielleicht leer“) und `lesen` (Inhaltsseiten, Trennzettel) |
+| 2 | `lesen` der geprüften Seiten mit Inhalt und `klaeren` (Prüflesung) der zweifelhaften aus Runde 1 |
+| 3 | `klaeren` der in Runde 2 gelesenen; mit `--gruendlich` `drittlesen` |
+| (4) | `drittlesen`-Rest |
+| danach | `ordnen`: je Runde ein Fenster je Stapelteil (40 Seiten, jedes Fenster braucht die Antwort des vorigen), dazu eine Runde `ordnen_klaeren` (Klärung mit Bildern) |
+| letzte | `kopf`: alle Dokumente in einem Batch |
+
+Mit Ordnen sind es typisch **5 bis 10 Runden** (Lesen 2 bis 3, Ordnen je nach größter Fensterzahl eines Stapelteils, Köpfe 1); `--batch-ordnen` gibt es nicht mehr, `--batch` schließt das Ordnen ein.
+
+**`scan stand`.** Zeigt den Abschnitt „Batch“: offene Batches (Nummer „B3“, Stufe, Zahl der Anfragen, Einreichzeit, Ablauf, Schätzung, Zähler),
+die Zahl der abgeholten, noch nicht genommenen Antworten und im Kostenbuch „davon über Batch: N Aufruf(e), X USD (Batch-Preis)“. Sind Batches offen, **holt `scan stand` immer ab**
+(`--abholen` gibt es nicht mehr): es fragt sie bei Anthropic ab und holt Fertiges in den Eingang; das kostet nichts, sendet kein Dokument, braucht aber den Schlüssel und die Laufsperre; die
+Kostenbuch-Zeile entsteht beim Abholen, die Stufen nehmen die Antworten beim nächsten `scan lauf`. Ohne Netz, ohne Schlüssel oder bei belegter Laufsperre (ein Lauf arbeitet gerade) steht
+„Batch-Stand nicht abgefragt: …“ und darunter der lokale Stand, Exit-Code 0. Mit `--json` steht unter `abgeholt`
+{`abgeholt`, `verloren`, `offen`, `hinweise`, `fehler`} (`null`, wenn nichts offen war; im Text „Gunnar, kein Batch offen - nichts abzuholen.“).
+
+**`scan stand --batch-verwerfen <B-Nr|msgbatch_…> [--ja]`.** Ausweg, wenn ein Batch hängt oder nicht mehr gewollt ist. Ohne `--ja` nur die Vorschau (Stufe, Zahl der Anfragen, Schätzung,
+Warnung; keine API, nichts geändert). Mit `--ja` (unter der Laufsperre) wird der Batch bei Anthropic abgebrochen (bestmöglich) und aus dem Buch genommen: was er schon verarbeitet hat, wird berechnet und
+nie abgeholt; die Anfragen stellt der nächste Lauf neu. Nur auf Gunnars Wort. Unbekannte Nummer: Exit 1; `--ja` allein: Exit 2.
+
+**Ein Gegenstand wartet (Slot).** Die Identität einer Anfrage ist ihr **Gegenstand**, nicht ihre Parameter: eine Seite je Stufe, ein Ordnen-Fenster (erste angebotene Seite), eine Klärung, ein Dokumentkopf
+(geordnete Seitenhashes). Steckt ein Gegenstand in einem offenen Batch (oder ist seine Antwort abgeholt), wird dazu **nichts** noch einmal gesendet, auch nicht direkt - gleich mit welchen Parametern der nächste
+Lauf kommt: anderer Tag (Kopf), `--modell`, Aufwand oder Modell aus `settings.toml`, Schlagwort-Katalog, vergessenes `--gruendlich` bei Zweit- und Prüflesung. Intern heißt eine Anfrage nach dem Hash ihres Gegenstands; im Batch trägt sie als `custom_id` zusätzlich die zufällige Marke ihres Eintrags (`<marke>_<hash>`, 64 Zeichen, wie die API es erlaubt) - ein älterer Batch desselben Gegenstands (etwa nach `--batch-verwerfen` eines unklaren Eintrags) wird so nie für einen neuen gehalten. Gleichzeitig gehört zu jeder Anfrage,
+was gleich geblieben sein muss, damit die Antwort brauchbar ist (`compat`): fachlicher Inhalt wie Prompt-Version, Seitenkante, Drehung, Abschrift oder Fensterschlüssel; bei Textaufrufen zusätzlich der
+**Fingerabdruck der Platzhalter-Tabelle** der Pseudonymisierung (die Tabelle selbst wird nie gespeichert; die Sitzung wird beim Abholen durch erneutes Maskieren neu gebildet).
+
+**Veraltete Antwort.** Passt eine abgeholte, schon bezahlte Antwort nicht mehr zur Anfrage - geänderte Begriffsliste der Pseudonymisierung (anderer Fingerabdruck), geänderte Seitenkante, anderer Inhalt (neue Seiten,
+Umgruppieren, neu gelesene Abschrift), Prompt-Version - gilt sie als „veraltet“: bezahlt und im Kostenbuch, aber verworfen (Hinweis „abgeholte Batch-Antwort passt nicht mehr zur Anfrage“), der Gegenstand wird neu gefragt.
+Eine geänderte Aufwand-, Modell- oder Katalogeinstellung macht sie **nicht** veraltet: die Antwort wird genommen (der Kopf-Cache nennt dann das Modell, das wirklich geantwortet hat). Sie liegt aber im Zwischenspeicher unter dem Schlüssel des **aktuellen** Modells: ein späteres `--modell X` findet den Kopf dort und fragt X nicht neu; ebenso trägt das Ordnen Modell und Aufwand des Laufs in Fenster-Speicher und Bericht ein, nicht die des antwortenden Modells.
+Abgeholte Antworten, die kein Lauf mehr braucht (z. B. ein umgruppiertes Dokument), entfernt die Stufe nach einem Lauf ohne Halt mit Hinweis („N abgeholte Antwort(en) der Stufe … wurden nicht mehr gebraucht - bezahlt und im Kostenbuch; entfernt“). Entfernt wird nur, was der Lauf mit seinen Optionen überhaupt hätte fragen können: eine abgeholte Drittlesung bleibt bei einem Lauf ohne `--gruendlich` liegen, bis ein Lauf mit `--gruendlich` sie nimmt (nichts doppelt bezahlt).
+
+**Fehlerfälle.**
+
+| Fall | Verhalten |
+|---|---|
+| Einreichen scheitert oder bleibt unklar | der Lauf endet mit Fehler „Batch einreichen: …“; ein unklares Einreichen bleibt als Vormerkung (`unklar`) im Buch, der nächste Lauf klärt es |
+| Strg+C in der Lesestufe | reicht nichts ein: die Vormerkungen verfallen, der nächste Lauf merkt neu vor (schon Eingereichtes bleibt im Buch) |
+| API-Fehler beim Abfragen | ein Hinweis, die anderen Einträge werden weiter abgefragt (die Anfragen warten weiter); mit `--warten` beim Warten ein Fehler des Laufs |
+| Abbruch oder Absturz nach dem Einreichen | das Batch-Buch kennt den Batch; der nächste Lauf holt ab |
+| Absturz oder Netzfehler **während** des Einreichens | Vormerkung `unklar`; der nächste Lauf sucht den Batch beim Konto (alle Batches seit Einreichzeit minus 1 h) und ordnet ihn über die `custom_id`s dem Eintrag zu, dem seine Anfragen gehören (auch bei mehreren unklaren Einträgen); ist kein Kandidat mehr übrig und keiner beendet: Vormerkung verworfen („kam nie an“). Ein Gegenstand wartet, solange sein Eintrag offen ist: kein zweites Einreichen derselben Gegenstände |
+| Absturz beim Abholen | die Ergebnisse stehen einzeln im Eingang, der Batch bleibt im Buch, bis alle da sind; das Kostenbuch bucht je Anfrage nur einmal (`batch_id` + `anfrage`) |
+| Absturz zwischen Auswerten und Speichern | die Eingangsdatei bleibt, bis die Stufe die Antwort gespeichert hat; der nächste Lauf nimmt sie noch einmal (keine zweite Kostenbuch-Zeile) |
+| Batch abgelaufen, einzelne Anfragen `expired`, `errored` oder `canceled`; Batch bei Anthropic nicht mehr auffindbar oder Ergebnisse nicht abrufbar | nicht berechnet; der Gegenstand wird frei, neu vorgemerkt, nach 2 Fehlschlägen geht er direkt (dort zeigt sich ein echter Anfragefehler). Fehlt nach dem Ende eine Ergebniszeile, vergleicht das Programm mit den Zahlen des Batches und meldet die Abweichung; die Anfrage gilt als abgelaufen |
+| unbrauchbare Antwort (kein JSON, Schema, abgeschnitten) | wie beim sofortigen Lauf ein bezahlter Fehlversuch, höchstens 2 je Stufe |
+| Lauf ohne `--batch`, während ein Batch offen ist | nimmt Abgeholtes, sendet **nichts**, was im Batch steckt („wartet auf Batch“), alles andere direkt |
+| Buch oder Eingangsdatei kaputt (auch ein Buch im alten Format) | Fehler mit Dateiname, der Lauf sendet nichts |
+
+**Nie doppelt bezahlt, und warum.** Ein Gegenstand wartet, solange er in einem offenen Batch steckt oder seine Antwort im Eingang liegt (siehe „Ein Gegenstand wartet“): das gilt unabhängig von den Parametern des Folgelaufs.
+Doppelt bezahlt wird nur in benannten Fällen: eine **veraltete** Antwort (Inhalt oder Begriffsliste geändert, siehe oben); eine **Ablehnung**, deren direkter zweiter Versuch ein eigener Aufruf ist; ein mit `--batch-verwerfen`
+abgebrochener Batch, dessen schon verarbeitete Anfragen berechnet, aber nie abgeholt werden. Nicht berechnete Fehlschläge (abgelaufen, Fehler) kosten nichts.
+
+**Geld.**
+
+- **Budget:** `--budget` deckelt je Aufruf von `scan lauf` die Summe aus allem, was dieser Aufruf direkt bezahlt, und der Schätzung (zum
+  Batch-Preis, mit dem schlechteren Wert) von allem, was er einreicht; geprüft vor dem Vormerken jeder Anfrage. Gedeckelt wird die Schätzung; die wirklichen Batch-Kosten werden nicht noch einmal gegen
+  `--budget` geprüft. Abgeholte Antworten früher eingereichter Batches zählen nicht noch einmal.
+- **Schätzung von/bis:** Ordnen und Köpfe kosten im Batch die Hälfte der sofortigen Schätzung (Batch-Preisfaktor). Beim Lesen rechnet die sofortige Schätzung den
+  Systemtext (rund 6,1k von rund 10,5k Eingabe-Tokens) als Zwischenspeicher-Treffer; im Batch ist ein Treffer **nicht garantiert**
+  (Anthropic: „best effort“, 30 bis 98 %). Darum gibt es zwei Werte: bestenfalls die Hälfte (Treffer wie sofort), schlimmstenfalls etwas mehr.
+  Für eine Inhaltsseite (Opus 5.5): sofort 0,064 USD, im Batch 0,032 bis 0,047 USD; „halber Preis“ gilt also nur mit Treffern, sonst rund 27 % weniger.
+  **Das Budget rechnet mit dem schlechten Wert.** `scan lauf --dry-run` nennt beide Preise (JSON `vorschau_daten.batch`).
+- **Kostenbuch:** eine Zeile je bezahltem Aufruf mit den tatsächlichen Tokens, geschrieben **beim Abholen** (nicht erst, wenn eine Stufe die Antwort nimmt); `usd` ist der Batch-Preis, die Zeile trägt das
+  Kennzeichen `"batch": true` sowie `batch_id` und `anfrage`. Alte Zeilen bleiben gültig; nicht berechnete Anfragen (abgelaufen, fehlgeschlagen) stehen nicht darin. Die Stufennamen bleiben `pruefen`, `lesen`,
+  `klaeren` (Prüflesung), `drittlesen`, `ordnen`, `ordnen_klaeren`, `kopf`; das Kennzeichen steht auch in `usage`.
+- **Ablehnung (`refusal`):** eine Ablehnung im Batch wird berechnet; der nächste Versuch geht direkt mit dem Ausweichmodell und wird noch einmal berechnet (im Batch gibt es keinen serverseitigen Ausweichweg).
+- **Bericht:** Lauf-JSON `kosten_batch_usd`, die Kostenzeile endet mit „davon über Batch N Aufruf(e), X“. Lesestufe: JSON `lesen.anzahl` mit `eingereicht`,
+  `wartet_auf_batch`, `aus_batch` und `batch_vorgemerkt_usd`; Köpfe zählen „eingereicht (Batch)“ und „wartet auf Batch“; Ordnen nennt „Batch: N Aufruf(e)
+  eingereicht (geschätzt X), M wartend in einem offenen Batch“ (JSON `ordnen.batch` mit `eingereicht`, `geschaetzt_usd`, `wartet`). Die Vorschau hat die Zeile
+  „Kostenschätzung über Batch (--batch): …“ mit beiden Preisen und der Rundenzahl, JSON `vorschau_daten.batch` mit `lesen_usd_von`, `lesen_usd_bis`, `ordnen_usd`, `ordnen_batch_usd`, `koepfe_usd`,
+  `gesamt_usd_von`, `gesamt_usd_bis`, `runden`.
+
+**Tore unverändert.** Der Batch-Weg setzt am selben Aufrufpunkt an wie der sofortige (`ClaudeTranscriber._call`): alle Tore (gesperrte Stapel,
+`lokal/`, Bankregel, private Namen, Pseudonymisierung) liegen davor, alles Auswerten dahinter. Er kann deshalb nie etwas senden, was der
+sofortige Weg nicht senden würde: dieselben Anfragen, dieselbe Maskierung (Tests für Lesen, Drittlesung, Ordnen, Klärung mit Bildern und Köpfe vergleichen beide Wege).
+
+**Datenhaltung bei Anthropic.** Anders als beim sofortigen Aufruf liegen Anfragen (die Seitenbilder) und Antworten eines Batches bis zum Abholen
+bei Anthropic, höchstens 29 Tage. Das Programm löscht jeden Batch nach dem Abholen (ein Fehler dabei ist nur ein Hinweis im Bericht); so hat Gunnar es am 05.12.2026 entschieden. Im Batch-Buch
+stehen keine Inhalte (nur Hashes und Namen wie „Seite 3.2“), im Eingang die Antworten (Abschriften), wie im Seitenspeicher. Beide Zustandsdateien (`daten/scan/batch.json`, `daten/scan/batch/`) ändert nur `papierkram`, nie von Hand.
+
+**Grenzen und offene Punkte.**
+
+- Läuft der Folgelauf ohne `--gruendlich`, obwohl eine Drittlesung schon abgeholt ist, bleibt sie liegen (siehe oben) und die Seite ohne Stichentscheid, bis ein Lauf mit `--gruendlich` kommt; deshalb nennt das Weiter-Kommando `--gruendlich`, sobald eine Drittlesung wartet oder abgeholt ist.
+- Ändert Gunnar zwischen Einreichen und Abholen den Plan (`scan trennen|verbinden|seite`), wird die Antwort zum geänderten Gegenstand veraltet (siehe oben); nicht mehr gebrauchte Antworten werden entfernt.
+- Ein abgeholter Fehlversuch im Ordnen (z. B. eine Ablehnung) bricht die Ordnung ab wie beim sofortigen Lauf; der nächste Versuch geht direkt. Was andere Stapelteile in dieser Runde schon vorgemerkt haben, wird trotzdem eingereicht.
+- Die Klärung des Ordnens rendert ihre Bilder vor der Abfrage lokal, auch wenn die Anfrage schon wartet (kostet nur Zeit); ihre `compat` hängt an den Bildverweisen, nicht an den JPEG-Bytes.
+- Die Lesestufe hält die vorgemerkten Seitenbilder bis zum Einreichen im Speicher; ein Teil wird eingereicht, sobald er voll ist, bei großen Stapeln zusätzlich in Portionen arbeiten (über `--budget`).
+- `--warten` hält die Laufsperre des Archivs, solange es wartet (kein `eingang` nebenher).
+- **Agenten:** `scan lauf --batch` ist wie jeder echte Lauf ein API-Aufruf: reicht Seitenbilder ein, kostet Geld, nur auf
+  Gunnars Anweisung (erst `--dry-run`). `scan stand` (fragt offene Batches ab und holt Ergebnisse) kostet nichts und sendet nichts Neues, braucht aber den Schlüssel. `scan stand --batch-verwerfen --ja` nur auf Gunnars Wort.
 
 ## Die lokalen Vorstufen (keine API)
 
@@ -318,7 +431,7 @@ etwas findet, korrigiert mit den Befehlen unten und startet `scan lauf` noch ein
 
 `papierkram <kommando> --help` zeigt die Optionen. Vorschau zuerst, dann echt.
 
-**`papierkram scan lauf [PFADE…] [--dry-run] [--bis seiten|gruppen] [--budget USD] [--parallel N] [--modell ID] [--gruendlich] [--lokal] [--json]`**
+**`papierkram scan lauf [PFADE…] [--dry-run] [--bis seiten|gruppen] [--budget USD] [--parallel N] [--modell ID] [--gruendlich] [--lokal] [--batch] [--warten] [--json]`**
 die ganze Pipeline.
 
 - Ohne Pfade: die Scanner-Einzüge (PDF, Name nach `[scan] muster`, jede Seite genau ein Bild und sonst nichts) aus allen Eingängen,
@@ -330,12 +443,16 @@ die ganze Pipeline.
   (alles Bezahlte ist erledigt; ansehen, dann ablegen).
 - `--budget USD` (Standard 10), `--parallel N` (Standard 4), `--modell ID` (nur für die Dokumentköpfe; der Leser kommt aus `[scan] lese_modell`),
   `--gruendlich`, `--lokal` (nichts an die API, alles gesperrt), `--json` (für Agenten).
-- Ein echter Lauf nimmt die Laufsperre des Archivs für den ganzen Lauf. **Kostet Geld und sendet jedes Seitenbild an die API**;
-  Agenten starten ihn nur auf Gunnars Anweisung.
+- `--batch`: alle bezahlten Stufen (Lesen, Ordnen, Köpfe) über die Batch-API (halber Preis bis etwas mehr, Ergebnis später, je Runde bis zu 24 h, typisch 5-10 Runden): der Lauf reicht ein und endet, derselbe
+  Befehl holt ab und macht weiter. `--warten`: mit `--batch` stehen bleiben, den Stand jede Minute zeigen und Runde für Runde weitermachen (ohne `--batch` ein Fehler). Siehe „Batch-Modus“.
+- Ein echter Lauf nimmt die Laufsperre des Archivs für den ganzen Lauf. **Kostet Geld und sendet jedes Seitenbild an die API**
+  (mit `--batch` reicht er sie als Batch ein); Agenten starten ihn nur auf Gunnars Anweisung.
 
-**`papierkram scan stand [--json]`** die Seitenbilanz (nur Cache, keine API): Stapel (gesperrte genannt), Seiten je Klasse,
+**`papierkram scan stand [--batch-verwerfen B-NR [--ja]] [--json]`** die Seitenbilanz (nur Cache, keine API): Stapel (gesperrte genannt), Seiten je Klasse,
 gelesen und noch zu lesen, Seiten mit strittigen Zahlen (per Drittlesung geklärt, offen, ausstehend), Kosten je Stufe und Modell, Dokumente und Bilanz (offene Bereiche, fehlende Seiten, `unklar`, Probleme);
-schreibt die Prüfseite neu.
+schreibt die Prüfseite neu. Dazu der Abschnitt „Batch“ (offene Batches, abgeholte Antworten). Sind Batches offen, fragt es sie immer ab und holt Fertiges
+in den Eingang (sendet kein Dokument, kostet nichts, braucht den Schlüssel und die Laufsperre; Kostenbuch-Zeile beim Abholen; ohne Netz/Schlüssel/bei belegter Sperre Meldung und lokaler Stand).
+`--batch-verwerfen B3` (oder `msgbatch_…`) zeigt ohne `--ja` die Vorschau, mit `--ja` bricht es den Batch bei Anthropic ab und nimmt ihn aus dem Buch (nur auf Gunnars Wort).
 
 **Korrekturen.** Sie ändern den Plan aus dem Seitenspeicher (kein neues Lesen); ein geändertes Dokument braucht beim nächsten
 `scan lauf` einen kleinen Kopf-Aufruf. Was Gunnar so festlegt, ist `von_hand` und wird nie von einer neuen Gruppierung überstimmt.
@@ -370,6 +487,7 @@ Alle anderen Dateien gehen wie bisher durch den Eingang (`docs/archiv.md`).
 3. `papierkram scan lauf` (auf Gunnars Wort; bei großen Stapeln `--budget`, `--parallel 8`, `--gruendlich`).
 4. `daten/scan/pruefung.html` ansehen: Hinweise, `unklar`, Trennzettel.
 5. Bei Fehlern korrigieren (`scan trennen|verbinden|seite|trenner`, `dokumente bereich`), dann `papierkram scan lauf` noch einmal.
+   Bei großem Rückstau und ohne Eile: `scan lauf --batch` (auf Gunnars Wort) zum Batch-Preis; derselbe Befehl holt später ab, `scan stand` zeigt den Stand (siehe „Batch-Modus“).
 6. `papierkram scan stand` zeigt die Bilanz; Fristen wie gewohnt mit `papierkram dokumente fristen`.
 
 ## Grenzen und offene Punkte
@@ -383,5 +501,5 @@ Alle anderen Dateien gehen wie bisher durch den Eingang (`docs/archiv.md`).
 - **Dateiformate:** `scan/roh/*.json`, `scan/seiten/**.json` und `kosten.jsonl` sind stabil; Dateien einer früheren Programmversion bleiben lesbar.
 - Der Kopf-Zwischenspeicher hängt an der Abschrift: Wird eine Seite später neu gelesen, ändert sich der Schlüssel und das Dokument
   bekommt beim nächsten Lauf einen neuen Kopf-Aufruf.
-- Nicht gebaut oder gekürzt: nachträgliches Umordnen einzelner Seiten eines abgelegten Dokuments ohne Ersetzen; Stapelweise
-  Batch-API (wie beim Eingang); Anzeige der Rohseiten in `papierkram ui` (nur Bereich und Hinweis); `scan seite --unklar` (nur `--inhalt`).
+- Nicht gebaut oder gekürzt: nachträgliches Umordnen einzelner Seiten eines abgelegten Dokuments ohne Ersetzen; Anzeige der Rohseiten in `papierkram ui` (nur Bereich und Hinweis); `scan seite --unklar` (nur `--inhalt`).
+- Batch-Modus: nicht gebaut ist ein Batch für den Eingang (`eingang`, `dokumente intake`) und für `dokumente einstufen`.

@@ -8,6 +8,10 @@ server-side refusal fallback only for models that have one (ModelCatalog.has_ref
 5.5); no thinking parameter (adaptive is the default of every scan model; a disabled thinking is a 400 on
 Opus 5.5), no prefill, no tool_choice. Transient errors are retried (ScanCallRetry).
 
+Batch (documents/batch): slot is the call's BatchSlot (what it asks for - stage and page, ReadingRun builds it);
+the gate in front of the transcriber asks by it. Without a slot (and without a gate) the call is exactly as before.
+A BatchPendingError (queued or waiting in a batch, nothing sent) passes through untouched.
+
 Thread-safe: worker threads share one instance (the SDK client is thread-safe, ScanCallRetry is locked)."""
 from __future__ import annotations
 
@@ -31,10 +35,12 @@ class ScanModelClient:
         self._retry = retry if retry is not None else ScanCallRetry(transcriber)
 
     def call(self, name: str, model: str, system: str, schema: dict, effort: str, max_tokens: int,
-             image_jpeg: bytes | None = None, text: str = "", images: tuple[bytes, ...] = ()) -> ScanAnswer:
+             image_jpeg: bytes | None = None, text: str = "", images: tuple[bytes, ...] = (),
+             slot=None) -> ScanAnswer:
         """name: the page reference for messages (never content); images: further JPEGs after image_jpeg (the
-        tie-break sends a page in bands); raises TranscriptionError (with usage when a paid call came back
-        unusable) or ApiCallError/ApiAuthenticationError"""
+        tie-break sends a page in bands); slot: the BatchSlot of the call on the batch path; raises
+        TranscriptionError (with usage when a paid call came back unusable), BatchPendingError (nothing sent) or
+        ApiCallError/ApiAuthenticationError"""
         params = self.build_params(model, system, schema, effort, max_tokens, image_jpeg, text, images)
 
         def parse(answer: str, answered_by: str, usage):
@@ -50,7 +56,8 @@ class ScanModelClient:
 
         started = time.monotonic()
         data, answered_by, usage = self._retry.call(
-            name, lambda: self._transcriber.structured_call(name, params, max_tokens, TRUNCATED_ADVICE, parse))
+            name, lambda: self._transcriber.structured_call(name, params, max_tokens, TRUNCATED_ADVICE, parse,
+                                                            slot=slot))
         return ScanAnswer(data, answered_by, usage, round(time.monotonic() - started, 1))
 
     @staticmethod

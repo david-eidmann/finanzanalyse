@@ -1979,7 +1979,7 @@ nächste Lauf auch aus der Cloud (siehe „Entfernen“). Einzelheiten und Wiede
 ## Grenzen
 
 - Die Sicherung hasht bei jedem Lauf das ganze Archiv neu; bei sehr vielen Dokumenten wird das spürbar.
-- Ein Stapellauf (Batch-API) ist noch nicht gebaut; ein Rückstau läuft über `--budget` und `--parallel`.
+- Ein Stapellauf (Batch-API) ist nur für `scan lauf --batch` gebaut (`docs/scan.md`, „Batch-Modus“); für den Eingang (`eingang`, `dokumente intake`) und `dokumente einstufen` nicht gebaut: ein Rückstau läuft dort über `--budget` und `--parallel`.
 - Frühere Stände geänderter Begleitdateien bleiben in der Cloud für immer liegen; ein Aufräumen alter
   Blobs gibt es noch nicht.
 - Mail-Modul und Archiv haben je eine eigene FTS-Abfrage; eine gemeinsame Klasse für beide steht aus.

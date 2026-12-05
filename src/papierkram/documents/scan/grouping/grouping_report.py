@@ -1,7 +1,11 @@
 """What one grouping run did: per window (and clarification) the pages, whether the answer came from the
 cache, tokens, cost, seconds and failures; totals for 'scan lauf'. A call paid in this run that went out
 pseudonymised carries `pseudonymisiert` (replacements; None otherwise) and `hinweise` (kinds of protected terms
-its answer named that it never sent - a notice, never the term)."""
+its answer named that it never sent - a notice, never the term).
+
+Batch (GroupingCall with a gate): batch_queued - calls queued for the next submit, batch_queued_usd their
+estimate at the batch price (what GroupingStage submits and the budget counts); batch_waiting - calls whose
+request sits in an open batch. Neither is a call of `calls` (nothing was answered)."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,6 +19,9 @@ class GroupingReport:
     calls: list[dict] = field(default_factory=list)     # one entry per window / clarification
     frozen_documents: int = 0
     settled_pages: int = 0      # 'unklar'/'dublette' kept unasked: nothing new in their pile (Grouper)
+    batch_queued: int = 0
+    batch_queued_usd: Decimal = Decimal(0)
+    batch_waiting: int = 0
 
     def add(self, **entry) -> None:
         self.calls.append(entry)

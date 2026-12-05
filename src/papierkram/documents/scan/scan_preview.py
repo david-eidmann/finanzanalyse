@@ -10,7 +10,12 @@ and the filed documents whose header the next run makes anew because it was buil
 list ([pseudonym] familiengespraeche_zur_api on) or whose transcript changed since its header was made (a settled
 tie-break) - HeaderStage.filed_catch_up, priced by their transcripts; tie-breaks this run makes are not in it.
 Cached pages of feeds not collected this time that wait for a tie-break (--gruendlich) are counted too - a real
-run makes it over the whole cache."""
+run makes it over the whole cache.
+Both prices: the lines above are the immediate run; one more line and preview['batch'] give the price through
+--batch - the reading from best (cache hits as in an immediate run) to worst (none: ReadingEstimate's batch
+estimate), the grouping and the headers (and their catch-up) at half price (--batch is one switch for every paid
+stage, Gunnar 2026-12-05); gesamt_usd_von / gesamt_usd_bis add them up; runden names the honest number of rounds
+(ROUNDS: reading 2-3, grouping one window per pile part a round, headers 1 - typically 5-10)."""
 from __future__ import annotations
 
 import logging
@@ -24,6 +29,9 @@ log = logging.getLogger("papierkram.documents.scan")
 
 
 class ScanPreview:
+    CENT = Decimal("0.01")
+    ROUNDS = "5-10"         # --batch: rounds of a whole run (reading 2-3, grouping one window per pile part, headers 1)
+
     def __init__(self, run: ScanRunContext, analyser=None, hasher=None):
         self.rc = run
         self._analyser = analyser
@@ -68,6 +76,7 @@ class ScanPreview:
                           "gelesen": read, "bekannt": known, "zu_senden": len(to_send),
                           **self._estimate(to_send)}
         report.preview.update(self._later(to_group, report.preview.get("schaetzung_usd")))
+        self._batch_prices(report.preview)
 
     def _later(self, pages: int, reading_usd: str | None) -> dict:
         """the estimate of 'ordnen' and 'kopf' for pages not yet grouped (the stages after them cost nothing)"""
@@ -104,6 +113,25 @@ class ScanPreview:
                 "koepfe_erneuern_usd": str(changed_usd), "schaetzung_gesamt_usd": str(total),
                 "schaetzung_weiter": lines}
 
+    def _batch_prices(self, preview: dict) -> None:
+        """preview['batch'] completed and its line added to schaetzung_weiter (see above)"""
+        from ..transcription.model_pricing import ModelPricing
+        half = ModelPricing.BATCH_FACTOR
+        batch = preview.setdefault("batch", {"lesen_usd_von": "0", "lesen_usd_bis": "0"})
+        grouping = Decimal(preview["ordnen_usd"])
+        grouping_batch = (grouping * half).quantize(self.CENT)
+        headers = ((Decimal(preview["koepfe_usd"]) + Decimal(preview["koepfe_nachholen_usd"])
+                    + Decimal(preview["koepfe_erneuern_usd"])) * half).quantize(self.CENT)
+        low, high = Decimal(batch["lesen_usd_von"]), Decimal(batch["lesen_usd_bis"])
+        batch.update({"ordnen_usd": str(grouping), "ordnen_batch_usd": str(grouping_batch),
+                      "koepfe_usd": str(headers), "gesamt_usd_von": str(low + grouping_batch + headers),
+                      "gesamt_usd_bis": str(high + grouping_batch + headers), "runden": self.ROUNDS})
+        preview["schaetzung_weiter"].append(
+            f"über Batch (--batch): Lesen {low} bis {high} USD (ohne Cache-Treffer der höhere Wert), "
+            f"Ordnen {grouping_batch} USD, Köpfe {headers} USD - zusammen {low + grouping_batch + headers} bis "
+            f"{high + grouping_batch + headers} USD; dafür in Runden (je bis zu 24 h, meist unter 1 h): Lesen 2-3, "
+            f"Ordnen je Stapelteil ein Fenster pro Runde, Köpfe 1 - typisch {self.ROUNDS} Runden")
+
     def _catch_up(self, model: str) -> list:
         """(document, reason, estimate) of the filed documents whose header the next run makes anew"""
         from .filing.header_stage import HeaderStage
@@ -137,7 +165,9 @@ class ScanPreview:
         except ModuleNotFoundError:
             return {"schaetzung": "noch nicht gebaut (ReadingEstimate fehlt)", "schaetzung_usd": None}
         estimate = ReadingEstimate(self.rc.settings, thorough=self.rc.options.thorough).of(to_send)
-        return {"schaetzung": estimate.text(), "schaetzung_usd": str(estimate.usd)}
+        return {"schaetzung": estimate.text(), "schaetzung_usd": str(estimate.usd),
+                "batch": {"lesen_usd_von": str(estimate.batch_usd.quantize(self.CENT)),
+                          "lesen_usd_bis": str(estimate.batch_usd_worst.quantize(self.CENT))}}
 
     @property
     def analyser(self):

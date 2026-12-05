@@ -1,5 +1,8 @@
 """What one ReadingRun did: counts per outcome, cost, paid failures and API errors with page refs, the
-disagreements of second readings, the outcome of the tie-breaks, and why it stopped early (budget, key refused, repeated API errors)."""
+disagreements of second readings, the outcome of the tie-breaks, and why it stopped early (budget, key refused, repeated API errors).
+Batch (documents/batch): counts 'eingereicht' (queued for the next batch in this run), 'wartet_auf_batch' (in an
+open batch, not sent), 'aus_batch' (answers fetched from a batch and booked, also counted as gelesen/geprueft...);
+queued_usd: the estimate (batch price, worst case) of what was queued - what ReadingStage submits."""
 from __future__ import annotations
 
 from collections import Counter
@@ -17,6 +20,7 @@ class ReadingReport:
     stopped: str | None = None
     failed: bool = False
     seconds: float = 0.0
+    queued_usd: Decimal = Decimal(0)
 
     LABELS = (
         ("geprueft_leer", "geprüft: leer/Sichtschutz"),
@@ -27,6 +31,9 @@ class ReadingReport:
         ("bezahlt_gescheitert", "bezahlt, aber unbrauchbar"),
         ("api_fehler", "API-Fehler (nicht bezahlt)"),
         ("aufgegeben", "aufgegeben nach wiederholtem Scheitern"),
+        ("aus_batch", "davon aus dem Batch verbucht"),
+        ("eingereicht", "für den Batch vorgemerkt"),
+        ("wartet_auf_batch", "wartet auf Batch (nicht gesendet)"),
         ("gesperrt", "gesperrt, nie gesendet"),
         ("leer_sicher", "sicher leer, nicht gesendet"),
         ("fertig", "schon im Cache, nichts zu tun"),
@@ -41,6 +48,9 @@ class ReadingReport:
         parts = [f"{label}: {self.counts[key]}" for key, label in self.LABELS if self.counts[key]]
         lines = ["; ".join(parts) if parts else "keine Seite zu bearbeiten",
                  f"Kosten Lesen (prüfen, lesen, prüflesen, drittlesen): {self.usd.quantize(Decimal('0.01'))} USD"]
+        if self.counts["eingereicht"]:
+            lines.append(f"für den Batch vorgemerkt: {self.counts['eingereicht']} Aufruf(e), geschätzt "
+                         f"{self.queued_usd.quantize(Decimal('0.01'))} USD (Batch-Preis, ohne Cache-Treffer)")
         for ref, stage, reason in self.failures[:20]:
             lines.append(f"Seite {ref} ({stage}): {reason}")
         if len(self.failures) > 20:
@@ -62,4 +72,10 @@ class ReadingReport:
                 "fehlschlaege": [{"seite": r, "stufe": s, "grund": g} for r, s, g in self.failures],
                 "abweichungen": [{"seite": r, "abweichung": f} for r, f in self.flags],
                 "drittlesungen": [{"seite": r, "ergebnis": t} for r, t in self.tie_breaks],
-                "angehalten": self.stopped, "fehler": self.failed, "sekunden": round(self.seconds, 1)}
+                "angehalten": self.stopped, "fehler": self.failed, "sekunden": round(self.seconds, 1),
+                "batch_vorgemerkt_usd": str(self.queued_usd)}
+
+    @property
+    def resting(self) -> int:
+        """pages that wait for a batch in this run (queued now or in an open batch)"""
+        return self.counts["eingereicht"] + self.counts["wartet_auf_batch"]

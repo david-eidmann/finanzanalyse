@@ -1,7 +1,11 @@
 """papierkram scan lauf [PFADE...] [--dry-run] [--bis seiten|gruppen] [--budget USD] [--parallel N] [--modell ID]
-[--gruendlich] [--lokal] [--json]: raw scanner feeds into single archived documents (ScanRun). Without paths
-the feeds of the quick inbox (and its lokal/: never to the API); given paths are copied, the source stays.
-Progress lines during a real run without --json; a plain summary at the end (ScanReport)."""
+[--gruendlich] [--lokal] [--batch] [--warten] [--json]: raw scanner feeds into single archived
+documents (ScanRun). Without paths the feeds of the quick inbox (and its lokal/: never to the API); given paths
+are copied, the source stays. --batch: reading, grouping and headers through the Message Batches API (half price,
+answer later, typically 5-10 rounds): the run submits and ends, the same command fetches and goes on; --warten stays
+and polls (ScanBatch).
+Progress lines during a real run without --json; a plain summary at the end (ScanReport). Waiting for a batch is
+no failure (exit code 0)."""
 from __future__ import annotations
 
 import json

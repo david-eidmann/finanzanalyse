@@ -58,7 +58,19 @@ into the result's `pseudonym_unsent` (a notice of the run). The result's `pseudo
 of replacements (None for a PDF or image call, which is never masked). structured_call itself masks nothing:
 it is the seam of the scan calls - the page calls (images, never masked) and the grouping of 'scan lauf',
 whose text-only calls are masked before they reach it (documents/scan/grouping/grouping_call.py, with the
-same Pseudonymiser.mask_request)."""
+same Pseudonymiser.mask_request).
+
+Batch (documents/batch): every paid call of this class goes through _call. With a BatchGate put in front
+(defer_to), _call asks it first: a fetched answer comes back as a BatchMessage and is evaluated by the
+unchanged code (stop_reason, parse, usage at the batch price), a request in an open batch or queued for the
+next submit raises BatchPendingError (nothing sent), BatchGate.DIRECT sends as today. All gates (masking,
+refusals of files) lie before _call, so the batch path never sends what the direct one would not. Without a
+gate not a byte of a request changes. The identity of a call on the batch path is a BatchSlot: request.batch_slot
+for transcribe (a masked text call adds the fingerprint of its placeholder table, PseudonymSession.fingerprint),
+the slot argument of structured_call; without one the gate keys the call by its parameters. batch_slot(request):
+the slot of a header-only call, masked exactly as the call masks it, before the call; batch_api(): the
+MessageBatchApi on this client and error translation (the batch package is imported lazily - it imports this
+package's errors)."""
 from __future__ import annotations
 
 import base64
@@ -118,6 +130,7 @@ class ClaudeTranscriber(Transcriber):
         self._scrubber = scrubber or SecretScrubber()
         self._extractor = extractor or LocalTextExtractor()
         self.refusal_fallback = refusal_fallback
+        self._gate = None           # a BatchGate (defer_to), None: every call direct
 
     @property
     def source(self) -> str:
@@ -143,6 +156,7 @@ class ClaudeTranscriber(Transcriber):
         prompt = TranscriptionPrompt(request.known_tags, request.classification)
         params = self.build_params(request, prompt, model, pages)
         session = self._pseudonymised(name, params) if request.media_type == DocumentMediaType.TEXT else None
+        slot = self._slot(request, session)
         log.info("%s: transcribing with %s (%s pages%s)", name, model, pages if pages is not None else "?",
                  f", {part.label()}" if part is not None else "")
 
@@ -158,17 +172,14 @@ class ClaudeTranscriber(Transcriber):
                                              pseudonym_unsent=tuple(session.unsent))
             return self._checked_pages(name, result, request, pages)
 
-        return self._answered(request, params, model, parse, self.max_tokens, self.TRUNCATED_ADVICE)
+        return self._answered(request, params, model, parse, self.max_tokens, self.TRUNCATED_ADVICE, slot)
 
     def _header_only(self, request: TranscriptionRequest) -> TranscriptionResult:
         """one call on the locally extracted text that fills only the header (HeaderPrompt); the
         transcript is that text with its notes. Nothing of the file is sent, no page or output check
         of a transcript applies"""
         name, extracted = request.file_name, request.extracted
-        model = request.model or self._model
-        prompt = HeaderPrompt(request.known_tags, request.classification)
-        params = self.build_header_params(request, prompt, model)
-        session = self._pseudonymised(name, params)
+        model, params, session = self._header_call(request)
         log.info("%s: header only with %s (%d of %d characters of the local text)", name, model,
                  HeaderPrompt.sent_chars(extracted), extracted.total_chars)
         text = LocalTextNotes.body(HeaderPrompt.notes(extracted), extracted.text)
@@ -181,7 +192,43 @@ class ClaudeTranscriber(Transcriber):
             return dataclasses.replace(result, pseudonymised=session.replacements,
                                        pseudonym_unsent=tuple(session.unsent))
 
-        return self._answered(request, params, model, parse, HeaderPrompt.MAX_TOKENS, self.HEADER_TRUNCATED_ADVICE)
+        return self._answered(request, params, model, parse, HeaderPrompt.MAX_TOKENS, self.HEADER_TRUNCATED_ADVICE,
+                              self._slot(request, session))
+
+    def _header_call(self, request: TranscriptionRequest) -> tuple[str, dict, PseudonymSession]:
+        """(model, masked params, pseudonym session) of a header-only call - the call and its batch_slot"""
+        model = request.model or self._model
+        params = self.build_header_params(request, HeaderPrompt(request.known_tags, request.classification), model)
+        return model, params, self._pseudonymised(request.file_name, params)
+
+    def batch_slot(self, request: TranscriptionRequest):
+        """the BatchSlot of a header-only call, built and masked exactly as the call masks it: request.batch_slot
+        with the fingerprint of the masking, or (without one) the slot of its parameters; other requests have
+        none here (ValueError)"""
+        if not request.header_only:
+            raise ValueError(f"{request.file_name}: batch_slot only for a header-only call")
+        from ..batch.batch_slot import BatchSlot
+
+        _, params, session = self._header_call(request)
+        return self._slot(request, session) or BatchSlot.of_params(params)
+
+    @staticmethod
+    def _slot(request: TranscriptionRequest, session: PseudonymSession | None):
+        """request.batch_slot, guarded by the fingerprint of a masked call; None without one"""
+        slot = request.batch_slot
+        if slot is None or session is None:
+            return slot
+        return slot.with_guard(session.fingerprint())
+
+    def defer_to(self, gate) -> None:
+        """put a BatchGate in front of every call (None: every call direct again)"""
+        self._gate = gate
+
+    def batch_api(self):
+        """the MessageBatchApi on this client, with this transcriber's error translation and scrubber"""
+        from ..batch.message_batch_api import MessageBatchApi
+
+        return MessageBatchApi(self._client, self.guarded, self._scrubber.scrub)
 
     def classify_names(self, question: NameQuestion) -> NameVerdict:
         name = question.label
@@ -208,15 +255,17 @@ class ClaudeTranscriber(Transcriber):
         return self.structured_call(name, params, max_tokens, truncated_advice,
                                     lambda answer, by, usage: parse(session.reveal_json(answer), by, usage))
 
-    def structured_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse=None):
+    def structured_call(self, name: str, params: dict, max_tokens: int, truncated_advice: str, parse=None,
+                        slot=None):
         """one streamed call with ready keyword arguments (json-schema output; the caller decides model, effort,
         refusal fallback) -> (parse(answer_text, answered_by, usage) or the answer text, answered_by, usage).
         Every SDK error is translated (ApiCallError, scrubbed); refusal, max_tokens, another stop reason, an
         answer without text and every TranscriptionError of parse carry the usage of the paid call. The shared
         seam of the name classification and the scan calls (documents/scan/ai/ScanModelClient, the grouping's
-        ScanModelAdapter); it masks nothing itself."""
+        ScanModelAdapter); it masks nothing itself. slot: the call's BatchSlot on the batch path (a masked caller
+        guards it with its session's fingerprint); None: the gate keys it by its parameters."""
         model = params["model"]
-        message = self._call(name, params)
+        message = self._call(name, params, slot)
         answered_by = getattr(message, "model", None) or model
         usage = TranscriptionUsage.of_message(message, answered_by)
         log.info("%s: %s, %d input / %d output tokens", name, answered_by, usage.input_tokens, usage.output_tokens)
@@ -240,11 +289,11 @@ class ClaudeTranscriber(Transcriber):
         return self._with_options(params)
 
     def _answered(self, request: TranscriptionRequest, params: dict, model: str, parse, max_tokens: int,
-                  truncated_advice: str) -> TranscriptionResult:
+                  truncated_advice: str, slot=None) -> TranscriptionResult:
         """makes the call and turns its answer into the result: parse(answer, answered_by, usage); any
         TranscriptionError after the call carries the call's usage (a paid failure)"""
         name = request.file_name
-        message = self._call(name, params)
+        message = self._call(name, params, slot)
         answered_by = getattr(message, "model", None) or model
         if answered_by != model:
             log.info("%s: answered by the fallback model %s", name, answered_by)
@@ -391,20 +440,32 @@ class ClaudeTranscriber(Transcriber):
                 f"fehlen - {cls.INCOMPLETE_ADVICE}")
 
     # --- call ---------------------------------------------------------------------------
-    def _call(self, name: str, params: dict):
+    def _call(self, name: str, params: dict, slot=None):
+        if self._gate is not None:
+            answer = self._gate.answer(name, params, slot)    # BatchPendingError: nothing sent
+            if answer is not self._gate.DIRECT:
+                return answer
+        return self.guarded(name, params["model"], lambda: self._streamed(params))
+
+    def _streamed(self, params: dict):
+        with self._client.beta.messages.stream(**params) as stream:
+            return stream.get_final_message()
+
+    def guarded(self, name: str, model: str, operation):
+        """operation() with every SDK and transport error translated into an ApiCallError (scrubbed); model:
+        the model of the call for the text of a 404 ('' for a batch operation)"""
         import anthropic  # loaded only for an API transcription
         import httpx2
 
         try:
-            with self._client.beta.messages.stream(**params) as stream:
-                return stream.get_final_message()
+            return operation()
         except anthropic.AnthropicError as e:
-            error = self._translate(name, params, e)
+            error = self._translate(name, model, e)
         except httpx2.TransportError as e:   # the connection lost while the stream is read
             error = self._connection_error(name, e)
         raise error      # outside the except blocks: no SDK exception on __context__
 
-    def _translate(self, name: str, params: dict, e) -> ApiCallError:
+    def _translate(self, name: str, model: str, e) -> ApiCallError:
         import anthropic
 
         if isinstance(e, anthropic.AuthenticationError):
@@ -412,7 +473,8 @@ class ClaudeTranscriber(Transcriber):
         if isinstance(e, anthropic.PermissionDeniedError):
             return self._auth_error(name, "verweigert mit diesem Schlüssel den Zugriff", 403)
         if isinstance(e, anthropic.NotFoundError):
-            return self._api_error(name, f"Modell {params['model']!r} oder Endpunkt unbekannt", e, retryable=False)
+            what = f"Modell {model!r} oder Endpunkt unbekannt" if model else "Batch oder Endpunkt unbekannt"
+            return self._api_error(name, what, e, retryable=False)
         if isinstance(e, anthropic.RateLimitError):
             return self._api_error(name, "Ratenlimit erreicht - später erneut versuchen", e, retryable=True)
         if isinstance(e, anthropic.BadRequestError):

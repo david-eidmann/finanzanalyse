@@ -102,6 +102,16 @@ class ApiAuthenticationError(ApiCallError):
     succeed - the intake stops at once"""
 
 
+class BatchPendingError(TranscriptionError):
+    """the call goes through the Message Batches API (documents/batch): its request is queued for the next
+    submit (queued) or waits in an open batch (not queued) - nothing was sent and nothing is billed now. No
+    ApiCallError: never retried, never counted as an API failure"""
+
+    def __init__(self, message: str, queued: bool = False):
+        super().__init__(message)
+        self.queued = queued
+
+
 class ApiKeyMissingError(TranscriptionError):
     """CLAUDE_API_KEY is neither in the environment nor in <repo>/.env"""
 

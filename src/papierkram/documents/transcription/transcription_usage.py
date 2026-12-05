@@ -11,7 +11,10 @@ part of cache_write_tokens written with the 1-hour TTL (priced 2x, not 1.25x).
 
 calls: the paid API calls the usage stands for - 1 for one call (also when the fallback answered it in
 a second attempt), the sum over the calls of a document in page ranges (total). The intake records it
-for a paid failure (document_paid_failure.calls)."""
+for a paid failure (document_paid_failure.calls).
+
+batch: the call went through the Message Batches API (usage.service_tier == 'batch') and is priced at the batch
+price; a sum keeps every part's mark and is batch only when all parts are."""
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
@@ -30,28 +33,32 @@ class TranscriptionUsage:
     cache_write_long_tokens: int = 0
     parts: tuple["TranscriptionUsage", ...] = ()
     calls: int = 1
+    batch: bool = False
 
+    BATCH_TIER = "batch"
     ATTEMPTS = ("message", "fallback_message")      # iteration types that are model attempts
 
     @classmethod
     def of_message(cls, message, model: str) -> "TranscriptionUsage":
         """from an SDK message; model: the one that answered"""
         usage = message.usage
+        batch = getattr(usage, "service_tier", None) == cls.BATCH_TIER
         attempts = [i for i in (getattr(usage, "iterations", None) or ()) if getattr(i, "type", None) in cls.ATTEMPTS]
         if len(attempts) > 1:
             # several attempts of ONE call: priced per model, still one paid call
-            return replace(cls.total([cls._of(i, getattr(i, "model", None) or model) for i in attempts]), calls=1)
-        return cls._of(usage, model)
+            return replace(cls.total([cls._of(i, getattr(i, "model", None) or model, batch) for i in attempts]),
+                           calls=1)
+        return cls._of(usage, model, batch)
 
     @classmethod
-    def _of(cls, usage, model: str) -> "TranscriptionUsage":
+    def _of(cls, usage, model: str, batch: bool = False) -> "TranscriptionUsage":
         write = getattr(usage, "cache_creation_input_tokens", None) or 0
         read = getattr(usage, "cache_read_input_tokens", None) or 0
         creation = getattr(usage, "cache_creation", None)
         long_writes = (getattr(creation, "ephemeral_1h_input_tokens", None) or 0) if creation is not None else 0
         return cls(model=model, input_tokens=(usage.input_tokens or 0) + write + read,
                    output_tokens=usage.output_tokens or 0, cache_write_tokens=write, cache_read_tokens=read,
-                   cache_write_long_tokens=long_writes)
+                   cache_write_long_tokens=long_writes, batch=batch)
 
     @classmethod
     def total(cls, usages) -> "TranscriptionUsage":
@@ -69,7 +76,7 @@ class TranscriptionUsage:
                    cache_write_tokens=sum(p.cache_write_tokens for p in parts),
                    cache_read_tokens=sum(p.cache_read_tokens for p in parts),
                    cache_write_long_tokens=sum(p.cache_write_long_tokens for p in parts), parts=parts,
-                   calls=sum(u.calls for u in usages))
+                   calls=sum(u.calls for u in usages), batch=all(p.batch for p in parts))
 
     def cost_text(self) -> str:
         """'N Eingabe- und M Ausgabe-Tokens, geschätzt X USD (model)' - the cost of one call in German"""
@@ -84,4 +91,4 @@ class TranscriptionUsage:
             costs = [p.cost() for p in self.parts]
             return None if any(c is None for c in costs) else sum(costs, Decimal(0))
         return ModelCatalog.cost(self.model, self.input_tokens, self.output_tokens, self.cache_write_tokens,
-                                 self.cache_read_tokens, self.cache_write_long_tokens)
+                                 self.cache_read_tokens, self.cache_write_long_tokens, batch=self.batch)

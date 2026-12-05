@@ -53,7 +53,7 @@ class FakeScanClient:
         return {"art": art, "grund": grund}
 
     def call(self, name: str, model: str, system: str, schema: dict, effort: str, max_tokens: int,
-             image_jpeg: bytes | None = None, text: str = "", images: tuple = ()) -> ScanAnswer:
+             image_jpeg: bytes | None = None, text: str = "", images: tuple = (), slot=None) -> ScanAnswer:
         ref = name.removeprefix("Seite ").strip()
         is_check = system == CheckPrompt.SYSTEM
         is_tie_break = system == TieBreakPrompt.system_text()

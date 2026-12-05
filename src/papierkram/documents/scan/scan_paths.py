@@ -5,6 +5,8 @@
     scan/stapel.json                    the plan (grouping)
     scan/fenster/  scan/koepfe/         cached grouping windows and header results
     scan/kosten.jsonl                   ledger of every paid call
+    scan/batch.json                     the batch book (open Message Batches, documents/batch/BatchBook)
+    scan/batch/<key>.json               batch inbox: fetched answers until a stage booked them (BatchInbox)
     scan/ablage/                        staging of assembled PDFs
     scan/pruefung.html                  review page
 Only paths are computed here; nothing is read or created."""
@@ -28,6 +30,8 @@ class ScanPaths:
         self.windows = self.root / "fenster"
         self.headers = self.root / "koepfe"
         self.ledger = self.root / "kosten.jsonl"
+        self.batch_file = self.root / "batch.json"
+        self.batch_inbox = self.root / "batch"
         self.staging = self.root / "ablage"
         self.review_file = self.root / "pruefung.html"
 

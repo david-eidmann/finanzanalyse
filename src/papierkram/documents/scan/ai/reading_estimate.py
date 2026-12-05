@@ -5,13 +5,20 @@ ModelCatalog at the stage's model. Once calls of the run are measured (observe),
 The dry run assumes what the pilots saw: a probably empty page is read after its check in SHARE_CHECK_READ of
 the cases (all with --gruendlich), and SHARE_SECOND of the read pages get a second reading; with --gruendlich
 SHARE_THIRD of the second readings dispute numbers and get a tie-break (real run 2026-12-02: 43 of 180). A page
-whose two readings are cached and dispute numbers counts as one tie-break."""
+whose two readings are cached and dispute numbers counts as one tie-break.
+
+Batch price (--batch, documents/batch): every token at half price, but a cache hit is only 'best effort' there.
+per_call counts the cached system text (CACHED_TOKENS of the stage) as a cache read; per_call_batch(...,
+worst=False) is half of it (hits as in an immediate run), worst=True half of it with those tokens written to the
+cache instead of read: 0.5 x (per_call + CACHED_TOKENS x (cache-write price - cache-read price)). The budget of a
+batch run counts the worst case; of() also sets batch_usd (best) and batch_usd_worst for the dry run."""
 from __future__ import annotations
 
 import threading
 from decimal import Decimal
 
 from ...transcription.model_catalog import ModelCatalog
+from ...transcription.model_pricing import ModelPricing
 from .reading_policy import ReadingPolicy
 
 TOKENS = {                      # stage -> (input, output) tokens per call, measured 2026-12-02 on real pages
@@ -29,6 +36,9 @@ TOKENS = {                      # stage -> (input, output) tokens per call, meas
 
 
 class ReadingEstimate:
+    # stage -> tokens of the static system text that per_call counts as a cache read (lesen ~6.1k measured, the
+    # check ~0.9k measured; klaeren and drittlesen assumed)
+    CACHED_TOKENS = {"pruefen": 900, "lesen": 6_100, "lesen_leer": 6_100, "klaeren": 6_100, "drittlesen": 1_500}
     SHARE_CHECK_READ = Decimal("0.4")
     SHARE_SECOND = Decimal("0.15")
     SHARE_THIRD = Decimal("0.25")
@@ -42,6 +52,8 @@ class ReadingEstimate:
         self._observed: dict[tuple[str, str], list[Decimal]] = {}
         self._lock = threading.Lock()
         self.usd = Decimal(0)
+        self.batch_usd = Decimal(0)
+        self.batch_usd_worst = Decimal(0)
         self.counts: dict[str, Decimal] = {}
 
     # --- per call (budget) -------------------------------------------------------------------------
@@ -56,6 +68,16 @@ class ReadingEstimate:
         if cost is None:
             raise ValueError(f"Modell {model!r} ohne bekannten Preis")
         return cost
+
+    def per_call_batch(self, stage: str, model: str, empty: bool = False, worst: bool = True) -> Decimal:
+        """the estimate of one call through the Message Batches API (see above); worst: no cache hit"""
+        half = self.per_call(stage, model, empty) * ModelPricing.BATCH_FACTOR       # per_call checked the price
+        if not worst:
+            return half
+        cached = self.CACHED_TOKENS["lesen_leer" if stage == "lesen" and empty else stage]
+        write = ModelCatalog.cost(model, cached, 0, cache_write_tokens=cached, batch=True)
+        read = ModelCatalog.cost(model, cached, 0, cache_read_tokens=cached, batch=True)
+        return half + (write - read)
 
     def observe(self, stage: str, model: str, usd: Decimal) -> None:
         with self._lock:
@@ -94,8 +116,12 @@ class ReadingEstimate:
         models = {"pruefen": self.check_model, "lesen": self.read_model, "lesen_leer": self.read_model,
                   "klaeren": self.clarify_model, "drittlesen": self.clarify_model}
         self.counts = counts
-        self.usd = sum((n * self.per_call("lesen" if k == "lesen_leer" else k, models[k], empty=k == "lesen_leer")
-                        for k, n in counts.items() if n), Decimal(0))
+        calls = [("lesen" if k == "lesen_leer" else k, models[k], k == "lesen_leer", n) for k, n in counts.items() if n]
+        self.usd = sum((n * self.per_call(stage, model, empty=empty) for stage, model, empty, n in calls), Decimal(0))
+        self.batch_usd = sum((n * self.per_call_batch(stage, model, empty, worst=False)
+                              for stage, model, empty, n in calls), Decimal(0))
+        self.batch_usd_worst = sum((n * self.per_call_batch(stage, model, empty)
+                                    for stage, model, empty, n in calls), Decimal(0))
         return self
 
     def text(self) -> str:

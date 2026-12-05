@@ -21,9 +21,12 @@ get):
   inferred it from context, or a variant slipped through the masking. Its kind goes into unsent (once per
   kind and call), the answer is stored and the run reports it (notices()). Not parseable as JSON: returned
   unchanged (the parser reports it).
+fingerprint(): SHA-256 over the session's sorted placeholder table - equal for two sessions that mask the same
+texts the same way (the batch path compares it between submitting and fetching; the table itself is never stored).
 Errors and notices never name a term or a value - only the kind."""
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 
@@ -91,6 +94,11 @@ class PseudonymSession:
     def placeholders(self) -> int:
         """the distinct placeholders of the call"""
         return len(self._by_placeholder)
+
+    def fingerprint(self) -> str:
+        """SHA-256 hex over the sorted placeholder table (placeholder -> original); never the table itself"""
+        table = sorted((kind, number, original) for (kind, number), original in self._by_placeholder.items())
+        return hashlib.sha256(json.dumps(table, ensure_ascii=True).encode("ascii")).hexdigest()
 
     # --- answer -------------------------------------------------------------------------------------
     def reveal(self, text: str, strict: bool = True) -> str:
