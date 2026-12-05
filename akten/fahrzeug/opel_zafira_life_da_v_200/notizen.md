@@ -31,3 +31,8 @@ Stand: 05.12.2026. Themen-Akte, angelegt aus dem Scan-Lauf vom 05.12.2026. Versi
 - 27.03.2025 → 09.07.2026: 20.100 km in rund 15,4 Monaten ≈ **15.700 km/Jahr**; im Versicherungsvertrag vereinbart
   „höchstens 15.000 km“.
 - HU 09.07.2026 ohne Mängel, 187,40 €; **nächste HU Juli 2028** (192fdf60).
+
+## Schadenfreiheitsrabatt (Gunnar, 05.12.2026)
+
+- Bezugsperson des Schadenfreiheitsrabatts ist laut Versicherungsschein der Vater. Er stimmt laut Gunnar einer
+  Übertragung auf einen neuen Versicherer zu; eine schriftliche Erklärung liegt nicht vor.

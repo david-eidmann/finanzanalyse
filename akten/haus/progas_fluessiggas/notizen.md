@@ -22,4 +22,4 @@ Stand: 05.12.2026. Angelegt aus dem Scan-Lauf vom 05.12.2026. Stammdaten maschin
 
 - [ ] Unterschriftsdatum (= Vertragsbeginn) und das unterschriebene Exemplar.
 - [ ] Gasrechnungen und Mietrechnungen (30.06.2025, 30.06.2026) – kommen per E-Mail/Portal.
-- [ ] Wozu das Gas dient (Gewächshausheizung der Gärtnerei?) – für Kosten und Versicherung (Tank auf dem Grundstück).
+- [x] Wozu das Gas dient: Heizung des Gewächshauses der Gärtnerei (Gunnar, 05.12.2026).

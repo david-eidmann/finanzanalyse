@@ -40,5 +40,7 @@ Grundstück `haus/grundbesitz_semd`.
 
 ## Offen
 
-- [ ] Notarkosten 3.819,10 € bezahlt? (Zahlungserinnerung 02/2024)
-- [ ] IONOS K14121809: läuft noch, Kosten?
+- [x] Notarkosten 3.819,10 € (Zahlungserinnerung 02/2024, 44abb196): laut Gunnar bezahlt (05.12.2026); Zahlungsbeleg nicht im Archiv.
+- [ ] IONOS K14121809: läuft laut Gunnar vermutlich noch (05.12.2026, nicht belegt); Kosten?
+- [ ] Betriebshaftpflicht der Gärtnerei: laut Gunnar muss es eine geben (05.12.2026); im Archiv liegt kein Papier dazu,
+      Versicherer und Vertragsnummer unbekannt.

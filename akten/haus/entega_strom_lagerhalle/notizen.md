@@ -18,3 +18,4 @@ Hausstrom Groß-Umstädter Str. 20: Akte `haus/entega_strom`; Gärtnerei Ernst-R
 - [ ] Jahresrechnungen ab 2024, aktueller Abschlag, Tarif nach Ende der Preisgarantie (31.08.2024).
 - [ ] Kündigungsfrist und Verlängerung (Vertragsbedingungen/Auftragsbestätigung).
 - [ ] Buchungen: Firmenkonto nicht importiert.
+- Der Vertrag läuft laut Gunnar vermutlich noch (05.12.2026, nicht belegt).
