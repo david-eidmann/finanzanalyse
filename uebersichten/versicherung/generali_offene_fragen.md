@@ -13,7 +13,7 @@ Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: a
 | ca. Ende 12/2026 | Nur falls die Rechnungen 2027 erhöhen: je 1 Monat ab Zugang (Wortlaut der Rechnungen 2026 a40b7562, c8387c28). Rechnungen suchst du | Opel DA-V 200, Anhänger DA-Q 1233 | U3, U4, O1–O3 |
 | 18.01.2027 | Link zum Antrag VJUZGLWG3 läuft ab (e633972e) | Mercedes DA-X 1818 | K1 |
 | 31.01.2027 | Eingang einer ordentlichen Kündigung zum 01.05.2027, falls 3 Monate gelten [allgemein, nicht belegt: VGB fehlen] | Wohngebäude | U5 |
-| 01.07.2027 | Ablehnung der Dynamikerhöhung (d390f109); Werte vorher kennen | Wunschpolice | L1 |
+| 01.07.2027 | Ablehnung der Dynamikerhöhung (d390f109); Werte vorher kennen | Wunschpolice | L1–L7 |
 | 31.08.2027 | Kündigung zum 01.12.2027, falls 3 Monate [allgemein, nicht belegt] | Bündel 560-PK-010117344306 | U6 |
 | 30.11.2027 | Ordentliche Kündigung zum 01.01.2028 (Mercedes belegt 4ab71bfb; Opel, Anhänger allgemein) | alle Kfz | – |
 
@@ -132,6 +132,47 @@ geschieht (EU-Rente und Beitragsbefreiung).“
 Beleg: d390f109 (Werte 01.04.2026; rund 90 % des Tarifbeitrags gehen in die EUZV). Warum: Die AVB fehlen; ohne diese
 Werte ist keine Entscheidung möglich. Wechsel? Ja.
 
+Die Fragen L2–L7 stammen aus der Auswertung vom 05.12.2026 (Zahlen und Wege:
+[generali_wunschpolice_rente.html](generali_wunschpolice_rente.html), Abschnitt „Aussteigen oder pausieren“).
+
+**L2** – an: Generali direkt. „Kann ich nur die Erwerbsunfähigkeits-Zusatzversicherung kündigen und die
+Hauptversicherung weiterführen? Wenn ja: Welcher Betrag wird zum nächstmöglichen Termin ausgezahlt, und läuft die
+Hauptversicherung dann mit ihrem bisherigen Beitrag (derzeit 8,93 € im Monat) und der Beitragsgarantie weiter?“
+Beleg: d390f109 S. 6 (Kündigung der EUZV zum 01.04.2026: 4.131,61 €, „soweit vereinbart“). Warum: Von 5.172,99 €
+Auszahlungsbetrag stammen 4.131,61 € aus der EUZV; ob die Hauptversicherung mit 8,93 € allein weiterlaufen darf, steht
+nur in den fehlenden AVB. Wechsel? Ja.
+
+**L3** – an: Generali direkt. „Zu welchem Termin wird eine Kündigung oder eine Beitragsfreistellung wirksam, wenn sie
+Ihnen heute zugeht, und bis wann muss sie jeweils bei Ihnen eingegangen sein?“
+Beleg: c20edf2d (Produktinformationsblatt Nr. 9: Kündigung vor Rentenbeginn jederzeit, Einzelheiten in den AVB). Warum:
+Jeder weitere Monat kostet 67,73 €; Termin und Frist stehen in keinem Papier im Archiv. Wechsel? Ja.
+
+**L4** – an: Generali direkt. „Bitte schlüsseln Sie den Auszahlungsbetrag bei Kündigung zum nächstmöglichen Termin auf:
+Hauptversicherung, Erwerbsunfähigkeits-Zusatzversicherung und alle Abzüge.“
+Beleg: c20edf2d, e0218e84 (Stornoabzug 100,00 € Hauptversicherung, 540,00 € + 2,44 € EUZV); d390f109 (Auszahlungsbetrag
+5.172,99 € bei Vertragswert 5.172,96 €). Warum: Im Betrag vom April 2026 ist der Abzug von 100 € nicht zu erkennen; ob
+die Abzüge schon enthalten sind oder noch abgehen, macht bis zu 642 € aus. Bewusst ohne Hinweis auf die 100 € gefragt.
+Wechsel? Ja.
+
+**L5** – an: Generali direkt. „Wie hoch sind die steuerpflichtigen Kapitalerträge in diesem Auszahlungsbetrag, und
+welche Steuern behalten Sie ein? Bitte nennen Sie dazu die Summe der bisher gezahlten Beiträge, getrennt nach
+Hauptversicherung und Zusatzversicherung.“
+Beleg: d390f109 S. 5–6 (Steuer wird einbehalten, soweit Kapitalerträge enthalten sind). Warum: Der Betrag nach Steuern
+ist unbekannt; die eingezahlte Summe ist bisher nur abgeleitet (rund 8.450 € bis 31.05.2026, davon rund 1.135 €
+Hauptversicherung). Wechsel? Ja.
+
+**L6** – an: Generali direkt. „Ihr Schreiben vom April 2026 nennt bei Beitragsfreistellung zum 01.04.2026 eine
+garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 €, der Anhang ‚Garantiewerte‘ für alle Termine bis
+31.05.2039 dagegen 0,00 €. Welcher Wert gilt?“
+Beleg: d390f109 S. 6 und S. 7. Warum: Entscheidet, ob nach einer Beitragsfreistellung überhaupt Schutz übrig bleibt.
+Wechsel? Ja (Beitragsfreistellung).
+
+**L7** – an: Generali direkt. „Wenn ich eine Dynamikerhöhung ablehne: Bleibt mein Recht auf spätere Erhöhungen bestehen,
+und nach wie vielen Ablehnungen erlischt es? Bis zu welchem Jahr läuft der Dynamikplan?“
+Beleg: e0218e84 S. 5 (das Recht auf weitere Erhöhungen kann erlöschen); d390f109 (Beispiele rechnen mit jeder dritten
+Erhöhung bis zum Ende der Dynamikdauer); die DYNB fehlen. Warum: Nur nötig, falls du bleibst; nächste Ablehnung bis
+01.07.2027. Wechsel? Nein.
+
 ## Betriebshaftpflicht der Staudengärtnerei
 
 **G1** – an: Vermittler. „Besteht für die Staudengärtnerei (Inhaber seit 01.09.2023: [Name]) eine Betriebshaftpflicht bei
@@ -157,7 +198,9 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
   23.12.2024, vgl. 89b45dcb); Beitragsrechnung 2026/2027.
 - **U7** Riester: AVB Tarif 6RG (Kündigung, Beitragsfreistellung, Übertragung); Jahresmitteilungen und §92-Bescheinigungen
   2023 und 2024; Kopie der Kündigung 02/2023 mit Antwort; Antwort auf die Bitte um Beitragsfreistellung vom 26.04.2022.
-- **U8** Wunschpolice: AVB Tarif GRBMYRD und EUZV; Dynamiknachträge/Wertmitteilungen 2013, 2014, 2016–2018, 2020, 2023–2025.
+- **U8** Wunschpolice: AVB GRB 03.11, DYNB GRB 03.11 und EUZVB 03.11 (Tarif GRBMYRD); Dynamiknachträge/Wertmitteilungen
+  2013, 2014, 2016–2018, 2020, 2023–2025; Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je
+  Jahr; klärt, ob die Erhöhung 2012 abgelehnt wurde, 6af3fc48).
 - **U9** Betriebshaftpflicht: Schein und Rechnung, falls G1 „ja“ ergibt.
 
 ## Nicht fragen – nur für dich
@@ -179,6 +222,9 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
   Meldung von Berufsänderungen (be5786c1). Eine Meldung kann die Gefahrengruppe und den Beitrag ändern.
 - **Deckungslücken** (Wohngebäude nur Feuer, kein Elementar; Hausrat ohne Elementar): nicht beim Vermittler ansprechen –
   das lädt zu neuen Bausteinen ein; Thema für Vergleichsangebote.
+- **Wunschpolice Umtauschrecht:** Die EUZV lässt sich ohne Gesundheitsprüfung umtauschen (e0218e84 S. 3); in was und
+  unter welchen Bedingungen, steht in den EUZVB (U8). Eine Nachfrage lädt zu einem Angebot für einen anderen Baustein
+  ein; mit einer Kündigung der EUZV (L2) entfällt das Recht.
 - **Boni im Mercedes-Antrag:** 595,56 € enthalten Kunden-, Unfall- und VSP-Bonus je 10 %, die an den übrigen
   Generali-Verträgen hängen (e633972e). Wechselst du die anderen, entfallen sie.
 
