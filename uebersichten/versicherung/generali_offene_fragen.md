@@ -26,6 +26,9 @@ noch SF 4 und Regionalklasse R6; laut Rechnung vom 26.11.2026 gelten ab 2027 SF 
 diesen Werten? Ich brauche die Antwort vor dem 26.12.2026, weil bis dahin mein Sonderkündigungsrecht wegen der
 Beitragserhöhung läuft.“
 Beleg: e633972e, 750d9d41. Warum: Ohne endgültigen Beitrag 2027 kannst du nicht vergleichen. Wechsel? Ja (Sonderkündigungsrecht genannt).
+Aus dem Chat vom 30.11.2026: Der Vermittler schrieb per WhatsApp, SF 5 werde 2027 „automatisch umgestellt“ (Akte
+generali_kfz). R6 statt R7 wolltest du damals nicht ansprechen, sondern dich erst beschweren, wenn es teurer wird. Wenn
+das noch gilt, lass den Halbsatz „und Regionalklasse R6 … R7“ weg und frag nur nach dem Beitrag mit SF 5.
 
 **K2** – an: Generali direkt, schriftlich. „Ihr Nachtrag vom 01.12.2026 sagt, ich könne die Beitragsrechnung vom
 26.11.2026 vernichten, eine neue folge. Bitte bestätigen Sie mir, bis wann mein Kündigungsrecht wegen der
@@ -211,6 +214,10 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - **Opel Fahrleistung:** ≈ 15.700 km/Jahr (35.500 km am 27.03.2025, 55.600 km am 09.07.2026) gegen vereinbarte höchstens
   15.000 km (d17d11c4, 192fdf60). Eine Meldung kann einen Nachbeitrag auslösen. Der DVAG-Entwurf Punkt 7 meldet genau
   das („Kilometerstand … prüfen, ob die vereinbarte Fahrleistung passt“); deshalb steht er hier und nicht als Frage.
+  Dazu: Der Antrag nennt „aktueller Km-Stand: 999“, nicht 35.500 km (bbfd1b60). Er droht bei unrichtigen Angaben
+  oder fehlender Änderungsanzeige (Fahrleistung, Fahrerkreis, Fahreralter, Nutzung) neben der Berichtigung eine
+  **Vertragsstrafe** in Höhe eines Jahresbeitrags, wenn der Verstoß schuldhaft war (bbfd1b60). Beim Opel wären das etwa
+  1.356 €. Ob die Mercedes-Bedingungen dieselbe Klausel haben, ist nicht belegt.
 - **Mercedes Fahreralter:** Vertrag „ab 23 bis unter 60“, Ausnahme nur für Fahrer, die bei Vertragsbeginn mitversichert
   waren (db9bbb6e; Antrag 2021 nannte nur dich und deine Partnerin, 4ab71bfb). Laut deiner Angabe fahren auch Mutter (60)
   und Vater (62). Nachfrage lädt zu Nachbeitrag oder Vertragsstrafe ein; beim neuen Versicherer alle Fahrer richtig angeben.
