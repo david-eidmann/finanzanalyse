@@ -1,7 +1,7 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
 # 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
 # Quellen: Versicherungsschein 18.05.2026 mit Bedingungen FVK Diensträder 02.2024 (8b640f2e); Schadenfall Verschleiß
-# 14.10.2026 (200ada04, 7ff90f15, 2a207fd2) und Antwort des Versicherers 27.10.2026 (6c7de6d8). Siehe notizen.md.
+# 14.10.2026 (7ff90f15, 2a207fd2) und Antwort des Versicherers 27.10.2026 (6c7de6d8). Siehe notizen.md.
 titel = "Dienstrad E-Bike Fahrrad-Vollkasko, Ammerländer 1019836571 (VN CORAmaps GmbH)"
 anbieter = "Ammerländer Versicherung VVaG"
 art = "fahrrad_vollkasko"

@@ -42,7 +42,7 @@ Zahlt die CORAmaps GmbH (SEPA). Die gesonderte Beitragsrechnung liegt nicht im A
 
 - 14.10.2026: Gunnar meldet für die CORAmaps GmbH Verschleiß an **Kette und Bremsbelägen** bei ca. 2.300 km und
   kündigt die Prüfung weiterer Teile an (Kassette/Kettenblatt, Bremsscheiben, Reifen, Schaltrollen/-züge); die Werkstatt
-  soll Verschleiß getrennt von Wartung ausweisen (200ada04, Kopie 7ff90f15). Automatische Eingangsbestätigung (2a207fd2).
+  soll Verschleiß getrennt von Wartung ausweisen (7ff90f15). Automatische Eingangsbestätigung (2a207fd2).
 - 27.10.2026: Der Schadenservice verlangt die **vollständig ausgefüllte Schadenanzeige** (Online-Formular, Schadennummer
   eintragen) und die **Reparaturrechnung** bei einem Schaden unter 500 € bzw. **vorab einen Kostenvoranschlag**, wenn die
   Reparatur 500 € übersteigt (6c7de6d8).
@@ -64,4 +64,4 @@ Zahlt die CORAmaps GmbH (SEPA). Die gesonderte Beitragsrechnung liegt nicht im A
 
 ## Dokumente dieser Akte
 
-8b640f2e, 200ada04, 7ff90f15, 2a207fd2, 6c7de6d8. Nicht zugeordnet: f705bea6 (Werbung Kundenportal).
+8b640f2e, 7ff90f15, 2a207fd2, 6c7de6d8. Nicht zugeordnet: f705bea6 (Werbung Kundenportal).

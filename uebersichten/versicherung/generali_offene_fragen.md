@@ -47,7 +47,7 @@ sind 829,16 €; die Gutschrift ist auf dem Konto noch nicht belegt. Wechsel? Ne
 
 **K5** – nicht fragen (deine Entscheidung vom 07.12.2026). Zur Sache: Neueinstufung vom 23.05.2025 mit 706,29 €
 Nachbelastung; Fahrleistung zwischen 19.03.2024 (104.438 km) und 27.11.2026 (117.894 km) rund 5.000 km im Jahr
-(db9bbb6e, 8e6b0cab). Laut Vermittler wird 2025 nicht korrigiert (Akte generali_kfz).
+(db9bbb6e, 0d6f2ddc). Laut Vermittler wird 2025 nicht korrigiert (Akte generali_kfz).
 
 ## Kfz Opel Zafira Life, DA-V 200 (560-K-239348950, VN Firma Staudengärtnerei)
 
