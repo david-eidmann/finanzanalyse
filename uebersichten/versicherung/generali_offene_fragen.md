@@ -173,8 +173,8 @@ garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 € im Monat. Der
 Termine 31.05.2027 bis 31.05.2038 dagegen 0,00 € und erst ab 31.05.2039 wieder einen Wert (744,80 €). Wie passen die
 beiden Angaben zusammen, und welche Erwerbsunfähigkeitsrente bliebe garantiert, wenn ich den Vertrag zum
 nächstmöglichen Termin beitragsfrei stelle?“
-Beleg: d390f109 S. 6 und S. 7, am 07.12.2026 am Original-Scan geprüft: Die Abschrift hat die letzte Spalte um eine
-Zeile verschoben (dort 0,00 € bis 2039); im Original steht 0,00 € für 2027 bis 2038, 744,80 € für 2039, 288,93 € für
+Beleg: d390f109 S. 6 und S. 7, am 07.12.2026 am Original-Scan geprüft: Die erste Abschrift hatte die letzte Spalte um eine
+Zeile verschoben (0,00 € bis 2039) und ist seit 07.12.2026 neu erstellt und richtig; im Original steht 0,00 € für 2027 bis 2038, 744,80 € für 2039, 288,93 € für
 2055 und 0,00 € für 2056 bis 2058. Ob das ein Widerspruch ist, steht nicht fest: Der Anhang gilt laut Fußzeile ohne
 Überschussbeteiligung und setzt voraus, dass bis zum Termin alle Beiträge gezahlt sind; die 307,30 € könnten
 zugeteilte Überschüsse enthalten [Deutung, nicht belegt]. Warum: Entscheidet, ob nach einer Beitragsfreistellung
