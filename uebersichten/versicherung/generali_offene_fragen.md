@@ -42,12 +42,12 @@ bei einem neuen Versicherer; die Rechnungs-SF kann höher sein. Wechsel? Ja.
 **K4** (07.12.2026: fragen, es gelten die 901,81 €) – an: Generali direkt. „Sie haben mir am 01.12.2026 zwei Nachträge geschickt: einen mit Änderung der Fahrleistung
 rückwirkend ab 01.01.2026 und 901,81 € Guthaben, einen ab 02.12.2026 mit 72,65 €. Bitte bestätigen Sie, dass der erste
 gilt und 901,81 € erstattet werden.“
-Beleg: 7aea7d61, 1dfc5805; Vermittler sagte, das 72,65-€-Schreiben sei zu ignorieren (nur mündlich). Warum: Die Differenz
+Beleg: 7aea7d61, 1dfc5805; der Vermittler schrieb am 01.12.2026, es gelten 901,81 € und das Schreiben über 72,67 € sei zu ignorieren (7397c341). Warum: Die Differenz
 sind 829,16 €; die Gutschrift ist auf dem Konto noch nicht belegt. Wechsel? Nein.
 
 **K5** – nicht fragen (deine Entscheidung vom 07.12.2026). Zur Sache: Neueinstufung vom 23.05.2025 mit 706,29 €
 Nachbelastung; Fahrleistung zwischen 19.03.2024 (104.438 km) und 27.11.2026 (117.894 km) rund 5.000 km im Jahr
-(db9bbb6e, 0d6f2ddc). Laut Vermittler wird 2025 nicht korrigiert (Akte generali_kfz).
+(db9bbb6e, 0d6f2ddc). Laut Vermittler ist für 2025 keine Korrektur mehr möglich (Mail vom 01.12.2026, 7397c341).
 
 ## Kfz Opel Zafira Life, DA-V 200 (560-K-239348950, VN Firma Staudengärtnerei)
 
