@@ -52,7 +52,7 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
 
 Der Entwurf steht seit 07.12.2026 nur noch in
 [generali_offene_fragen.md](../../../uebersichten/versicherung/generali_offene_fragen.md), Abschnitt „Mails zum Kopieren“,
-Mail 1 (noch nicht verschickt). Der frühere Punkt 6 (verbindliches Angebot Mercedes) ist entfallen. Antwort und
+Mail 1 (verschickt am 07.12.2026, im Archiv als 1c24da4e; Punkt 5 noch in der Fassung „nur mein Vertrag“). Der frühere Punkt 6 (verbindliches Angebot Mercedes) ist entfallen. Antwort und
 Unterlagen ins Archiv (`inbox\`), dann diese Akte nachziehen.
 
 ## Dokumente dieser Akte

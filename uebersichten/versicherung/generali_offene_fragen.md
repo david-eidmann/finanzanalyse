@@ -9,6 +9,7 @@ Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: a
 
 | Frist | Was | Vertrag | Fragen |
 |---|---|---|---|
+| 18.12.2026 | Antworten zum Mercedes aus Mail 2 erbeten (verschickt 07.12.2026) | Mercedes DA-X 1818 | K2–K4 |
 | **26.12.2026** | Sonderkündigung wegen Beitragserhöhung muss eingegangen sein (750d9d41 S. 3); Antworten vorher nötig | Mercedes DA-X 1818 | K2, K3 |
 | ca. Ende 12/2026 | Nur falls die Rechnungen 2027 erhöhen: je 1 Monat ab Zugang (Wortlaut der Rechnungen 2026 a40b7562, c8387c28). Rechnungen suchst du | Opel DA-V 200, Anhänger DA-Q 1233 | U3, U4, O1–O3 |
 | 08.01.2027 | Antwort auf Mail 3 erbeten (verschickt 07.12.2026) | Riester, Wunschpolice | R1–R4, L1–L3, L6, L7 |
@@ -239,8 +240,9 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
   55.600 km am 09.07.2026; d17d11c4, 192fdf60). Der Zeitraum enthält das Frühjahr zweimal, Herbst und Winter nur
   einmal; bei saisonaler Nutzung (deine Angabe vom 07.12.2026) liegt die echte Jahresleistung darunter. Eine
   Überschreitung der vereinbarten 15.000 km ist damit **nicht belegt**. Klären würde es ein Kilometerstand rund um
-  den 27.03.2026 oder zum Jahresende. Eine Meldung (O4) kann trotzdem eine Neuberechnung auslösen, wenn der Stand
-  mehr als 15.000 km im Jahr ergibt.
+  den 27.03.2026 oder zum Jahresende. Gemeldet am 07.12.2026 (Mail 1, 1c24da4e): **59.857 km**. Seit dem
+  27.03.2025 sind das 24.357 km in 620 Tagen, hochgerechnet rund 14.340 km im Jahr – unter den vereinbarten
+  15.000 km. Vom 09.07. bis 07.12.2026 waren es 4.257 km in 151 Tagen; das stützt die saisonale Nutzung.
   Dazu: Der Antrag nennt „aktueller Km-Stand: 999“, nicht 35.500 km (bbfd1b60). Er droht bei unrichtigen Angaben
   oder fehlender Änderungsanzeige (Fahrleistung, Fahrerkreis, Fahreralter, Nutzung) neben der Berichtigung eine
   **Vertragsstrafe** in Höhe eines Jahresbeitrags, wenn der Verstoß schuldhaft war (bbfd1b60). Beim Opel wären das etwa
@@ -270,13 +272,13 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - Die Mail an die DVAG steht jetzt unten (Mail 1). Der Riester-Brief mit Briefkopf für ein Einschreiben steht in
   `akten/versicherung/generali_riester/notizen.md` (gleiche Fragen wie in Mail 3).
 
-## Mails zum Kopieren (Stand 07.12.2026; Mail 3 verschickt, Mail 1 und 2 noch nicht)
+## Mails zum Kopieren (Stand 07.12.2026; alle drei verschickt)
 
 Drei Empfänger, deshalb drei Mails: der Vermittler, die Generali Deutschland Versicherung AG (Kfz und Bündel) und die
 Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice). In den Blöcken steht jeder Absatz in einer Zeile,
 damit beim Einfügen keine Umbrüche stören.
 
-Vor dem Versand:
+Vor dem Versand (erledigt, alle drei Mails sind raus):
 - `[Vorname Name]` ersetzen; in Mail 1 Punkt 8 Datum und Kilometerstand eintragen.
 - Mail 1: Punkt 2 (Wohnfläche), Punkt 3 (PV melden) und Punkt 8 (Opel-Kilometerstand, mit Hinweis auf die Saison)
   bleiben drin (deine Entscheidung vom 07.12.2026); alle drei können Mehrbeitrag auslösen.
@@ -288,6 +290,11 @@ Vor dem Versand:
 - Mail 2 eilt wegen des 26.12.2026.
 
 ### Mail 1 – an den Vermittler (DVAG)
+
+**Verschickt am 07.12.2026** über web.de, im Archiv als 1c24da4e. Abweichungen vom Wortlaut unten: Punkt 5 ging in der
+alten Fassung raus (nur dein Vertrag aufs eigene Konto, „Der Vertrag meiner Eltern bleibt, wie er ist“), also ohne
+„alle Generali-Beiträge“. Punkt 8 nennt 59.857 km am 07.12.2026 und bittet nur um Meldung, nicht um Prüfung der
+vereinbarten Fahrleistung.
 
 ```text
 An: heiko.vogler@dvag.de
@@ -320,6 +327,9 @@ Vielen Dank und viele Grüße
 ```
 
 ### Mail 2 – an die Generali Deutschland Versicherung AG (Kfz und Bündel)
+
+**Verschickt am 07.12.2026** über web.de, im Archiv als ff4aec25; Antworten zum Mercedes erbeten bis 18.12.2026.
+Punkt 10 fragt in der gesendeten Fassung „ob“ statt „dass“ die Ehefrau mitversichert ist.
 
 ```text
 An: Service-Stuttgart@generali.com
