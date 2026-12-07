@@ -1,8 +1,9 @@
 # Versicherungswechsel – Vergleich der Angebote mit dem Bestand
 
-Stand: 07.12.2026, zweite Fassung (Opel aus Runde 2 eingearbeitet). Ausgewertet: Runde 1 – neun Exporte des
-Browser-Agenten (Claude in Chrome, Kürzel E0–E8) und sein Auftrag (Handover vom 05.12.2026, Rechnungen A/B); Runde 2 –
-Export R2-1 (bisher nur Aufgabe 1, Opel) und der Auftrag dazu (Handover Runde 2 vom 07.12.2026, Aufgaben 1–5); Liste
+Stand: 07.12.2026, dritte Fassung (Runde 2 vollständig eingearbeitet, jüngster Export mit Stand 14:24 Uhr: Opel bei
+HUK24 mit der Firma als Versicherungsnehmer, Anhänger, Wohngebäude, Glas, Unfall). Ausgewertet: Runde 1 – neun Exporte
+des Browser-Agenten (Claude in Chrome, Kürzel E0–E8) und sein Auftrag (Handover vom 05.12.2026, Rechnungen A/B); Runde 2
+– sechs Exporte R2-1 bis R2-6 (Aufgaben 1–5) und der Auftrag dazu (Handover Runde 2 vom 07.12.2026); Liste
 und Kürzel in Abschnitt 6. Dazu die Akten unter `akten/versicherung/` und
 [generali_offene_fragen.md](generali_offene_fragen.md). Belege im Archiv: Dokument-Id (erste 8 Stellen). Alle Beiträge
 jährlich inkl. Versicherungsteuer. Summen und Prozente per Skript nachgerechnet. Keine Empfehlung: Beträge, Fristen und
@@ -11,24 +12,31 @@ die Entscheidungen, die du treffen musst.
 ## 1. Ergebnis
 
 - **Mercedes DA-X 1818 (nur Haftpflicht):** 595,56 € (Generali-Antrag 2027) gegen ADAC Basis 368,39 € (SF 5) bzw. 385,13 € (SF 4) → **210,43–227,17 €/Jahr weniger (35–38 %)**. Welche SF-Klasse ein neuer Versicherer anerkennt, sagt erst die Antwort auf K3 (erbeten bis 18.12.2026).
-- **Opel DA-V 200 (Haftpflicht + Vollkasko), gleiche Leistung wie heute** (mit Rabattschutz und Schutzbrief, VK 300 / TK 150 €, freie Werkstatt, 15.000 km; R2-1) gegen 1.420,24 € (2026):
-  - **Rechnung A (SF 15/15):** HUK24 Classic 1.302,79 € → **117,45 € weniger (8,3 %)**. Bei Check24 ist der günstigste vorgabegerechte Tarif KRAVAG KfzPolice-Kompakt 1.486,41 € → **66,17 € mehr (4,7 %)**; der bestbewertete, KRAVAG KfzPolice-Exklusiv 1.643,54 €, → 223,30 € mehr (15,7 %).
-  - **Rechnung B (SF 34/35):** HUK24 Classic 938,20 € → **482,04 € weniger (33,9 %)**. Check24 kann Rechnung B nicht rechnen (SF dort nur bis 18 wählbar).
-  - **Wovon die Opel-Zahl abhängt:** welche schadenfreien Jahre die Generali einem Nachversicherer bestätigt (A oder B oder darunter) und ob es 2024 einen Haftpflichtschaden am Vorgängerfahrzeug gab – eingegeben ist „keine Schäden“; trifft der Schaden zu, sind alle Opel-Preise zu niedrig (R2-1). Gefragt sind beide Punkte bei der Generali (O1–O3, Mail 2 vom 07.12.2026, ff4aec25); erbeten bis 18.12.2026 sind dort nur die Mercedes-Antworten, für den Opel ist keine Frist gesetzt. Offen auch: HUK24 mit „Ingenieur: nein“ gerechnet (Abschnitt 3.2).
+- **Opel DA-V 200 (Haftpflicht + Vollkasko), gleiche Leistung wie heute** (mit Rabattschutz und Schutzbrief, VK 300 / TK 150 €, freie Werkstatt, 15.000 km) gegen 1.420,24 € (2026). HUK24 ist seit R2-2 mit der **Firma als Versicherungsnehmer** gerechnet, wie im heutigen Vertrag; das ist 158,15 € (A) bzw. 111,08 € (B) teurer als die Rechnung als Privatperson aus der zweiten Fassung:
+  - **Rechnung A (SF 15/15):** HUK24 Classic 1.460,94 € → **40,70 € mehr (2,9 %)**; bei Check24 KRAVAG KfzPolice-Kompakt 1.486,41 € → **66,17 € mehr (4,7 %)**. Bei Rechnung A liegt damit **kein Angebot mit gleicher Leistung unter dem heutigen Beitrag**.
+  - **Rechnung B (SF 34/35):** HUK24 Classic 1.049,28 € → **370,96 € weniger (26,1 %)**. Check24 kann Rechnung B nicht rechnen (SF dort nur bis 18 wählbar).
+  - **Nicht nach Vorgabe (Versicherungsnehmer Privatperson, R2-1):** HUK24 Classic 1.302,79 € (A, 117,45 € weniger) bzw. 938,20 € (B, 482,04 € weniger). Diese Preise gelten nur, wenn du statt der Firma Versicherungsnehmer wirst.
+  - **Wovon die Opel-Zahl abhängt:** welche schadenfreien Jahre die Generali einem Nachversicherer bestätigt (A oder B oder darunter) und ob es 2024 einen Haftpflichtschaden am Vorgängerfahrzeug gab – eingegeben ist „keine Schäden“; trifft der Schaden zu, sind alle Opel-Preise zu niedrig (R2-6). Gefragt sind beide Punkte bei der Generali (O1–O3, Mail 2 vom 07.12.2026, ff4aec25); erbeten bis 18.12.2026 sind dort nur die Mercedes-Antworten, für den Opel ist keine Frist gesetzt. Offen auch: HUK24 ist mit „Ingenieur: nein“ und „Sonstiger Stellplatz“ gerechnet; die Nachrechnung mit „Ingenieur: ja“ (du hast B.Sc. und M.Sc.), Privatgrundstück, dem Wortlaut des Rabattschutzes und dem Preis ohne ihn steht aus (Handover Aufgabe 6, Abschnitt 3.2).
   - Die Runde-1-Preise (KRAVAG 1.179,90 / 1.306,32 €, ohne Rabattschutz und Schutzbrief) sind **überholt** und nicht vergleichbar.
+- **Anhänger DA-Q 1233 (nur Haftpflicht):** 54,55 € gegen HUK24 27,92 € → **26,63 € weniger (48,8 %)**. Check24 hat keinen Anhänger-Rechner (R2-6).
 - **Privathaftpflicht:** 101,98 € gegen Interrisk XL 59,98 € bzw. HUK24 Classic PLUS 65,50 € → **36,48–42,00 € weniger**.
-- **Hausrat:** 194,96 € gegen DOCURA Cover 60,07 € bzw. HUK24 Basis 74,96 € → **120,00–134,89 € weniger**.
-- **Summe der vier gerechneten Sparten** (heute 2.312,74 €; Spanne unten = Mercedes SF 4 + HUK24-Tarife PHV/Hausrat, oben = Mercedes SF 5 + Interrisk XL + DOCURA Cover):
+- **Hausrat:** 194,96 € gegen DOCURA Cover 61,15 € (R2-6; in E8 noch 60,07 €) bzw. HUK24 Basis 74,96 € → **120,00–133,81 € weniger**.
+- **Glas (Zusatz zum Hausrat):** 82,66 € gegen einen Aufpreis von 39,00 € (HUK24 Basis) bzw. 46,46 € (DOCURA Cover) → **36,20–43,66 € weniger** (R2-6). Umfang des heutigen Glas-Bausteins unbekannt.
+- **Wohngebäude, nur Feuer – unter Vorbehalt:** 424,98 € (Vertrag mit 120 m²) gegen DOMCURA Komfort-Schutz 225,49 € (Check24, 171 m²) → **199,49 € weniger (46,9 %)**; bestbewertet VHV Klassik-Garant Exklusiv 366,05 € → 58,93 € weniger (R2-6). Vorbehalt: Check24 fragt den Flüssiggastank auf dem Grundstück nicht ab – HUK24 lehnt das Haus deswegen online ab –, die Bauart ist als „Andere Bauweise“ eingegeben und der Rechner nimmt den 01.01. statt den 01.05.2027 als Beginn (Abschnitt 3.7).
+- **Unfall – kein Vergleich gleicher Leistung:** 122,33 € (Summen unbekannt) gegen den Marktpreis für 100.000 € Grundsumme / 350 % Progression, nur du: 95,00 € (Prokundo Easy) bis 107,70 € (IDEAL Klassik, Note 1,4) bei Check24, 116,00 € (500 %) bei HUK24 (R2-6). Nicht in den Summen.
+- **Summe der fünf Sparten mit gleicher oder vergleichbarer Leistung** – Mercedes, Privathaftpflicht, Hausrat, Glas, Anhänger (heute 1.029,71 €); Spanne unten = Mercedes SF 4 + HUK24-Tarife, oben = Mercedes SF 5 + Interrisk XL + DOCURA Cover mit Glas; der Opel kommt je Zeile dazu (dann heute 2.449,95 €):
 
-  | Opel | Ersparnis €/Jahr | in % |
+  | Variante | Ersparnis €/Jahr | in % |
   |---|---|---|
-  | Rechnung A, HUK24 Classic | **484,36–521,51** | 20,9–22,5 % |
-  | Rechnung A, nur Check24 (KRAVAG Kompakt) | 300,74–337,89 | 13,0–14,6 % |
-  | Rechnung B, HUK24 Classic | **848,95–886,10** | 36,7–38,3 % |
-  | ohne Opel (Mercedes, PHV, Hausrat; heute 892,50 €) | 366,91–404,06 | 41,1–45,3 % |
+  | fünf Sparten, Opel bleibt bei der Generali | **437,20–465,81** | 42,5–45,2 % |
+  | + Opel Rechnung A, HUK24 Classic, VN Firma (40,70 € mehr) | 396,50–425,11 | 16,2–17,4 % |
+  | + Opel Rechnung A, nur Check24, KRAVAG Kompakt (66,17 € mehr) | 371,03–399,64 | 15,1–16,3 % |
+  | + Opel Rechnung B, HUK24 Classic, VN Firma (370,96 € weniger) | **808,16–836,77** | 33,0–34,2 % |
+  | zusätzlich, unter Vorbehalt: Wohngebäude nur Feuer (VHV Exklusiv bis DOMCURA Komfort; heute 424,98 €) | 58,93–199,49 | 13,9–46,9 % |
+  | getrennt, keine gleiche Leistung: Unfall (Check24 95,00–107,70 €; heute 122,33 €) | 14,63–27,33 | – |
 
-  Anhänger, Glas, Unfall, Wohngebäude: noch nicht verglichen (Runde 2, Aufgaben 2–5 offen).
-- **Als Nächstes:** Mercedes bis **26.12.2026** (Sonderkündigung, Eingang) entscheiden – nach der Antwort auf K2/K3 (erbeten bis 18.12.2026). Opel: Antwort auf O1–O3 abwarten, dann gilt Rechnung A oder B (oder eine schlechtere Einstufung); ordentlicher Kfz-Wechsel zum 01.01.2028 (Eingang bis 30.11.2027). Privathaftpflicht/Hausrat: Wechsel zum 01.12.2027 (Eingang bis 31.08.2027, Frist nicht belegt). Runde 2, Aufgaben 2–5 einarbeiten, sobald exportiert.
+  Die Summen der zweiten Fassung (484,36–521,51 € mit Opel A) enthielten den Opel bei HUK24 als Privatperson – überholt.
+- **Als Nächstes:** Mercedes bis **26.12.2026** (Sonderkündigung, Eingang) entscheiden – nach der Antwort auf K2/K3 (erbeten bis 18.12.2026). Opel: Antwort auf O1–O3 abwarten, dann gilt Rechnung A oder B (oder eine schlechtere Einstufung); die HUK24-Nachrechnung (Handover Aufgabe 6) einarbeiten, sobald exportiert; ordentlicher Kfz-Wechsel zum 01.01.2028 (Eingang bis 30.11.2027), auch für den Anhänger. Privathaftpflicht/Hausrat/Glas/Unfall: Wechsel zum 01.12.2027 (Eingang bis 31.08.2027, Frist nicht belegt). Wohngebäude: eine Kündigung zum 01.05.2027 müsste bis 31.01.2027 eingehen (Frist nicht belegt); vorher klären, ob ein Anbieter das Haus mit dem Flüssiggastank annimmt.
 
 ## 2. Spartabelle
 
@@ -39,25 +47,32 @@ Tarif, der die Vorgabe aus dem Handover erfüllt (Abweichungen in Spalte „Deck
 |---|---|---|---|---|---|
 | Mercedes, Rechnung A (SF 5) | Generali, Haftpflicht Optimal, **595,56** (Antrag 2027, e633972e; nicht unterschrieben) | ADAC Autoversicherung Basis, **368,39** (Check24, E8 §1, seit E0) | **227,17 € / 38,1 %** | beide 100 Mio. € pauschal; ADAC Note 1,1. Mit ADAC-Mitgliedschaft 349,97 (du bist kein Mitglied) | SF 5 nur laut Generali-Rechnung 2027 (750d9d41), mit Sondereinstufung; übertragbare SF offen (K3). 595,56 enthält drei 10-%-Boni, die an Wohngebäude und Bündel hängen (e633972e) |
 | Mercedes, Rechnung B (SF 4) | wie oben, **595,56** | ADAC Basis, **385,13** (Check24, E8 §1, seit E0) | **210,43 € / 35,3 %** | wie oben; mit Mitgliedschaft 365,88 | SF 4 laut Antrag 2027; liegt die übertragbare SF darunter, sind alle Preise höher – nicht ermittelt |
-| Opel, Rechnung A (SF 15/15), gleiche Leistung | Generali, HP 537,33 + Kasko 882,91 = **1.420,24** (2026, a40b7562); Rechnung 2027 fehlt (U3) | HUK24 Classic, **1.302,79** (huk24.de, R2-1) | **117,45 € / 8,3 %** | mit Rabattschutz (250,27) und Schutzbrief (11,00); 100 Mio. € (max. 15 Mio. je Person); freie Werkstatt, Glas-Regel nicht geprüft | SF 15/15 Annahme; „keine Schäden“ eingegeben (Schaden 2024 offen, O2); „Ingenieur: nein“; TSN abgelehnt, Fahrzeug über Komfortsuche; VN Privatperson statt Firma |
-| Opel, Rechnung A, nur Check24 | wie oben | KRAVAG KfzPolice-Kompakt, **1.486,41** (Check24, R2-1); bestbewertet KRAVAG KfzPolice-Exklusiv 1.643,54 | **−66,17 € / −4,7 %** (Exklusiv −223,30 € / −15,7 %) | Rabattschutz, Schutzbrief, freie Werkstatt (nur bei Kompakt in den Leistungsdetails geprüft); Kompakt 100 Mio. € (14 Mio. je Person), Rückstufung „hart“; Exklusiv „fair“, Note 1,3 | wie oben; VN „Selbstständige/r“; Nutzungszweck aus dem gespeicherten Vergleich |
-| Opel, Rechnung B (SF 34/35), gleiche Leistung | wie oben | HUK24 Classic, **938,20** (huk24.de, R2-1) | **482,04 € / 33,9 %** | wie Rechnung A (Rabattschutz 179,42, Schutzbrief 11,00) | SF 34/35 Annahme, ob übertragbar offen (O1, O3); Check24 nicht rechenbar (SF nur bis 18) |
+| Opel, Rechnung A (SF 15/15), gleiche Leistung, VN Firma | Generali, HP 537,33 + Kasko 882,91 = **1.420,24** (2026, a40b7562); Rechnung 2027 fehlt (U3) | HUK24 Classic, **1.460,94** (huk24.de, R2-6, seit R2-2) | **−40,70 € / −2,9 %** | mit Rabattschutz (276,65) und Schutzbrief (11,00); 100 Mio. € (max. 15 Mio. je Person); freie Werkstatt, Glas-Regel nicht geprüft | SF 15/15 Annahme; „keine Schäden“ eingegeben (Schaden 2024 offen, O2); „Ingenieur: nein“ und „Sonstiger Stellplatz“ (Nachrechnung Handover Aufgabe 6 offen); TSN abgelehnt, Fahrzeug über Komfortsuche; HUK24-Hinweis „Technische Störung bei der Neuberechnung“ |
+| Opel, Rechnung A, nur Check24 | wie oben | KRAVAG KfzPolice-Kompakt, **1.486,41** (Check24, R2-1); bestbewertet KRAVAG KfzPolice-Exklusiv 1.643,54 | **−66,17 € / −4,7 %** (Exklusiv −223,30 € / −15,7 %) | Rabattschutz, Schutzbrief, freie Werkstatt (nur bei Kompakt in den Leistungsdetails geprüft); Kompakt 100 Mio. € (14 Mio. je Person), Rückstufung „hart“; Exklusiv „fair“, Note 1,3 | SF, Schäden wie oben; VN „Selbstständige/r“ (Check24 lässt keine Firma zu, R2-6); Nutzungszweck „Warenauslieferung (unentgeltlich) nur für eigene Zwecke“ |
+| Opel, Rechnung B (SF 34/35), gleiche Leistung, VN Firma | wie oben | HUK24 Classic, **1.049,28** (huk24.de, R2-6, seit R2-2) | **370,96 € / 26,1 %** | wie Rechnung A (Rabattschutz 198,02, Schutzbrief 11,00) | SF 34/35 Annahme, ob übertragbar offen (O1, O3); Check24 nicht rechenbar (SF nur bis 18) |
+| Opel bei HUK24 als Privatperson – **nicht nach Vorgabe** | wie oben | HUK24 Classic, 1.302,79 (A) / 938,20 (B) (huk24.de, R2-1) | 117,45 € / 8,3 % (A); 482,04 € / 33,9 % (B) | wie oben (Rabattschutz 250,27 / 179,42) | gilt nur, wenn du statt der Firma Versicherungsnehmer wirst; heute ist es die Firma |
 | Opel, Runde 1 – **überholt, nicht vergleichbar** | wie oben | KRAVAG Kompakt 1.179,90 / Exklusiv 1.306,32 (Check24, E8 §3b) | – | **ohne Rabattschutz, ohne Schutzbrief** | VK-SF 16, 16.000 km, Schaden 06/2024 eingegeben; ersetzt durch die drei Zeilen darüber |
-| Anhänger DA-Q 1233 | Generali, Haftpflicht, **54,55** (2026, c8387c28) | **nicht ermittelt** (Runde 2, Aufgabe 2: offen) | – | – | – |
+| Anhänger DA-Q 1233 | Generali, Haftpflicht, **54,55** (2026, c8387c28) | HUK24 Kfz-Haftpflicht, Anhänger zur Güterbeförderung, **27,92** (huk24.de, R2-6, seit R2-4) | **26,63 € / 48,8 %** | beide 100 Mio. €, nur Haftpflicht; bei HUK24 einzeln ohne Zugfahrzeug versicherbar | Gesamtwert 1.000 € geschätzt (Pflichtfeld); Verwendung „privat oder geschäftlich“; Versicherungsnehmer, HSN/TSN, SF nicht abgefragt; Check24 ohne Anhänger-Rechner, ADAC nicht erreichbar |
 | Privathaftpflicht (Familie) | Generali, Baustein im Bündel 560-PK-010117344306, **101,98** (2025/26, be5786c1; Rechnung 2026/27 fehlt) | Interrisk XL, **59,98** (Check24, E8 §3c, seit E4) | **42,00 € / 41,2 %** | 50 Mio. €, PV-Einspeisung eingeschlossen, keine kWp-Grenze genannt; Note 1,5. Generali-Deckungssumme unbekannt (U6) | kWp-Grenze und Flüssiggastank (2.700 l) bei Interrisk nicht geprüft; Alternative HUK24 Classic PLUS 65,50 (PV laut Bedingungen ja, E6) |
-| Hausrat (gerechnet mit 180 m² wie der Vertrag) | Generali, Baustein im Bündel, **194,96** (be5786c1) | DOCURA Cover, **60,07** (Check24, E8 §3d, seit E4) | **134,89 € / 69,2 %** | 117.000 € Summe, grobe Fahrlässigkeit voll, Note 1,3; ohne Elementar/Glas/Fahrrad wie heute. Generali: Summe unbekannt, enthält „Schutzbriefleistungen“ (be5786c1) | Unterversicherungsverzicht bei Check24 nicht vermerkt; Alternative HUK24 Basis 74,96 (126.000 €, mit Verzicht, nur Massiv-/Fertighaus – Dachgeschoss in Holzständerbauweise, Annahme durch HUK24 offen, E8) |
-| Glas | Generali, **82,66** (be5786c1) | **nicht ermittelt** (Runde 2, Aufgabe 4: Aufpreis zum Hausrat, offen) | – | entfällt, wenn nicht neu abgeschlossen | deine Entscheidung |
-| Unfall | Generali, **122,33** (be5786c1) | **nicht ermittelt** (Runde 2, Aufgabe 5: festes Vergleichsprofil, offen) | – | – | Grundsumme, Progression, Rente des Vertrags unbekannt (U6) – das Profil ist ein Marktpreis, keine gleiche Leistung |
-| Wohngebäude (nur Feuer) | Generali 560-PK-010062101346, **424,98** (2026/27, 7e9b5cd4) | **nicht ermittelt** (Runde 2, Aufgabe 3: offen) | – | – | Vertrag rechnet mit 120 m²; Haus 171 m² (Abschnitt 3.7) |
+| Hausrat (gerechnet mit 180 m² wie der Vertrag) | Generali, Baustein im Bündel, **194,96** (be5786c1) | DOCURA Cover, **61,15** (Check24, R2-6; in E8 §3d noch 60,07) | **133,81 € / 68,6 %** | 117.000 € Summe, grobe Fahrlässigkeit voll, Note 1,3; ohne Elementar/Glas/Fahrrad wie heute. Generali: Summe unbekannt, enthält „Schutzbriefleistungen“ (be5786c1) | Unterversicherungsverzicht bei DOCURA laut R2-6 ja; Alternative HUK24 Basis 74,96 (126.000 €, mit Verzicht, nur Massiv-/Fertighaus – Dachgeschoss in Holzständerbauweise, Annahme durch HUK24 offen, E8) |
+| Glas (Zusatz zum Hausrat) | Generali, **82,66** (be5786c1) | Aufpreis HUK24 Basis **39,00** (huk24.de) bzw. DOCURA Cover **46,46** (Check24) – R2-6, seit R2-5 | **43,66 € / 52,8 %** bzw. 36,20 € / 43,8 % | Gebäude- und Mobiliarverglasung, Einfamilienhaus; DOCURA auch Glaskeramik-Kochfeld. Umfang bei der Generali unbekannt | nur zusammen mit dem jeweiligen Hausrat-Tarif; 180 m²; entfällt, wenn nicht neu abgeschlossen – deine Entscheidung |
+| Unfall – **kein Vergleich gleicher Leistung** | Generali, **122,33** (be5786c1) | Marktpreis für 100.000 € Grundsumme / 350 % Progression, nur du: Prokundo Easy **95,00**, IDEAL Klassik 107,70 (Check24); HUK24 Classic 98,00 (225 %) / 116,00 (500 %) – R2-6 | 27,33 € (Prokundo) bis 14,63 € (IDEAL) – nicht in den Summen | ohne Unfallrente, Krankenhaustagegeld, Todesfallsumme; 350 % bei HUK24 nicht wählbar | Grundsumme, Progression, Rente des Vertrags unbekannt (U6); Beruf „Gärtner/in“ bzw. „körperlich, handwerklich tätig“; keine Gesundheitsfragen gestellt |
+| Wohngebäude (nur Feuer) – **unter Vorbehalt** | Generali 560-PK-010062101346, **424,98** (2026/27, 7e9b5cd4) | DOMCURA Komfort-Schutz, **225,49** (Check24, 171 m², R2-6, seit R2-5); bestbewertet VHV Klassik-Garant Exklusiv 366,05 | **199,49 € / 46,9 %** (VHV Exklusiv 58,93 € / 13,9 %) | nur Feuer, ohne SB, Wohnflächenmodell (gleitender Neuwert); DOMCURA Komfort mit grober Fahrlässigkeit und Unterversicherungsverzicht; PV-Baustein nicht gewählt. Generali: Bedingungen fehlen (U5) | Vertrag rechnet mit 120 m², Angebot mit 171 m²; Flüssiggastank von Check24 nicht abgefragt, Bauart „Andere Bauweise“, Beginn im Rechner 01.01.2027 (Abschnitt 3.7); HUK24 lehnt online ab |
 
-Summen (Skript): heute Mercedes + Opel + PHV + Hausrat = 2.312,74 €.
-- Günstigste vorgabegerechte Angebote mit Opel Rechnung A (ADAC Basis SF 5, HUK24 Classic, Interrisk XL, DOCURA Cover)
-  = 1.791,23 €, Ersparnis 521,51 €; mit ADAC Basis SF 4 und den HUK24-Tarifen für PHV/Hausrat (Classic PLUS, Basis)
-  1.828,38 €, Ersparnis 484,36 €.
-- Opel Rechnung A nur über Check24 (KRAVAG Kompakt): Ersparnis 300,74–337,89 €.
-- Opel Rechnung B (HUK24 Classic): 1.426,64–1.463,79 €, Ersparnis 848,95–886,10 €.
-- Ohne Opel: heute 892,50 €, Ersparnis 366,91–404,06 €.
-- Die Summen der ersten Fassung (480,83–644,40 €) enthielten den Opel ohne Rabattschutz und Schutzbrief – überholt.
+Summen (Skript): heute alle acht Sparten 2.997,26 €. Davon Mercedes + Privathaftpflicht + Hausrat + Glas + Anhänger
+= 1.029,71 € („fünf Sparten“), Opel 1.420,24 €, Wohngebäude 424,98 €, Unfall 122,33 €.
+- Fünf Sparten ohne Opel: Angebote 563,90 € (ADAC Basis SF 5, Interrisk XL, DOCURA Cover mit Glas, HUK24 Anhänger)
+  bis 592,51 € (ADAC Basis SF 4, HUK24 Classic PLUS, HUK24 Basis mit Glas, HUK24 Anhänger) → Ersparnis 437,20–465,81 €.
+- Dazu Opel Rechnung A, HUK24 Classic, VN Firma (40,70 € mehr): Ersparnis 396,50–425,11 € von 2.449,95 €.
+- Dazu Opel Rechnung A, Check24 KRAVAG Kompakt (66,17 € mehr): Ersparnis 371,03–399,64 €.
+- Dazu Opel Rechnung B, HUK24 Classic, VN Firma (370,96 € weniger): Ersparnis 808,16–836,77 €.
+- Nicht nach Vorgabe (Opel bei HUK24 als Privatperson): 554,65–583,26 € (A) bzw. 919,24–947,85 € (B).
+- Wohngebäude nur Feuer, **unter Vorbehalt** und nicht in den Zeilen darüber: zusätzlich 58,93 € (VHV Klassik-Garant
+  Exklusiv) bis 199,49 € (DOMCURA Komfort-Schutz) gegen 424,98 €.
+- Unfall: nicht summiert (keine gleiche Leistung); Marktpreis 14,63–27,33 € unter den 122,33 €.
+- Überholt: die Summen der zweiten Fassung (484,36–521,51 € mit Opel A, 848,95–886,10 € mit Opel B) enthielten den Opel bei
+  HUK24 als Privatperson, DOCURA Cover mit 60,07 € und weder Anhänger noch Glas; die der ersten Fassung (480,83–644,40 €)
+  den Opel ohne Rabattschutz und Schutzbrief.
 
 ## 3. Je Sparte
 
@@ -90,9 +105,9 @@ Ersparnis gegen 595,56 € (Skript): ADAC Basis 227,17 € (SF 5) / 210,43 € (
 - **Ungeprüft / fraglich:** (1) Die übertragbare SF ohne Sondereinstufung ist offen (K3); sie kann unter SF 4 liegen – dann
   gilt keine der beiden Rechnungen. (2) „Opel auf mich, SF 15“: Versicherungsnehmer des Opels ist die Firma, und SF 15 ist eine
   Annahme, keine Bestätigung der Generali. (3) HUK24 fragte weder Vorversicherer noch Vorschäden; der Preis kann sich bei der
-  Prüfung ändern. (4) HUK24 „Ingenieur: nein“ (E0, ebenso R2-1): laut Handover Runde 2 hast du nach deinen Studienunterlagen
-  wahrscheinlich einen Bachelor of Science (Geodäsie und Geoinformation); ob HUK24 das als „Ingenieur“ wertet, ist nicht
-  geprüft. Bei „ja“ gäbe es einen Berufsrabatt (E0) – Höhe nicht ermittelt. (5) Eigener Haushalt der Eltern: im Handover als
+  Prüfung ändern. (4) HUK24 „Ingenieur: nein“ (E0, ebenso R2-1): du hast einen Bachelor und einen Master of Science (Geodäsie und
+  Geoinformation; von dir am 07.12.2026 genannt), HUK24 nennt „B./M. Sc.“ in der Frage ausdrücklich (R2-6) – „nein“ war also
+  falsch. Bei „ja“ gibt es einen Berufsrabatt (E0) – Höhe nicht ermittelt. (5) Eigener Haushalt der Eltern: im Handover als
   Tatsache, in den Belegen nur abgeleitet (Angabenliste zum Handover). (6) Verti-Cashback 30 € galt bis 06.12.2026 – abgelaufen.
 - **Bleibst du beim Mercedes bei der Generali und wechselst die übrigen Verträge, entfallen die Boni.** Ohne sie läge der Beitrag
   bei rund 817–851 € (eigene Schätzung: 595,56 / 0,9³ bzw. / 0,7; wie die Generali die Boni verrechnet, ist nicht belegt).
@@ -107,16 +122,19 @@ bestätigt (a40b7562, d17d11c4). Rechnung 2027 nicht im Archiv. Nutzung laut Ver
 laut dir (07.12.2026) überwiegend geschäftlich, auch privat. Kilometerstand 59.857 km am 07.12.2026, hochgerechnet rund
 14.340 km/Jahr ([generali_offene_fragen.md](generali_offene_fragen.md), „Nicht fragen“).
 
-**Runde 2 – gleiche Leistung wie heute** (R2-1, gerechnet am 07.12.2026 gegen 12:40–12:50; Vorgabe Handover Runde 2,
-Aufgabe 1): Haftpflicht 100 Mio. €, Vollkasko SB 300 € / TK 150 €, Rabattschutz und Schutzbrief, freie Werkstatt auch
-bei Glas, 15.000 km, Beginn 01.01.2027, keine Schäden eingegeben. Die SF-Klassen beider Rechnungen sind Annahmen.
+**Runde 2 – gleiche Leistung wie heute** (Check24: R2-1, gerechnet am 07.12.2026 gegen 12:40; HUK24 mit der Firma als
+Versicherungsnehmer: R2-6, seit R2-2, gegen 12:58; Vorgabe Handover Runde 2, Aufgabe 1): Haftpflicht 100 Mio. €,
+Vollkasko SB 300 € / TK 150 €, Rabattschutz und Schutzbrief, freie Werkstatt auch bei Glas, 15.000 km, Beginn 01.01.2027,
+keine Schäden eingegeben. Die SF-Klassen beider Rechnungen sind Annahmen. Die HUK24-Preise als Privatperson aus R2-1
+stehen als „nicht nach Vorgabe“ in den Tabellen; heute ist die Firma Versicherungsnehmer.
 
 Rechnung A (SF 15 Haftpflicht / SF 15 Vollkasko), Ersparnis gegen 1.420,24 € (Skript; negativ = Mehrpreis):
 
 | Tarif (Rechner) | €/Jahr | Ersparnis | Rückstufung | Merkmale |
 |---|---|---|---|---|
-| **HUK24 Classic, ohne SELECT** (huk24.de) | **1.302,79** | **117,45 € / 8,3 %** | nicht angegeben | Grundbeitrag 1.041,52 + Schutzbrief 11,00 + Rabattschutz 250,27; 100 Mio. € (max. 15 Mio. je Person) |
+| HUK24 Classic, ohne SELECT, VN Privatperson (huk24.de, R2-1) – **nicht nach Vorgabe** | 1.302,79 | 117,45 € / 8,3 % | nicht angegeben | Grundbeitrag 1.041,52 + Schutzbrief 11,00 + Rabattschutz 250,27; gilt nur, wenn du statt der Firma Versicherungsnehmer wirst |
 | KRAVAG KfzPolice-Kompakt Glas (Check24) | 1.434,99 | −14,75 € / −1,0 % | – | Werkstattbindung bei Glasbruch – erfüllt die Vorgabe nicht |
+| **HUK24 Classic, ohne SELECT, VN Firma** (huk24.de, R2-6) | **1.460,94** | **−40,70 € / −2,9 %** | nicht angegeben | günstigster vorgabegerechter Tarif; Grundbeitrag 1.173,29 + Schutzbrief 11,00 + Rabattschutz 276,65; 100 Mio. € (max. 15 Mio. je Person); „Ingenieur: nein“ |
 | **KRAVAG KfzPolice-Kompakt** (Check24) | **1.486,41** | **−66,17 € / −4,7 %** | hart | günstigster vorgabegerechter bei Check24; 100 Mio. € (14 Mio. je Person); Bausteine in den Leistungsdetails geprüft |
 | DEVK Basis-Schutz, ACV-Mitglieder (Check24) | 1.551,53 | −131,29 € / −9,2 % | – | nur mit ACV-Mitgliedschaft, deren Beitrag nicht eingerechnet ist |
 | KRAVAG KfzPolice-Exklusiv Glas (Check24) | 1.586,60 | −166,36 € / −11,7 % | – | Werkstattbindung bei Glasbruch – erfüllt die Vorgabe nicht |
@@ -127,14 +145,15 @@ Teurer (Check24): KRAVAG Exklusiv Kasko Spezial 1.869,57 €, AdmiralDirekt Basi
 Premium / Premium smart 1.896,86 / 1.934,62 / 1.999,06 / 2.038,85 € (alle Admiral-Tarife mit Werkstattbindung bei Glas),
 DEVK Komfort-Schutz 1.941,37 € (Note 1,1), ERGO Best 2.186,39 €. Mit den Filtern Schutzbrief/Rabattschutz fallen
 Fahrlehrerversicherung und die Bayerische heraus (Bausteine dort nicht wählbar). HUK24 mit Werkstattbindung (SELECT, nur
-zur Info, Grundbeitrag ohne Bausteine): Classic SELECT 897,27 €, Basis SELECT 835,39 € (dort Rabattschutz nicht wählbar).
+zur Info, Grundbeitrag ohne Bausteine): Classic SELECT 1.021,47 €, Basis SELECT 950,90 € (dort Rabattschutz nicht wählbar) mit der Firma als Versicherungsnehmer (R2-6); als Privatperson 897,27 € und 835,39 € (R2-1).
 
 Rechnung B (SF 34 Haftpflicht / SF 35 Vollkasko):
 
 | Tarif (Rechner) | €/Jahr | Ersparnis | Merkmale |
 |---|---|---|---|
-| **HUK24 Classic, ohne SELECT** (huk24.de) | **938,20** | **482,04 € / 33,9 %** | Grundbeitrag 747,78 + Schutzbrief 11,00 + Rabattschutz 179,42; 100 Mio. € (max. 15 Mio. je Person) |
-| HUK24 Classic SELECT / Basis SELECT (nur zur Info) | 643,32 / 599,21 Grundbeitrag | – | Werkstattbindung – erfüllt die Vorgabe nicht |
+| **HUK24 Classic, ohne SELECT, VN Firma** (huk24.de, R2-6) | **1.049,28** | **370,96 € / 26,1 %** | Grundbeitrag 840,26 + Schutzbrief 11,00 + Rabattschutz 198,02; 100 Mio. € (max. 15 Mio. je Person) |
+| HUK24 Classic, ohne SELECT, VN Privatperson (huk24.de, R2-1) – **nicht nach Vorgabe** | 938,20 | 482,04 € / 33,9 % | Grundbeitrag 747,78 + Schutzbrief 11,00 + Rabattschutz 179,42; gilt nur, wenn du statt der Firma Versicherungsnehmer wirst |
+| HUK24 Classic SELECT / Basis SELECT (nur zur Info) | 730,32 / 680,14 Grundbeitrag (VN Firma, R2-6); 643,32 / 599,21 (Privatperson, R2-1) | – | Werkstattbindung – erfüllt die Vorgabe nicht |
 | Check24 | **nicht rechenbar** | – | SF-Auswahl endet bei SF 18, weil Check24 die SF an den Führerscheinerwerb (2011) koppelt |
 
 Check24-Ersatzlauf SF 18/18 (R2-1, nur zur Einordnung, **kein Ersatz für Rechnung B**): DEVK Basis-Schutz ACV-Mitglieder
@@ -142,30 +161,43 @@ Check24-Ersatzlauf SF 18/18 (R2-1, nur zur Einordnung, **kein Ersatz für Rechnu
 bei Glas), ERGO Best 2.082,93 €. KRAVAG fällt bei SF 18 ganz heraus, Admiral wird teurer als bei SF 15; warum, ist nur
 eine Vermutung des Browser-Agenten (SF länger als die Führerscheinzeit).
 
-- **Was die Bausteine kosten:** HUK24 Rabattschutz 250,27 € (A) bzw. 179,42 € (B), Schutzbrief 11,00 €. KRAVAG Kompakt
-  ohne beide 1.141,57 € (R2-1, Text, nicht in einer Tabelle) – beide zusammen rund 344,84 €. Ein ADAC ließ sich nicht rechnen
-  (adac.de lädt in der Erweiterung nicht, R2-1).
+- **Was die Bausteine kosten:** HUK24 mit der Firma als Versicherungsnehmer: Rabattschutz 276,65 € (A) bzw. 198,02 € (B),
+  Schutzbrief 11,00 €. Ohne Rabattschutz blieben rechnerisch 1.184,29 € (A) bzw. 851,26 € (B) – nur abgezogen,
+  nicht vom Rechner bestätigt. Als Privatperson 250,27 € bzw. 179,42 € (R2-1). KRAVAG Kompakt ohne beide Bausteine
+  1.141,57 € (R2-1, Text, nicht in einer Tabelle) – beide zusammen rund 344,84 €. Ein ADAC ließ sich nicht rechnen
+  (adac.de lädt in der Erweiterung nicht, R2-1, R2-6).
+- **Was der HUK24-Rabattschutz leistet** (wie viele Schäden im Jahr ohne Rückstufung bleiben, ob Haftpflicht und
+  Vollkasko, was beim Wechsel bestätigt wird), steht in keinem Export; Wortlaut und Preis ohne Rabattschutz fragt das
+  Handover in Aufgabe 6 ab.
 - **Abweichungen der Eingaben von der Vorgabe** (Handover Runde 2, Aufgabe 1, gegen „Eingaben, wie tatsächlich gemacht“ in
-  R2-1). Wie vorgegeben: SF A 15/15 (beide Rechner), B 34/35 (HUK24), 15.000 km, SB, Rabattschutz, Schutzbrief, freie
+  R2-6). Wie vorgegeben: SF A 15/15 (beide Rechner), B 34/35 (HUK24), 15.000 km, SB, Rabattschutz, Schutzbrief, freie
   Werkstatt, Beginn 01.01.2027, vier Fahrer, „privat und gewerblich, mehr gewerblich“ bzw. „überwiegend geschäftlich“,
-  keine Schäden mit Hinweis auf 2024, kein Automobilclub. Abweichend oder nicht belegt:
-  1. **Ingenieur (HUK24): eingegeben „nein“**, Vorgabe „ja“ (Abschluss laut Handover eine Annahme aus den Studienunterlagen).
-     Stimmt „ja“, ist der HUK24-Preis laut R2-1 zu hoch. Offener Punkt, kein Fakt.
-  2. **Versicherungsnehmer:** Vorgabe die Firma; Check24 „Selbstständige/r“, HUK24 „Privatperson, selbstständig“. Ob die
-     Rechner eine Firma als VN zulassen, steht nicht in R2-1 (verlangt war ein Vermerk). Heute ist VN die Firma.
-  3. **Nutzungszweck Check24:** „Warenauslieferung (unentgeltlich) nur für eigene Zwecke“ aus dem gespeicherten Vergleich
-     übernommen, nicht neu geprüft; die Vorgabe verlangte die Kategorie, die „Fahrten für den eigenen Betrieb“ am nächsten
-     kommt. HUK24: gewerbliche Güter-/Personenbeförderung „nein“.
+  keine Schäden mit Hinweis auf 2024, kein Automobilclub; bei HUK24 seit R2-2 die Firma als Versicherungsnehmer.
+  Abweichend oder nicht belegt:
+  1. **Ingenieur (HUK24): eingegeben „nein“**, weil der Abschluss dem Browser-Agenten nicht vorlag. Du hast B.Sc. und
+     M.Sc. (07.12.2026); HUK24 fragt nach Dipl.-Ing., B./M. Eng. oder B./M. Sc. Mit „ja“ wird es laut R2-6 günstiger – um
+     wie viel, ist nicht gerechnet (Handover Aufgabe 6, noch kein Export).
+  2. **Versicherungsnehmer:** HUK24 lässt die Firma zu (Beschäftigung „Selbstständig“; Wohneigentum wird dann nicht
+     abgefragt): 1.460,94 / 1.049,28 € statt 1.302,79 / 938,20 € als Privatperson (R2-1) – 158,15 € bzw. 111,08 €
+     mehr. Check24 lässt keine Firma zu, nur den Berufsstatus „Selbstständige/r“; die Check24-Preise sind also nicht
+     mit der Firma als Versicherungsnehmer gerechnet.
+  3. **Nutzungszweck Check24:** „Warenauslieferung (unentgeltlich) nur für eigene Zwecke“ – laut R2-6 die Kategorie, die
+     „Fahrten für den eigenen Betrieb“ am nächsten kommt. HUK24: „überwiegend geschäftlich“, gewerbliche
+     Güter-/Personenbeförderung oder Vermietung „nein“.
   4. **Fahrzeug/Typklasse:** HUK24 lehnte HSN/TSN 3003/BAX ab („Erstzulassung außerhalb des Bauzeitraums“, laut HUK
-     02.2019–01.2022), gewählt über die Komfortsuche „OPEL VIVARO / ZAFIRA LIFE 1.5 CDTI“; Check24 mit 3003/BAX. Die
-     angezeigten Typklassen sind nicht notiert (verlangt; Generali TK 19/24).
-  5. **Stellplatz HUK24** „Sonstiger Stellplatz“ statt Privatgrund, nicht abschließbar (Check24 wie gespeichert).
-  6. **Herkunft des Rabatts** (vom Vater) und Sondereinstufung/Rabattschutz im Vorvertrag: in R2-1 nicht vermerkt, ob
-     gefragt oder eingegeben.
+     02.2019–01.2022), gewählt über die Komfortsuche „OPEL VIVARO / ZAFIRA LIFE 1.5 CDTI, 3003/BAX“ (Kombi, 120 PS);
+     Check24 mit 3003/BAX aus dem gespeicherten Vergleich. Typklassen zeigt keiner der beiden Rechner an (R2-6; Generali
+     TK 19/24).
+  5. **Stellplatz HUK24** „Sonstiger Stellplatz“ (laut Hilfetext privater Stellplatz bzw. eigenes Grundstück); die
+     Nachrechnung soll Privatgrundstück wählen (Handover Aufgabe 6). Check24 wie gespeichert, nicht abschließbar.
+  6. **Herkunft des Rabatts** (vom Vater), Vorversicherer und Sondereinstufung fragt HUK24 vor dem Angebot nicht ab;
+     Check24 fragt an der SF-Auswahl keine Rabattübertragung ab (R2-6).
   7. **Geprüft nur teilweise:** Rabattschutz und Schutzbrief nur bei KRAVAG Kompakt in den Leistungsdetails, sonst über den
      Check24-Filter; Deckungssumme „max.“ = Check24-Kennzeichnung, nicht einzeln geprüft; bei HUK24 Classic keine
      Werkstattbindung bei Glas genannt, eine eigene Glas-Regel nicht geprüft.
-  8. **Belege:** Ergebnisseiten noch nicht als PDF gesichert (R2-1); ADAC abgebrochen; Check24 Rechnung B nicht rechenbar.
+  8. **Belege und Störung:** Ergebnisseiten noch nicht als PDF gesichert (R2-6); HUK24 zeigte beim Rechnen den Hinweis
+     „Technische Störung bei der Neuberechnung“, die Beiträge wurden trotzdem angezeigt und aufsummiert (R2-6); ADAC
+     abgebrochen; Check24 Rechnung B nicht rechenbar.
 - **Weiter offen aus Runde 1 und den Akten:** Was die Generali einem Nachversicherer bestätigt, fragen O1–O3 (seit
   07.12.2026, ff4aec25); keine der SF-Klassen ist bestätigt. Schaden 2024 am Vorgängerfahrzeug: nur abgeleitet (O2). Ob
   die Rechner-Kategorie zur Vertragsangabe „Eigenverwendung“ passt, ist nicht geprüft.
@@ -181,8 +213,26 @@ eine Vermutung des Browser-Agenten (SF länger als die Führerscheinzeit).
 
 ### 3.3 Anhänger DA-Q 1233
 
-Heute 54,55 € (2026, c8387c28), Haftpflicht 100 Mio. €. Vergleich: Runde 2, Aufgabe 2 (nur Haftpflicht, auch ob der
-Anhänger zum Opel-Versicherer mitwechseln kann) – noch offen.
+Heute 54,55 € (2026, c8387c28), Haftpflicht 100 Mio. €. Runde 2, Aufgabe 2 (R2-6, seit R2-4; gerechnet am 07.12.2026
+gegen 13:08), nur Haftpflicht:
+
+| Anbieter (Rechner) | €/Jahr | Ersparnis | Merkmale |
+|---|---|---|---|
+| **HUK24 Kfz-Haftpflicht, „Anhänger zur Güterbeförderung“** (huk24.de) | **27,92** | **26,63 € / 48,8 %** | 100 Mio. €; einzeln versicherbar, ohne Zugfahrzeug; nur jährliche Zahlung |
+| HUK24 Teilkasko inkl. Haftpflicht, SB 150 € (nur zur Info) | 43,56 | 10,99 € / 20,1 % | nicht verlangt; war im Rechner vorausgewählt |
+| Check24 | **kein Anhänger-Rechner** | – | Kfz-Seite ohne Fahrzeugart „Anhänger“ |
+| ADAC | nicht gerechnet | – | adac.de lädt in der Erweiterung nicht |
+
+- **Eingaben HUK24:** Verwendung „privat oder geschäftlich (z. B. Handwerker, Handelsvertreter)“, nicht „gewerblich“;
+  bereits zugelassen, Versicherungswechsel, Beginn 01.01.2027; zulässige Gesamtmasse 1.300 kg.
+- **Annahme des Browser-Agenten:** Gesamtwert 1.000 € (Pflichtfeld, nicht im Handover; Anhänger von 2012). Für den
+  reinen Haftpflichtbeitrag spielt er laut R2-6 „vermutlich“ keine Rolle – nicht geprüft.
+- **Nicht abgefragt** bis zum Angebot: HSN/TSN, Erstzulassung, Maße, Versicherungsnehmer, SF-Klasse. HUK24 versichert
+  keine Anhänger des gewerblichen Güterverkehrs (Güter gegen Entgelt für andere); der Transport für den eigenen Betrieb
+  fällt nach HUK24s eigener Erklärung unter „geschäftlich“ (R2-6).
+- **Mitwechseln:** Bei HUK24 kann der Anhänger zum selben Versicherer wie der Opel. Ob KRAVAG oder AdmiralDirekt ihn
+  mitversichern, ließ sich nicht prüfen (Check24 ohne Anhänger-Rechner). Ordentlicher Wechsel zum 01.01.2028, früher nur
+  bei einer Erhöhung in der Rechnung 2027 (Abschnitt 5; Rechnung fehlt, U4).
 
 ### 3.4 Privathaftpflicht
 
@@ -222,7 +272,7 @@ HUK24 (E8, neu in E8): Summe 126.000 € (700 €/m²) mit Unterversicherungsver
 | Tarif (Quelle) | €/Jahr | Ersparnis | grobe Fahrlässigkeit | Merkmale |
 |---|---|---|---|---|
 | Sachpool Exklusiv (E8 §3d) | 57,08 | 137,88 € | 117.000 € | Allgefahrendeckung, Note 1,8; Bedingung 5 Jahre ohne Vorschaden |
-| **DOCURA Cover** (E8 §3d) | **60,07** | **134,89 € / 69,2 %** | 117.000 € | Note 1,3; Wertsachen 46.800 € |
+| **DOCURA Cover** (R2-6; E8 §3d: 60,07) | **61,15** | **133,81 € / 68,6 %** | 117.000 € | Note 1,3; Wertsachen 46.800 € |
 | Allianz Direct DIRECT (E8 §3d) | 71,57 | 123,39 € | 117.000 € | Note 1,2 |
 | HUK24 Basis (E8) | 74,96 | 120,00 € / 61,6 % | voll | Summe 126.000 €; nur Massiv-/Fertighaus mit hartem Dach |
 | agencio natura optimum (E8 §3d) | 87,79 | 107,17 € | 117.000 € | Note 1,0 |
@@ -232,17 +282,20 @@ Billigere Tarife (agencio natura base 42,60 €, MVK 54,36 €: grobe Fahrlässi
 ohne Angabe) schließen grobe Fahrlässigkeit ganz oder teilweise aus bzw. nennen sie nicht (E8 §3d). ADAC Hausrat: nicht bei
 Check24, direkt nicht gerechnet (E5).
 
-- **Ungeprüft:** Ob Check24 mit Unterversicherungsverzicht gerechnet hat, steht im Export nicht (Handover verlangte ihn).
+- **Unterversicherungsverzicht:** bei DOCURA Cover laut R2-6 ja (117.000 €, 650 €/m²), bei HUK24 Basis ja (126.000 €,
+  700 €/m²); für die übrigen Check24-Tarife steht er in keinem Export.
   Check24 und HUK24 rechnen mit verschiedenen Summen – die Preise beider Seiten sind nicht auf gleicher Basis.
   Schutzbriefleistungen des Generali-Hausrats: in den Angeboten nicht verglichen.
 - **Wohnfläche und Bauart (von dir bestätigt am 07.12.2026):** Das Haus hat 171 m² Wohnfläche (Bauantrag zur Aufstockung,
   Grundsteuerbescheid); gerechnet ist der Hausrat absichtlich mit 180 m² wie der Generali-Vertrag (be5786c1), damit die
   Preise vergleichbar bleiben (KfW nannte 160 m², d620f4d4). Keller und Erdgeschoss massiv, Dachgeschoss Holzständerbauweise;
   die Handnotiz „Fachwerkhaus“ auf der Wohngebäude-Rechnung 2024 (526ad354) meint das Haus der Eltern. HUK24 Basis gilt laut E8
-  nur für Massiv-/Fertighaus – ob HUK24 diese Mischbauweise annimmt, ist offen (Runde 2, Aufgabe 4 soll es vermerken).
-- **Bündel:** Interrisk XL + DOCURA Cover = 120,05 € statt 296,94 € (Generali PHV + Hausrat), HUK24 Classic PLUS + Basis =
+  nur für Massiv-/Fertighaus – ob HUK24 diese Mischbauweise annimmt, ist offen (R2-6: der HUK24-Rechner nennt „Massiv-/Fertighäuser mit hartem Dach“, fragt die Bauart aber nicht ab).
+- **Bündel:** Interrisk XL + DOCURA Cover = 121,13 € statt 296,94 € (Generali PHV + Hausrat), HUK24 Classic PLUS + Basis =
   140,46 € (E8). Das Generali-Bündel kostet mit Glas 82,66 € und Unfall 122,33 € insgesamt 501,93 € (be5786c1). Ob einzelne
   Sparten des Bündels getrennt kündbar sind, steht in keinem Papier (AVB fehlen).
+  Mit Glas (R2-6): Interrisk XL + DOCURA Cover mit Glas = 167,59 €, HUK24 Classic PLUS + Basis mit Glas =
+  179,46 € statt 379,60 € (Generali PHV + Hausrat + Glas).
 
 ### 3.6 ADAC-Mitgliedschaft statt Schutzbrief (E5)
 
@@ -259,14 +312,98 @@ nicht rechenbar (adac.de lädt in der Erweiterung nicht, E0, R2-1).
 Heute: Generali 560-PK-010062101346, nur Feuer, **424,98 €** (2026/27, 7e9b5cd4), gerechnet mit 120 m². Eckdaten seit
 07.12.2026 von dir bestätigt: Wohnfläche 171 m² (Bauantrag, Grundsteuerbescheid), Keller und Erdgeschoss massiv,
 Dachgeschoss Holzständerbauweise, Kaminofen vorhanden; keine Vorschäden in den letzten fünf Jahren. Ob der Vertrag nur
-euer Haus versichert und mit welcher Fläche, fragen W1/W2 bei der Generali. Vergleich: Runde 2, Aufgabe 3 (Rechnung A
-nur Feuer, Rechnung B kleinstes Paket ohne Elementar, Kontrollzeile 120 m²; Beginn 01.05.2027) – noch offen.
+euer Haus versichert und mit welcher Fläche, fragen W1/W2 bei der Generali.
+
+**Runde 2, Aufgabe 3** (R2-6, seit R2-5; Check24 am 07.12.2026 gegen 13:14–13:17): nur euer Haus, ohne
+Selbstbeteiligung, Versicherungssumme nach dem Wohnflächenmodell (gleitender Neuwert), jährliche Zahlung. **Alle Preise
+unter Vorbehalt** (Liste unten). Ersparnis gegen 424,98 € (Skript; negativ = Mehrpreis) – der Vertrag rechnet mit
+120 m², die Angebote mit 171 m².
+
+Rechnung A – nur Feuer, 171 m²:
+
+| Tarif (Check24) | €/Jahr | Ersparnis | Merkmale |
+|---|---|---|---|
+| DOMCURA Standard-Schutz | 192,59 | 232,39 € / 54,7 % | Note 3,1; **ohne** grobe Fahrlässigkeit |
+| **DOMCURA Komfort-Schutz** | **225,49** | **199,49 € / 46,9 %** | Note 1,4; günstigster mit grober Fahrlässigkeit; Unterversicherungsverzicht ja; dazu einmalig 45 € Cashback von Check24 (nicht im Beitrag) |
+| DOMCURA Top-Schutz | 248,72 | 176,26 € / 41,5 % | Note 1,2; einmalig 45 € Cashback |
+| VHV Klassik-Garant 2026 | 338,85 | 86,13 € / 20,3 % | Note 1,2 |
+| **VHV Klassik-Garant Exklusiv 2026** | **366,05** | **58,93 € / 13,9 %** | Note 1,0, bestbewertet unter den fünf günstigsten; Diebstahl der Wärmepumpe bis 35.000 € |
+| VHV Klassik-Garant Exklusiv inkl. Best-Leistungs-Garantie | 480,76 | −55,78 € / −13,1 % | – |
+| BavariaDirekt S / M | 1.085,74 / 1.133,29 | −660,76 € / −708,31 € | Noten 2,6 / 1,4; gleicher Preis wie mit Leitungswasser und Sturm; grobe Fahrlässigkeit bis 173.770 € |
+
+Kontrollzeile – nur Feuer mit **120 m²** wie im heutigen Vertrag, sonst gleiche Eingaben (kein Angebot, nur zum
+Vergleich): DOMCURA Standard-Schutz 153,33 €, Komfort-Schutz 176,42 €, Top-Schutz 192,72 €; BavariaDirekt S / M / L
+837,73 / 874,58 / 907,01 €. VHV erscheint bei 120 m² nicht (Grund nicht angezeigt). Auf gleicher Fläche liegt DOMCURA
+Komfort-Schutz 248,56 € unter den 424,98 €.
+
+Rechnung B – Feuer + Leitungswasser + Sturm/Hagel, ohne Elementar, 171 m² (kein Wunsch von dir, nur zur Einordnung):
+DOMCURA Standard-Schutz 725,12 € (ohne grobe Fahrlässigkeit), DOMCURA Komfort-Schutz 891,64 €, BarmeniaGothaer Spar
+919,91 € (ohne grobe Fahrlässigkeit), DOMCURA Top-Schutz 1.009,81 €, BavariaDirekt S 1.085,74 €, VHV Klassik-Garant
+Exklusiv inkl. Best-Leistungs-Garantie 2.234,37 €. Leitungswasser und Sturm machen das Haus laut R2-6 rund drei- bis
+viermal so teuer.
+
+- **Eingaben Check24:** freistehendes Einfamilienhaus, selbst genutzt, Baujahr 1966; Sanierung Dach 2024 und Heizung
+  2025; kein Fertighaus; Dach „harte Bedachung, ausgebaut“; Obergeschosse 0 (Keller-, Erd- und Dachgeschoss zählen laut
+  Hilfetext nicht); Keller ja, ohne Wohnfläche; keine Garagen oder Nebengebäude; „Wärmepumpe oder Solaranlage: ja“;
+  Fußbodenheizung ja; Ausstattung normal; Zusatzbausteine Glas, PV-Anlage, Ableitungsrohre: nein.
+- **Vorbehalte – daran hängt, ob die Preise im Antrag halten:**
+  1. **Flüssiggastank:** Check24 fragt den Tank (2.700 l, auf dem Grundstück) nicht ab; in den Antragsfragen ist er
+     anzugeben, das kann laut R2-6 den Preis ändern oder zur Ablehnung führen. HUK24 fragt nach „Lagerung
+     feuergefährlicher Stoffe – auch auf dem Grundstück“, bietet für diese Nutzung online keine Wohngebäudeversicherung
+     an und verweist ans Telefon der HUK-COBURG. Mit „selbst bewohnt“ hat der Browser-Agent bewusst nicht weitergerechnet.
+  2. **Bauart:** eingegeben „Andere Bauweise (z. B. Holzhaus, Fachwerk etc.)“, weil Check24 bei gemischter Bauweise die
+     weniger massive Bauart verlangt. Mit „massive Außenwände“ wäre es laut R2-6 vermutlich günstiger, träfe aber nicht zu.
+  3. **Beginn:** Check24 nimmt nur das Jahr und rechnet mit dem 01.01.2027; ein Wechsel wäre zum 01.05.2027 (Abschnitt 5).
+  4. **Photovoltaik:** als vorhanden angegeben, der Baustein „PV-Anlage“ ist nicht gewählt – Schäden an der Anlage
+     selbst sind in diesen Preisen nicht versichert.
+  5. **Nicht einzeln geprüft:** Unterversicherungsverzicht außer bei DOMCURA Komfort-Schutz; grobe Fahrlässigkeit nach
+     Check24-Voreinstellung. Kaminofen und Nießbrauch fragt Check24 nicht ab.
+- **HUK24 und ADAC:** HUK24 online abgelehnt (Punkt 1); ADAC nicht gerechnet (adac.de lädt in der Erweiterung nicht).
 
 ### 3.8 Glas und Unfall
 
-Glas heute 82,66 € (be5786c1, 180 m²), Umfang unbekannt; Runde 2, Aufgabe 4 ermittelt nur den Aufpreis zum Hausrat (DOCURA
-Cover, HUK24 Basis) – noch offen. Unfall heute 122,33 € (be5786c1), Summen unbekannt (U6); Runde 2, Aufgabe 5 rechnet ein
-festes Profil (nur du, Grundsumme 100.000 €, Progression 350 %), also einen Marktpreis, keine gleiche Leistung – noch offen.
+**Glas** – heute 82,66 € (be5786c1, 180 m²), Umfang unbekannt. Runde 2, Aufgabe 4 (R2-6, seit R2-5; gerechnet am
+07.12.2026 gegen 13:26): Aufpreis, wenn Glas zum Hausrat dazukommt; 180 m², Einfamilienhaus, ohne Selbstbeteiligung.
+
+| Tarif (Rechner) | Hausrat ohne Glas | mit Glas | Aufpreis Glas | Ersparnis gegen 82,66 € | versichert |
+|---|---|---|---|---|---|
+| **HUK24 Basis** (huk24.de), Summe 126.000 € | 74,96 | 113,96 | **39,00** | **43,66 € / 52,8 %** | Gebäude- und Mobiliarverglasungen („Für Einfamilienhaus“) |
+| **DOCURA Cover** (Check24), Summe 117.000 € | 61,15 | 107,61 | **46,46** | **36,20 € / 43,8 %** | Gebäude- und Mobiliarverglasung, Glaskeramik-Kochfeld; ohne Selbstbeteiligung |
+
+- Hausrat und Glas zusammen: DOCURA 107,61 €, HUK24 113,96 € statt 277,62 € bei der Generali (194,96 + 82,66).
+- Den Aufpreis gibt es nur zusammen mit dem jeweiligen Hausrat-Tarif. Beide Rechner hatten beim Einschalten von Glas
+  „Mehrfamilienhaus“ bzw. „Wohnung im Mehrfamilienhaus“ vorbelegt; umgestellt auf Einfamilienhaus.
+- Den Beginn 01.12.2027 nimmt keiner der beiden Rechner vor dem Angebot an; die Preise gelten für den Beginn, den die
+  Rechner selbst annehmen. HUK24: „in den letzten 5 Jahren schadenfrei: ja“ (Annahme wie in Runde 1).
+- HUK24 schreibt „Für ständig bewohnte Wohnungen und Massiv-/Fertighäuser mit hartem Dach“, fragt die Bauart aber nicht
+  ab (Abschnitt 3.5). ADAC: nicht gerechnet (adac.de lädt in der Erweiterung nicht).
+
+**Unfall** – heute 122,33 € (be5786c1), Summen unbekannt (U6). Runde 2, Aufgabe 5 (R2-6; gerechnet am 07.12.2026 gegen
+14:21–14:24) rechnet ein festes Profil: nur du, Grundsumme 100.000 €, Progression 350 % (350.000 € bei Vollinvalidität),
+ohne Unfallrente, Krankenhaustagegeld und Todesfallsumme. Das ist ein **Marktpreis, kein Vergleich gleicher Leistung**;
+die Differenz zu 122,33 € steht nur zur Einordnung da und ist in keiner Summe enthalten.
+
+| Tarif (Rechner) | €/Jahr | Differenz zu 122,33 € | Merkmale |
+|---|---|---|---|
+| **Prokundo Easy** (Check24) | **95,00** | 27,33 € | Note 2,6, günstigster; „Auszahlung je Körperteil: hoch“ |
+| MVK Klassik (Check24) | 100,06 | 22,27 € | Note 2,4; „Auszahlung je Körperteil: niedrig“ |
+| Sachpool Exklusiv L (Check24) | 105,01 | 17,32 € | Note 2,4; „Auszahlung je Körperteil: niedrig“ |
+| **IDEAL Klassik** (Check24) | **107,70** | 14,63 € | Note 1,4, bestbewertet unter den fünf günstigsten |
+| NV UnfallSpar 5.0 (Check24) | 108,29 | 14,04 € | Note 2,4 |
+| BarmeniaDirekt TopDirekt-Schutz (Check24) | 120,67 | 1,66 € | Note 1,1, Preis-Leistungs-Empfehlung von Check24 |
+| InterRisk Balance XXL Plus (Check24) | 193,10 | −70,77 € | Note 1,0 |
+| HUK24 Classic, 100.000 € / 225 % (huk24.de) | 98,00 | 24,33 € | 225.000 € bei Vollinvalidität – weniger als das Profil |
+| HUK24 Classic, 100.000 € / 500 % (huk24.de) | 116,00 | 6,33 € | 500.000 € bei Vollinvalidität – mehr als das Profil |
+| HUK24 Classic, 155.000 € / 225 % (huk24.de) | 151,90 | −29,57 € | 348.750 € bei Vollinvalidität |
+
+- Check24 zeigt 77 Tarife von 95 € bis rund 444 €. HUK24 bietet als Progression nur 0, 225, 500 oder 1.000 % – 350 % ist
+  nicht wählbar, daher drei Ersatzzeilen; Classic PLUS kostet 113,00 € (225 %) bzw. 131,00 € (500 %).
+- **Eingaben:** Beruf „Gärtner/in“ (Check24) bzw. „körperlich, handwerklich tätig“ (HUK24) – die höhere Gefahrengruppe
+  statt Ingenieur, wie im Handover vorgegeben; HUK24 mit Beginn 01.12.2027 und Dynamik 0 % (vorbelegt 3 %), Check24
+  fragt kein Datum ab.
+- **Nicht geprüft:** Gliedertaxe und Wartezeiten (Voreinstellung der Tarife). Gesundheitsfragen wurden nicht gestellt
+  (Check24: bei mehreren Tarifen „Keine Gesundheitsfragen“; HUK24 erst nach dem Angebot, nicht geöffnet). ADAC: nicht
+  gerechnet.
 
 ## 4. Was fehlt für eine belastbare Entscheidung
 
@@ -274,24 +411,25 @@ festes Profil (nur du, Grundsumme 100.000 €, Progression 350 %), also einen Ma
 |---|---|---|
 | Übertragbare SF und regulierte Schäden Mercedes, ohne Sondereinstufung | ob Rechnung A, B oder eine schlechtere SF gilt | Generali, Frage K3 (Mail 2, erbeten bis 18.12.2026) |
 | Laufzeit des Sonderkündigungsrechts Mercedes | Frist 26.12.2026 oder später | Generali, K2; neue Rechnung 2027 (U2) |
-| Übertragbare SF Haftpflicht/Vollkasko Opel ohne Sondereinstufung und Rabattschutz; Schaden 2024 am Vorgängerfahrzeug; Erklärung der Bezugsperson (Vater) | ob Rechnung A (117,45 € weniger) oder B (482,04 € weniger) gilt; bei Schaden sind alle Opel-Preise zu niedrig | Generali, O1–O3 (Mail 2, seit 07.12.2026, ohne Frist) |
-| „Ingenieur“ bei HUK24 | HUK24-Preis Opel (und Mercedes) bei „ja“ niedriger | deine Prüfung: ob dein Abschluss bei HUK24 als Ingenieur zählt; dann neu rechnen |
-| Opel mit Firma als Versicherungsnehmer; Typklassen; Rabattschutz/Schutzbrief/Glas-Regel außer KRAVAG Kompakt im Einzelnen | ob die Runde-2-Preise beim Antrag halten | Tarifdetails, Anfrage beim Anbieter |
+| Übertragbare SF Haftpflicht/Vollkasko Opel ohne Sondereinstufung und Rabattschutz; Schaden 2024 am Vorgängerfahrzeug; Erklärung der Bezugsperson (Vater) | ob Rechnung A (HUK24 40,70 € mehr) oder B (370,96 € weniger) gilt; bei Schaden sind alle Opel-Preise zu niedrig | Generali, O1–O3 (Mail 2, seit 07.12.2026, ohne Frist) |
+| HUK24-Nachrechnung Opel mit „Ingenieur: ja“ (du hast B.Sc. und M.Sc.) und Privatgrundstück | HUK24-Preis Opel (und Mercedes) bei „ja“ laut R2-6 niedriger; um wie viel, ist nicht gerechnet | Handover Aufgabe 6, noch kein Export |
+| Opel: Typklassen (zeigt kein Rechner an); Rabattschutz/Schutzbrief/Glas-Regel außer KRAVAG Kompakt im Einzelnen; Wortlaut des HUK24-Rabattschutzes und Preis ohne ihn; Firma als Versicherungsnehmer bei den Check24-Anbietern | ob die Runde-2-Preise beim Antrag halten; was der Rabattschutz kostet und leistet | Handover Aufgabe 6 (HUK24); Tarifdetails, Anfrage beim Anbieter |
 | Opel über ADAC | dritter Anbieter | adac.de (lädt in der Erweiterung nicht, R2-1) – nur selbst |
 | Opel- und Anhänger-Rechnung 2027 | heutiger Beitrag 2027; ob ein Sonderkündigungsrecht entsteht | Papierpost an die Firma, sonst U3/U4 |
-| Vergleich Anhänger, Wohngebäude, Glas-Aufpreis, Unfall | Ersparnis dieser Sparten | Runde 2, Aufgaben 2–5 (offen) |
+| Wohngebäude: ob ein Anbieter das Haus mit Flüssiggastank auf dem Grundstück und der gemischten Bauart annimmt, und zu welchem Preis; Preis zum 01.05.2027 | ob die Check24-Preise (DOMCURA, VHV) halten | Antragsfragen des Anbieters; HUK-COBURG nur telefonisch (R2-6) |
+| Anhänger: Gesamtwert (1.000 € geschätzt), Versicherungsnehmer | ob 27,92 € bei HUK24 im Antrag hält | HUK24-Antrag; der Rechner fragt Versicherungsnehmer, HSN/TSN und SF nicht ab (R2-6) |
 | Versicherungsschein Bündel: PHV-Deckungssumme, Hausrat-Summe, Schutzbriefleistungen, Unfall-Summen, Kündigungsfrist, Beitrag 2026/27 | gleiche Leistung bei PHV/Hausrat/Unfall; Frist 31.08.2027 | Generali, Mail 2 Punkt 11 (U6) |
 | PV 10,2 kWp und Flüssiggastank bei Interrisk XL; aktuelle HUK-Bedingungen | ob der günstigste PHV-Tarif die Vorgabe wirklich erfüllt | Tarifbedingungen des Anbieters |
-| Unterversicherungsverzicht DOCURA; ob HUK24 Basis das Haus mit Holzständer-Dachgeschoss annimmt | ob die Hausrat-Preise gelten | Tarifdetails; Runde 2, Aufgabe 4 |
+| Ob HUK24 Basis (Hausrat, Glas) das Haus mit Holzständer-Dachgeschoss annimmt | ob die HUK24-Preise für Hausrat und Glas gelten | Anfrage bei HUK24 – der Rechner nennt „Massiv-/Fertighäuser mit hartem Dach“, fragt die Bauart aber nicht ab (R2-6) |
 | ADAC direkt (Mercedes, PHV, Hausrat); Mitgliedsbeiträge 2027 | Variante „alles beim ADAC“ | adac.de (ließ sich nicht öffnen, E0, R2-1) |
 | Ob der Generali-Wohngebäudevertrag nur euer Haus und welche Fläche versichert; VGB | Vergleich Wohngebäude gegen gleiche Leistung | W1, W2, U5 |
 | Ob du Glas und Unfall weiter willst | ob 82,66 + 122,33 € entfallen oder neu zu vergleichen sind | deine Entscheidung |
-| Ergebnisseiten als PDF | Beleg der Preise im Archiv | laut E8 §4 und R2-1 noch nicht in `inbox\` |
+| Ergebnisseiten als PDF | Beleg der Preise im Archiv | laut E8 §4 und R2-6 noch nicht in `inbox\` |
 
 Seit der ersten Fassung erledigt: Opel mit gleicher Leistung gerechnet, Rechnung A bei Check24 und HUK24, Rechnung B bei
-HUK24 (R2-1). Von dir am 07.12.2026 geklärt: Opel-Nutzung überwiegend geschäftlich, auch privat; Opel-Kilometerstand
+HUK24 (R2-1), HUK24 mit der Firma als Versicherungsnehmer (R2-2); Anhänger, Wohngebäude nur Feuer, Glas-Aufpreis und Unfall-Marktpreis (R2-3 bis R2-6). Von dir am 07.12.2026 geklärt: Opel-Nutzung überwiegend geschäftlich, auch privat; Opel-Kilometerstand
 59.857 km (rund 14.340 km/Jahr); Wohnfläche 171 m²; Bauart (Keller/Erdgeschoss massiv, Dachgeschoss Holzständer; „Fachwerkhaus“
-= Haus der Eltern); Kaminofen vorhanden; kein ADAC-Mitglied.
+= Haus der Eltern); Kaminofen vorhanden; kein ADAC-Mitglied; Abschluss B.Sc. und M.Sc. (für die HUK24-Frage „Ingenieur“).
 
 ## 5. Fristen
 
@@ -312,12 +450,16 @@ Aus den Exporten: HUK24-Aktion 25 % (max. 15 €) im ersten Jahr bis 13.12.2026 
 
 **Was du entscheiden musst:** (1) Mercedes bis 26.12.2026: beim Generali-Antrag bleiben (595,56 €, Boni hängen an den
 anderen Verträgen) oder zum 01.01.2027 wechseln – und ob nur Haftpflicht oder Teilkasko, mit oder ohne ADAC-Mitgliedschaft.
-(2) Opel: nach der Antwort auf O1–O3, ob du wechselst – mit gleicher Leistung liegt bei Rechnung A nur HUK24 Classic unter
-dem heutigen Beitrag (117,45 €), Check24 darüber; bei Rechnung B 482,04 € darunter. Dazu, ob du den Rabattschutz behalten
-willst (HUK24 250,27 € bei A, 179,42 € bei B) und ob die Firma Versicherungsnehmer bleiben muss; Wechsel zum 01.01.2028 oder
-bei Erhöhung früher. (3) Privathaftpflicht und Hausrat zum 01.12.2027: welcher Tarif; ob Glas und Unfall bleiben. (4)
-ADAC-Mitgliedschaft für beide Haushalte (208–258 €/Jahr) – für den Opel nicht mehr nötig, da der Schutzbrief als Baustein
-gerechnet ist.
+(2) Opel: nach der Antwort auf O1–O3, ob du wechselst – mit gleicher Leistung und der Firma als Versicherungsnehmer liegt
+bei Rechnung A kein Angebot unter dem heutigen Beitrag (HUK24 Classic 40,70 € mehr, Check24 66,17 € mehr); bei
+Rechnung B liegt HUK24 Classic 370,96 € darunter. Dazu, ob du den Rabattschutz behalten willst (HUK24 276,65 € bei A,
+198,02 € bei B), ob die Firma Versicherungsnehmer bleiben muss (als Privatperson 1.302,79 / 938,20 €) und ob der
+Anhänger mitwechselt (HUK24 27,92 € statt 54,55 €); Wechsel zum 01.01.2028 oder bei Erhöhung früher. (3)
+Privathaftpflicht und Hausrat zum 01.12.2027: welcher Tarif; ob Glas bleibt (Aufpreis 39,00–46,46 € statt 82,66 €) und
+ob Unfall bleibt (Marktpreis 95,00–116,00 € statt 122,33 €, andere Leistung). (4) Wohngebäude: ob du zum 01.05.2027
+wechselst (Kündigung bis 31.01.2027, Frist nicht belegt) – die Check24-Preise stehen unter dem Vorbehalt Flüssiggastank
+und Bauart (Abschnitt 3.7), die Antworten auf W1/W2 fehlen. (5) ADAC-Mitgliedschaft für beide Haushalte
+(208–258 €/Jahr) – für den Opel nicht mehr nötig, da der Schutzbrief als Baustein gerechnet ist.
 
 ## 6. Ausgewertete Exporte und Widersprüche
 
@@ -338,8 +480,13 @@ oder als `vergleich_ergebnisse_runde2_teil2.md`) bekommen die Kürzel R2-2, R2-3
 | E7 | `vergleich_ergebnisse (7).md` | 07.12.2026 10:30 | inhaltsgleich mit E6 |
 | E8 | `vergleich_ergebnisse (8).md` | 07.12.2026 10:39 | HUK24 Hausrat; Bündelzeile um HUK24 ergänzt |
 | R2-1 | `vergleich_ergebnisse_runde2.md` | 07.12.2026 12:55 (Stand in der Datei 12:53) | Runde 2, nur Aufgabe 1: Opel mit Rabattschutz und Schutzbrief, Rechnung A bei Check24 und HUK24, Rechnung B nur HUK24 (Check24 nur bis SF 18, Ersatzlauf SF 18/18), ADAC abgebrochen; Aufgaben 2–5 als offen markiert |
+| R2-2 | `vergleich_ergebnisse_runde2 (1).md` | 07.12.2026 13:04 (Stand in der Datei 12:59) | **Korrektur Opel bei HUK24:** Firma als Versicherungsnehmer – 1.460,94 € (A) und 1.049,28 € (B) statt 1.302,79 / 938,20 € als Privatperson; SELECT-Grundbeiträge neu; Check24: keine Firma als Versicherungsnehmer wählbar, Typklassen nicht angezeigt, Nutzungszweck begründet |
+| R2-3 | `vergleich_ergebnisse_runde2 (2).md` | 07.12.2026 13:07 (Stand 13:06) | Aufgabe 2 begonnen: Check24 ohne Anhänger-Rechner; HUK24 unterbrochen (Erweiterung ausgefallen) |
+| R2-4 | `vergleich_ergebnisse_runde2 (3).md` | 07.12.2026 13:13 (Stand 13:09) | Anhänger bei HUK24 27,92 € (nur Haftpflicht), Teilkasko 43,56 € zur Info; ADAC abgebrochen |
+| R2-5 | `vergleich_ergebnisse_runde2 (4).md` | 07.12.2026 14:20 (Stand 13:26) | Wohngebäude bei Check24 (nur Feuer 171 m², Kontrollzeile 120 m², Paket Feuer/Leitungswasser/Sturm), HUK24 online abgelehnt (Flüssiggastank); Glas-Aufpreis DOCURA 46,46 €, HUK24 39,00 €; DOCURA Cover ohne Glas jetzt 61,15 € |
+| R2-6 | `vergleich_ergebnisse_runde2 (5).md` | 07.12.2026 14:25 (Stand 14:24) | Unfall: Check24 mit 100.000 € / 350 %, HUK24 mit drei Ersatzzeilen (350 % nicht wählbar). Enthält R2-2 bis R2-5 vollständig (bis auf die Statuszeilen); aus R2-1 fehlen nur die HUK24-Eingaben als Privatperson |
 
-Auftrag Runde 2: `chrome_handover_runde2.md`, 07.12.2026 12:57 (Vorgabe für R2-1 und die Aufgaben 2–5).
+Auftrag Runde 2: `chrome_handover_runde2.md`, 07.12.2026 12:57 (Vorgabe für R2-1 bis R2-6, Aufgaben 1–5). Seit 13:11 enthält die Datei zusätzlich Aufgabe 6 (HUK24-Nachrechnung des Opel: „Ingenieur: ja“, Privatgrundstück, Typklassen, Wortlaut des Rabattschutzes, Preis ohne Rabattschutz) – dazu gibt es noch keinen Export.
 
 Zahlen, die in mehreren Dateien der Runde 1 stehen (Mercedes, Teilkasko), sind in allen Dateien gleich; keine
 Preiskorrektur zwischen den Exporten.
@@ -356,13 +503,28 @@ Preiskorrektur zwischen den Exporten.
 - Opel-SF „bestätigt“ (E8 §5): R2-1 nennt die SF nicht mehr bestätigt; bestätigt hat die Generali bisher keine (O1–O3).
 - KRAVAG Kompakt ohne Bausteine 1.179,90 € (E8) gegen 1.141,57 € (R2-1): verschiedene Eingaben (VK-SF 16, 16.000 km, Schaden
   2024 gegen SF 15, 15.000 km, kein Schaden) – kein Widerspruch.
+- Opel bei HUK24 1.302,79 / 938,20 € (R2-1) gegen 1.460,94 / 1.049,28 € (R2-2 bis R2-6): verschiedene
+  Versicherungsnehmer (Privatperson gegen Firma). Nach der Vorgabe und dem heutigen Vertrag gilt die Firma. Die zweite
+  Fassung dieser Übersicht nannte die Privatperson-Preise als Ergebnis – korrigiert.
+- Opel-Versicherungsnehmer bei HUK24: die Firma ist wählbar (R2-2); in R2-1 war „Privatperson, selbstständig“ eingegeben.
+- DOCURA Cover ohne Glas 60,07 € (E8, 09:25) gegen 61,15 € (R2-5/R2-6, gegen 13:26): laut den Exporten gleiche
+  Eingaben (180 m², 117.000 €, ohne Selbstbeteiligung, ohne Fahrrad/Elementar); in Runde 2 ist zusätzlich die Gebäudeart
+  „Einfamilienhaus“ gesetzt. Den Grund der Abweichung nennt kein Export; nach der Regel gilt der jüngere Wert (61,15 €).
 
 **Offen:**
 - Schaden 2024: Runde 1 als regulierter Schaden „Juni 2024“ eingegeben (E8 §6), Runde 2 „keine“ (R2-1) – beides laut
   jeweiliger Vorgabe; was stimmt, sagt erst O2.
-- Ingenieur (HUK24): Handover Runde 2 „ja“, eingegeben „nein“ (E0, R2-1).
-- Opel-Versicherungsnehmer: Vertrag und Vorgabe die Firma; Check24 „Selbstständige/r“ (E8 §6, R2-1), HUK24 „Privatperson,
-  selbstständig“ (R2-1), E8 §3e „VN Firma“.
+- Ingenieur (HUK24): eingegeben „nein“ (E0, R2-1, R2-6). Du hast B.Sc. und M.Sc. (von dir am 07.12.2026 genannt);
+  HUK24 fragt nach Dipl.-Ing., B./M. Eng. oder B./M. Sc. Die Nachrechnung mit „ja“ steht aus (Handover Aufgabe 6).
+- Opel-Versicherungsnehmer bei Check24: nur der Berufsstatus „Selbstständige/r“ ist wählbar (R2-6); Vertrag und
+  Vorgabe nennen die Firma – die Check24-Preise sind nicht mit der Firma als Versicherungsnehmer gerechnet.
 - Opel-Nutzung: Vertrag „Eigenverwendung“; Rechner „Warenauslieferung (unentgeltlich) nur für eigene Zwecke“ (Check24) bzw.
   „überwiegend geschäftlich“ (HUK24); laut dir überwiegend geschäftlich, auch privat.
 - Hausrat-Summe: Check24 117.000 €, HUK24 126.000 € – unterschiedliche Grundlage, die Preise sind nicht direkt vergleichbar.
+- Wohngebäude, Flüssiggastank auf dem Grundstück: HUK24 lehnt das Haus deswegen online ab (R2-5), Check24 fragt nicht
+  danach; ob DOMCURA oder VHV das Haus damit annehmen und zu welchem Preis, steht in keinem Export.
+- Wohngebäude, Bauart: bei Check24 „Andere Bauweise (z. B. Holzhaus, Fachwerk etc.)“ wegen des Hilfetexts zur
+  gemischten Bauweise (R2-5); wie ein Anbieter Keller/Erdgeschoss massiv und Dachgeschoss Holzständer einstuft, ist offen.
+- Unfall: die Progression 350 % aus dem Handover ist bei HUK24 nicht wählbar (nur 0, 225, 500, 1.000 %; R2-6).
+- Handover Aufgabe 6 (HUK24-Nachrechnung Opel mit „Ingenieur: ja“, Privatgrundstück, Wortlaut und Preis des
+  Rabattschutzes): noch kein Export.
