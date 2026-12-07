@@ -48,51 +48,12 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
 - [ ] Unterschriebene Fassung des Wechselantrags / Bestätigung des Versicherungsnehmerwechsels (Nachtrag).
 - [ ] Mail-Anhang „2026-03-09_VSNR_010.062.101.346.pdf“ (Mail 40017) – vermutlich dieselbe Rechnung wie 7e9b5cd4.
 
-## Entwurf: Mail an die DVAG (04.12.2026, noch nicht verschickt)
+## Entwurf: Mail an die DVAG
 
-An den DVAG-Vermittler (Adresse wie in `versicherung/generali_kfz`). Antwort und Unterlagen ins Archiv
-(`inbox\`), dann diese Akte nachziehen.
-
-```text
-Betreff: Meine Generali-Verträge – Wohngebäude/PV, Haftpflicht, Kfz DA-X 1818 und DA-V 200
-
-Hallo Herr Vogler,
-
-zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346) und meinem Generali-Bündel mit
-Privathaftpflicht (560-PK-010117344306) sowie zu meinen beiden Kfz-Verträgen habe ich ein paar Fragen. Ich möchte keine neuen Verträge oder
-Sparten, sondern nur, dass die bestehenden stimmen. Bitte klären Sie das mit der Generali und antworten
-Sie mir schriftlich.
-
-1. Welches Haus: Auf dem Grundstück Groß-Umstädter Str. 20 stehen zwei Wohnhäuser, unseres und das meiner
-   Eltern; für das Haus meiner Eltern läuft ein eigener Feuervertrag (560-PK-010062083719). Bitte
-   bestätigen Sie, dass mein Vertrag nur unser Haus versichert und der meiner Eltern nur deren Haus.
-2. Wohnfläche: Mein Vertrag rechnet mit 120 qm, meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie,
-   ob die Angaben in beiden Verträgen zusammenpassen.
-3. PV-Anlage: Auf unserem Haus ist seit 09.09.2024 eine Photovoltaikanlage mit 10,2 kWp in Betrieb, die
-   ins Netz einspeist. Bitte melden Sie sie der Generali, falls das noch nicht geschehen ist. Mir geht es
-   nur um Schäden, die durch die Anlage entstehen, nicht um Schäden an der Anlage selbst:
-   a) Ist ein Brand an unserem Haus, den ein Defekt der Anlage auslöst, in der Wohngebäudeversicherung
-      gedeckt?
-   b) Sind Schäden, die die Anlage Dritten zufügt, über meine Privathaftpflicht gedeckt, auch mit der
-      Einspeisung ins Netz?
-4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein mit den Versicherungsbedingungen
-   (VGB) und die Bestätigung des Versicherungsnehmerwechsels auf mich (beantragt zum 01.04.2024).
-5. Zahlung: Mein Vertrag und der meiner Eltern werden über dasselbe ältere Mandat von einem Konto bei der
-   Raiffeisen-Volksbank Miltenberg eingezogen. Den Beitrag für meinen Vertrag möchte ich künftig von
-   meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern
-   bleibt, wie er ist.
-6. Mercedes A 150, DA-X 1818 (560-K-984367840): Bitte schicken Sie mir das verbindliche Angebot für die
-   Kfz-Haftpflicht ab 01.01.2027 mit dem endgültigen Jahresbeitrag – nur Haftpflicht, ohne Teil- oder
-   Vollkasko. Ihr Antrag vom 30.11.2026 (Vorschlag
-   VJUZGLWG3, 595,56 €/Jahr, 6.000 km) nennt noch SF 4 und Regionalklasse R6; laut Rechnung vom 26.11.2026
-   gelten ab 2027 SF 5 und R7. Wie hoch ist der Beitrag mit diesen Werten? Ich brauche die Antwort vor dem
-   26.12.2026, weil bis dahin mein Sonderkündigungsrecht wegen der Beitragserhöhung läuft.
-7. Opel Vivaro, DA-V 200 (Staudengärtnerei): Der Kilometerstand am [Datum] beträgt [km-Stand] km. Bitte
-   melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung (15.000 km/Jahr) passt.
-
-Vielen Dank und viele Grüße
-[Name]
-```
+Der Entwurf steht seit 07.12.2026 nur noch in
+[generali_offene_fragen.md](../../../uebersichten/versicherung/generali_offene_fragen.md), Abschnitt „Mails zum Kopieren“,
+Mail 1 (noch nicht verschickt). Der frühere Punkt 6 (verbindliches Angebot Mercedes) ist entfallen. Antwort und
+Unterlagen ins Archiv (`inbox\`), dann diese Akte nachziehen.
 
 ## Dokumente dieser Akte
 

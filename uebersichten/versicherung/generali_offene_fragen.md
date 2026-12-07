@@ -1,6 +1,6 @@
 # Offene Fragen an Generali und DVAG – alle Verträge
 
-Stand: 05.12.2026. Arbeitsliste für dich, noch kein Brief. Grundlage: die Akten (Verweise am Ende), Begleitdateien der
+Stand: 07.12.2026. Arbeitsliste für dich; die Mails zum Kopieren stehen am Ende. Grundlage: die Akten (Verweise am Ende), Begleitdateien der
 Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: alle Verträge vom Vermittler wegwechseln.
 „Wechsel?“ sagt je Frage, ob sie die Wechselabsicht erkennen lässt. Vorspann für jede Anfrage (aus dem DVAG-Entwurf):
 „Ich möchte keine neuen Verträge oder Sparten, sondern nur, dass die bestehenden stimmen.“
@@ -9,9 +9,9 @@ Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: a
 
 | Frist | Was | Vertrag | Fragen |
 |---|---|---|---|
-| **26.12.2026** | Sonderkündigung wegen Beitragserhöhung muss eingegangen sein (750d9d41 S. 3); Antworten vorher nötig | Mercedes DA-X 1818 | K1–K3 |
+| **26.12.2026** | Sonderkündigung wegen Beitragserhöhung muss eingegangen sein (750d9d41 S. 3); Antworten vorher nötig | Mercedes DA-X 1818 | K2, K3 |
 | ca. Ende 12/2026 | Nur falls die Rechnungen 2027 erhöhen: je 1 Monat ab Zugang (Wortlaut der Rechnungen 2026 a40b7562, c8387c28). Rechnungen suchst du | Opel DA-V 200, Anhänger DA-Q 1233 | U3, U4, O1–O3 |
-| 18.01.2027 | Link zum Antrag VJUZGLWG3 läuft ab (e633972e) | Mercedes DA-X 1818 | K1 |
+| 18.01.2027 | Link zum Antrag VJUZGLWG3 läuft ab (e633972e) | Mercedes DA-X 1818 | – (K1 entfällt) |
 | 31.01.2027 | Eingang einer ordentlichen Kündigung zum 01.05.2027, falls 3 Monate gelten [allgemein, nicht belegt: VGB fehlen] | Wohngebäude | U5 |
 | 01.07.2027 | Ablehnung der Dynamikerhöhung (d390f109); Werte vorher kennen | Wunschpolice | L1–L7 |
 | 31.08.2027 | Kündigung zum 01.12.2027, falls 3 Monate [allgemein, nicht belegt] | Bündel 560-PK-010117344306 | U6 |
@@ -19,18 +19,12 @@ Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: a
 
 ## Kfz Mercedes A 150, DA-X 1818 (560-K-984367840)
 
-**K1** (DVAG-Entwurf Punkt 6, Wortlaut dort) – an: Vermittler. „Mercedes A 150, DA-X 1818 (560-K-984367840): Bitte
-schicken Sie mir das verbindliche Angebot für die Kfz-Haftpflicht ab 01.01.2027 mit dem endgültigen Jahresbeitrag – nur
-Haftpflicht, ohne Teil- oder Vollkasko. Ihr Antrag vom 30.11.2026 (Vorschlag VJUZGLWG3, 595,56 €/Jahr, 6.000 km) nennt
-noch SF 4 und Regionalklasse R6; laut Rechnung vom 26.11.2026 gelten ab 2027 SF 5 und R7. Wie hoch ist der Beitrag mit
-diesen Werten? Ich brauche die Antwort vor dem 26.12.2026, weil bis dahin mein Sonderkündigungsrecht wegen der
-Beitragserhöhung läuft.“
-Beleg: e633972e, 750d9d41. Warum: Ohne endgültigen Beitrag 2027 kannst du nicht vergleichen. Wechsel? Ja (Sonderkündigungsrecht genannt).
-Aus dem Chat vom 30.11.2026: Der Vermittler schrieb per WhatsApp, SF 5 werde 2027 „automatisch umgestellt“ (Akte
-generali_kfz). R6 statt R7 wolltest du damals nicht ansprechen, sondern dich erst beschweren, wenn es teurer wird. Wenn
-das noch gilt, lass den Halbsatz „und Regionalklasse R6 … R7“ weg und frag nur nach dem Beitrag mit SF 5.
+**K1** – entfällt (deine Entscheidung vom 07.12.2026): Der Antrag vom 30.11.2026 (Vorschlag VJUZGLWG3, 595,56 €/Jahr,
+6.000 km, nur Haftpflicht) ist dir verbindlich genug. Er nennt SF 4 und R6, die Rechnung vom 26.11.2026 für 2027 SF 5
+und R7 (e633972e, 750d9d41); laut Vermittler wird SF 5 „automatisch umgestellt“ (WhatsApp, Akte generali_kfz).
+Vergleichswert bleibt 595,56 €.
 
-**K2** – an: Generali direkt, schriftlich. „Ihr Nachtrag vom 01.12.2026 sagt, ich könne die Beitragsrechnung vom
+**K2** (07.12.2026: fragen) – an: Generali direkt, schriftlich. „Ihr Nachtrag vom 01.12.2026 sagt, ich könne die Beitragsrechnung vom
 26.11.2026 vernichten, eine neue folge. Bitte bestätigen Sie mir, bis wann mein Kündigungsrecht wegen der
 Beitragserhöhung zum 01.01.2027 läuft: weiter bis 26.12.2026 oder einen Monat nach Zugang der neuen Rechnung?“
 Beleg: 1dfc5805 S. 1, 750d9d41 S. 3–4. Warum: Die Rechnung, die das Fenster auslöst, ist laut Generali überholt; sicherer
@@ -43,17 +37,15 @@ Beleg: 1dfc5805 („nur die schadenfreie Zeit … ohne diese Sondereinstufung“
 (750d9d41, e633972e); SF 1 im Jahr 2023 (fac8753a) deutet auf einen Haftpflichtschaden 2022. Warum: Nur diese Zahl gilt
 bei einem neuen Versicherer; die Rechnungs-SF kann höher sein. Wechsel? Ja.
 
-**K4** – an: Generali direkt. „Sie haben mir am 01.12.2026 zwei Nachträge geschickt: einen mit Änderung der Fahrleistung
+**K4** (07.12.2026: fragen, es gelten die 901,81 €) – an: Generali direkt. „Sie haben mir am 01.12.2026 zwei Nachträge geschickt: einen mit Änderung der Fahrleistung
 rückwirkend ab 01.01.2026 und 901,81 € Guthaben, einen ab 02.12.2026 mit 72,65 €. Bitte bestätigen Sie, dass der erste
 gilt und 901,81 € erstattet werden.“
 Beleg: 7aea7d61, 1dfc5805; Vermittler sagte, das 72,65-€-Schreiben sei zu ignorieren (nur mündlich). Warum: Die Differenz
 sind 829,16 €; die Gutschrift ist auf dem Konto noch nicht belegt. Wechsel? Nein.
 
-**K5** – an: Generali direkt. „Bitte prüfen Sie, ob die Neueinstufung vom 23.05.2025 (Nachbelastung 706,29 €) auch für
-2025 zurückgenommen werden kann. Meine Fahrleistung lag zwischen dem 19.03.2024 (104.438 km) und dem 27.11.2026
-(117.894 km) bei rund 5.000 km im Jahr.“
-Beleg: db9bbb6e, 8e6b0cab; laut Vermittler wird 2025 nicht korrigiert (Akte generali_kfz). Warum: bis zu 706,29 € zurück.
-Wechsel? Nein.
+**K5** – nicht fragen (deine Entscheidung vom 07.12.2026). Zur Sache: Neueinstufung vom 23.05.2025 mit 706,29 €
+Nachbelastung; Fahrleistung zwischen 19.03.2024 (104.438 km) und 27.11.2026 (117.894 km) rund 5.000 km im Jahr
+(db9bbb6e, 8e6b0cab). Laut Vermittler wird 2025 nicht korrigiert (Akte generali_kfz).
 
 ## Kfz Opel Zafira Life, DA-V 200 (560-K-239348950, VN Firma Staudengärtnerei)
 
@@ -79,9 +71,9 @@ Warum: Ohne seine Erklärung kein Rabatt beim neuen Versicherer. Wechsel? Ja.
 **O4** (DVAG-Entwurf Punkt 7, an: Vermittler) – „Opel Vivaro, DA-V 200 (Staudengärtnerei): Der Kilometerstand am
 [Datum] beträgt [km-Stand] km. Bitte melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung
 (15.000 km/Jahr) passt.“
-Beleg: d17d11c4 (15.000 km/Jahr). Warum: Du wolltest am 04.12.2026 ausdrücklich „die km für den Opel melden“. Das steht
-gegen „Opel Fahrleistung“ unter „Nicht fragen“ (≈ 15.700 km/Jahr, Nachbeitrag oder Vertragsstrafe möglich) –
-**entscheide vor dem Versand**: melden wie gewollt, oder Punkt 7 aus der DVAG-Mail streichen. Wechsel? Nein.
+Beleg: d17d11c4 (15.000 km/Jahr). Warum: Du wolltest am 04.12.2026 ausdrücklich „die km für den Opel melden“. Die
+Hochrechnung ≈ 15.700 km/Jahr belegt keine Überschreitung (siehe „Nicht fragen“: das Frühjahr liegt zweimal im
+Zeitraum). Steht als Punkt 8 in Mail 1 – **entscheide vor dem Versand**, ob er drin bleibt. Wechsel? Nein.
 
 ## Kfz-Haftpflicht Anhänger DA-Q 1233 (560-K-230570759, VN Firma)
 
@@ -89,7 +81,7 @@ Keine Frage; nur Unterlagen (U4).
 
 ## Wohngebäude, nur Feuer (560-PK-010062101346)
 
-Punkte 1–5 des DVAG-Entwurfs (an: Vermittler, Wortlaut in `akten/versicherung/generali_wohngebaeude/notizen.md`):
+Punkte 1–5 des DVAG-Entwurfs (an: Vermittler, voller Wortlaut unten in Mail 1):
 
 **W1** (Punkt 1, Welches Haus): „… Bitte bestätigen Sie, dass mein Vertrag nur unser Haus versichert und der meiner
 Eltern nur deren Haus.“ Beleg: 7e9b5cd4, 1837f96c, ca8390f6. Warum: Welche Gebäude welcher Vertrag deckt, steht in keinem
@@ -103,7 +95,7 @@ Mehrkosten fragen“, siehe „Nicht fragen“. Wechsel? Nein.
 ist. … a) Ist ein Brand an unserem Haus, den ein Defekt der Anlage auslöst, in der Wohngebäudeversicherung gedeckt?
 b) Sind Schäden, die die Anlage Dritten zufügt, über meine Privathaftpflicht gedeckt, auch mit der Einspeisung ins Netz?“
 Beleg: 37a5bb66 (Wechselformular nennt Photovoltaik). Warum: Deckung für Brand durch die Anlage und Haftung unklar.
-**Achtung:** der Satz „Bitte melden Sie sie“ kann Mehrbeitrag auslösen (siehe „Nicht fragen“). Wechsel? Nein.
+Deine Entscheidung vom 07.12.2026: melden („ruhig melden“); ein Mehrbeitrag ist möglich. Wechsel? Nein.
 
 **W4** (Punkt 4, Unterlagen) → U5.
 
@@ -231,10 +223,12 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 
 - **Wohnfläche:** Wohngebäude 120 qm, Hausrat/Glas 180 qm, KfW nach Sanierung 160 m² (7e9b5cd4, be5786c1, d620f4d4). Eine
   Prüfung kann Unterversicherung oder Nachbeitrag im Wohngebäude ergeben. Steht trotzdem als W2 (DVAG-Entwurf Punkt 2).
-- **PV melden:** W3 bittet, die Anlage zu melden; das kann den Beitrag erhöhen. Die Deckungsfragen a/b gehen auch ohne.
-- **Opel Fahrleistung:** ≈ 15.700 km/Jahr (35.500 km am 27.03.2025, 55.600 km am 09.07.2026) gegen vereinbarte höchstens
-  15.000 km (d17d11c4, 192fdf60). Eine Meldung kann einen Nachbeitrag auslösen. Der DVAG-Entwurf Punkt 7 meldet genau
-  das („Kilometerstand … prüfen, ob die vereinbarte Fahrleistung passt“); deshalb steht er hier und nicht als Frage.
+- **Opel Fahrleistung:** ≈ 15.700 km/Jahr ist eine Hochrechnung aus 20.100 km in 469 Tagen (35.500 km am 27.03.2025,
+  55.600 km am 09.07.2026; d17d11c4, 192fdf60). Der Zeitraum enthält das Frühjahr zweimal, Herbst und Winter nur
+  einmal; bei saisonaler Nutzung (deine Angabe vom 07.12.2026) liegt die echte Jahresleistung darunter. Eine
+  Überschreitung der vereinbarten 15.000 km ist damit **nicht belegt**. Klären würde es ein Kilometerstand rund um
+  den 27.03.2026 oder zum Jahresende. Eine Meldung (O4) kann trotzdem eine Neuberechnung auslösen, wenn der Stand
+  mehr als 15.000 km im Jahr ergibt.
   Dazu: Der Antrag nennt „aktueller Km-Stand: 999“, nicht 35.500 km (bbfd1b60). Er droht bei unrichtigen Angaben
   oder fehlender Änderungsanzeige (Fahrleistung, Fahrerkreis, Fahreralter, Nutzung) neben der Berichtigung eine
   **Vertragsstrafe** in Höhe eines Jahresbeitrags, wenn der Verstoß schuldhaft war (bbfd1b60). Beim Opel wären das etwa
@@ -261,5 +255,140 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - Akten: `akten/versicherung/generali_kfz`, `generali_kfz_staudengaertnerei`, `generali_kfz_anhaenger`,
   `aachenmuenchener_kfz`, `generali_wohngebaeude`, `generali_hausrat_haftpflicht_unfall`, `generali_riester`,
   `generali_wunschpolice_rente`; `akten/fahrzeug/opel_zafira_life_da_v_200`, `akten/arbeit/staudengaertnerei`.
-- Entwürfe (noch nicht verschickt): Mail an die DVAG, 7 Punkte – `akten/versicherung/generali_wohngebaeude/notizen.md`;
-  Anfrage zur Riester-Kündigung – `akten/versicherung/generali_riester/notizen.md`.
+- Die Mail an die DVAG steht jetzt unten (Mail 1). Der Riester-Brief mit Briefkopf für ein Einschreiben steht in
+  `akten/versicherung/generali_riester/notizen.md` (gleiche Fragen wie in Mail 3).
+
+## Mails zum Kopieren (Stand 07.12.2026, noch nicht verschickt)
+
+Drei Empfänger, deshalb drei Mails: der Vermittler, die Generali Deutschland Versicherung AG (Kfz und Bündel) und die
+Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice). In den Blöcken steht jeder Absatz in einer Zeile,
+damit beim Einfügen keine Umbrüche stören.
+
+Vor dem Versand:
+- `[Vorname Name]` ersetzen; in Mail 1 Punkt 8 Datum und Kilometerstand eintragen.
+- Mail 1: Punkt 2 (Wohnfläche) und Punkt 8 (Opel-Kilometerstand) können Mehrbeitrag auslösen. Beide stehen auf deinen
+  Wunsch vom 04.12.2026 drin; wer sie nicht will, löscht den Punkt. Punkt 3 meldet die PV-Anlage (entschieden 07.12.2026).
+- Empfängeradressen stehen nicht hier (keine Mailadressen im Repo): Vermittler wie in der Akte `generali_kfz`, Generali
+  laut letzter Rechnung oder über das Kundenportal.
+- Nicht enthalten: K1 und K5 (deine Entscheidung), die Rechnungen 2027 für Opel und Anhänger (erst selbst suchen), U9
+  (nur falls Mail 1 Punkt 6 „ja“ ergibt).
+- Mail 2 eilt wegen des 26.12.2026.
+
+### Mail 1 – an den Vermittler (DVAG)
+
+```text
+Betreff: Meine Generali-Verträge – Wohngebäude/PV, Unterlagen, Betriebshaftpflicht
+
+Hallo Herr Vogler,
+
+zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346), meinem Generali-Bündel mit Privathaftpflicht (560-PK-010117344306) und zur Staudengärtnerei habe ich ein paar Fragen. Ich möchte keine neuen Verträge oder Sparten, sondern nur, dass die bestehenden stimmen. Bitte klären Sie das mit der Generali und antworten Sie mir schriftlich.
+
+1. Welches Haus: Auf dem Grundstück Groß-Umstädter Str. 20 stehen zwei Wohnhäuser, unseres und das meiner Eltern; für das Haus meiner Eltern läuft ein eigener Feuervertrag (560-PK-010062083719). Bitte bestätigen Sie, dass mein Vertrag nur unser Haus versichert und der meiner Eltern nur deren Haus.
+
+2. Wohnfläche: Mein Vertrag rechnet mit 120 qm, meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie, ob die Angaben in beiden Verträgen zusammenpassen.
+
+3. PV-Anlage: Auf unserem Haus ist seit 09.09.2024 eine Photovoltaikanlage mit 10,2 kWp in Betrieb, die ins Netz einspeist. Bitte melden Sie sie der Generali, falls das noch nicht geschehen ist. Mir geht es nur um Schäden, die durch die Anlage entstehen, nicht um Schäden an der Anlage selbst:
+   a) Ist ein Brand an unserem Haus, den ein Defekt der Anlage auslöst, in der Wohngebäudeversicherung gedeckt?
+   b) Sind Schäden, die die Anlage Dritten zufügt, über meine Privathaftpflicht gedeckt, auch mit der Einspeisung ins Netz?
+
+4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein der Wohngebäudeversicherung mit Beginn, Laufzeit, Kündigungsfrist und den Versicherungsbedingungen (VGB) sowie die Bestätigung des Versicherungsnehmerwechsels auf mich (beantragt zum 01.04.2024).
+
+5. Zahlung: Mein Vertrag und der meiner Eltern werden über dasselbe ältere Mandat von einem Konto bei der Raiffeisen-Volksbank Miltenberg eingezogen. Den Beitrag für meinen Vertrag möchte ich künftig von meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern bleibt, wie er ist.
+
+6. Betriebshaftpflicht: Besteht für meine Staudengärtnerei (ich bin seit 01.09.2023 Inhaber) eine Betriebshaftpflicht bei der Generali oder über Sie vermittelt? Ich möchte keinen neuen Vertrag, sondern nur wissen, ob einer besteht; falls ja, schicken Sie mir bitte Versicherungsschein und letzte Beitragsrechnung.
+
+7. Übersicht: Bitte schicken Sie mir eine aktuelle Übersicht aller Verträge, bei denen ich oder die Staudengärtnerei Versicherungsnehmer ist.
+
+8. Opel Zafira Life, DA-V 200 (Staudengärtnerei, 560-K-239348950): Der Kilometerstand am [Datum] beträgt [km-Stand] km. Bitte melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung (15.000 km/Jahr) passt.
+
+Vielen Dank und viele Grüße
+[Vorname Name]
+```
+
+### Mail 2 – an die Generali Deutschland Versicherung AG (Kfz und Bündel)
+
+```text
+Betreff: Fragen zu meinen Verträgen 560-K-984367840, 560-K-239348950, 560-K-230570759 und 560-PK-010117344306
+
+Sehr geehrte Damen und Herren,
+
+zu meinen Verträgen habe ich die folgenden Fragen und bitte um schriftliche Antwort. Die Antworten zum Mercedes (Punkte 1 bis 3) brauche ich bis zum 18.12.2026.
+
+Kfz-Haftpflicht Mercedes A 150, DA-X 1818 (560-K-984367840)
+
+1. Ihr Nachtrag vom 01.12.2026 sagt, ich könne die Beitragsrechnung vom 26.11.2026 vernichten, eine neue folge. Bitte bestätigen Sie mir, bis wann mein Kündigungsrecht wegen der Beitragserhöhung zum 01.01.2027 läuft: weiter bis 26.12.2026 oder einen Monat nach Zugang der neuen Rechnung?
+
+2. Bitte teilen Sie mir mit, welche schadenfreien Jahre und welche regulierten Schäden der letzten fünf Jahre Sie für diesen Vertrag einem nachfolgenden Versicherer zum 01.01.2027 bestätigen würden – ohne die Sondereinstufung.
+
+3. Sie haben mir am 01.12.2026 zwei Nachträge geschickt: einen mit Änderung der Fahrleistung rückwirkend ab 01.01.2026 und 901,81 € Guthaben, einen ab 02.12.2026 mit 72,65 €. Bitte bestätigen Sie, dass der erste gilt und 901,81 € erstattet werden.
+
+4. Bitte schicken Sie mir die angekündigte neue Beitragsrechnung für 2027 und Kopien der Beitragsrechnungen 2022 und 2023.
+
+Kfz-Versicherung Opel Zafira Life, DA-V 200 (560-K-239348950, Versicherungsnehmer Staudengärtnerei)
+
+5. Welche schadenfreien Jahre in der Haftpflicht und in der Vollkasko und welche regulierten Schäden würden Sie einem nachfolgenden Versicherer für diesen Vertrag bestätigen – ohne Sondereinstufung und ohne die Wirkung des Rabattschutzes?
+
+6. Ist für den Vorvertrag 560-K-228708280 (Ford Transit DA-B 1089) im Versicherungsjahr 2024 ein Haftpflichtschaden gemeldet? Die Haftpflicht wurde zum 01.01.2025 nicht hochgestuft (32 schadenfreie Jahre), die Vollkasko schon (33).
+
+7. Laut Versicherungsschein kann nur die Bezugsperson über den Schadenfreiheitsrabatt verfügen. Welche Erklärung brauchen Sie von ihr, damit Sie die schadenfreie Zeit einem nachfolgenden Versicherer bestätigen, und an wen stellen Sie die Bestätigung aus?
+
+8. Bitte schicken Sie mir die Versicherungsbedingungen (AKB) zu diesem Vertrag.
+
+Kfz-Haftpflicht Anhänger, DA-Q 1233 (560-K-230570759, Versicherungsnehmer Staudengärtnerei)
+
+9. Bitte schicken Sie mir die Seiten 2 bis 5 der Beitragsrechnung 2025 und die Versicherungsbedingungen (AKB).
+
+Privathaftpflicht, Hausrat, Glas, Unfall (560-PK-010117344306)
+
+10. Bitte bestätigen Sie, dass meine Ehefrau in meiner Privathaftpflicht mitversichert ist.
+
+11. Bitte schicken Sie mir den Versicherungsschein mit Beginn, Laufzeit, Kündigungsfrist und den Summen je Sparte (Hausrat-Versicherungssumme, Haftpflicht-Deckungssumme, Unfall: Grundsumme, Progression, Unfallrente, Todesfallsumme), die Bedingungen aller vier Sparten, die Rechnung oder den Nachtrag zur Lastschrift vom 03.02.2025 (461,29 €) und die Beitragsrechnung 2026/2027.
+
+Mit freundlichen Grüßen
+[Vorname Name]
+```
+
+### Mail 3 – an die Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice)
+
+```text
+Betreff: Fragen zu meinen Verträgen 4.9 435 686.96 (RiesterRente Strategie Plus) und 4.5 780 907.92 (Wunschpolice)
+
+Sehr geehrte Damen und Herren,
+
+zu meinen beiden Verträgen habe ich die folgenden Fragen. Bitte antworten Sie mir schriftlich bis zum 08.01.2027.
+
+RiesterRente Strategie Plus, Vertragsnummer 4.9 435 686.96
+
+Im Februar 2023 habe ich diesen Vertrag schriftlich gekündigt; die Kündigung wurde am 27.02.2023 über Ihren Vermittler (DVAG) eingereicht, der mir am 17.03.2023 den Eingang bei Ihnen bestätigt hat. Eine Bestätigung oder Abrechnung von Ihnen habe ich nicht erhalten; Ihre Jahresmitteilungen behandeln den Vertrag weiter als laufend. Bitte teilen Sie mir mit:
+
+1. wie Sie meine Kündigung vom Februar 2023 bearbeitet haben und wie der Vertrag heute geführt wird (gekündigt, beitragsfrei gestellt oder mit Beitragsrückstand);
+
+2. den aktuellen Auszahlungsbetrag bei Kündigung, aufgeschlüsselt nach Altersvorsorgevermögen, Abzügen und der Rückforderung von Zulagen und Steuervorteilen bei schädlicher Verwendung;
+
+3. welcher Betrag bei einer Übertragung des Guthabens auf einen anderen zertifizierten Altersvorsorgevertrag übertragen würde und welche Kosten dabei anfallen.
+
+Bis zu meiner Entscheidung bitte ich, keine Beiträge einzuziehen; der Vertrag soll bis dahin beitragsfrei geführt werden.
+
+4. Bitte schicken Sie mir die Allgemeinen Versicherungsbedingungen (Tarif 6RG), die Jahresmitteilungen und Bescheinigungen nach § 92 EStG für 2023 und 2024, eine Kopie meiner Kündigung vom Februar 2023 mit Ihrer Antwort darauf und Ihre Antwort auf meine Bitte um Beitragsfreistellung vom 26.04.2022.
+
+Wunschpolice mit Erwerbsunfähigkeits-Zusatzversicherung, Vertragsnummer 4.5 780 907.92
+
+5. Bitte nennen Sie mir zum nächsten Stichtag den Rückkaufswert, die Leistungen bei Beitragsfreistellung und was bei Beitragsfreistellung oder Kündigung mit der Erwerbsunfähigkeits-Zusatzversicherung geschieht (EU-Rente und Beitragsbefreiung).
+
+6. Kann ich nur die Erwerbsunfähigkeits-Zusatzversicherung kündigen und die Hauptversicherung weiterführen? Wenn ja: Welcher Betrag wird zum nächstmöglichen Termin ausgezahlt, und läuft die Hauptversicherung dann mit ihrem bisherigen Beitrag (derzeit 8,93 € im Monat) und der Beitragsgarantie weiter?
+
+7. Zu welchem Termin wird eine Kündigung oder eine Beitragsfreistellung wirksam, wenn sie Ihnen heute zugeht, und bis wann muss sie jeweils bei Ihnen eingegangen sein?
+
+8. Bitte schlüsseln Sie den Auszahlungsbetrag bei Kündigung zum nächstmöglichen Termin auf: Hauptversicherung, Erwerbsunfähigkeits-Zusatzversicherung und alle Abzüge.
+
+9. Wie hoch sind die steuerpflichtigen Kapitalerträge in diesem Auszahlungsbetrag, und welche Steuern behalten Sie ein? Bitte nennen Sie dazu die Summe der bisher gezahlten Beiträge, getrennt nach Hauptversicherung und Zusatzversicherung.
+
+10. Ihr Schreiben vom April 2026 nennt bei Beitragsfreistellung zum 01.04.2026 eine garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 €, der Anhang „Garantiewerte“ für alle Termine bis 31.05.2039 dagegen 0,00 €. Welcher Wert gilt?
+
+11. Wenn ich eine Dynamikerhöhung ablehne: Bleibt mein Recht auf spätere Erhöhungen bestehen, und nach wie vielen Ablehnungen erlischt es? Bis zu welchem Jahr läuft der Dynamikplan?
+
+12. Bitte schicken Sie mir die Bedingungen AVB GRB 03.11, DYNB GRB 03.11 und EUZVB 03.11 (Tarif GRBMYRD), die Dynamiknachträge und Wertmitteilungen der Jahre 2013, 2014, 2016 bis 2018, 2020 und 2023 bis 2025 sowie den Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je Jahr).
+
+Mit freundlichen Grüßen
+[Vorname Name]
+```
