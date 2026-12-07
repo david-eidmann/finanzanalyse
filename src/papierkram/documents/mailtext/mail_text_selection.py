@@ -1,13 +1,17 @@
 """Which mails of the index are selected (seeds) for 'dokumente mailtexte': rule 2 of the study, all
 words and lists from regeln/mailtexte.toml (MailTextRules).
 
+A mail Gunnar wrote counts as a finance mail (for the finance-only kinds and korrespondenz) also when a
+recipient's domain alone makes a mail finance relevant (MailTextRules.finance_recipient) - the index judges
+only the sender, which for his own mail is his own mailbox.
+
 A mail is a seed when it is not deleted, no attachment of it is archived (by message key), no
 address of it is excluded ([mail] ohne_adresse - AddressExclusion) and its kind is taken - or, when
-the subject would not take it, an address of it (sender, To or Cc; for a 'von:' entry only the sender)
-is a listed correspondent (MailTextRules.correspondent: settings.toml [mailtexte] korrespondenten, then [korrespondenten]
+the subject would not take it, an address of it (sender, To or Cc; for a 'von:' entry only the sender,
+for an 'an:' entry only To/Cc of a mail Gunnar wrote) is a listed correspondent (MailTextRules.correspondent: settings.toml [mailtexte] korrespondenten, then [korrespondenten]
 adressen); that rescue beats the advertising words, the kinds that are not taken and the mass senders,
 never a marketing sender (unless Gunnar wrote the mail). Each seed carries the rule that took it (the
-kind's name, korrespondenz, korrespondent or korrespondent_privat, each + '_von' for a 'von:' entry).
+kind's name, korrespondenz, korrespondent or korrespondent_privat, each + '_von' or '_an' for such an entry).
 Every other mail gets ONE reason: adresse_ausgeschlossen, geloescht, anhang_im_archiv, werbung, the kind's name,
 massenabsender, korrespondenz (when [korrespondenz] aufnehmen = false) or keine_regel.
 
@@ -49,7 +53,7 @@ class MailTextSelection:
         """(kind, keep, also from mass senders); a listed correspondent takes what the subject does not"""
         kind, keep, from_mass_senders = self._by_subject(entry, own)
         if keep is not True and (own or not self.rules.is_marketing_sender(entry.from_domain)):
-            found = self.rules.correspondent(entry)
+            found = self.rules.correspondent(entry, own)
             if found is not None:
                 return found[0], True, True
         return kind, keep, from_mass_senders
@@ -61,7 +65,7 @@ class MailTextSelection:
         if rules.ad_subject is not None and rules.ad_subject.search(bare):
             return self.ADVERTISING, False, True
         marketing = rules.is_marketing_sender(entry.from_domain)
-        finance = bool(entry.finance_class)
+        finance = bool(entry.finance_class) or (own and rules.finance_recipient(entry) is not None)
         for kind in rules.kinds:
             if kind.matches(bare, finance):
                 if kind.take and marketing and not own and not kind.strong:

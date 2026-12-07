@@ -117,7 +117,9 @@ Datei erklärt. Eigene Datei statt dieser: `[mail] finance_rules = "<Pfad>"`.
   fällig, …) – Hinweise für den Bericht, unabhängig von der Klasse.
 - Ergebnis je Mail im Index: `finance_class`, `finance_level`, `finance_score`,
   `finance_reason` (z. B. `Absender generali.de; Betreff: Beitragsanpassung*`),
-  `finance_signals`. Nach einer Änderung der Datei bewertet der nächste `mail index` alle Mails
+  `finance_signals`. `FinanceRuleSet.domain_class(domain)` gibt die Klasse einer Domain zurück, die allein schon eine
+  Finanzmail macht (`domain_weight` ≥ `min_score`, nicht ausgeschlossen); `dokumente mailtexte` nutzt sie für die
+  Empfänger von Gunnars eigenen Mails (`docs/archiv.md`, „Mail-Texte als Dokumente“). Nach einer Änderung der Datei bewertet der nächste `mail index` alle Mails
   neu (Prüfsumme der Datei in `meta`, ca. 20 s für 54 000 Mails, ohne die Postfächer zu lesen).
 
 ## Erster echter Lauf (27.11.2026, Gunnars Profil)
@@ -137,6 +139,9 @@ im Index (Suche nach generali/dvag/VSNR mit `--type pdf`).
   fehlt. Der Index sieht Thunderbird-Stand vom letzten Abgleich.
 - Volltext nur über Mailtext und Anhang*namen*, nicht über den Inhalt von PDFs (dafür bräuchte
   es eine PDF-Bibliothek; Beträge und Vertragsnummern stehen oft nur im PDF).
+- Die Finanzbewertung im Index sieht nur den Absender: Gunnars **gesendete** Mails (Absender = eigenes Postfach)
+  bekommen nur über Stichwörter eine Klasse, `mail search --finance` findet seine Mail an einen Versicherer also oft
+  nicht (`--folder Sent` mit `--fts` hilft). `dokumente mailtexte` gleicht das zur Laufzeit über die Empfänger aus.
 - Die Finanzbewertung ist eine Stichwortregel: Newsletter von Banken zählen mit, ein Brief ohne
   Stichwort von unbekanntem Absender fehlt. Sie sortiert vor, sie entscheidet nicht.
 - Doppelte Mails ohne Message-ID werden über Datum, Absender, Empfänger und Betreff erkannt.

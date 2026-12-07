@@ -12,7 +12,10 @@
 #    Werbung - außer du hast die Mail selbst geschrieben (eine Kopie liegt in einem Ordner aus [eigene_mails]).
 #  - Dann die Arten [[art]] von oben nach unten; die erste, deren Stichwort im Betreff vorkommt, gilt.
 #  - Passt keine Art: eine Finanzmail (Vorfilter des Mail-Index), die du geschrieben hast oder die eine Antwort ist,
-#    ist "korrespondenz"; alles andere bleibt draußen ("keine_regel").
+#    ist "korrespondenz"; alles andere bleibt draußen ("keine_regel"). Deine eigene Mail gilt auch dann als Finanzmail,
+#    wenn ein Empfänger (An, Cc) eine Domain hat, die allein schon eine Finanzmail macht (finance_rules.toml des
+#    Mail-Moduls: Klassen, deren domain_weight min_score erreicht - Versicherer, Banken, Depot, Energie, Telekom,
+#    Steuer; nicht Händler und Plattformen der Klasse "vertrag").
 #  - Würde der Betreff die Mail nicht aufnehmen (Werbewort, Art mit aufnehmen = false, keine Regel, Massenabsender),
 #    steht aber eine ihrer Adressen (Absender, An oder Cc) auf einer Korrespondentenliste, wird sie doch aufgenommen:
 #    Regel "korrespondent_privat" (deine Liste: settings.toml [mailtexte] korrespondenten) oder "korrespondent"
@@ -61,7 +64,9 @@ absender = ["check24.de", "gmxnet.de", "audible.de", "studentensteuererklaerung.
 # (oder Domain) zählt nie, auch wenn ihre Domain auf der Liste steht. Geprüft wird jede Adresse der Mail
 # (Absender, An, Cc) - deine eigene Mail an eine solche Gegenseite zählt also mit. 'von:' davor ('von:buero@firma.de',
 # 'von:firma.de'): zählt nur als Absender - für ein eigenes Postfach, dessen gesendete Mails du willst, nicht alles,
-# was dort ankam; Regel dann "korrespondent_von" bzw. "korrespondent_privat_von".
+# was dort ankam; Regel dann "korrespondent_von" bzw. "korrespondent_privat_von". 'an:' davor ('an:generali.com'):
+# zählt nur als Empfänger (An, Cc) deiner eigenen Mails - alles, was du dorthin schreibst, kommt hinein, ihre
+# eingehenden Mails werden weiter nach dem Betreff beurteilt; Regel "korrespondent_an" bzw. "korrespondent_privat_an".
 adressen = ["bafa.de", "bafa.bund.de", "bafa.noreply@formular-versendung.de", "kfw.de", "elster.de", "bzst.de",
             "deutsche-rentenversicherung.de"]
 
@@ -288,7 +293,8 @@ nur_finanzmails = false
 stark = false
 
 [korrespondenz]
-# Finanzmails ohne passende Art, die du geschrieben hast oder die eine Antwort sind (Re:/AW:/WG: ...)
+# Finanzmails ohne passende Art, die du geschrieben hast oder die eine Antwort sind (Re:/AW:/WG: ...); deine eigene
+# Mail ist auch Finanzmail, wenn ein Empfänger eine Finanz-Domain hat (siehe Kopf)
 aufnehmen = true
 
 [gespraech]

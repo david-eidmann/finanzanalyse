@@ -29,6 +29,11 @@ class MailCatalogEntry:
         return MailRepository.addresses_of(self.from_addr, self.to_addrs)
 
     @property
+    def recipients(self) -> set[str]:
+        """To and Cc alone, lower case (same definition as addresses, without the sender)"""
+        return MailRepository.addresses_of(None, self.to_addrs)
+
+    @property
     def account(self) -> str:
         """the account of the first live place ('' without one)"""
         return self.places[0][0] if self.places else ""

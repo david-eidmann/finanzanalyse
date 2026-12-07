@@ -21,8 +21,12 @@ class MailContext:
     def profile(self) -> ThunderbirdProfile:
         return ThunderbirdProfile.locate(self.settings.thunderbird_profile)
 
+    def finance_rules(self) -> FinanceRuleSet:
+        """the finance rule file ([mail] finance_rules, else the one shipped with the module)"""
+        return FinanceRuleSet.load(self.settings.finance_rules)
+
     def finance_filter(self) -> FinanceFilter:
-        return FinanceFilter(FinanceRuleSet.load(self.settings.finance_rules))
+        return FinanceFilter(self.finance_rules())
 
     def open_index(self, create: bool = False) -> MailIndex:
         """the mail index; create=False raises if 'papierkram mail index' never ran"""

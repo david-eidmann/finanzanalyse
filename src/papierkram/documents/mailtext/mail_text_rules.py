@@ -6,7 +6,10 @@ value of the wrong type or a regular expression that does not compile is a MailT
 file and the key - never "no rule". Empty lists are allowed (an empty word list matches nothing).
 
 load() adds Gunnar's private correspondents from settings.toml [mailtexte] korrespondenten
-(CorrespondentList.from_config) - they are personal and never stand in the committed rules file."""
+(CorrespondentList.from_config) - they are personal and never stand in the committed rules file - and the
+mail module's finance rules (MailContext.finance_rules): a mail Gunnar wrote to a recipient whose domain alone
+makes a mail finance relevant (FinanceRuleSet.domain_class) counts as a finance mail, the same criterion the
+index applies to the sender of an incoming mail."""
 from __future__ import annotations
 
 import re
@@ -16,7 +19,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ...analysis.rules_root import RulesRoot
+from ...mail.finance_rule_set import FinanceRuleSet
 from ...mail.mail_catalog_entry import MailCatalogEntry
+from ...mail.mail_context import MailContext
+from ..mailsource.address_exclusion import AddressExclusion
 from .correspondent_list import CorrespondentList
 from .mail_kind_rule import MailKindRule
 from .mail_text_error import MailTextError
@@ -56,15 +62,18 @@ class MailTextRules:
     hold_accounts: tuple[str, ...]
     correspondents: CorrespondentList                       # [korrespondenten] adressen (generic, committed)
     private_correspondents: CorrespondentList = CorrespondentList()   # settings.toml (load() only)
+    finance_rules: FinanceRuleSet | None = None            # the mail module's rules (load() only; None = off)
 
     CORRESPONDENT, PRIVATE_CORRESPONDENT = "korrespondent", "korrespondent_privat"    # the rules' names
-    SENDER_ONLY_SUFFIX = "_von"           # a 'von:' entry took it: korrespondent_von, korrespondent_privat_von
+    SIDE_SUFFIX = {"": "", CorrespondentList.SENDER_ONLY: "_von",    # a 'von:' entry took it: korrespondent_von
+                   CorrespondentList.OWN_RECIPIENT_ONLY: "_an"}      # an 'an:' entry: korrespondent_privat_an
 
     # --- loading -------------------------------------------------------------------------------------
     @classmethod
     def load(cls, ctx) -> "MailTextRules":
         rules = cls.from_file(RulesRoot.from_context(ctx).path / cls.FILE_NAME)
-        return replace(rules, private_correspondents=CorrespondentList.from_config(ctx.config))
+        return replace(rules, private_correspondents=CorrespondentList.from_config(ctx.config),
+                       finance_rules=MailContext(ctx).finance_rules())
 
     @classmethod
     def from_file(cls, path: Path | str) -> "MailTextRules":
@@ -199,17 +208,27 @@ class MailTextRules:
         domain = self.fold(domain)
         return bool(self.marketing_prefix and self.marketing_prefix.match(domain)) or domain in self.marketing_domains
 
-    def correspondent(self, entry: MailCatalogEntry) -> tuple[str, str] | None:
+    def correspondent(self, entry: MailCatalogEntry, own: bool = False) -> tuple[str, str] | None:
         """(rule name, entry as written) when an address of the mail (sender, To, Cc) is a listed
-        correspondent, for a 'von:' entry only the sender (rule name + '_von') - the private list first;
-        None otherwise"""
+        correspondent, for a 'von:' entry only the sender (rule name + '_von'), for an 'an:' entry only a
+        recipient of a mail Gunnar wrote (own; rule name + '_an') - the private list first; None otherwise"""
+        own_recipients = entry.recipients if own else ()
         for name, listed in ((self.PRIVATE_CORRESPONDENT, self.private_correspondents),
                              (self.CORRESPONDENT, self.correspondents)):
-            hit = listed.match(entry.addresses, entry.from_addr)
+            hit = listed.match(entry.addresses, entry.from_addr, own_recipients)
             if hit is not None:
-                written, sender_only = hit
-                return name + (self.SENDER_ONLY_SUFFIX if sender_only else ""), written
+                written, side = hit
+                return name + self.SIDE_SUFFIX[side], written
         return None
+
+    def finance_recipient(self, entry: MailCatalogEntry) -> str | None:
+        """the finance class of the first recipient (To, Cc) whose domain alone makes a mail finance relevant
+        (FinanceRuleSet.domain_class); None without one or without finance rules - asked for mails Gunnar wrote"""
+        if self.finance_rules is None:
+            return None
+        addresses = sorted({a for r in entry.recipients for a in AddressExclusion.ADDRESS.findall(r)})
+        found = (self.finance_rules.domain_class(address.rpartition("@")[2]) for address in addresses)
+        return next((name for name in found if name is not None), None)
 
     def is_mass_sender(self, domain: str) -> bool:
         """the domain is one of [massenabsender] domains or a sub-domain of one"""

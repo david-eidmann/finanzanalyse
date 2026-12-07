@@ -63,6 +63,17 @@ class FinanceRuleSet:
                 return entry
         return None
 
+    def domain_class(self, domain: str) -> str | None:
+        """the class whose domain alone makes a mail finance relevant (domain_weight >= min_score) for this
+        domain - the sender rule of FinanceFilter, offered for the other side of a mail (the recipients of a
+        mail Gunnar wrote); an excluded domain and a class that counts only with a keyword (domain_weight below
+        min_score: shops and platforms) give None"""
+        domain = (domain or "").strip().lower()
+        if not domain or self.domain_matches(domain, self.exclude_domains):
+            return None
+        return next((rule.name for rule in self.classes
+                     if rule.domain_weight >= self.min_score and self.domain_matches(domain, rule.domains)), None)
+
     # --- validation --------------------------------------------------------------------
     def _class(self, table: dict) -> FinanceClassRule:
         name = table["name"]

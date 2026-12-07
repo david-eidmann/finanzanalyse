@@ -15,9 +15,14 @@ An entry is
                        sender only: counts when the address is the SENDER (From) of the mail, never when it
                        merely stands in To or Cc - for one of Gunnar's own mailboxes, whose sent mail he wants
                        but not everything it received;
+    'an:name@firma.de' / 'an:firma.de'
+                       recipient of Gunnar's own mail only: counts when the address stands in To or Cc of a mail
+                       Gunnar wrote (a copy in a Sent folder), never for a mail that came in - for a contract
+                       partner whose every letter from Gunnar belongs in the archive, while its incoming mail is
+                       judged by the subject as usual;
     '!name@firma.de'   this address never counts as a correspondent (also '!news.firma.de'): an exception
                        inside a listed domain, e.g. its newsletter address; it wins over every entry of the list
-                       (both kinds) and applies to every address of the mail ('!von:' does not exist).
+                       (both kinds) and applies to every address of the mail ('!von:' and '!an:' do not exist).
 Case does not matter. A wrong entry is a MailTextError naming the file and the entry."""
 from __future__ import annotations
 
@@ -33,7 +38,7 @@ class CorrespondentList:
     SETTINGS_SECTION, SETTINGS_KEY = "mailtexte", "korrespondenten"
     ADDRESS = re.compile(r"[^@\s!,;<>]+@[^@\s!,;<>]+\.[^@\s!,;<>]+")
     DOMAIN = re.compile(r"[^@\s!,;<>]+\.[^@\s!,;<>]+")
-    SENDER_ONLY = "von:"
+    SENDER_ONLY, OWN_RECIPIENT_ONLY = "von:", "an:"       # the side an entry is limited to ("" = any address)
 
     def __init__(self, entries: Iterable[str] = (), where: str = "korrespondenten"):
         self.entries: tuple[str, ...] = tuple(e.strip() for e in entries)
@@ -42,13 +47,13 @@ class CorrespondentList:
             folded = self.fold(entry)
             excepted = folded.startswith("!")
             folded = folded.lstrip("!")
-            sender_only = folded.startswith(self.SENDER_ONLY)
-            folded = folded.removeprefix(self.SENDER_ONLY).strip().lstrip("@")
-            if not (self.ADDRESS.fullmatch(folded) or self.DOMAIN.fullmatch(folded)) or (excepted and sender_only):
+            side = next((p for p in (self.SENDER_ONLY, self.OWN_RECIPIENT_ONLY) if folded.startswith(p)), "")
+            folded = folded.removeprefix(side).strip().lstrip("@")
+            if not (self.ADDRESS.fullmatch(folded) or self.DOMAIN.fullmatch(folded)) or (excepted and side):
                 raise MailTextError(f"{where}: {entry!r} ist weder eine Adresse ('name@firma.de') noch eine Domain "
-                                    "('firma.de'); 'von:' davor: nur als Absender, eine Ausnahme beginnt mit '!' "
-                                    "(ohne 'von:')")
-            (exclude if excepted else include).append((entry, folded, sender_only))
+                                    "('firma.de'); 'von:' davor: nur als Absender, 'an:' davor: nur als Empfänger "
+                                    "deiner eigenen Mails, eine Ausnahme beginnt mit '!' (ohne 'von:'/'an:')")
+            (exclude if excepted else include).append((entry, folded, side))
         self._include = tuple(include)
         self._exclude = tuple(exclude)
 
@@ -73,14 +78,17 @@ class CorrespondentList:
     def __bool__(self) -> bool:
         return bool(self._include)
 
-    def match(self, addresses: Iterable[str], sender: str = "") -> tuple[str, bool] | None:
-        """(the entry as written, sender-only?) of the first entry that one of the addresses (sender, To, Cc)
-        hits - a sender-only entry only by the sender; an address an exception hits never counts"""
+    def match(self, addresses: Iterable[str], sender: str = "",
+              own_recipients: Iterable[str] = ()) -> tuple[str, str] | None:
+        """(the entry as written, its side: '', 'von:' or 'an:') of the first entry that one of the addresses
+        (sender, To, Cc) hits - a 'von:' entry only by the sender, an 'an:' entry only by own_recipients (To and
+        Cc of a mail Gunnar wrote; empty for any other mail); an address an exception hits never counts"""
         if not self._include:
             return None
-        every, senders = self._usable(addresses), self._usable([sender])
-        return next(((entry, sender_only) for entry, pattern, sender_only in self._include
-                     if any(self._hits(pattern, a) for a in (senders if sender_only else every))), None)
+        by_side = {"": self._usable(addresses), self.SENDER_ONLY: self._usable([sender]),
+                   self.OWN_RECIPIENT_ONLY: self._usable(own_recipients)}
+        return next(((entry, side) for entry, pattern, side in self._include
+                     if any(self._hits(pattern, a) for a in by_side[side])), None)
 
     def _usable(self, addresses: Iterable[str]) -> list[str]:
         """the bare addresses, folded, without those an exception hits"""

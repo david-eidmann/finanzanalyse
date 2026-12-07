@@ -1203,6 +1203,12 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
     `false`: bleibt draußen, z. B. Versand, Konto-Sicherheit), `massenabsender` (`"auch"` oder `"nicht"`),
     `nur_finanzmails`, `stark`.
   - `[korrespondenz] aufnehmen`: Finanzmails ohne passende Art, die Gunnar geschrieben hat oder die Antworten sind.
+    Der Vorfilter des Mail-Index bewertet nur den Absender, bei Gunnars eigener Mail also sein eigenes Postfach. Darum
+    gilt eine **eigene** Mail auch dann als Finanzmail (für `korrespondenz` und die Arten mit `nur_finanzmails`), wenn
+    ein Empfänger (An, Cc) eine Domain hat, die allein schon eine Finanzmail macht: dieselbe Regel, die der Vorfilter
+    auf den Absender anwendet (`FinanceRuleSet.domain_class` im Mail-Modul, Klassen mit `domain_weight` ≥ `min_score`;
+    Händler und Plattformen der Klasse `vertrag` zählen nicht, ausgeschlossene Domains nie). Eingehende Mails berührt
+    das nicht. Die Spalte „Finanz“ von `mail search` bleibt dabei unverändert (`docs/mail.md`, „Grenzen“).
   - `[korrespondenten] adressen`: Gegenseiten, deren Mails **immer** aufgenommen werden, egal was im Betreff steht – hier
     nur, was für jeden gleich ist (Behörden, Förderstellen wie `bafa.de`, `kfw.de`, `elster.de`). Gunnars persönliche
     Gegenseiten (Ingenieure, Handwerker, Bankberater) stehen in seiner `settings.toml`, nie im Repository:
@@ -1214,7 +1220,12 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
     `von:` vor dem Eintrag (`von:buero@firma.de`, `von:firma.de`) zählt nur den **Absender** (From): so kommt alles,
     was Gunnar aus einem eigenen Postfach geschrieben hat, ins Archiv, nicht aber, was dort nur ankam (Adresse nur in
     An oder Cc); Regel `korrespondent_privat_von` bzw. `korrespondent_von`. `!` gilt weiter für jede Adresse der Mail
-    und schlägt beide Arten von Einträgen (`!von:` gibt es nicht).
+    und schlägt alle Arten von Einträgen (`!von:` gibt es nicht).
+    `an:` vor dem Eintrag (`an:generali.com`, `an:berater@firma.de`) zählt nur als **Empfänger (An, Cc) einer Mail, die
+    Gunnar geschrieben hat** (Kopie in einem Ordner aus `[eigene_mails]`): alles, was er an diese Gegenseite schreibt,
+    kommt ins Archiv, ihre eingehenden Mails werden weiter nur nach dem Betreff beurteilt (auch eine eingehende Mail, in
+    deren An/Cc die Adresse steht, zählt nicht); Regel `korrespondent_privat_an` bzw. `korrespondent_an` (`!an:` gibt es
+    nicht).
     Die Liste greift, wo der Betreff die Mail **nicht** aufnehmen würde (Werbewort, Art mit `aufnehmen = false`, keine
     Regel, Massenabsender); eine Art, die aufnimmt, behält ihren Namen. Nie gilt sie für eine Mail von einem
     Werbeabsender (`[werbung] absender_muster`/`absender`, außer Gunnar hat sie geschrieben). Gelöschte Mails, Mails mit

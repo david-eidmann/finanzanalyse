@@ -93,6 +93,17 @@ class CustomRulesTest(TempDirTestCase):
         self.assertIsNone(FinanceRuleSet.domain_matches("notgenerali.de", ("generali.de",)))
         self.assertIsNone(FinanceRuleSet.domain_matches("", ("generali.de",)))
 
+    def test_domain_class_only_for_domains_that_count_alone(self):
+        data = dict(CUSTOM, **{"class": [*CUSTOM["class"], {"name": "haendler", "domains": ["laden-example.de"],
+                                                          "domain_weight": 2, "keywords": ["Rechnung"]}]})
+        rules = self.rules(data)
+        self.assertEqual("testklasse", rules.domain_class("versicherer-example.de"))
+        self.assertEqual("testklasse", rules.domain_class("Service.Versicherer-Example.de"))   # sub-domain, case
+        self.assertIsNone(rules.domain_class("laden-example.de"))       # weight 2 < min_score: needs a keyword
+        self.assertIsNone(rules.domain_class("spam.example"))           # excluded
+        self.assertIsNone(rules.domain_class("example.com"))
+        self.assertIsNone(rules.domain_class(""))
+
     def test_signals_are_independent_of_class(self):
         v = FinanceFilter(self.rules()).classify("example.com", "Frist läuft", "", "")
         self.assertEqual(v.signals, "frist")
