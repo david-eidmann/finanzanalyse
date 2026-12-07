@@ -76,6 +76,13 @@ bestätigen, und an wen stellen Sie die Bestätigung aus?“
 Beleg: d17d11c4 S. 8–9; Bezugsperson ist der Vater, er stimmt laut deiner Angabe vom 05.12.2026 zu (nichts Schriftliches).
 Warum: Ohne seine Erklärung kein Rabatt beim neuen Versicherer. Wechsel? Ja.
 
+**O4** (DVAG-Entwurf Punkt 7, an: Vermittler) – „Opel Vivaro, DA-V 200 (Staudengärtnerei): Der Kilometerstand am
+[Datum] beträgt [km-Stand] km. Bitte melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung
+(15.000 km/Jahr) passt.“
+Beleg: d17d11c4 (15.000 km/Jahr). Warum: Du wolltest am 04.12.2026 ausdrücklich „die km für den Opel melden“. Das steht
+gegen „Opel Fahrleistung“ unter „Nicht fragen“ (≈ 15.700 km/Jahr, Nachbeitrag oder Vertragsstrafe möglich) –
+**entscheide vor dem Versand**: melden wie gewollt, oder Punkt 7 aus der DVAG-Mail streichen. Wechsel? Nein.
+
 ## Kfz-Haftpflicht Anhänger DA-Q 1233 (560-K-230570759, VN Firma)
 
 Keine Frage; nur Unterlagen (U4).
@@ -126,6 +133,10 @@ direkt, Einschreiben oder Portal), dort wörtlich:
 
 Beleg: b63e60c0, 25cc9abd (Kündigung 02/2023 eingegangen), fecb59f5, 2b6c220c (Vertrag läuft weiter, 547,54 €). Warum:
 Die Kündigung hat den Vertrag nach allen Papieren nicht aufgelöst. Wechsel? Ja (Kündigung, Übertragung).
+
+**R4** (steht im selben Entwurf) – „Bis zu meiner Entscheidung bitte ich, keine Beiträge einzuziehen; der Vertrag soll
+bis dahin beitragsfrei geführt werden.“ Beleg: Lastschriften 15.02. und 01.03.2023 trotz Stilllegungswunsch (Akte
+generali_riester). Warum: verhindert, dass vor deiner Entscheidung wieder abgebucht wird. Wechsel? Nein.
 
 ## Wunschpolice mit Erwerbsunfähigkeits-Zusatzversicherung (4.5 780 907.92)
 
@@ -205,6 +216,16 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
   2013, 2014, 2016–2018, 2020, 2023–2025; Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je
   Jahr; klärt, ob die Erhöhung 2012 abgelehnt wurde, 6af3fc48).
 - **U9** Betriebshaftpflicht: Schein und Rechnung, falls G1 „ja“ ergibt.
+
+## Deine Vorgaben aus dem Chat vom 03./04.12.2026
+
+- Keine neuen Verträge oder Sparten; Leitungswasser, Sturm/Hagel und Elementar willst du nicht. Nie nach Mehrkosten
+  fragen, nur „bitte prüfen Sie“; bei einer Falschangabe den vereinbarten Tarif behalten und mit dem Vermittler
+  diskutieren. Die Formulierung von W2 ist deine eigene Wahl vom 04.12.2026.
+- PV-Anlage: nur Schäden **durch** die Anlage (Brand am Haus, Schäden bei Dritten), nicht Schäden **an** ihr (W3).
+- Mercedes: nur Haftpflicht, ohne Teil- oder Vollkasko (K1).
+- Zwei Wohnhäuser auf dem Grundstück, eures und das der Eltern; die Verträge sollen getrennt sein (W1), das eigene
+  Mandat nur für deinen Vertrag (W5).
 
 ## Nicht fragen – nur für dich
 
