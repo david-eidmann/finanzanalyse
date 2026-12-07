@@ -100,9 +100,11 @@ Deine Entscheidung vom 07.12.2026: melden („ruhig melden“); ein Mehrbeitrag 
 
 **W4** (Punkt 4, Unterlagen) → U5.
 
-**W5** (Punkt 5, Zahlung): „… Beide Beiträge möchte ich künftig von meinem eigenen Konto zahlen – bitte schicken Sie
-mir dafür ein SEPA-Mandat.“ Beleg: 7e9b5cd4, 1ddaba16, a2b92698 (Lastschrift beider Verträge vom Konto eines Dritten in
-Miltenberg). Deine Entscheidung vom 07.12.2026: beide Verträge von deinem Konto, den Ausgleich regelt ihr intern.
+**W5** (Punkt 5, Zahlung): „… Ich möchte künftig alle Generali-Beiträge von meinem eigenen Konto zahlen … Bitte nennen
+Sie mir, welcher Vertrag derzeit von welchem Konto eingezogen wird, und schicken Sie mir die nötigen SEPA-Mandate.“ Beleg: 7e9b5cd4, 1ddaba16, a2b92698 (Lastschrift beider Verträge vom Konto eines Dritten in
+Miltenberg). Deine Entscheidung vom 07.12.2026: alle Generali-Verträge von deinem Konto („das ganze Generali-Zeug“), den Ausgleich
+regelt ihr intern. Von welchem Konto Opel, Anhänger und Bündel heute eingezogen werden, ist hier nicht ausgewertet;
+deshalb fragt die Mail danach.
 Versicherungsnehmer des zweiten Vertrags ist der Vater; ob die Generali für das neue Mandat seine Unterschrift
 verlangt, ist nicht belegt. Wechsel? Nein (eher Bleiben).
 
@@ -226,7 +228,8 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - PV-Anlage: nur Schäden **durch** die Anlage (Brand am Haus, Schäden bei Dritten), nicht Schäden **an** ihr (W3).
 - Mercedes: nur Haftpflicht, ohne Teil- oder Vollkasko (K1).
 - Zwei Wohnhäuser auf dem Grundstück, eures und das der Eltern; die Verträge sollen getrennt sein (W1). Gezahlt
-  werden beide von deinem Konto (W5, geändert am 07.12.2026; vorher: eigenes Mandat nur für deinen Vertrag).
+  werden alle Generali-Verträge von deinem Konto (W5, geändert am 07.12.2026; vorher: eigenes Mandat nur für deinen
+  Vertrag).
 
 ## Nicht fragen – nur für dich
 
@@ -304,7 +307,7 @@ zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346), meinem Gene
 
 4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein der Wohngebäudeversicherung mit Beginn, Laufzeit, Kündigungsfrist und den Versicherungsbedingungen (VGB) sowie die Bestätigung des Versicherungsnehmerwechsels auf mich (beantragt zum 01.04.2024).
 
-5. Zahlung: Mein Vertrag und der meiner Eltern (560-PK-010062083719) werden über dasselbe ältere Mandat von einem Konto bei der Raiffeisen-Volksbank Miltenberg eingezogen. Beide Beiträge möchte ich künftig von meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat.
+5. Zahlung: Mein Vertrag und der meiner Eltern (560-PK-010062083719) werden über dasselbe ältere Mandat von einem Konto bei der Raiffeisen-Volksbank Miltenberg eingezogen. Ich möchte künftig alle Generali-Beiträge von meinem eigenen Konto zahlen: diese beiden Verträge und alle übrigen, die noch von einem anderen Konto eingezogen werden. Bitte nennen Sie mir, welcher Vertrag derzeit von welchem Konto eingezogen wird, und schicken Sie mir die nötigen SEPA-Mandate.
 
 6. Betriebshaftpflicht: Besteht für meine Staudengärtnerei (ich bin seit 01.09.2023 Inhaber) eine Betriebshaftpflicht bei der Generali oder über Sie vermittelt? Ich möchte keinen neuen Vertrag, sondern nur wissen, ob einer besteht; falls ja, schicken Sie mir bitte Versicherungsschein und letzte Beitragsrechnung.
 
