@@ -9,6 +9,9 @@ first, an attachment Gunnar excluded ('dokumente ausschliessen', by its place: E
 0. a mail from or to a shared mailbox ([mail] ohne_adresse, AddressExclusion on the mail's addresses
    from the index - sender, To, Cc: MailRepository.addresses_by_key, one query per run) -> nothing read, own counter; its wanted attachments (boilerplate included) are listed
    as 'absender' naming the address - also with --lokal and --ids;
+0b. a mail whose every live copy lies in a folder without post ([mail] ohne_ordner: drafts, templates,
+   outbox - FolderExclusion on the places from the index, MailRepository.places_by_key, one query per run)
+   -> nothing read, own counter, nothing on the list 'nicht aufgenommen' (it is no post) - also with --ids;
 1. sender excluded (SenderExclusion) -> nothing read; its wanted attachments (boilerplate included)
    count as skipped;
 2. the index's attachment list judged by AttachmentFilter; the skipped ones are counted by reason,
@@ -52,6 +55,7 @@ from ..notfiled.not_filed_entry import NotFiledEntry
 from ..notfiled.not_filed_reason import NotFiledReason
 from .address_exclusion import AddressExclusion
 from .attachment_filter import AttachmentFilter
+from .folder_exclusion import FolderExclusion
 from .mail_attachment_place import MailAttachmentPlace
 from .mail_failure import MailFailure
 from .mail_run_report import MailRunReport
@@ -70,7 +74,9 @@ class MailAttachmentStager:
                  exclusion: SenderExclusion, collector: SourceCollector, report: MailRunReport,
                  addresses: AddressExclusion = AddressExclusion(()),
                  mail_addresses: dict[str, set[str]] | None = None,
-                 excluded_sources: ExcludedSources | None = None):
+                 excluded_sources: ExcludedSources | None = None,
+                 folders: FolderExclusion = FolderExclusion(()),
+                 mail_places: dict[str, tuple[tuple[str, str], ...]] | None = None):
         self.extractor = extractor
         self.staging = staging
         self.filter = attachment_filter
@@ -80,6 +86,8 @@ class MailAttachmentStager:
         self.addresses = addresses
         self.mail_addresses = mail_addresses or {}     # message key -> sender, To, Cc (addresses_by_key)
         self.excluded_sources = excluded_sources or ExcludedSources()
+        self.folders = folders
+        self.mail_places = mail_places or {}           # message key -> (account, folder) live copies (places_by_key)
 
     def stage(self, hit: SearchHit) -> list[IntakeSource]:
         report = self.report
@@ -97,6 +105,9 @@ class MailAttachmentStager:
             report.skip(MailRunReport.EXCLUDED_ADDRESS, wanted + verdicts.count(AttachmentFilter.BOILERPLATE))
             self._left_out(place, [(NotFiledReason.SENDER, f"{MailRunReport.EXCLUDED_ADDRESS} ({address})")
                                    if v is None or v == AttachmentFilter.BOILERPLATE else None for v in verdicts])
+            return []
+        if self.folders.match(self.mail_places.get(hit.message_id, ())) is not None:
+            report.mails_folder_excluded += 1
             return []
         if self.exclusion.match(hit.from_addr):
             report.mails_excluded += 1

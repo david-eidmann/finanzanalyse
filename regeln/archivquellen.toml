@@ -3,6 +3,15 @@ ohne_absender = []                # company domains (never private persons): 'do
 # Whole addresses of shared company mailboxes: a mail they sent or received is nobody's private paperwork -
 # never archived, never sent, not even with --lokal. Required key (an empty list is allowed).
 ohne_adresse = ["it@coramaps.com", "info@coramaps.com"]
+# Mail folders that hold no post: a mail whose EVERY live copy lies in such a folder (drafts the web mailer saved
+# while you wrote, templates, the outbox) is no mail you sent or received - 'dokumente mails' takes none of its
+# attachments (also not with --ids), 'dokumente mailtexte' not its text, not even as a companion. One copy anywhere
+# else (Sent, INBOX, an archive, the trash) keeps the mail in: sent or received post never falls out. Folder NAMES
+# (fnmatch * ?, NFC + casefold), checked against every folder of the path: 'drafts' matches 'DRAFTS' and
+# 'INBOX/Drafts', not 'Drafts-Alt'. Trash and spam are deliberately not here: they hold received post (12 archived
+# documents came only from the trash on 07.12.2026). Required key (an empty list is allowed).
+ohne_ordner = ["drafts", "draft", "entwürfe", "entwurf", "templates", "vorlagen", "outbox", "postausgang",
+               "unsent messages", "nicht gesendete nachrichten"]
 [ordner]
 # Every key must stand here (fail closed: a missing file or key stops every intake). An empty bankunterlagen list
 # would switch the bank folder protection off and is refused unless 'keine_bankunterlagen = true' stands beside it.

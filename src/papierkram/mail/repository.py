@@ -86,6 +86,21 @@ class MailRepository:
                 result[row["message_key"]] = self.addresses_of(row["from_addr"], row["to_addrs"])
         return result
 
+    def places_by_key(self, keys) -> dict[str, tuple[tuple[str, str], ...]]:
+        """message_key -> (account, folder) of every live copy of that mail, sorted (the places of
+        MailCatalogEntry); a key without a live copy or unknown to the index is missing from the result"""
+        result: dict[str, set[tuple[str, str]]] = {}
+        keys = sorted(set(keys))
+        for start in range(0, len(keys), 500):
+            chunk = keys[start:start + 500]
+            rows = self.conn.execute(
+                "SELECT m.message_key, f.account, f.folder FROM message m JOIN copy c ON c.message_id = m.id "
+                "JOIN mbox_file f ON f.id = c.file_id WHERE c.deleted = 0 AND m.message_key IN "
+                f"({', '.join('?' * len(chunk))})", chunk)
+            for row in rows:
+                result.setdefault(row["message_key"], set()).add((row["account"], row["folder"]))
+        return {key: tuple(sorted(places)) for key, places in result.items()}
+
     @staticmethod
     def addresses_of(from_addr: str | None, to_addrs: str | None) -> set[str]:
         """every address of one mail as the index holds it - sender, To and Cc, lower case: the one

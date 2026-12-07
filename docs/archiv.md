@@ -1128,6 +1128,12 @@ papierkram dokumente mails [wörter…] [--fts X] [--from TEIL] [--subject TEIL]
   die gewollten Anhänge stehen als `absender` auf der Liste, der Text nennt die Adresse) - auch mit `--lokal` und `--ids`;
   nie archiviert, nie gesendet. Maßgeblich sind Absender, An und Cc, wie der Mail-Index sie hält (dieselbe Adressabfrage wie
   `dokumente entfernen --mail-adresse`); Bcc ist nicht im Index, ein Empfänger nur in Bcc wird nicht erkannt. `dokumente mailtexte` wendet dieselbe Regel an.
+- **Ordner ohne Post:** eine Mail, deren **jede** lebende Kopie in einem Ordner aus `[mail] ohne_ordner`
+  (`regeln/archivquellen.toml`: Entwürfe, Vorlagen, Postausgang) liegt, ist keine gesendete oder empfangene Post - der
+  Webmailer speichert beim Schreiben Zwischenstände als eigene Mails (eigene Message-ID, gleicher Betreff wie die später
+  gesendete). Sie wird nicht gelesen, gezählt (`mails_ordner_ausgeschlossen`, Kopfzeile „… nur in Ordnern ohne Post …“) und
+  steht nicht auf der Liste „nicht aufgenommen“ - auch mit `--ids` und `--lokal`. Eine Kopie in einem anderen Ordner
+  (`Sent`, `INBOX`, Archiv, Papierkorb) hält die Mail drin. `dokumente mailtexte` wendet dieselbe Regel an.
 - **Anhänge nach Namen:** `--ohne-anhang MUSTER` (mehrfach) lässt Anhänge aus, deren Name auf das Muster passt, `--nur-anhang MUSTER`
   (mehrfach) ist das Gegenstück: nur Anhänge, die auf ein Muster passen (Platzhalter `*` und `?`, Groß-/Kleinschreibung egal,
   `fnmatch`); beide zusammen sind ein Fehler. So nimmt ein zweiter Lauf mit `--nur-anhang` genau, was der erste mit
@@ -1190,7 +1196,8 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   „keine“). Eine Mail wird **ausgewählt** (Saat), wenn sie nicht gelöscht ist, kein Anhang von ihr schon im Archiv liegt
   (der Anhang ist dann das Dokument) und die Regeln sie behalten. Jede andere Mail bekommt **einen** Grund, den die
   Vorschau zählt (`werbung`, der Name der Art, `massenabsender`, `anhang_im_archiv`, `geloescht`,
-  `adresse_ausgeschlossen`, `keine_regel`); die Kopfzeile nennt sie als „Nicht ausgewählt (nur gezählt): …“ mit dem Weg
+  `adresse_ausgeschlossen`, `ordner_ausgeschlossen` (jede Kopie in einem Ordner ohne Post: Entwurf, Vorlage,
+  Postausgang - `[mail] ohne_ordner`, siehe `archivquellen.toml`; weder Saat noch Begleitmail), `keine_regel`); die Kopfzeile nennt sie als „Nicht ausgewählt (nur gezählt): …“ mit dem Weg
   zur Einzelansicht (nächster Punkt). Die Tabellen der Datei (ihr Kopfkommentar erklärt Reihenfolge und Format):
   - `[eigene_mails] ordner`: Teile von Ordnernamen; liegt eine Kopie in so einem Ordner (`sent`, `gesendet`), hat Gunnar
     die Mail geschrieben.
@@ -1266,7 +1273,8 @@ papierkram dokumente mailtexte --nicht-ausgewaehlt [--grund CODE] [--since JJJJ-
   trotzdem Teil eines Dokuments), und die Gegenseite bei Freemail-Anbietern zählt nach Adresse. Zum Gespräch gehören die
   Saaten und **Begleitmails**: nicht ausgewählte, nicht gelöschte Mails mit derselben Message-ID im Gespräch (die Mail
   des Shops, auf die Gunnar antwortete; eine Mail, deren Anhang schon im Archiv liegt). Ein Gespräch braucht mindestens
-  eine Saat. Mails von oder an gemeinsame Postfächer (`[mail] ohne_adresse`, siehe unten) fallen vorher heraus.
+  eine Saat. Mails von oder an gemeinsame Postfächer (`[mail] ohne_adresse`, siehe unten) und Mails nur in Ordnern ohne
+  Post (`[mail] ohne_ordner`: Entwürfe, Vorlagen, Postausgang) fallen vorher heraus.
 - **Das Original (`.mailtext`) und die Lesefassung:** Ein Gespräch wird eine erzeugte Textdatei, `Schriftwechsel
   <Betreff>.mailtext`: jede Mail **vollständig und unverändert** (Message-ID, Datum, Von, An, Betreff, Richtung
   gesendet oder empfangen, Anhangnamen, Zeilenzahl, dann genau diese Zeilen). Gleiche Mails ergeben gleiche Bytes (keine
@@ -1447,6 +1455,7 @@ muss ebenfalls dastehen, eine leere Liste ist erlaubt (keine gemischten Ordner).
 [mail]
 ohne_absender = []       # Firmen-Domains, nie Privatpersonen: 'dokumente mails' nimmt deren Anhänge nie
 ohne_adresse = ["it@firma.example"]   # ganze Adressen gemeinsamer Postfächer (PFLICHT, [] erlaubt): ihre Mails nie
+ohne_ordner = ["drafts", "entwürfe", "templates", "vorlagen", "outbox", "postausgang"]   # Mail-Ordner ohne Post (PFLICHT)
 [ordner]
 bankunterlagen = ["Beispiel Bank"]           # Ordnernamen (Muster): nur Auszüge, der ganze Ordner geht nie an die API
 bankunterlagen_gemischt = ["*kontoausz*"]    # Auszüge und andere Papiere: jede Datei wird am Inhalt geprüft
@@ -1460,7 +1469,13 @@ Groß-/Kleinschreibung egal, `fnmatch`), `ohne_absender` Teile einer Adresse. `[
 (fehlt er, bricht der Lauf ab; `[]` ist erlaubt): **ganze** Adressen gemeinsamer Postfächer (kein Teil, keine Domain), nach
 Groß-/Kleinschreibung verglichen mit Absender und jedem Empfänger (An und Cc, wie der Mail-Index sie hält; Bcc steht nicht
 darin). Eine Mail von oder an eine dieser Adressen
-ist für `dokumente mails` und `dokumente mailtexte` nicht vorhanden (nie archiviert, nie gesendet, auch nicht mit `--lokal`). Was die beiden Bank-Listen
+ist für `dokumente mails` und `dokumente mailtexte` nicht vorhanden (nie archiviert, nie gesendet, auch nicht mit `--lokal`).
+`[mail] ohne_ordner` ist ebenfalls **Pflicht** (`[]` erlaubt): Namen von Mail-Ordnern ohne Post (Muster wie bei `[ordner]`,
+geprüft gegen jede Ebene des Ordnerpfads im Mail-Index: `drafts` trifft `DRAFTS` und `INBOX/Drafts`, nie `Drafts-Alt`).
+Eine Mail, deren **jede** lebende Kopie in so einem Ordner liegt, ist für beide Kommandos nicht vorhanden (`FolderExclusion`);
+eine einzige Kopie anderswo hält sie drin, so fällt keine gesendete oder empfangene Mail heraus. Papierkorb und Spam
+stehen bewusst nicht darin: im Papierkorb liegt empfangene und gesendete Post (am 07.12.2026 zwölf Dokumente nur von
+dort). Schon abgelegte Entwürfe bleiben im Archiv, bis Gunnar sie mit `dokumente entfernen` herausnimmt. Was die beiden Bank-Listen
 bewirken, steht unter „Kontoauszüge gehen nie an die API“ (Regeln 1, 4 und 5). `[freigabe]
 bankunterlagen_sha256` ist Pflicht (leer ist der Normalfall), je Eintrag 64 Hex-Zeichen, dahinter als Kommentar
 Datum und Anlass; was sie bewirkt, steht dort unter „Ausnahme“.

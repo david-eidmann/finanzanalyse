@@ -141,5 +141,5 @@ class SharedMailboxTest(MailsCase):
             SourceRules.from_data(data)
         with self.assertRaisesRegex(IntakeError, r"\[mail\] ohne_adresse: Liste von Texten"):
             SourceRules.from_data({**data, "mail": {"ohne_absender": [], "ohne_adresse": "it@x"}})
-        self.assertEqual(SourceRules.from_data({**data, "mail": {"ohne_absender": [], "ohne_adresse": ["A@x"]}})
+        self.assertEqual(SourceRules.from_data({**data, "mail": {"ohne_absender": [], "ohne_adresse": ["A@x"], "ohne_ordner": []}})
                          .excluded_addresses, ("A@x",))

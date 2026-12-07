@@ -27,6 +27,9 @@ class MailRunText:
         if r.mails_address_excluded:
             lines.append(f"{r.mails_address_excluded} Mail(s) von oder an gemeinsame Postfächer "
                          "([mail] ohne_adresse) ausgelassen - nichts davon gelesen, abgelegt oder gesendet.")
+        if r.mails_folder_excluded:
+            lines.append(f"{r.mails_folder_excluded} Mail(s) nur in Ordnern ohne Post (Entwürfe, Vorlagen, Postausgang: "
+                         "[mail] ohne_ordner) ausgelassen - keine gesendete oder empfangene Mail, nichts gelesen.")
         return lines
 
     def tail(self) -> list[str]:

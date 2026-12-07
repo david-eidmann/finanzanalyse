@@ -5,24 +5,26 @@ A mail Gunnar wrote counts as a finance mail (for the finance-only kinds and kor
 recipient's domain alone makes a mail finance relevant (MailTextRules.finance_recipient) - the index judges
 only the sender, which for his own mail is his own mailbox.
 
-A mail is a seed when it is not deleted, no attachment of it is archived (by message key), no
+A mail is a seed when it is not deleted, not only in folders without post ([mail] ohne_ordner - FolderExclusion:
+drafts, templates, outbox; one live copy elsewhere keeps it), no attachment of it is archived (by message key), no
 address of it is excluded ([mail] ohne_adresse - AddressExclusion) and its kind is taken - or, when
 the subject would not take it, an address of it (sender, To or Cc; for a 'von:' entry only the sender,
 for an 'an:' entry only To/Cc of a mail Gunnar wrote) is a listed correspondent (MailTextRules.correspondent: settings.toml [mailtexte] korrespondenten, then [korrespondenten]
 adressen); that rescue beats the advertising words, the kinds that are not taken and the mass senders,
 never a marketing sender (unless Gunnar wrote the mail). Each seed carries the rule that took it (the
 kind's name, korrespondenz, korrespondent or korrespondent_privat, each + '_von' or '_an' for such an entry).
-Every other mail gets ONE reason: adresse_ausgeschlossen, geloescht, anhang_im_archiv, werbung, the kind's name,
-massenabsender, korrespondenz (when [korrespondenz] aufnehmen = false) or keine_regel.
+Every other mail gets ONE reason: adresse_ausgeschlossen, geloescht, ordner_ausgeschlossen, anhang_im_archiv,
+werbung, the kind's name, massenabsender, korrespondenz (when [korrespondenz] aufnehmen = false) or keine_regel.
 
-The pool for grouping holds every mail that is not deleted and not address-excluded (seeds and the
-possible companions); address-excluded mails are only counted."""
+The pool for grouping holds every mail that is not deleted, not address-excluded and not folder-excluded (seeds
+and the possible companions: a draft is no companion either); the others are only counted."""
 from __future__ import annotations
 
 from collections import Counter
 
 from ...mail.mail_catalog_entry import MailCatalogEntry
 from ..mailsource.address_exclusion import AddressExclusion
+from ..mailsource.folder_exclusion import FolderExclusion
 from .conversation_member import ConversationMember
 from .mail_text_rules import MailTextRules
 from .subject_line import SubjectLine
@@ -31,15 +33,18 @@ from .subject_line import SubjectLine
 class MailTextSelection:
     ADDRESS_DROPPED = "adresse_ausgeschlossen"
     DELETED = "geloescht"
+    FOLDER_DROPPED = "ordner_ausgeschlossen"
     ARCHIVED = "anhang_im_archiv"
     ADVERTISING = "werbung"
     MASS_SENDER = "massenabsender"
     CORRESPONDENCE = "korrespondenz"
     NO_RULE = "keine_regel"
 
-    def __init__(self, rules: MailTextRules, addresses: AddressExclusion, archived_attachment_keys: frozenset[str]):
+    def __init__(self, rules: MailTextRules, addresses: AddressExclusion, folders: FolderExclusion,
+                 archived_attachment_keys: frozenset[str]):
         self.rules = rules
         self.addresses = addresses
+        self.folders = folders
         self.archived = archived_attachment_keys
 
     def kind_of(self, entry: MailCatalogEntry, own: bool) -> tuple[str, bool | None]:
@@ -87,6 +92,8 @@ class MailTextSelection:
             return self.ADDRESS_DROPPED, ""
         if entry.deleted:
             return self.DELETED, ""
+        if self.folders.match(entry.places) is not None:
+            return self.FOLDER_DROPPED, ""
         if entry.message_key in self.archived:
             return self.ARCHIVED, ""
         kind, keep, from_mass_senders = self._classify(entry, own)
@@ -100,7 +107,7 @@ class MailTextSelection:
 
     def select(self, entries: list[MailCatalogEntry]
                ) -> tuple[list[ConversationMember], Counter, list[tuple[ConversationMember, str]]]:
-        """(pool: every mail that is neither deleted nor address-excluded, with its seed flag; the reasons
+        """(pool: every mail that is neither deleted nor address- or folder-excluded, with its seed flag; the reasons
         of all mails that are not seeds; the address-excluded mails with their address - they hold back
         conversations of the same subject, ConversationHoldSpread)"""
         pool, reasons, dropped = [], Counter(), []
@@ -112,7 +119,7 @@ class MailTextSelection:
             if reason == self.ADDRESS_DROPPED:
                 dropped.append((ConversationMember(entry=entry, seed=False, own=own),
                                 self.addresses.match(entry.addresses)))
-            if reason in (self.ADDRESS_DROPPED, self.DELETED):
+            if reason in (self.ADDRESS_DROPPED, self.DELETED, self.FOLDER_DROPPED):
                 continue
             pool.append(ConversationMember(entry=entry, seed=reason is None, own=own, rule=rule))
         return pool, reasons, dropped

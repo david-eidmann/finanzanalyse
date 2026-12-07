@@ -31,6 +31,7 @@ from ..intake.not_filed_run import NotFiledRun
 from ..intake.source_collector import SourceCollector
 from .address_exclusion import AddressExclusion
 from .attachment_filter import AttachmentFilter
+from .folder_exclusion import FolderExclusion
 from .mail_attachment_stager import MailAttachmentStager
 from .mail_run_report import MailRunReport
 from .mail_selection import MailSelection
@@ -51,6 +52,7 @@ class MailArchiveRun:
         self.filter = attachment_filter
         self.exclusion = SenderExclusion([*excluded_senders, *intake.rules.excluded_senders])
         self.addresses = AddressExclusion(intake.rules.excluded_addresses)
+        self.folders = FolderExclusion(intake.rules.excluded_mail_folders)
         self.collector = collector
         self.intake = intake
         self.progress = progress
@@ -64,10 +66,12 @@ class MailArchiveRun:
             if not self.intake.dry_run:      # the run lock before staging; Intake.run takes it again
                 stack.enter_context(ArchiveRunLock(self.ctx.data_dir))
             staging = stack.enter_context(MailStaging(self.ctx.data_dir))
+            repo = MailRepository(index)
             stager = MailAttachmentStager(MailExtractor(search, MessageReader(index)), staging, self.filter,
                                           self.exclusion, self.collector, report, self.addresses,
-                                          MailRepository(index).addresses_by_key(h.message_id for h in hits),
-                                          self.intake.excluded_sources())
+                                          repo.addresses_by_key(h.message_id for h in hits),
+                                          self.intake.excluded_sources(), self.folders,
+                                          repo.places_by_key(h.message_id for h in hits))
             if hits:
                 self._say(f"Gunnar, ich lese die Anhänge aus {len(hits)} Mail(s) nach {staging.path} "
                           "(beim ersten Lauf über alle Finanzmails dauert das einige Minuten) ...")

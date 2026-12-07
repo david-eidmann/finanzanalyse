@@ -6,7 +6,9 @@
 #
 # So wird eine Mail beurteilt (die erste passende Stelle gilt):
 #  - Gelöschte Mails und Mails, deren Anhang schon im Archiv liegt, werden nie selbst ausgewählt (der Anhang ist dann
-#    das Dokument). Mails an oder von [mail] ohne_adresse (archivquellen.toml) fallen ganz heraus.
+#    das Dokument). Mails an oder von [mail] ohne_adresse (archivquellen.toml) fallen ganz heraus, ebenso Mails, deren
+#    jede Kopie in einem Ordner ohne Post liegt ([mail] ohne_ordner in archivquellen.toml: Entwürfe, Vorlagen,
+#    Postausgang - Grund "ordner_ausgeschlossen", auch keine Begleitmail; eine Kopie in Sent oder INBOX hält sie drin).
 #  - Betreff ohne "Re:", "AW:", "WG:" usw. Passt ein Wort aus [werbung] betreff, ist es Werbung.
 #  - Ein Werbeabsender ([werbung] absender_muster / absender) macht jede aufgenommene Art außer den "starken" zur
 #    Werbung - außer du hast die Mail selbst geschrieben (eine Kopie liegt in einem Ordner aus [eigene_mails]).
@@ -35,7 +37,8 @@
 #   stark           true = schlägt den Werbeabsender (eine Kündigung von news.example.de bleibt eine Kündigung)
 
 [eigene_mails]
-# "Gunnar hat sie geschrieben": eine Kopie liegt in einem Ordner, dessen Name einen dieser Teile enthält
+# "Gunnar hat sie geschrieben": eine Kopie liegt in einem Ordner, dessen Name einen dieser Teile enthält. Entwürfe
+# gehören nicht hierher: Ordner ohne Post stehen für beide Mail-Kommandos in archivquellen.toml [mail] ohne_ordner.
 ordner = ["sent", "gesendet"]
 
 [werbung]

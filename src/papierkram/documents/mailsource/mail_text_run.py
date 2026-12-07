@@ -54,6 +54,7 @@ from ..pseudonym.pseudonym_terms import PseudonymTerms
 from ..removal.removal_record import RemovalRecord
 from ..transcription.transcriber_factory import TranscriberFactory
 from .address_exclusion import AddressExclusion
+from .folder_exclusion import FolderExclusion
 from .conversation_archive import ConversationArchive
 from .conversation_content_check import ConversationContentCheck
 from .conversation_place import ConversationPlace
@@ -104,8 +105,7 @@ class MailTextRun:
             if not self.intake.dry_run:      # the run lock before anything is judged or staged; Intake.run takes it again
                 stack.enter_context(ArchiveRunLock(self.ctx.data_dir))
             repo = ArchiveSession(self.ctx, quiet=True).repo
-            planner = MailTextPlanner(self.rules, self.hold_back, AddressExclusion(self.intake.rules.excluded_addresses),
-                                      repo.mail_attachment_keys(), self.since, self.until, self.ids)
+            planner = self._planner(repo, self.since, self.until, self.ids)
             archive = ConversationArchive(repo, RemovalRecord(self.ctx.data_dir).blocked_mail_texts())
             reader = ConversationReader(MessageReader(index))
             decision = NameClassification(self.names, NameVerdictStore(self.ctx.data_dir),
@@ -181,10 +181,17 @@ class MailTextRun:
         name check, no lock, nothing staged or sent (NameCatchUp leaves their documents local)"""
         with MailContext(self.ctx).open_index() as index:
             repo = ArchiveSession(self.ctx, quiet=True).repo
-            planner = MailTextPlanner(self.rules, self.hold_back, AddressExclusion(self.intake.rules.excluded_addresses),
-                                      repo.mail_attachment_keys(), None, None, ())
+            planner = self._planner(repo, None, None, ())
             plan = planner.plan(MailCatalog(index).entries(), None)
         return frozenset(k for h in plan.held_back for k in h.conversation.message_keys)
+
+    def _planner(self, repo, since, until, ids) -> MailTextPlanner:
+        """the planner with the shared mailboxes ([mail] ohne_adresse), the folders without post ([mail] ohne_ordner)
+        and the archived attachments"""
+        rules = self.intake.rules
+        return MailTextPlanner(self.rules, self.hold_back, AddressExclusion(rules.excluded_addresses),
+                               FolderExclusion(rules.excluded_mail_folders), repo.mail_attachment_keys(),
+                               since, until, ids)
 
     def _stage(self, targets: list[ConversationStanding], stager: ConversationStager, report: MailTextRunReport,
                left_out: list[NotFiledEntry], staged: list[StagedConversation],

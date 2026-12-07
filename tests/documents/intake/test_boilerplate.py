@@ -13,7 +13,7 @@ from papierkram.documents.intake.intake_error import IntakeError
 from papierkram.documents.intake.source_rules import SourceRules
 from papierkram.documents.mailsource.attachment_filter import AttachmentFilter
 REPO = Path(__file__).resolve().parents[3]
-FULL = {"mail": {"ohne_absender": [], "ohne_adresse": []},
+FULL = {"mail": {"ohne_absender": [], "ohne_adresse": [], "ohne_ordner": []},
         "ordner": {"bankunterlagen": ["bank"], "bankunterlagen_gemischt": [], "ausschluss": []},
         "freigabe": {"bankunterlagen_sha256": []}}
 LABEL = BoilerplateNames.LABEL

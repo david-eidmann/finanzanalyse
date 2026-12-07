@@ -23,7 +23,7 @@ class CorrespondentSelectionTest(unittest.TestCase):
 
     def judge(self, entry, rules=None, addresses=()):
         rules = rules or self.rules
-        return MailTextSelection(rules, AddressExclusion(addresses), frozenset()).judge(entry, rules.is_own(entry))
+        return MailTextSelection(rules, AddressExclusion(addresses), S.folders(), frozenset()).judge(entry, rules.is_own(entry))
 
     def test_listed_correspondent_is_taken_whatever_the_subject(self):
         for subject in ("Fenster und Türen", "Angebot Dachfenster", "Ihr Paket ist unterwegs"):  # none, ad, versand
@@ -83,7 +83,7 @@ class SenderOnlyCorrespondentTest(unittest.TestCase):
             ["von:" + self.BOX, "von:werkstatt.example", "!von-nie@werkstatt.example"]))
 
     def judge(self, entry):
-        return MailTextSelection(self.rules, AddressExclusion(()), frozenset()).judge(entry, self.rules.is_own(entry))
+        return MailTextSelection(self.rules, AddressExclusion(()), S.folders(), frozenset()).judge(entry, self.rules.is_own(entry))
 
     def test_sent_from_the_address_is_taken_whatever_the_subject(self):
         for subject in ("Fenster und Türen", "Angebot Dachfenster", "Ihr Paket ist unterwegs"):

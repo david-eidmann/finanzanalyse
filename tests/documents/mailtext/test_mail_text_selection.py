@@ -15,7 +15,7 @@ class SelectionTest(unittest.TestCase):
         self.rules = S.rules()
 
     def reason(self, entry, archived=(), addresses=()):
-        selection = MailTextSelection(self.rules, AddressExclusion(addresses), frozenset(archived))
+        selection = MailTextSelection(self.rules, AddressExclusion(addresses), S.folders(), frozenset(archived))
         return selection.reason(entry, self.rules.is_own(entry))
 
     def test_kind_table(self):
@@ -39,7 +39,7 @@ class SelectionTest(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(expected, self.reason(entry))
         finance_reply = cases[8][1]
-        selection = MailTextSelection(self.rules, AddressExclusion(()), frozenset())
+        selection = MailTextSelection(self.rules, AddressExclusion(()), S.folders(), frozenset())
         self.assertEqual(("korrespondenz", True), selection.kind_of(finance_reply, False))
         self.assertEqual("anhang_im_archiv", self.reason(order, archived={order.message_key}))
 

@@ -19,6 +19,7 @@ from typing import Callable, Iterable
 
 from ...mail.mail_catalog_entry import MailCatalogEntry
 from ..mailsource.address_exclusion import AddressExclusion
+from ..mailsource.folder_exclusion import FolderExclusion
 from .conversation import Conversation
 from .conversation_grouping import ConversationGrouping
 from .conversation_hold_spread import ConversationHoldSpread
@@ -36,9 +37,9 @@ ContentCheck = Callable[[list[Conversation]], list[HeldBack | None]]   # one hit
 
 class MailTextPlanner:
     def __init__(self, rules: MailTextRules, hold_back: HoldBack, addresses: AddressExclusion,
-                 archived_attachment_keys: frozenset[str], since: date | str | None = None,
+                 folders: FolderExclusion, archived_attachment_keys: frozenset[str], since: date | str | None = None,
                  until: date | str | None = None, ids: Iterable[int] = ()):
-        self.selection = MailTextSelection(rules, addresses, archived_attachment_keys)
+        self.selection = MailTextSelection(rules, addresses, folders, archived_attachment_keys)
         self.grouping = ConversationGrouping(rules)
         self.hold_back = hold_back
         self.spread = ConversationHoldSpread(rules)

@@ -24,7 +24,7 @@ FINANCE = FinanceRuleSet({
 
 
 def judge(rules, entry):
-    return MailTextSelection(rules, AddressExclusion(()), frozenset()).judge(entry, rules.is_own(entry))
+    return MailTextSelection(rules, AddressExclusion(()), S.folders(), frozenset()).judge(entry, rules.is_own(entry))
 
 
 class FinanceRecipientTest(unittest.TestCase):
