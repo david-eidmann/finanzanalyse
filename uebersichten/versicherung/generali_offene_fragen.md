@@ -250,8 +250,8 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - **Mercedes Fahreralter:** Vertrag „ab 23 bis unter 60“, Ausnahme nur für Fahrer, die bei Vertragsbeginn mitversichert
   waren (db9bbb6e; Antrag 2021 nannte nur dich und deine Partnerin, 4ab71bfb). Laut deiner Angabe fahren auch Mutter (60)
   und Vater (62). Nachfrage lädt zu Nachbeitrag oder Vertragsstrafe ein; beim neuen Versicherer alle Fahrer richtig angeben.
-- **Opel Nutzung:** Vertrag „Eigenverwendung“, „als Betriebsausgabe nicht anerkannt“ (bbfd1b60, d17d11c4); laut dir nur
-  geschäftlich. Eine Korrektur kann den Tarif ändern.
+- **Opel Nutzung:** Vertrag „Eigenverwendung“, „als Betriebsausgabe nicht anerkannt“ (bbfd1b60, d17d11c4); laut dir überwiegend
+  geschäftlich, auch privat (Angabe vom 07.12.2026; am 05.12. noch „nur geschäftlich“). Eine Korrektur kann den Tarif ändern.
 - **Opel Antrag 314,25 € unter dem Angebot** (f9be0dc3, bbfd1b60): eine Nachfrage nach dem Grund kann eine Neuberechnung
   nach oben auslösen.
 - **Unfall – Beruf:** Vertrag „Geomatiker/in“, du bist seit 09/2023 auch Gärtnerei-Unternehmer; die Rechnung verlangt
