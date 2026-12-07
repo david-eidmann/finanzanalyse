@@ -30,7 +30,7 @@ Beitragserhöhung zum 01.01.2027 läuft: weiter bis 26.12.2026 oder einen Monat 
 Beleg: 1dfc5805 S. 1, 750d9d41 S. 3–4. Warum: Die Rechnung, die das Fenster auslöst, ist laut Generali überholt; sicherer
 Termin bleibt bis zur Antwort der 26.12.2026. Wechsel? Ja, deutlich.
 
-**K3** – an: Generali direkt. „Bitte teilen Sie mir mit, welche schadenfreien Jahre und welche regulierten Schäden der
+**K3** (07.12.2026: fragen) – an: Generali direkt. „Bitte teilen Sie mir mit, welche schadenfreien Jahre und welche regulierten Schäden der
 letzten fünf Jahre Sie für diesen Vertrag einem nachfolgenden Versicherer zum 01.01.2027 bestätigen würden – ohne die
 Sondereinstufung.“
 Beleg: 1dfc5805 („nur die schadenfreie Zeit … ohne diese Sondereinstufung“); Rechnung nennt ab 2027 SF 5, Antrag SF 4
@@ -73,7 +73,7 @@ Warum: Ohne seine Erklärung kein Rabatt beim neuen Versicherer. Wechsel? Ja.
 (15.000 km/Jahr) passt.“
 Beleg: d17d11c4 (15.000 km/Jahr). Warum: Du wolltest am 04.12.2026 ausdrücklich „die km für den Opel melden“. Die
 Hochrechnung ≈ 15.700 km/Jahr belegt keine Überschreitung (siehe „Nicht fragen“: das Frühjahr liegt zweimal im
-Zeitraum). Steht als Punkt 8 in Mail 1 – **entscheide vor dem Versand**, ob er drin bleibt. Wechsel? Nein.
+Zeitraum). Deine Entscheidung vom 07.12.2026: bleibt drin, mit Hinweis auf die Saison (Punkt 8 in Mail 1). Wechsel? Nein.
 
 ## Kfz-Haftpflicht Anhänger DA-Q 1233 (560-K-230570759, VN Firma)
 
@@ -89,7 +89,7 @@ Papier. Wechsel? Nein.
 
 **W2** (Punkt 2, Wohnfläche): „Mein Vertrag rechnet mit 120 qm, meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie,
 ob die Angaben in beiden Verträgen zusammenpassen.“ Beleg: 7e9b5cd4, be5786c1. **Achtung:** läuft gegen „nie nach
-Mehrkosten fragen“, siehe „Nicht fragen“. Wechsel? Nein.
+Mehrkosten fragen“, siehe „Nicht fragen“. Deine Entscheidung vom 07.12.2026: bleibt drin. Wechsel? Nein.
 
 **W3** (Punkt 3, PV-Anlage 10,2 kWp seit 09.09.2024): „Bitte melden Sie sie der Generali, falls das noch nicht geschehen
 ist. … a) Ist ein Brand an unserem Haus, den ein Defekt der Anlage auslöst, in der Wohngebäudeversicherung gedeckt?
@@ -266,10 +266,11 @@ damit beim Einfügen keine Umbrüche stören.
 
 Vor dem Versand:
 - `[Vorname Name]` ersetzen; in Mail 1 Punkt 8 Datum und Kilometerstand eintragen.
-- Mail 1: Punkt 2 (Wohnfläche) und Punkt 8 (Opel-Kilometerstand) können Mehrbeitrag auslösen. Beide stehen auf deinen
-  Wunsch vom 04.12.2026 drin; wer sie nicht will, löscht den Punkt. Punkt 3 meldet die PV-Anlage (entschieden 07.12.2026).
-- Empfängeradressen stehen nicht hier (keine Mailadressen im Repo): Vermittler wie in der Akte `generali_kfz`, Generali
-  laut letzter Rechnung oder über das Kundenportal.
+- Mail 1: Punkt 2 (Wohnfläche), Punkt 3 (PV melden) und Punkt 8 (Opel-Kilometerstand, mit Hinweis auf die Saison)
+  bleiben drin (deine Entscheidung vom 07.12.2026); alle drei können Mehrbeitrag auslösen.
+- Adressen: Vermittler aus der Akte `generali_kfz`; Service-Stuttgart steht auf den Rechnungen für Kfz, Bündel und
+  Wohngebäude (750d9d41, a40b7562, be5786c1, 7e9b5cd4), Service-Koeln auf dem Dynamiknachtrag der Wunschpolice
+  (d390f109). Die Riester-Papiere nennen keine Mailadresse; der Vertrag liegt bei derselben Gesellschaft in Köln.
 - Nicht enthalten: K1 und K5 (deine Entscheidung), die Rechnungen 2027 für Opel und Anhänger (erst selbst suchen), U9
   (nur falls Mail 1 Punkt 6 „ja“ ergibt).
 - Mail 2 eilt wegen des 26.12.2026.
@@ -277,6 +278,7 @@ Vor dem Versand:
 ### Mail 1 – an den Vermittler (DVAG)
 
 ```text
+An: heiko.vogler@dvag.de
 Betreff: Meine Generali-Verträge – Wohngebäude/PV, Unterlagen, Betriebshaftpflicht
 
 Hallo Herr Vogler,
@@ -299,7 +301,7 @@ zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346), meinem Gene
 
 7. Übersicht: Bitte schicken Sie mir eine aktuelle Übersicht aller Verträge, bei denen ich oder die Staudengärtnerei Versicherungsnehmer ist.
 
-8. Opel Zafira Life, DA-V 200 (Staudengärtnerei, 560-K-239348950): Der Kilometerstand am [Datum] beträgt [km-Stand] km. Bitte melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung (15.000 km/Jahr) passt.
+8. Opel Zafira Life, DA-V 200 (Staudengärtnerei, 560-K-239348950): Der Kilometerstand am [Datum] beträgt [km-Stand] km. Bitte melden Sie ihn der Generali und prüfen Sie, ob die vereinbarte Fahrleistung (15.000 km/Jahr) passt. Bitte beachten Sie dabei, dass die Gärtnerei saisonal fährt: Seit der Zulassung am 17.02.2025 liegt die Hauptsaison im Frühjahr schon zweimal im Zeitraum, es sind aber noch keine zwei vollen Jahre. Eine einfache Hochrechnung aus dem Kilometerstand liegt deshalb über der tatsächlichen Jahresfahrleistung.
 
 Vielen Dank und viele Grüße
 [Vorname Name]
@@ -308,6 +310,7 @@ Vielen Dank und viele Grüße
 ### Mail 2 – an die Generali Deutschland Versicherung AG (Kfz und Bündel)
 
 ```text
+An: Service-Stuttgart@generali.com
 Betreff: Fragen zu meinen Verträgen 560-K-984367840, 560-K-239348950, 560-K-230570759 und 560-PK-010117344306
 
 Sehr geehrte Damen und Herren,
@@ -351,6 +354,7 @@ Mit freundlichen Grüßen
 ### Mail 3 – an die Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice)
 
 ```text
+An: Service-Koeln@generali.com
 Betreff: Fragen zu meinen Verträgen 4.9 435 686.96 (RiesterRente Strategie Plus) und 4.5 780 907.92 (Wunschpolice)
 
 Sehr geehrte Damen und Herren,
