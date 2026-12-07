@@ -146,21 +146,22 @@ Hauptversicherung weiterführen? Wenn ja: Welcher Betrag wird zum nächstmöglic
 Hauptversicherung dann mit ihrem bisherigen Beitrag (derzeit 8,93 € im Monat) und der Beitragsgarantie weiter?“
 Beleg: d390f109 S. 6 (Kündigung der EUZV zum 01.04.2026: 4.131,61 €, „soweit vereinbart“). Warum: Von 5.172,99 €
 Auszahlungsbetrag stammen 4.131,61 € aus der EUZV; ob die Hauptversicherung mit 8,93 € allein weiterlaufen darf, steht
-nur in den fehlenden AVB. Wechsel? Ja.
+nur in den fehlenden AVB. Wechsel? Ja. In deiner Fassung der Mail vom 07.12.2026 ist die Frage umgedreht
+(Rentenversicherung kündigen, Erwerbsunfähigkeitsschutz weiterführen); so steht sie jetzt in Mail 3.
 
 **L3** – an: Generali direkt. „Zu welchem Termin wird eine Kündigung oder eine Beitragsfreistellung wirksam, wenn sie
 Ihnen heute zugeht, und bis wann muss sie jeweils bei Ihnen eingegangen sein?“
 Beleg: c20edf2d (Produktinformationsblatt Nr. 9: Kündigung vor Rentenbeginn jederzeit, Einzelheiten in den AVB). Warum:
 Jeder weitere Monat kostet 67,73 €; Termin und Frist stehen in keinem Papier im Archiv. Wechsel? Ja.
 
-**L4** – an: Generali direkt. „Bitte schlüsseln Sie den Auszahlungsbetrag bei Kündigung zum nächstmöglichen Termin auf:
+**L4** (07.12.2026: nicht in deiner Mail) – an: Generali direkt. „Bitte schlüsseln Sie den Auszahlungsbetrag bei Kündigung zum nächstmöglichen Termin auf:
 Hauptversicherung, Erwerbsunfähigkeits-Zusatzversicherung und alle Abzüge.“
 Beleg: c20edf2d, e0218e84 (Stornoabzug 100,00 € Hauptversicherung, 540,00 € + 2,44 € EUZV); d390f109 (Auszahlungsbetrag
 5.172,99 € bei Vertragswert 5.172,96 €). Warum: Im Betrag vom April 2026 ist der Abzug von 100 € nicht zu erkennen; ob
 die Abzüge schon enthalten sind oder noch abgehen, macht bis zu 642 € aus. Bewusst ohne Hinweis auf die 100 € gefragt.
 Wechsel? Ja.
 
-**L5** – an: Generali direkt. „Wie hoch sind die steuerpflichtigen Kapitalerträge in diesem Auszahlungsbetrag, und
+**L5** (07.12.2026: nicht in deiner Mail) – an: Generali direkt. „Wie hoch sind die steuerpflichtigen Kapitalerträge in diesem Auszahlungsbetrag, und
 welche Steuern behalten Sie ein? Bitte nennen Sie dazu die Summe der bisher gezahlten Beiträge, getrennt nach
 Hauptversicherung und Zusatzversicherung.“
 Beleg: d390f109 S. 5–6 (Steuer wird einbehalten, soweit Kapitalerträge enthalten sind). Warum: Der Betrag nach Steuern
@@ -168,10 +169,16 @@ ist unbekannt; die eingezahlte Summe ist bisher nur abgeleitet (rund 8.450 € b
 Hauptversicherung). Wechsel? Ja.
 
 **L6** – an: Generali direkt. „Ihr Schreiben vom April 2026 nennt bei Beitragsfreistellung zum 01.04.2026 eine
-garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 €, der Anhang ‚Garantiewerte‘ für alle Termine bis
-31.05.2039 dagegen 0,00 €. Welcher Wert gilt?“
-Beleg: d390f109 S. 6 und S. 7. Warum: Entscheidet, ob nach einer Beitragsfreistellung überhaupt Schutz übrig bleibt.
-Wechsel? Ja (Beitragsfreistellung).
+garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 € im Monat. Der Anhang ‚Garantiewerte‘ nennt für die
+Termine 31.05.2027 bis 31.05.2038 dagegen 0,00 € und erst ab 31.05.2039 wieder einen Wert (744,80 €). Wie passen die
+beiden Angaben zusammen, und welche Erwerbsunfähigkeitsrente bliebe garantiert, wenn ich den Vertrag zum
+nächstmöglichen Termin beitragsfrei stelle?“
+Beleg: d390f109 S. 6 und S. 7, am 07.12.2026 am Original-Scan geprüft: Die Abschrift hat die letzte Spalte um eine
+Zeile verschoben (dort 0,00 € bis 2039); im Original steht 0,00 € für 2027 bis 2038, 744,80 € für 2039, 288,93 € für
+2055 und 0,00 € für 2056 bis 2058. Ob das ein Widerspruch ist, steht nicht fest: Der Anhang gilt laut Fußzeile ohne
+Überschussbeteiligung und setzt voraus, dass bis zum Termin alle Beiträge gezahlt sind; die 307,30 € könnten
+zugeteilte Überschüsse enthalten [Deutung, nicht belegt]. Warum: Entscheidet, ob nach einer Beitragsfreistellung
+überhaupt Schutz übrig bleibt. Wechsel? Ja (Beitragsfreistellung).
 
 **L7** – an: Generali direkt. „Wenn ich eine Dynamikerhöhung ablehne: Bleibt mein Recht auf spätere Erhöhungen bestehen,
 und nach wie vielen Ablehnungen erlischt es? Bis zu welchem Jahr läuft der Dynamikplan?“
@@ -271,7 +278,7 @@ Vor dem Versand:
 - Adressen: Vermittler aus der Akte `generali_kfz`; Service-Stuttgart steht auf den Rechnungen für Kfz, Bündel und
   Wohngebäude (750d9d41, a40b7562, be5786c1, 7e9b5cd4), Service-Koeln auf dem Dynamiknachtrag der Wunschpolice
   (d390f109). Die Riester-Papiere nennen keine Mailadresse; der Vertrag liegt bei derselben Gesellschaft in Köln.
-- Nicht enthalten: K1 und K5 (deine Entscheidung), die Rechnungen 2027 für Opel und Anhänger (erst selbst suchen), U9
+- Nicht enthalten: K1 und K5 (deine Entscheidung), L4 und L5 (in deiner Fassung von Mail 3 gestrichen), die Rechnungen 2027 für Opel und Anhänger (erst selbst suchen), U9
   (nur falls Mail 1 Punkt 6 „ja“ ergibt).
 - Mail 2 eilt wegen des 26.12.2026.
 
@@ -379,19 +386,15 @@ Wunschpolice mit Erwerbsunfähigkeits-Zusatzversicherung, Vertragsnummer 4.5 780
 
 5. Bitte nennen Sie mir zum nächsten Stichtag den Rückkaufswert, die Leistungen bei Beitragsfreistellung und was bei Beitragsfreistellung oder Kündigung mit der Erwerbsunfähigkeits-Zusatzversicherung geschieht (EU-Rente und Beitragsbefreiung).
 
-6. Kann ich nur die Erwerbsunfähigkeits-Zusatzversicherung kündigen und die Hauptversicherung weiterführen? Wenn ja: Welcher Betrag wird zum nächstmöglichen Termin ausgezahlt, und läuft die Hauptversicherung dann mit ihrem bisherigen Beitrag (derzeit 8,93 € im Monat) und der Beitragsgarantie weiter?
+6. Kann ich nur die Rentenversicherung kündigen und die Erwerbsunfähigkeits-Zusatzversicherung weiterführen? Wenn ja: Welcher Betrag wird zum nächstmöglichen Termin ausgezahlt, und wie läuft der Rest weiter?
 
 7. Zu welchem Termin wird eine Kündigung oder eine Beitragsfreistellung wirksam, wenn sie Ihnen heute zugeht, und bis wann muss sie jeweils bei Ihnen eingegangen sein?
 
-8. Bitte schlüsseln Sie den Auszahlungsbetrag bei Kündigung zum nächstmöglichen Termin auf: Hauptversicherung, Erwerbsunfähigkeits-Zusatzversicherung und alle Abzüge.
+8. Ihr Schreiben vom April 2026 nennt bei Beitragsfreistellung zum 01.04.2026 eine garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 € im Monat. Der Anhang „Garantiewerte“ nennt für die Termine 31.05.2027 bis 31.05.2038 dagegen 0,00 € und erst ab 31.05.2039 wieder einen Wert (744,80 €). Wie passen die beiden Angaben zusammen, und welche Erwerbsunfähigkeitsrente bliebe garantiert, wenn ich den Vertrag zum nächstmöglichen Termin beitragsfrei stelle?
 
-9. Wie hoch sind die steuerpflichtigen Kapitalerträge in diesem Auszahlungsbetrag, und welche Steuern behalten Sie ein? Bitte nennen Sie dazu die Summe der bisher gezahlten Beiträge, getrennt nach Hauptversicherung und Zusatzversicherung.
+9. Wenn ich eine Dynamikerhöhung ablehne: Bleibt mein Recht auf spätere Erhöhungen bestehen, und nach wie vielen Ablehnungen erlischt es? Bis zu welchem Jahr läuft der Dynamikplan?
 
-10. Ihr Schreiben vom April 2026 nennt bei Beitragsfreistellung zum 01.04.2026 eine garantierte beitragsfreie Erwerbsunfähigkeitsrente von 307,30 €, der Anhang „Garantiewerte“ für alle Termine bis 31.05.2039 dagegen 0,00 €. Welcher Wert gilt?
-
-11. Wenn ich eine Dynamikerhöhung ablehne: Bleibt mein Recht auf spätere Erhöhungen bestehen, und nach wie vielen Ablehnungen erlischt es? Bis zu welchem Jahr läuft der Dynamikplan?
-
-12. Bitte schicken Sie mir die Bedingungen AVB GRB 03.11, DYNB GRB 03.11 und EUZVB 03.11 (Tarif GRBMYRD), die Dynamiknachträge und Wertmitteilungen der Jahre 2013, 2014, 2016 bis 2018, 2020 und 2023 bis 2025 sowie den Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je Jahr).
+10. Bitte schicken Sie mir die Bedingungen AVB GRB 03.11, DYNB GRB 03.11 und EUZVB 03.11 (Tarif GRBMYRD), die Dynamiknachträge und Wertmitteilungen der Jahre 2013, 2014, 2016 bis 2018, 2020 und 2023 bis 2025 sowie den Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je Jahr).
 
 Mit freundlichen Grüßen
 [Vorname Name]
