@@ -43,6 +43,22 @@ class SelectionTest(unittest.TestCase):
         self.assertEqual(("korrespondenz", True), selection.kind_of(finance_reply, False))
         self.assertEqual("anhang_im_archiv", self.reason(order, archived={order.message_key}))
 
+    def test_letter_words_only_from_finance_senders(self):
+        """vertrag_schwach: letters of insurers and banks whose subject no other kind matches - from a
+        finance sender selected, from anyone else not (petitions, shops, university mails)"""
+        for subject in ("Ihre Nachricht vom 03.04.2026", "Ihre Unterlagen zur Unterschrift",
+                        "Ihr Depot bei der Beispielbank wurde eröffnet", "Korrektur Ihrer Beitragsdaten",
+                        "Fahrleistung Ihres Fahrzeugs", "Wichtiges Terminanschreiben zu Konto 123",
+                        "Terminbestätigung", "Tarif XY - 12 345 Z 00"):
+            with self.subTest(subject):
+                finance = S.mail(subject, sender="kundenbrief@versicherer.example", finance="versicherung")
+                self.assertIsNone(self.reason(finance))
+                self.assertEqual("vertrag_schwach", MailTextSelection(self.rules, AddressExclusion(()), S.folders(),
+                                                                      frozenset()).kind_of(finance, False)[0])
+                self.assertEqual("keine_regel", self.reason(S.mail(subject)))
+        priced = S.mail("Ihr neuer Tarif ab 9,99 € im Monat", sender="kundenbrief@telefon.example", finance="telekom")
+        self.assertEqual("keine_regel", self.reason(priced))
+
     def test_excluded_address_is_dropped_whether_sender_or_recipient(self):
         incoming = S.mail("Ihre Rechnung", sender="info@firma.example")
         outgoing = S.own("Rechnung 12", to="Kunde <kunde@kunde.example>, info@firma.example")

@@ -122,7 +122,12 @@ stark = true
 
 [[art]]
 name = "vertrag_schwach"
-betreff = ['nachtrag', 'willkommen', 'welcome', 'antrag', 'registrierungsbest', 'verl(ä|ae)ngerung', 'er(ö|oe)ffnung']
+# nur Finanzmails: Schreiben von Versicherern und Banken, deren Betreff sonst nichts trifft ('tarif' ohne Preis mit €,
+# der wäre Werbung). Gezählt am 07.12.2026: 11 Mails mehr, keine Werbung - ohne Finanz-Absender zögen 'unterschrift',
+# 'korrektur', 'tarif' und 'eröffnet' Petitionen, Uni-Mails und Ladenwerbung mit.
+betreff = ['nachtrag', 'willkommen', 'welcome', 'antrag', 'registrierungsbest', 'verl(ä|ae)ngerung',
+           'er(ö|oe)ffn(ung|et)', 'ihre nachricht vom', 'unterschrift', 'korrektur', 'fahrleistung', '\w*anschreiben',
+           'terminbest', 'tarif\b(?!.*€)']
 aufnehmen = true
 massenabsender = "nicht"
 nur_finanzmails = true
