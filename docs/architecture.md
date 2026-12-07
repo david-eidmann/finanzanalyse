@@ -64,6 +64,7 @@ finanzanalyse/
     kontoauszuege/SKILL.md   /kontoauszuege: neue Exporte importieren, Vollständigkeit, Auffälligkeiten
     mails/SKILL.md           /mails: Finanzpost in Thunderbird finden, Anhänge ablegen, Fristen
     dokumente/SKILL.md       /dokumente: neue Post ins Archiv, Handlungsbedarf und Fristen melden
+    steuererklaerungs-dokumente/   /steuererklaerungs-dokumente: Steuermappe eines Jahres (SKILL.md, vorlagen/, scripts/build_html.py)
   src/papierkram/
     cli/                     Kommando-Rahmen (argparse), Registry
     core/                    Config, Datenverzeichnis, Logging, atomares Schreiben, Geldbetrag

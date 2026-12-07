@@ -59,6 +59,7 @@ Repo-Ordner behält seinen alten Namen).
 - `/kontoauszuege` – Routine „Konten prüfen“ (Import, Status, Fälle, Analyse, Fristen, Sicherung, Bericht).
 - `/mails` – Finanzpost in Thunderbird.
 - `/dokumente` – neue Post und Unterlagen (Archiv, Fristen, Akten).
+- `/steuererklaerungs-dokumente` – Steuermappe eines Jahres für den Steuerberater (Nachweise, Zusammenfassung, Kurzfassung, HTML).
 
 ## Code
 

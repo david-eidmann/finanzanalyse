@@ -55,6 +55,8 @@ Daten bleiben, wie sie sind (`finanz.db`, Sicherungen, Cloud-Ordner, Schlüssel)
   Fälle, Kategorien, wiederkehrende Zahlungen, Auffälligkeiten, Fristen, Sicherung, Kurzbericht.
 - `/mails` – Finanzpost in Thunderbird: Dokumente, Fristen, Preiserhöhungen.
 - `/dokumente` – neue Post und Unterlagen: Eingang ablegen, offene Fristen, Akten zuordnen, Papiere suchen.
+- `/steuererklaerungs-dokumente` – Steuermappe eines Jahres: Nachweise, Zusammenfassung, Kurzfassung für den
+  Steuerberater, beide HTML-Seiten (Generator `scripts/build_html.py` im Skill-Ordner).
 
 ## Der Eingang für alles
 
