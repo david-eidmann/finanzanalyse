@@ -365,8 +365,8 @@ Mit freundlichen Grüßen
 
 ### Mail 3 – an die Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice)
 
-**Verschickt am 07.12.2026** über web.de (deine Angabe), Antwort erbeten bis 08.01.2027. Ob mit der alten oder der
-berichtigten Fassung von Punkt 8 verschickt wurde, ist nicht belegt; eine Kopie der gesendeten Mail fehlt im Archiv.
+**Verschickt am 07.12.2026** über web.de, Antwort erbeten bis 08.01.2027. Die gesendete Mail liegt im Archiv (7fd343de)
+und entspricht dem Wortlaut unten, mit der berichtigten Fassung von Punkt 8 und der umgedrehten Frage in Punkt 6.
 
 ```text
 An: Service-Koeln@generali.com

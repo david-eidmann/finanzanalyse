@@ -88,7 +88,7 @@ Beitragsfreistellung zum 01.04.2026 garantiert 3,50 €/Monat bzw. 1.104 € (d3
 ## Anfrage an die Generali per Mail (07.12.2026)
 
 Die offenen Fragen zu diesem Vertrag gingen laut Gunnar am 07.12.2026 per Mail an die Generali Deutschland
-Lebensversicherung AG (Service-Koeln), Antwort erbeten bis 08.01.2027. Wortlaut: Mail 3 in
+Lebensversicherung AG (Service-Koeln), Antwort erbeten bis 08.01.2027 (gesendete Mail: 7fd343de). Wortlaut: Mail 3 in
 [generali_offene_fragen.md](../../../uebersichten/versicherung/generali_offene_fragen.md). Antwort ins Archiv
 (`inbox\`), dann diese Akte nachziehen.
 
