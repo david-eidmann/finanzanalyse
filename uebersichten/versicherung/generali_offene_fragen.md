@@ -11,6 +11,7 @@ Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: a
 |---|---|---|---|
 | **26.12.2026** | Sonderkündigung wegen Beitragserhöhung muss eingegangen sein (750d9d41 S. 3); Antworten vorher nötig | Mercedes DA-X 1818 | K2, K3 |
 | ca. Ende 12/2026 | Nur falls die Rechnungen 2027 erhöhen: je 1 Monat ab Zugang (Wortlaut der Rechnungen 2026 a40b7562, c8387c28). Rechnungen suchst du | Opel DA-V 200, Anhänger DA-Q 1233 | U3, U4, O1–O3 |
+| 08.01.2027 | Antwort auf Mail 3 erbeten (verschickt 07.12.2026) | Riester, Wunschpolice | R1–R4, L1–L3, L6, L7 |
 | 18.01.2027 | Link zum Antrag VJUZGLWG3 läuft ab (e633972e) | Mercedes DA-X 1818 | – (K1 entfällt) |
 | 31.01.2027 | Eingang einer ordentlichen Kündigung zum 01.05.2027, falls 3 Monate gelten [allgemein, nicht belegt: VGB fehlen] | Wohngebäude | U5 |
 | 01.07.2027 | Ablehnung der Dynamikerhöhung (d390f109); Werte vorher kennen | Wunschpolice | L1–L7 |
@@ -99,10 +100,11 @@ Deine Entscheidung vom 07.12.2026: melden („ruhig melden“); ein Mehrbeitrag 
 
 **W4** (Punkt 4, Unterlagen) → U5.
 
-**W5** (Punkt 5, Zahlung): „… Den Beitrag für meinen Vertrag möchte ich künftig von meinem eigenen Konto zahlen – bitte
-schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern bleibt, wie er ist.“ Beleg: 7e9b5cd4, 1ddaba16 (Lastschrift
-vom Konto eines Dritten in Miltenberg). Warum: Du bist VN, zahlst aber nicht selbst. Wechsel? Nein (eher Bleiben; deine
-Entscheidung, ob das vor einem Wechsel noch nötig ist).
+**W5** (Punkt 5, Zahlung): „… Beide Beiträge möchte ich künftig von meinem eigenen Konto zahlen – bitte schicken Sie
+mir dafür ein SEPA-Mandat.“ Beleg: 7e9b5cd4, 1ddaba16, a2b92698 (Lastschrift beider Verträge vom Konto eines Dritten in
+Miltenberg). Deine Entscheidung vom 07.12.2026: beide Verträge von deinem Konto, den Ausgleich regelt ihr intern.
+Versicherungsnehmer des zweiten Vertrags ist der Vater; ob die Generali für das neue Mandat seine Unterschrift
+verlangt, ist nicht belegt. Wechsel? Nein (eher Bleiben).
 
 ## Bündel Privathaftpflicht, Hausrat, Glas, Unfall (560-PK-010117344306)
 
@@ -223,8 +225,8 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
   diskutieren. Die Formulierung von W2 ist deine eigene Wahl vom 04.12.2026.
 - PV-Anlage: nur Schäden **durch** die Anlage (Brand am Haus, Schäden bei Dritten), nicht Schäden **an** ihr (W3).
 - Mercedes: nur Haftpflicht, ohne Teil- oder Vollkasko (K1).
-- Zwei Wohnhäuser auf dem Grundstück, eures und das der Eltern; die Verträge sollen getrennt sein (W1), das eigene
-  Mandat nur für deinen Vertrag (W5).
+- Zwei Wohnhäuser auf dem Grundstück, eures und das der Eltern; die Verträge sollen getrennt sein (W1). Gezahlt
+  werden beide von deinem Konto (W5, geändert am 07.12.2026; vorher: eigenes Mandat nur für deinen Vertrag).
 
 ## Nicht fragen – nur für dich
 
@@ -265,7 +267,7 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - Die Mail an die DVAG steht jetzt unten (Mail 1). Der Riester-Brief mit Briefkopf für ein Einschreiben steht in
   `akten/versicherung/generali_riester/notizen.md` (gleiche Fragen wie in Mail 3).
 
-## Mails zum Kopieren (Stand 07.12.2026, noch nicht verschickt)
+## Mails zum Kopieren (Stand 07.12.2026; Mail 3 verschickt, Mail 1 und 2 noch nicht)
 
 Drei Empfänger, deshalb drei Mails: der Vermittler, die Generali Deutschland Versicherung AG (Kfz und Bündel) und die
 Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice). In den Blöcken steht jeder Absatz in einer Zeile,
@@ -302,7 +304,7 @@ zu meiner Wohngebäudeversicherung (nur Feuer, 560-PK-010062101346), meinem Gene
 
 4. Unterlagen: Bitte schicken Sie mir den aktuellen Versicherungsschein der Wohngebäudeversicherung mit Beginn, Laufzeit, Kündigungsfrist und den Versicherungsbedingungen (VGB) sowie die Bestätigung des Versicherungsnehmerwechsels auf mich (beantragt zum 01.04.2024).
 
-5. Zahlung: Mein Vertrag und der meiner Eltern werden über dasselbe ältere Mandat von einem Konto bei der Raiffeisen-Volksbank Miltenberg eingezogen. Den Beitrag für meinen Vertrag möchte ich künftig von meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat. Der Vertrag meiner Eltern bleibt, wie er ist.
+5. Zahlung: Mein Vertrag und der meiner Eltern (560-PK-010062083719) werden über dasselbe ältere Mandat von einem Konto bei der Raiffeisen-Volksbank Miltenberg eingezogen. Beide Beiträge möchte ich künftig von meinem eigenen Konto zahlen – bitte schicken Sie mir dafür ein SEPA-Mandat.
 
 6. Betriebshaftpflicht: Besteht für meine Staudengärtnerei (ich bin seit 01.09.2023 Inhaber) eine Betriebshaftpflicht bei der Generali oder über Sie vermittelt? Ich möchte keinen neuen Vertrag, sondern nur wissen, ob einer besteht; falls ja, schicken Sie mir bitte Versicherungsschein und letzte Beitragsrechnung.
 
@@ -359,6 +361,9 @@ Mit freundlichen Grüßen
 ```
 
 ### Mail 3 – an die Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice)
+
+**Verschickt am 07.12.2026** über web.de (deine Angabe), Antwort erbeten bis 08.01.2027. Ob mit der alten oder der
+berichtigten Fassung von Punkt 8 verschickt wurde, ist nicht belegt; eine Kopie der gesendeten Mail fehlt im Archiv.
 
 ```text
 An: Service-Koeln@generali.com

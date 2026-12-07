@@ -62,7 +62,7 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
 - [ ] Allgemeine Versicherungsbedingungen (Tarif 6RG) mit Kündigungs- und Beitragsfreistellungsregeln.
 - [ ] Jahresmitteilungen/§92-Bescheinigungen für 2023 und 2024.
 
-## Entwurf: Anfrage an die Generali (03.12.2026, noch nicht verschickt)
+## Entwurf: Brief an die Generali (03.12.2026; als Brief nicht verschickt, Fragen am 07.12.2026 per Mail gestellt)
 
 Per Post (Einschreiben) oder über das Kundenportal; Kopie mit Sendedatum hier ablegen.
 
@@ -104,6 +104,13 @@ Mit freundlichen Grüßen
 
 [Unterschrift]
 ```
+
+## Anfrage an die Generali per Mail (07.12.2026)
+
+Die offenen Fragen zu diesem Vertrag gingen laut Gunnar am 07.12.2026 per Mail an die Generali Deutschland
+Lebensversicherung AG (Service-Koeln), Antwort erbeten bis 08.01.2027. Wortlaut: Mail 3 in
+[generali_offene_fragen.md](../../../uebersichten/versicherung/generali_offene_fragen.md). Antwort ins Archiv
+(`inbox\`), dann diese Akte nachziehen.
 
 ## Dokumente dieser Akte
 

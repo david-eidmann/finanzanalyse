@@ -85,6 +85,13 @@ Beitragsfreistellung zum 01.04.2026 garantiert 3,50 €/Monat bzw. 1.104 € (d3
       vor der ersten Abbuchung).
 - [ ] Ob der handschriftliche Widerspruch gegen die Dynamik 2012 (6af3fc48) abgeschickt wurde.
 
+## Anfrage an die Generali per Mail (07.12.2026)
+
+Die offenen Fragen zu diesem Vertrag gingen laut Gunnar am 07.12.2026 per Mail an die Generali Deutschland
+Lebensversicherung AG (Service-Koeln), Antwort erbeten bis 08.01.2027. Wortlaut: Mail 3 in
+[generali_offene_fragen.md](../../../uebersichten/versicherung/generali_offene_fragen.md). Antwort ins Archiv
+(`inbox\`), dann diese Akte nachziehen.
+
 ## Dokumente dieser Akte
 
 e0218e84, f3c4d67f, c20edf2d, 5ca5e531, 62f806aa, 2811a9ed, c70e66df, 1b4d5c50, 6af3fc48, 04e4d45c, 2c080b84, 81bd1fc9,
