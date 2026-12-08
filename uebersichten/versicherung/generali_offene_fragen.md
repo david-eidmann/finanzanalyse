@@ -552,6 +552,8 @@ Am vereinbarten Tarif (OPTIMAL, nur Feuer) soll sich nichts ändern. Bitte nehme
 
 6. Photovoltaik: Bitte bestätigen Sie mir noch zwei Punkte. Ist die Anlage (10,2 kWp, in Betrieb seit 09.09.2024) der Generali gemeldet? Und ist ein Brand an unserem Haus, den ein technischer Defekt der Anlage auslöst, als Feuerschaden am Gebäude versichert? Ihre Antwort verstehe ich so, dass nur Schäden an der Anlage selbst nicht versichert sind. Eine Elektronikversicherung möchte ich nicht.
 
+7. Elektrik: Ist ein Brand an unserem Haus versichert, der von der Elektroinstallation ausgeht, zum Beispiel durch einen Kurzschluss?
+
 Vielen Dank und viele Grüße
 
 [Vorname Name]
