@@ -95,8 +95,8 @@ class InitCommand(Command):
         out.info(f"Gunnar, in {ctx.data_dir.root} gibt es keine Datenbank finanz.db, aber Sicherungen:")
         out.lines(found)
         out.info("Zurückholen (danach 'papierkram backup verify'):")
-        out.lines(["papierkram backup restore                                               neuester lokaler Stand",
-                   "papierkram backup restore --source cloud --settings --bank --dokumente  aus der Cloud "
+        out.lines(["papierkram backup restore                                                        neuester lokaler Stand",
+                   "papierkram backup restore --source cloud --settings --bank --dokumente --karten  aus der Cloud "
                    "(--cloud-dir <Ordner>, falls settings.toml fehlt)"])
         out.error("Keine leere Datenbank angelegt. Wirklich ohne die alten Daten neu anfangen: "
                   "'papierkram init --new-db'.")

@@ -1,5 +1,5 @@
 """papierkram backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
-[--settings] [--bank] [--dokumente] [--cloud-dir PFAD] - works on an empty data dir (new machine)."""
+[--settings] [--bank] [--dokumente] [--karten] [--cloud-dir PFAD] - works on an empty data dir (new machine)."""
 from __future__ import annotations
 
 import argparse
@@ -27,6 +27,9 @@ class BackupRestoreCommand(Command):
         parser.add_argument("--dokumente", action="store_true",
                             help="fehlende Dateien des Dokumentenarchivs (Originale und Begleitdateien) "
                                  "aus der Cloud zurückholen; vorhandene werden nie überschrieben")
+        parser.add_argument("--karten", action="store_true",
+                            help="fehlende Karten (Personen, Konten; daten\karten) aus der Cloud zurückholen; "
+                                 "vorhandene werden nie überschrieben")
         parser.add_argument("--cloud-dir", help="Cloud-Ordner, falls settings.toml ihn (noch) nicht nennt")
 
     def run(self, args, ctx) -> int:
@@ -43,7 +46,7 @@ class BackupRestoreCommand(Command):
         report = BackupRestorer(service).restore(
             source=args.source, day=day, file=Path(args.file) if args.file else None,
             with_settings=args.settings,
-            trees=[t.name for t in service.trees if getattr(args, t.name)])   # --bank, --dokumente
+            trees=[t.name for t in service.trees if getattr(args, t.name)])   # --bank, --dokumente, --karten
         return ctx.output.report(report, "Gunnar, die Wiederherstellung ist fertig - "
                                          "'papierkram backup run' sichert den neuen Stand.",
                                  "Die Wiederherstellung ist nicht vollständig.")

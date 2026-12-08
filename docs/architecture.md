@@ -83,6 +83,7 @@ finanzanalyse/
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
     analysis/                Kategorien, Regeln, wiederkehrende Zahlungen, Berichte
+    cards/                   `papierkram karten`: Karten für Personen und Konten (TOML in daten/karten/, Formularschreibweisen, Suche im Text)
     automation/              `papierkram eingang`: der Sortierer für den schnellen Eingang `inbox/` (Bankdateien importieren, Dokumente ablegen); Bankabruf (FinTS o. ä.) bleibt geplant
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
   docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
@@ -149,6 +150,7 @@ inbox/mail/_archivlauf/  Zwischenablage von `papierkram dokumente mails`: nur w�
 inbox/_entpackt/     entpackte ZIP-Archive eines Archivlaufs: nur während des Laufs, danach entfernt
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
+karten/              Karten für Personen und Konten: personen/<kürzel>.toml, konten/<kürzel>.toml (Datei = Wahrheit, keine DB; `docs/karten.md`); mit in der Cloud-Sicherung
 scan/                Scan-Stapel: roh/ (Rohstapel), seiten/ (Seitenspeicher), stapel.json (Plan), fenster/, koepfe/,
                      kosten.jsonl, batch.json und batch/ (Batch-Buch und -Eingang), pruefung.html (`docs/scan.md`)
 backups/             lokale Sicherungen der DB
@@ -208,9 +210,9 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
   Umbenennen, Tagesdateien, Rotation (10 Tage plus neueste Datei jedes älteren Monats).
 - Ziele: `<Datenverzeichnis>\backups` (unverschlüsselt, lokal) und ein Cloud-Ordner
   (`G:\My Drive\backups\finanzanalyse`). **In den Cloud-Ordner gehen nur verschlüsselte Dateien**:
-  DB-Snapshots, `settings.toml`, `state.toml` und zwei gespiegelte Bäume, je Datei einmal mit Manifest: die
-  Rohdateien aus `daten/bank/` (unveränderlich) und das Dokumentenarchiv `daten/dokumente/` (veränderlich:
-  eine geänderte Begleitdatei wird neu hochgeladen).
+  DB-Snapshots, `settings.toml`, `state.toml` und drei gespiegelte Bäume, je Datei einmal mit Manifest: die
+  Rohdateien aus `daten/bank/` (unveränderlich), das Dokumentenarchiv `daten/dokumente/` (veränderlich:
+  eine geänderte Begleitdatei wird neu hochgeladen) und die Karten `daten/karten/` (veränderlich).
 - Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung (`keyring`) und wird einmal
   ausgegeben, damit Gunnar ihn im Passwortmanager ablegt. Ohne ihn ist die Cloud-Sicherung wertlos.
 - `papierkram backup run`, `papierkram backup verify` (entschlüsselt die neueste Sicherung probeweise und
@@ -251,6 +253,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `scan lauf`, `scan stand` | documents | Scan-Stapel (Scanner-Einzüge) zu einzelnen Dokumenten ablegen (`--dry-run` zuerst; `--batch` über die Batch-API zum Batch-Preis, alle bezahlten Stufen), Seitenbilanz (holt offene Batches ab, `--batch-verwerfen`) (`docs/scan.md`) |
 | `scan trennen`, `verbinden`, `seite`, `trenner` | documents | Gruppierung eines Scan-Stapels von Hand korrigieren |
 | `dokumente bereich` | documents | Bereich (Trennzettel) eines Dokuments zeigen, setzen oder entfernen |
+| `karten liste`, `zeigen`, `neu`, `setzen`, `entfernen`, `konten-abgleich`, `suche` | cards | Karten für Personen und Konten: Stammdaten einmal pflegen, in Formularschreibweise ausgeben, Kontokarten aus der DB nachführen (nur lesend), Personen und Konten in einem Text finden (`docs/karten.md`) |
 | `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |
 
 Das Modul `ui` ist eine reine Ansicht: Es liest das Archiv nur über Klassen von `documents` (je Anfrage eine nur

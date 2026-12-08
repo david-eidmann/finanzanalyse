@@ -80,6 +80,12 @@ class DataDir:
         return self.root / "dokumente"
 
     @property
+    def cards(self) -> Path:
+        """the cards of persons and accounts, daten/karten/{personen,konten}/<kuerzel>.toml (owned by cards,
+        docs/karten.md); created on the first card, not by create()"""
+        return self.root / "karten"
+
+    @property
     def documents_inbox(self) -> Path:
         """drop zone of the document archive; its sub-folder 'lokal' is never sent to the API. The
         bank import only takes files lying directly in inbox/, so the two never fight over a file.
