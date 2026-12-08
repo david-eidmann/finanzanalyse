@@ -1,0 +1,36 @@
+{
+ "format": "papierkram-scan-anmerkungen",
+ "version": 1,
+ "stapel": "@stapel",
+ "erstellt": "2026-12-08T21:10:33.120Z",
+ "eintraege": [
+  {
+   "ziel": "seite",
+   "seite": "@1.4",
+   "zeit": "2026-12-08T21:01:02.000Z",
+   "ref": "1.4",
+   "marken": {
+    "inhalt": true,
+    "drehen": 180
+   },
+   "anmerkung": "Rückseite mit Stempel"
+  },
+  {
+   "ziel": "seite",
+   "seite": "@3.1",
+   "zeit": "2026-12-08T21:02:10.000Z",
+   "ref": "3.1",
+   "trenner": {
+    "kuerzel": "V2",
+    "text": "Vogler Ordner"
+   }
+  },
+  {
+   "ziel": "dokument",
+   "seite": "@1.1",
+   "zeit": "2026-12-08T21:03:00.000Z",
+   "dokument": 1,
+   "anmerkung": "Titel stimmt nicht"
+  }
+ ]
+}

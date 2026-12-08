@@ -155,7 +155,7 @@ dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/arc
 karten/              Karten für Personen und Konten: personen/<kürzel>.toml, konten/<kürzel>.toml (Datei = Wahrheit, keine DB; `docs/karten.md`),
                      unterschriften/<kürzel>/ (nur rolle = ich: <nr>.png, index.toml); mit in der Cloud-Sicherung
 scan/                Scan-Stapel: roh/ (Rohstapel), seiten/ (Seitenspeicher), stapel.json (Plan), fenster/, koepfe/,
-                     kosten.jsonl, batch.json und batch/ (Batch-Buch und -Eingang), pruefung.html (`docs/scan.md`)
+                     kosten.jsonl, batch.json und batch/ (Batch-Buch und -Eingang), pruefung.html, anmerkungen.json (`docs/scan.md`)
 backups/             lokale Sicherungen der DB
 ```
 
@@ -255,6 +255,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `dokumente entfernen` | documents | Dokumente wieder aus dem Archiv nehmen (Vorschau, `--ja --grund`), Vermerk `entfernt.toml` hält sie vom Eingang fern (`--wiederzulassen`) |
 | `scan lauf`, `scan stand` | documents | Scan-Stapel (Scanner-Einzüge) zu einzelnen Dokumenten ablegen (`--dry-run` zuerst; `--batch` über die Batch-API zum Batch-Preis, alle bezahlten Stufen), Seitenbilanz (holt offene Batches ab, `--batch-verwerfen`) (`docs/scan.md`) |
 | `scan trennen`, `verbinden`, `seite`, `trenner` | documents | Gruppierung eines Scan-Stapels von Hand korrigieren |
+| `scan anmerkungen einlesen`, `liste`, `plan`, `anwenden`, `erledigt` | documents | Gunnars Markierungen von der Prüfseite einlesen, auflisten, in Korrekturen übersetzen und ausführen, abhaken (`docs/scan.md`) |
 | `dokumente bereich` | documents | Bereich (Trennzettel) eines Dokuments zeigen, setzen oder entfernen |
 | `karten liste`, `zeigen`, `neu`, `setzen`, `umbenennen`, `entfernen`, `konten-abgleich`, `suche` | cards | Karten für Personen und Konten: Stammdaten einmal pflegen, in Formularschreibweise ausgeben, Kontokarten aus der DB nachführen (nur lesend), Personen und Konten in einem Text finden (`docs/karten.md`) |
 | `karten formular felder`, `fuellen` | cards | PDF-Formular aus den Karten füllen (Vorlagen `regeln/formulare/`, Kopie nie im Datenverzeichnis oder in git; `--unterschrift` nur auf Gunnars Wort) |

@@ -7,7 +7,9 @@ separators, an empty / privacy-pattern / duplicate page under "Aussortiert", a p
 out of the archive under "Von Gunnar entfernt" (with the reason and the way back). A status no section took (never
 expected) lands in a last section with a warning - a page is never left out.
 
-Built from the files only (store, plan, ledger; no API call); written atomically. Thumbnails are cached under
+Gunnar marks pages and documents on the page itself (MarkingAssets: buttons, free text, kept in the browser,
+downloaded as a JSON file); the marks read back with 'scan anmerkungen einlesen' show at their pages
+(ReviewAnnotations). Built from the files only (store, plan, ledger, scan/anmerkungen.json; no API call); written atomically. Thumbnails are cached under
 scan/vorschau/ (ThumbnailCache), so a rebuild after a fix command is fast."""
 from __future__ import annotations
 
@@ -19,7 +21,10 @@ from ....core.atomic_writer import AtomicWriter
 from ..grouping.page_accounting import PageAccounting
 from ..grouping.scan_plan import ScanPlan
 from ..local.page_renderer import PageRenderer
+from ..annotations.annotation_file import AnnotationFile
+from ..annotations.annotation_store import AnnotationStore
 from ..scan_store import ScanStore
+from .review_annotations import ReviewAnnotations
 from .review_html import ReviewHtml
 from .review_page_result import ReviewPageResult
 from .thumbnail_cache import ThumbnailCache
@@ -43,9 +48,11 @@ class ReviewPage:
         places = self.store.places()
         accounting = PageAccounting.of_store(self.store, plan, self.separator_mode, feeds=len(self.store.feeds()),
                                              places=places)
+        annotations = ReviewAnnotations(AnnotationStore.load(self.store.paths.annotations_file), plan, places,
+                                        AnnotationFile.stack_id(self.store.feeds()))
         with PageRenderer() as renderer:
             thumbnails = ThumbnailCache(self.store.paths, renderer)
-            html = ReviewHtml(self.store, plan, places, accounting, thumbnails, self.clock()).text()
+            html = ReviewHtml(self.store, plan, places, accounting, thumbnails, self.clock(), annotations).text()
         data = html.encode("utf-8")
         path = AtomicWriter(self.store.paths.review_file).write_bytes(data)
         summary = accounting.summary()

@@ -71,7 +71,7 @@ Rohe Scanner-Einzüge lässt `eingang` für `scan lauf` liegen (`docs/scan.md`);
 Rohe Scanner-Einzüge (Seiten ohne Textebene, durcheinander, Trennzettel zwischen den Haufen) legt `papierkram eingang` nicht ab, sondern lässt sie für
 `papierkram scan lauf` liegen. Der Lauf kopiert sie unverändert nach `daten/scan/roh/`, erkennt leere und gedrehte Seiten lokal, lässt jede Seite einmal
 von der API lesen, ordnet die Seiten zu Dokumenten, legt diese über den Eingang des Archivs ab und trägt als Bereich den Trennzettel des Haufens ein; jede
-Seite hat am Ende genau einen Verbleib. Zuerst `scan lauf --dry-run` (Kostenschätzung), danach die Prüfseite `daten/scan/pruefung.html`. Einzelheiten und Korrekturen: `docs/scan.md`.
+Seite hat am Ende genau einen Verbleib. Zuerst `scan lauf --dry-run` (Kostenschätzung), danach die Prüfseite `daten/scan/pruefung.html` (dort lässt sich jede Seite markieren; „Anmerkungen speichern“ lädt eine Datei herunter, die der Agent mit `scan anmerkungen einlesen` übernimmt). Einzelheiten und Korrekturen: `docs/scan.md`.
 
 ## Dokumente
 
@@ -146,6 +146,7 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | Scan-Stapel | `scan lauf` | rohe Scanner-Einzüge aus dem Eingang zu einzelnen Dokumenten: aufnehmen, Seiten lesen, ordnen, ablegen, Bereich eintragen (`--dry-run` zuerst; `--bis seiten\|gruppen`, `--budget` (Standard 10 USD), `--parallel`, `--modell` (Köpfe), `--gruendlich`, `--lokal`, `--batch` (Lesen, Ordnen und Köpfe über die Batch-API zum Batch-Preis, Ergebnis später in typisch 5-10 Runden; derselbe Befehl holt ab), `--warten`, `--json`; ohne Pfade der Eingang, sonst werden die Dateien kopiert) |
 | | `scan stand` | Seitenbilanz: Stapel, Seiten je Klasse, Kosten, offene Bereiche, fehlende und unklare Seiten; schreibt die Prüfseite neu (`--json`); holt offene Batches immer ab (sendet nichts Neues, kostet nichts); `--batch-verwerfen B3 [--ja]` verwirft einen Batch (ohne `--ja` Vorschau) |
 | | `scan trennen`, `scan verbinden`, `scan seite`, `scan trenner` | Korrekturen am Plan: neues Dokument ab Seite, Dokumente verbinden, Seite verschieben/leer/Inhalt/drehen, Trennzettel umbenennen (`docs/scan.md`) |
+| | `scan anmerkungen einlesen`, `liste`, `plan`, `anwenden`, `erledigt` | Markierungen von der Prüfseite: die heruntergeladene Datei `scan_anmerkungen_<datum>_<zeit>.json` einlesen (`--dry-run`), als Arbeitsliste zeigen (`--offen`/`--alle`, `--json`), in Korrekturschritte übersetzen (Vorschau), mechanische ausführen (`--nur A3 …`, `--ja`), von Hand abhaken (`--verworfen`, `--notiz`); kein API-Aufruf (`docs/scan.md`, „Markieren auf der Prüfseite“) |
 | Unterlagen | `ui` | lokale, nur lesende Webseite über das Dokumentenarchiv (`--port`, `--kein-browser`, `--verknuepfung` legt eine Desktop-Verknüpfung an, `--verknuepfung-ordner`) |
 | Karten | `karten liste` | alle Karten für Personen und Konten (`--art person\|konto`, `--json`; `docs/karten.md`) |
 | | `karten zeigen` | eine Karte ganz oder ein Wert in Formularschreibweise: `KUERZEL --feld FELD [--format …]` (Datum `iso\|tt.mm.jjjj\|ttmmjjjj`, IBAN `kompakt\|gruppen\|maskiert`, abgeleitet `name`, `name_voll`, `name_komma`, `strasse_nr`, `land_kurz`, `anschrift_zeile`, `anschrift`, `inhaber_namen`), `--json`; statt des Kürzels geht die Rolle einer Person (`vater`) |

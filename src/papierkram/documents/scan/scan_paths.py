@@ -9,6 +9,7 @@
     scan/batch/<key>.json               batch inbox: fetched answers until a stage booked them (BatchInbox)
     scan/ablage/                        staging of assembled PDFs
     scan/pruefung.html                  review page
+    scan/anmerkungen.json               Gunnar's marks read from the review page (AnnotationStore)
 Only paths are computed here; nothing is read or created."""
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ class ScanPaths:
         self.batch_inbox = self.root / "batch"
         self.staging = self.root / "ablage"
         self.review_file = self.root / "pruefung.html"
+        self.annotations_file = self.root / "anmerkungen.json"
 
     def page_file(self, page_hash: str) -> Path:
         return self.pages / page_hash[:2] / f"{page_hash}.json"

@@ -13,6 +13,8 @@ from urllib.parse import quote
 from ...intake.cost_estimate import CostEstimate
 from ..ai.page_verdict import PageVerdict
 from ..local.local_scan_error import LocalScanError
+from .marking_assets import MarkingAssets
+from .review_annotations import ReviewAnnotations
 from .review_assets import ReviewAssets
 
 CMD = "papierkram scan"
@@ -23,8 +25,10 @@ def esc(value) -> str:
 
 
 class ReviewHtml:
-    def __init__(self, store, plan, places, accounting, thumbnails, now: datetime):
+    def __init__(self, store, plan, places, accounting, thumbnails, now: datetime,
+                 annotations: ReviewAnnotations | None = None):
         self.store = store
+        self.annotations = annotations if annotations is not None else ReviewAnnotations.empty()
         self.plan = plan
         self.places = places
         self.acc = accounting
@@ -58,8 +62,10 @@ class ReviewHtml:
         head = self._summary(summary)
         return ("<!doctype html>\n<html lang=\"de\"><head><meta charset=\"utf-8\">"
                 "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                f"<title>Scan-Prüfung</title><style>{ReviewAssets.CSS}</style></head>"
-                f"<body><main>{head}{''.join(body)}</main><script>{ReviewAssets.SCRIPT}</script></body></html>\n")
+                f"<title>Scan-Prüfung</title><style>{ReviewAssets.CSS}{MarkingAssets.CSS}</style></head>"
+                f"<body><main>{head}{''.join(body)}</main><script>{ReviewAssets.SCRIPT}</script>"
+                f'<script type="application/json" id="anm-daten">{self.annotations.data()}</script>'
+                f"<script>{MarkingAssets.SCRIPT}</script></body></html>\n")
 
     # ---- summary
     def _summary(self, s) -> str:
@@ -210,9 +216,11 @@ class ReviewHtml:
             extra += (f'<p class="filed">Abgelegt: <a href="{esc(link)}">{esc(d.filing.path)}</a> '
                       f'<span class="mono">{esc(d.filing.sha256[:8])}</span>{esc(state)}</p>')
         cls = "doc attention" if reasons else "doc soft" if d.confidence == "mittel" else "doc"
-        conf = f" conf-{esc(d.confidence)}"
-        return (f'<article class="{cls}{conf}" id="D{d.nr}"><h4>D{d.nr} &middot; {esc(d.title or "(ohne Titel)")}'
-                f"</h4><p class=\"meta\">{meta_html}</p>{extra}"
+        conf = f" conf-{esc(d.confidence)}" + (" an-mk" if self.annotations.marked_document(d.nr) else "")
+        first = d.pages[0] if d.pages else ""
+        return (f'<article class="{cls}{conf}" id="D{d.nr}" data-k="{esc(first)}"><h4>D{d.nr} &middot; '
+                f'{esc(d.title or "(ohne Titel)")}'
+                f"</h4><p class=\"meta\">{meta_html}</p>{self.annotations.document(d.nr)}{extra}"
                 f'<div class="pages">{"".join(self._figure(s) for s in pages)}</div></article>')
 
     # ---- separators and sorted out
@@ -346,11 +354,13 @@ class ReviewHtml:
         flag_html = "".join(f'<span class="flag {c}">{esc(t)}</span>' for c, t in flags)
         raw = "roh/" + quote(feed.file) + f"#page={place.number}"
         title = f"{feed.name}, Seite {place.number}" + (f" - {'; '.join(doubt)}" if doubt else "")
-        cls = f"pg st-{s.status}" + (" large" if large else "") + (" doubt" if doubt else "")
-        return (f'<figure class="{cls}" id="p-{esc(s.ref)}" data-ref="{esc(s.ref)}" title="{esc(title)}">{img}'
+        cls = (f"pg st-{s.status}" + (" large" if large else "") + (" doubt" if doubt else "")
+               + (" an-mk" if self.annotations.marked_page(s.ref) else ""))
+        return (f'<figure class="{cls}" id="p-{esc(s.ref)}" data-ref="{esc(s.ref)}" data-h="{esc(s.hash)}" '
+                f'title="{esc(title)}">{img}'
                 f'<figcaption><b>{esc(s.ref)}</b> <a href="{esc(raw)}">Original</a> {flag_html}'
                 + (f'<span class="why">{esc("; ".join(doubt))}</span>' if doubt else "")
-                + "</figcaption></figure>")
+                + self.annotations.page(s.ref) + "</figcaption></figure>")
 
     def _field(self, s, name: str, default=""):
         """a field of the reading of record (PageVerdict.reading - not simply the last reading)"""

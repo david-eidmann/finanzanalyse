@@ -195,6 +195,7 @@ daten/scan/batch/<key>.json        Batch-Eingang: je abgeholter Antwort eine Dat
 daten/scan/ablage/                 Zwischenablage zusammengesetzter PDFs, nur während des Laufs
 daten/scan/vorschau/<hh>/...jpg     Vorschaubilder der Prüfseite (Cache, jederzeit neu erzeugbar)
 daten/scan/pruefung.html           die Prüfseite
+daten/scan/anmerkungen.json        Gunnars eingelesene Markierungen von der Prüfseite (Kennung A<Nr>, Herkunft, Zeit, Stand); nie von Hand ändern
 ```
 
 **Wahrheit und Cache.** Wahrheit sind die Rohstapel (`roh/`, unveränderlich), das Archiv (abgelegte Dokumente samt
@@ -424,8 +425,63 @@ Lesereihenfolge mit Titel, Absender, Bereich und `scan_hinweis`; dazu die Trennz
 und Dublettenseiten, die von Gunnar entfernten Dokumente und vor allem alles `unklar` und alle Zweifel zwischen Lesung und Prüflesung; oben steht die Summenzeile „N Seiten
 gescannt = a in Dokumenten + b leer + … “ (grün: jede Seite genau einmal). Zu jedem Fall steht der Befehl zum Kopieren. Die Seite ist
 rund 8 KB je Seite groß (1000 Seiten etwa 8 MB), das erste Erzeugen dauert für 1000 Seiten gut eine Minute, danach Sekunden. `scan stand` schreibt sie neu, jeder
-Lauf auch; die Seite zeigt nur und ändert nichts. Prüfen heißt: ein Blick auf Dokumente mit Hinweis, auf `unklar` und auf die Trennzettel (stimmt das Kürzel?). Wer
-etwas findet, korrigiert mit den Befehlen unten und startet `scan lauf` noch einmal.
+Lauf auch; die Seite ändert selbst nichts im Datenverzeichnis. Prüfen heißt: ein Blick auf Dokumente mit Hinweis, auf `unklar` und auf die Trennzettel (stimmt das Kürzel?). Wer
+etwas findet, markiert es in der Seite (unten) oder korrigiert mit den Befehlen unten und startet `scan lauf` noch einmal.
+
+### Markieren auf der Prüfseite
+
+Gunnar tippt nichts im Terminal: Er markiert in der Seite, der Agent setzt um.
+
+1. Mit der Maus über eine Seite fahren: an ihr erscheint **„markieren“** (an einem Dokument **„Anmerkung“**). Ein Klick öffnet
+   rechts ein Feld mit den Marken (Erklärung beim Überfahren), bei Bedarf der Drehung, bei einem Trennblatt Kürzel und Text, und
+   dem Freitext **„Anmerkung für die KI“**. Alles gilt sofort und wird im Browser gemerkt (`localStorage`; erlaubt der Browser das
+   nicht, sagt die Seite es, dann vor dem Schließen speichern).
+2. Die Leiste unten zählt „N Markierungen, davon M noch nicht gespeichert“ und filtert „nur Markiertes“ und „nur Unklares/Strittiges“.
+3. **„Anmerkungen speichern“** lädt `scan_anmerkungen_<JJJJ-MM-TT>_<HHMM>.json` in den Download-Ordner; die Seite sagt den Satz für
+   den Agenten („Lies meine Scan-Anmerkungen … aus dem Download-Ordner ein und setz sie um.“). Sonst schreibt die Seite nirgends hin.
+4. Der Agent: `scan anmerkungen einlesen <datei>` → `plan` → `anwenden --ja` (mechanische Marken) → die übrigen selbst bearbeiten
+   und `erledigt` abhaken; ein danach nötiger `scan lauf` wird nur genannt (er kostet Geld: nur auf Gunnars Wort).
+5. Die neu geschriebene Seite zeigt die eingelesenen Marken an ihrer Seite bzw. ihrem Dokument: offen farbig, umgesetzt blass mit
+   dem ausgeführten Befehl, verworfen durchgestrichen. Schon eingelesene Marken verschwinden aus dem Browser-Zwischenspeicher.
+
+| Marke | Bedeutung | wird zu (`anwenden`) |
+|---|---|---|
+| `leer` | Seite ist leer | `scan seite R --leer` |
+| `inhalt` | Seite ist doch nicht leer | `scan seite R --inhalt` (nur, wenn sie in keinem Dokument steht) |
+| `neu` | hier beginnt ein neues Dokument | `scan trennen D R` (Seite in D, nicht die erste) bzw. `scan seite R --neu` (in keinem Dokument) |
+| `zum_vorigen` | gehört zum Dokument davor | `scan verbinden C D` (erste Seite von D) bzw. `scan seite R --nach C`; C = Dokument der nächsten Seite davor in Scanreihenfolge (Dubletten zählen nicht) |
+| `drehen` 90/180/270 | Seite steht falsch | `scan seite R --drehen N` |
+| Trennblatt (Kürzel, Text) | Kürzel des Zettels berichtigen | `scan trenner R K "T"` |
+| `dublette` | dieselbe Seite gibt es schon | für den Agenten |
+| `nochmal_lesen` | Lesung falsch, bitte neu lesen | für den Agenten (neue Lesung kostet Geld: nur auf Gunnars Wort) |
+| `ok` | geprüft, stimmt so | nichts; `anwenden` hakt sie ab |
+| Anmerkung (Seite, Dokument) | Freitext | für den Agenten |
+
+Der Satz der Marken steht an einer Stelle (`scan/annotations/annotation_marks.py`); die Seite baut ihre Knöpfe daraus. **Kennungen:**
+eine Seite über ihren Hash und ihren Verweis `12.3` (Stapelnummer und Seite im Stapel ändern sich nie), ein Dokument über den Hash
+seiner ersten Seite (die Anmerkung gilt dem Dokument, das diese Seite jetzt hält) - so überstehen Marken jedes Neuschreiben der Seite
+und jede Korrektur. **Reihenfolge:** Verweise und Dokumentnummern verschieben sich in diesem Speicher nie; `plan` und `anwenden`
+laufen in Scanreihenfolge, je Seite `inhalt`, `leer`, Trennblatt, `drehen`, `zum_vorigen`, `neu`, und jeder Schritt richtet sich nach
+dem Plan, wie ihn die Schritte davor hinterlassen (`plan` rechnet auf einer Kopie und zeigt genau, was `anwenden --ja` tut). Was der
+Plan schon sagt, ist „nichts zu tun“. **Konflikte** (auf einer Seite `leer` mit `inhalt`, `neu`, `zum_vorigen` oder Trennblatt;
+`neu` mit `zum_vorigen`; Trennblatt mit `neu`/`zum_vorigen`; `ok` mit jeder mechanischen Marke; dieselbe Marke mit zwei Werten)
+werden gemeldet, keine davon läuft; der Agent fragt Gunnar und verwirft die falsche (`erledigt … --verworfen`). Ein Schritt, den der
+Plan-Editor ablehnt (z. B. `zum_vorigen` auf der ersten Seite), bleibt offen. Mehrfaches Einlesen derselben Marke ist folgenlos
+(gleiche Seite, Marke, Wert, Text), auch aus einer späteren Datei.
+
+Die Datei (Version 1; Vorlage `tests/documents/scan/annotations/browser_export.json`):
+
+```json
+{"format": "papierkram-scan-anmerkungen", "version": 1, "stapel": "<SHA-256 des ersten Stapels, 12 Zeichen>",
+ "erstellt": "2026-12-08T21:10:33.120Z",
+ "eintraege": [
+  {"ziel": "seite", "seite": "<Seiten-Hash>", "ref": "1.4", "zeit": "…", "marken": {"inhalt": true, "drehen": 180},
+   "trenner": {"kuerzel": "V2", "text": "Vogler Ordner"}, "anmerkung": "Rückseite mit Stempel"},
+  {"ziel": "dokument", "seite": "<Hash der ersten Seite>", "dokument": 1, "zeit": "…", "anmerkung": "Titel stimmt nicht"}]}
+```
+
+Eine Datei eines anderen Scan-Speichers wird abgelehnt; unbekannte Seiten und fehlerhafte Einträge werden gemeldet, nicht still
+verworfen. Die Markier-Oberfläche kostet die Seite rund 16 KB fest plus etwa 75 Byte je Seite und Dokument (1324 Seiten: rund 0,1 MB).
 
 ## Die Kommandos
 
@@ -470,6 +526,19 @@ papierkram scan trenner 9.2 V1 "Vogler Ordner"    # der Zettel auf Seite 9.2 hei
 papierkram dokumente bereich a3f9c2e1 V1 Vogler Ordner   # ein abgelegtes Dokument von Hand umbeschriften
 ```
 
+**Markierungen von der Prüfseite** (`scan anmerkungen …`, siehe „Markieren auf der Prüfseite“; kein API-Aufruf, schreibt die Prüfseite neu):
+
+```powershell
+papierkram scan anmerkungen einlesen $env:USERPROFILE\Downloads\scan_anmerkungen_2026-12-08_2210.json   # --dry-run: nur prüfen
+papierkram scan anmerkungen liste                 # offene als Arbeitsliste (--alle, --json mit Stapel, Seite, Dokument, Titel)
+papierkram scan anmerkungen plan                  # Vorschau der Schritte, Konflikte, „für den Agenten“ (--json)
+papierkram scan anmerkungen anwenden --ja         # mechanische Marken ausführen (ohne --ja Vorschau; --nur A3 A7)
+papierkram scan anmerkungen erledigt A5 --notiz "Titel im Archiv berichtigt"   # abhaken (--verworfen)
+```
+
+`anwenden --ja` nimmt die Laufsperre, ändert den Plan über dieselben Klassen wie `scan seite|trennen|verbinden|trenner` (also
+`von_hand`; ein schon abgelegtes Dokument ersetzt der nächste `scan lauf`) und vermerkt je Marke „umgesetzt“ mit dem Befehl.
+
 `dokumente bereich <id> [<kürzel> [text…]] [--offen | --kein]`: ohne Kürzel zeigt es den Bereich; `--offen` markiert „Zettel noch nicht
 gescannt“, `--kein` entfernt den Bereich. Die Begleitdatei wird über das Archiv umgeschrieben (eine Handänderung geht nicht verloren),
 immer nur die genannte Datei.
@@ -485,8 +554,8 @@ Alle anderen Dateien gehen wie bisher durch den Eingang (`docs/archiv.md`).
 1. Stapel scannen (Trennzettel nach jedem Haufen; Vertrauliches nach `inbox/lokal/`).
 2. `papierkram scan lauf --dry-run`: Stapel, Seiten, Sperren, geschätzte Kosten ansehen.
 3. `papierkram scan lauf` (auf Gunnars Wort; bei großen Stapeln `--budget`, `--parallel 8`, `--gruendlich`).
-4. `daten/scan/pruefung.html` ansehen: Hinweise, `unklar`, Trennzettel.
-5. Bei Fehlern korrigieren (`scan trennen|verbinden|seite|trenner`, `dokumente bereich`), dann `papierkram scan lauf` noch einmal.
+4. `daten/scan/pruefung.html` ansehen: Hinweise, `unklar`, Trennzettel; Fehler in der Seite markieren, „Anmerkungen speichern“.
+5. Bei Fehlern korrigieren (`scan anmerkungen einlesen|plan|anwenden`, sonst `scan trennen|verbinden|seite|trenner`, `dokumente bereich`), dann `papierkram scan lauf` noch einmal.
    Bei großem Rückstau und ohne Eile: `scan lauf --batch` (auf Gunnars Wort) zum Batch-Preis; derselbe Befehl holt später ab, `scan stand` zeigt den Stand (siehe „Batch-Modus“).
 6. `papierkram scan stand` zeigt die Bilanz; Fristen wie gewohnt mit `papierkram dokumente fristen`.
 
@@ -502,4 +571,8 @@ Alle anderen Dateien gehen wie bisher durch den Eingang (`docs/archiv.md`).
 - Der Kopf-Zwischenspeicher hängt an der Abschrift: Wird eine Seite später neu gelesen, ändert sich der Schlüssel und das Dokument
   bekommt beim nächsten Lauf einen neuen Kopf-Aufruf.
 - Nicht gebaut oder gekürzt: nachträgliches Umordnen einzelner Seiten eines abgelegten Dokuments ohne Ersetzen; Anzeige der Rohseiten in `papierkram ui` (nur Bereich und Hinweis); `scan seite --unklar` (nur `--inhalt`).
+- Markieren auf der Prüfseite: Dieselben Bytes an zwei Stellen (Dublette mit gleichem Hash) teilen sich im Plan eine Entscheidung,
+  eine Marke `leer`/`drehen` auf der einen gilt also für beide. Eine im Browser zurückgenommene Marke, die schon eingelesen ist,
+  bleibt im Speicher (der Agent verwirft sie mit `erledigt --verworfen`). `nochmal_lesen` hat keinen mechanischen Schritt (eine neue
+  Lesung kostet Geld). Getestet ohne Browser (Zeichenketten der Seite, Format als Vorlage); einmal von Hand in Chrome ohne Kopf geprüft.
 - Batch-Modus: nicht gebaut ist ein Batch für den Eingang (`eingang`, `dokumente intake`) und für `dokumente einstufen`.

@@ -40,9 +40,13 @@ class PlanFix:
     def __exit__(self, *exc) -> None:
         self._lock.__exit__(*exc)
 
-    def finish(self, done: str, documents: list[int], notes: list[str] = ()) -> int:
+    def finish(self, done: str, documents: list[int], notes: list[str] = (), after_save=None) -> int:
+        """after_save: called once the plan is saved, before the review page is rewritten (e.g. to save the
+        marks of 'scan anmerkungen anwenden', so the page shows them done)"""
         out = self.ctx.output
         self.plan.save(self.store.paths.plan_file)
+        if after_save is not None:
+            after_save()
         result = ReviewPage(self.store, self.settings.separator_side).write(self.plan)
         accounting = PageAccounting.of_store(self.store, self.plan, self.settings.separator_side,
                                              feeds=len(self.store.feeds()), places=self.places)
