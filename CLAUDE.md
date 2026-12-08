@@ -37,6 +37,9 @@ Suchbegriffen und beim Zuordnen von Dokumenten immer David Eidmann, nie „Gunna
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.
 - **Karten** (`daten/karten/`: Personen und Konten mit Geburtsdaten, Anschriften, IBAN) nie ins Repo, auch nicht in Berichte,
   Akten oder Übersichten; ändern nur über `papierkram karten`. `karten entfernen --ja` nur auf Gunnars Wort.
+- **Unterschreiben** (`karten formular fuellen --unterschrift`) nur auf Gunnars ausdrückliche Anweisung je Dokument, vorher
+  `--dry-run`; nur seine eigene Unterschrift (Karte mit `rolle = ich`). Ausgefüllte Formulare und Kontaktbögen nie ins Repo
+  oder nach `daten/` (Ziel z. B. der Download-Ordner). `karten unterschrift entfernen --ja` nur auf Gunnars Wort.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im
   Nummernbereich des Moduls (`docs/data_model.md`), nie eine alte ändern.
