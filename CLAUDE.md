@@ -5,6 +5,10 @@ Scan-Stapel (`scan lauf`): `docs/scan.md`. Überblick und Kommandos: `README.md`
 Das Programm heißt Papierkram, das Kommando `papierkram`; `finanz` ist ein gleichwertiger Alias (der
 Repo-Ordner behält seinen alten Namen).
 
+**Name:** Der Nutzer heißt David Eidmann. „Gunnar“ ist nur die Anrede zwischen ihm und der KI (Chat, CLI-Texte, Notizen im
+Repo) und kein Name aus seinen Papieren: in Unterlagen für Dritte, Formularen, Mailentwürfen, Karten (`papierkram karten`),
+Suchbegriffen und beim Zuordnen von Dokumenten immer David Eidmann, nie „Gunnar“ (seine Vorgabe vom 08.12.2026).
+
 ## Harte Regeln
 
 - **Nie committen:** Kontodaten, Kontoauszüge, Bankexporte, Datenbanken, Mails, Schlüssel,
