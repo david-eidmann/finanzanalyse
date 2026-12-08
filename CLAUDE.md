@@ -1,7 +1,7 @@
 # Regeln für Agenten in diesem Repo
 
 Verbindlich: `docs/architecture.md`. Neues Modul/Kommando/Migration/Test: `docs/modules.md`.
-Scan-Stapel (`scan lauf`): `docs/scan.md`. Überblick und Kommandos: `README.md`. Browser-Ansicht `papierkram ui`: `docs/ui.md`.
+Scan-Stapel (`scan lauf`): `docs/scan.md`. Überblick und Kommandos: `README.md`. Browser-Ansicht `papierkram ui`: `docs/ui.md`. Stammdaten-Karten `papierkram karten` (Personen, Konten): `docs/karten.md`.
 Das Programm heißt Papierkram, das Kommando `papierkram`; `finanz` ist ein gleichwertiger Alias (der
 Repo-Ordner behält seinen alten Namen).
 
@@ -31,6 +31,8 @@ Repo-Ordner behält seinen alten Namen).
 - **`dokumente ausschliessen --ja`** (hält eine Quelle der Liste „nicht aufgenommen“ für immer fern) nur auf Gunnars
   ausdrückliche Anweisung für benannte Einträge; vorher die Vorschau (ohne `--ja`) zeigen.
 - `settings.toml` bearbeitet nur Gunnar; Agenten schlagen Zeilen vor.
+- **Karten** (`daten/karten/`: Personen und Konten mit Geburtsdaten, Anschriften, IBAN) nie ins Repo, auch nicht in Berichte,
+  Akten oder Übersichten; ändern nur über `papierkram karten`. `karten entfernen --ja` nur auf Gunnars Wort.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im
   Nummernbereich des Moduls (`docs/data_model.md`), nie eine alte ändern.
