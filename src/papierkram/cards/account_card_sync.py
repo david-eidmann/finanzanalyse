@@ -5,8 +5,12 @@ A card belongs to an account by db_konto (= account.storage_key), else by an IBA
 files prove follows the database: iban (unless the card names an IBAN the database does not know yet - Gunnar's
 newer knowledge after a merger stays, the database's IBANs become former ones), alte_iban (every other IBAN the
 account had; entries Gunnar added stay), kontonummer, blz (from the German current IBAN), db_konto. bank_kurz,
-bic, art and geschlossen_am are only filled when empty; a different value on the card stays and is reported.
-Everything else (bank, inhaber, zweck, notiz, gueltig_ab, free fields) is never touched. All cards are checked
+bic, art and geschlossen_am are only filled when empty; a different value on the card stays and is reported (a card
+that says 'sonst' for a clearing account - the mapping before 'verrechnung' existed - stays valid and gets a hint).
+gueltig_ab is only filled when empty: the first booking date of the files naming the current IBAN; a value on the
+card stays, silently - unless the IBAN changes now and the value is the first date of the former IBAN (what an
+earlier run took from the database), then it moves on to the new IBAN's first date. Everything else (bank, bank_formular, inhaber, zweck, notiz, free fields) is never
+touched. All cards are checked
 together before the first is written."""
 from __future__ import annotations
 
@@ -25,7 +29,7 @@ from .card_validator import CardValidator
 
 class AccountCardSync:
     KINDS = {"giro": "giro", "savings": "sparen", "depot": "depot", "loan": "darlehen",
-             "credit_card": "kreditkarte", "clearing": "sonst", "other": "sonst"}
+             "credit_card": "kreditkarte", "clearing": "verrechnung", "other": "sonst"}
     FILL_IF_EMPTY = ("bank_kurz", "bic", "art", "geschlossen_am")
 
     def __init__(self, store: CardStore, banking: BankingRepository):
@@ -104,6 +108,7 @@ class AccountCardSync:
         if current and Iban.german_account_number(current):
             raw["blz"] = Iban.german_bank_code(current)
         raw["db_konto"] = row["storage_key"]
+        self._fill_valid_from(raw, card_iban, current)
         database = {"bank_kurz": row["bank"], "bic": row["bic"], "art": self.KINDS.get(row["kind"], "sonst"),
                     "geschlossen_am": row["closed_on"]}
         for name in self.FILL_IF_EMPTY:
@@ -113,8 +118,23 @@ class AccountCardSync:
             if raw.get(name) in (None, ""):
                 raw[name] = value
             elif str(raw[name]).casefold() != str(value).casefold():
-                notes.append(f"{name}: die Karte sagt {raw[name]!s}, die Datenbank {value} - bleibt")
+                hint = (f"; übernehmen mit 'papierkram karten setzen {raw['kuerzel']} art={value}'"
+                        if name == "art" and str(raw[name]).casefold() == "sonst" else "")
+                notes.append(f"{name}: die Karte sagt {raw[name]!s}, die Datenbank {value} - bleibt{hint}")
         return notes
+
+    def _fill_valid_from(self, raw: dict, card_iban: str | None, current: str | None) -> None:
+        """gueltig_ab from the first booking of the current IBAN when the card has none - or when the IBAN just
+        changed and the card's date is exactly the one an earlier run took from the former IBAN"""
+        if not current:
+            return
+        stated = raw.get("gueltig_ab")
+        stated = stated.isoformat() if hasattr(stated, "isoformat") else (stated or None)
+        if stated and not (card_iban and card_iban != current and stated == self.banking.iban_first_seen(card_iban)):
+            return
+        first_seen = self.banking.iban_first_seen(current)
+        if first_seen:
+            raw["gueltig_ab"] = first_seen
 
     def _new_key(self, row, cards: list[Card]) -> str:
         bank = re.sub(r"[^a-z0-9]+", "_", TextFolding.key(row["bank"])).strip("_") or "bank"

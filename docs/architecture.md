@@ -83,12 +83,14 @@ finanzanalyse/
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
     analysis/                Kategorien, Regeln, wiederkehrende Zahlungen, Berichte
-    cards/                   `papierkram karten`: Karten für Personen und Konten (TOML in daten/karten/, Formularschreibweisen, Suche im Text)
+    cards/                   `papierkram karten`: Karten für Personen und Konten (TOML in daten/karten/, Formularschreibweisen, Suche im Text),
+                             forms/ (PDF-Formulare füllen, Vorlagen), signature/ (Gunnars Unterschriften: Blatt zerlegen, Varianten)
     automation/              `papierkram eingang`: der Sortierer für den schnellen Eingang `inbox/` (Bankdateien importieren, Dokumente ablegen); Bankabruf (FinTS o. ä.) bleibt geplant
   tests/                     unittest, je Modul ein Ordner, fixtures/ nur mit erfundenen Daten
   docs/                      architecture.md, archiv.md, data_model.md, automation.md, backup.md, …
   regeln/                    committet: Kategorien, Regeln, Schlagwort-Katalog (tags.toml),
-                             Quellen-Regeln des Archivs (archivquellen.toml), Auswahl der Mail-Texte (mailtexte.toml)
+                             Quellen-Regeln des Archivs (archivquellen.toml), Auswahl der Mail-Texte (mailtexte.toml),
+                             Formular-Vorlagen (formulare/<name>.toml: nur Feldnamen, Platzhalter, Positionen)
   akten/                     committet: eine Akte je Vertrag oder Thema (siehe unten)
   inbox/                     gitignored: schneller Eingang für alles (`papierkram eingang`), darin `inbox/lokal/` (nie an die API)
   daten/                     gitignored: Datenverzeichnis (siehe unten)
@@ -150,7 +152,8 @@ inbox/mail/_archivlauf/  Zwischenablage von `papierkram dokumente mails`: nur w�
 inbox/_entpackt/     entpackte ZIP-Archive eines Archivlaufs: nur während des Laufs, danach entfernt
 bank/<bank>/<konto>/ importierte Rohdateien (CSV-Exporte, PDF-Kontoauszüge), unverändert
 dokumente/<jahr>/    das Dokumentenarchiv: Originale mit Begleitdatei (`docs/archiv.md`)
-karten/              Karten für Personen und Konten: personen/<kürzel>.toml, konten/<kürzel>.toml (Datei = Wahrheit, keine DB; `docs/karten.md`); mit in der Cloud-Sicherung
+karten/              Karten für Personen und Konten: personen/<kürzel>.toml, konten/<kürzel>.toml (Datei = Wahrheit, keine DB; `docs/karten.md`),
+                     unterschriften/<kürzel>/ (nur rolle = ich: <nr>.png, index.toml); mit in der Cloud-Sicherung
 scan/                Scan-Stapel: roh/ (Rohstapel), seiten/ (Seitenspeicher), stapel.json (Plan), fenster/, koepfe/,
                      kosten.jsonl, batch.json und batch/ (Batch-Buch und -Eingang), pruefung.html (`docs/scan.md`)
 backups/             lokale Sicherungen der DB
@@ -253,7 +256,9 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `scan lauf`, `scan stand` | documents | Scan-Stapel (Scanner-Einzüge) zu einzelnen Dokumenten ablegen (`--dry-run` zuerst; `--batch` über die Batch-API zum Batch-Preis, alle bezahlten Stufen), Seitenbilanz (holt offene Batches ab, `--batch-verwerfen`) (`docs/scan.md`) |
 | `scan trennen`, `verbinden`, `seite`, `trenner` | documents | Gruppierung eines Scan-Stapels von Hand korrigieren |
 | `dokumente bereich` | documents | Bereich (Trennzettel) eines Dokuments zeigen, setzen oder entfernen |
-| `karten liste`, `zeigen`, `neu`, `setzen`, `entfernen`, `konten-abgleich`, `suche` | cards | Karten für Personen und Konten: Stammdaten einmal pflegen, in Formularschreibweise ausgeben, Kontokarten aus der DB nachführen (nur lesend), Personen und Konten in einem Text finden (`docs/karten.md`) |
+| `karten liste`, `zeigen`, `neu`, `setzen`, `umbenennen`, `entfernen`, `konten-abgleich`, `suche` | cards | Karten für Personen und Konten: Stammdaten einmal pflegen, in Formularschreibweise ausgeben, Kontokarten aus der DB nachführen (nur lesend), Personen und Konten in einem Text finden (`docs/karten.md`) |
+| `karten formular felder`, `fuellen` | cards | PDF-Formular aus den Karten füllen (Vorlagen `regeln/formulare/`, Kopie nie im Datenverzeichnis oder in git; `--unterschrift` nur auf Gunnars Wort) |
+| `karten unterschrift blatt`, `setzen`, `liste`, `zeigen`, `stift`, `entfernen` | cards | Gunnars eigene Unterschriften (nur `rolle = ich`): Blatt zerlegen, Varianten mit Stift, Kontaktbogen |
 | `ui` | ui | Unterlagen im Browser ansehen: lokale Seite über das Archiv, nur lesen (`--verknuepfung` legt eine Desktop-Verknüpfung an) |
 
 Das Modul `ui` ist eine reine Ansicht: Es liest das Archiv nur über Klassen von `documents` (je Anfrage eine nur

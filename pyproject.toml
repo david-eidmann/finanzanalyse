@@ -13,6 +13,8 @@ dependencies = [
     "pdfplumber>=0.11",  # Textextraktion mit Wortpositionen für PDF-Kontoauszüge
     "anthropic>=2.14",   # Claude-API: Transkription der Dokumente (documents/transcription)
     "pypdfium2>=5.15",   # zweiter PDF-Leser: Passwort/beschädigt/Seitenzahl, wenn pdfplumber scheitert (PdfProbe)
+    "pypdf>=6.0",        # PDF-Formulare lesen und ausfüllen, Unterschrift einsetzen (cards/forms, karten formular)
+    "Pillow>=11",        # Bilder: Scan-Seiten (documents/scan/local), Unterschriften (cards/signature); bisher nur über pdfplumber
 ]
 
 [project.optional-dependencies]

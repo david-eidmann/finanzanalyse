@@ -1,0 +1,61 @@
+# Vorlage für 'papierkram karten formular fuellen' (docs/karten.md, "Formulare"): SEPA-Lastschriftmandat der
+# Generali, Formular "SEPA1_Mandat 0719 GEDV" (A4, eine Seite). Nur Feldnamen, Verweise und Positionen - nie Werte.
+# Erkannt wird das Formular an seinen Feldnamen (alle hier genannten müssen es geben).
+#
+# Aufruf (erfundene Kürzel):
+#   papierkram karten formular fuellen mandat.pdf --nach C:\Users\…\Downloads\mandat_ausgefuellt.pdf ^
+#       konto=sparkasse_giro Vertrags_Nr=12345678 [versicherungsnehmer=vater] [--unterschrift]
+
+[vorlage]
+titel = "Generali SEPA-Lastschriftmandat (SEPA1_Mandat 0719 GEDV)"
+pflicht = ["Vertrags_Nr"]          # die Vertrags- bzw. Versicherungsscheinnummer kommt beim Aufruf
+
+[rollen.konto]
+art = "konto"
+hilfe = "das Konto, von dem abgebucht wird"
+
+[rollen.kontoinhaber]
+art = "person"
+vorgabe = "konto.inhaber"          # ohne Angabe: der einzige Inhaber des Kontos
+hilfe = "wer das Mandat erteilt und unterschreibt"
+
+[rollen.versicherungsnehmer]
+art = "person"
+optional = true
+nur_wenn_anders_als = "kontoinhaber"   # das Formular fragt nur nach ihm, wenn er nicht der Kontoinhaber ist
+hilfe = "Versicherungsnehmer, falls nicht der Kontoinhaber"
+
+[felder]
+Name_Vorname_Kontoinhaber = "{kontoinhaber.name_komma}"                 # höchstens 42 Zeichen
+Strasse_HSN_Kontoinhaber = "{kontoinhaber.strasse_nr}"
+Land_Kontoinhaber = "{kontoinhaber.land_kurz}"                          # "D"
+PLZ_Kontoinhaber = "{kontoinhaber.plz}"
+Ort_Kontoinhaber = "{kontoinhaber.ort}"
+IBAN_Kontoinhaber = "{konto.iban:kompakt}"
+Bank_Kontoinhaber = ["{konto.bank}", "{konto.bank_formular}", "{konto.bank_kurz}"]   # höchstens 30 Zeichen
+BIC_Kontoinhaber = "{konto.bic}"
+Ort_Datum_Eins = "{kontoinhaber.ort}"                                   # der Ort, höchstens 16 Zeichen
+Ort_Datum_Zwei = "{heute:ttmmjjjj}"                                     # das Datum, TTMMJJJJ
+Name_Vorname_Antragssteller = "{versicherungsnehmer.name_komma}"
+Strasse_HSN_Antragsteller = "{versicherungsnehmer.strasse_nr}"
+Land__Antragssteller = "{versicherungsnehmer.land_kurz}"
+PLZ_Antragsteller = "{versicherungsnehmer.plz}"
+Ort_Antragsteller = "{versicherungsnehmer.ort}"
+Geb_Datum_Antragsteller = "{versicherungsnehmer.geburtsdatum:ttmmjjjj}"
+
+[ankreuzen]
+"Check Box1" = false                                                    # "nur einmalige Zahlung": bleibt aus
+"Check Box2" = { wenn = "kontoinhaber.anrede", ist = ["Herr"] }
+"Check Box3" = { wenn = "kontoinhaber.anrede", ist = ["Frau"] }
+"Check Box4" = { wenn = "kontoinhaber.anrede", ist = ["Firma"] }
+"Check Box5" = { wenn = "versicherungsnehmer.anrede", ist = ["Herr"] }
+"Check Box6" = { wenn = "versicherungsnehmer.anrede", ist = ["Frau"] }
+"Check Box7" = { wenn = "versicherungsnehmer.anrede", ist = ["Firma"] }
+
+[unterschrift]
+person = "kontoinhaber"
+seite = 1
+x = 362           # Unterschriftsfläche etwa x 360-545, y 177-194, rechts neben dem Datumsfeld (257,178-349,190)
+y = 176
+breite = 180
+hoehe = 34        # darf nach oben etwas über die Fläche hinausragen

@@ -16,7 +16,7 @@ class CardSchema:
     label: str                      # German, one card: 'Person'
     fields: tuple[CardField, ...]
 
-    ACCOUNT_KINDS = ("giro", "sparen", "depot", "darlehen", "kreditkarte", "sonst")
+    ACCOUNT_KINDS = ("giro", "sparen", "depot", "darlehen", "kreditkarte", "verrechnung", "sonst")
 
     def field(self, name: str) -> CardField | None:
         return next((f for f in self.fields if f.name == name), None)
@@ -68,6 +68,7 @@ PERSON = CardSchema("person", "personen", "Person", (
 ACCOUNT = CardSchema("konto", "konten", "Konto", (
     _f("kuerzel", "kuerzel", "Kürzel = Dateiname, z. B. sparkasse_giro"),
     _f("bank", "text", "amtlicher Name der Bank (für Formulare)"),
+    _f("bank_formular", "text", "Kurzform des amtlichen Namens für Formularfelder mit wenig Platz"),
     _f("bank_kurz", "text", "kurzer Name, wie die Datenbank ihn führt"),
     _f("inhaber", "kuerzel_list", "Kürzel der Personenkarten der Inhaber (Liste)"),
     _f("iban", "iban", "aktuelle IBAN, gespeichert ohne Leerzeichen"),

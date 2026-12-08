@@ -13,7 +13,7 @@ Code: `src/papierkram/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt „Ba
 | Verzeichnis der Rohdateien | – | `bank_manifest.json.age` (Pfad → SHA-256, Größe, Datum, `missing_since`, `replaced`) |
 | Dokumentenarchiv `daten\dokumente\…` (Originale und Begleitdateien, die Vermerke `entfernt.toml` und `ausgeschlossen.toml`, `docs/archiv.md`) | – (liegen ja schon in `daten\`) | `dokumente\<SHA-256>.age`, je Inhalt einmal |
 | Verzeichnis des Archivs | – | `dokumente_manifest.json.age` (wie das Bank-Manifest; Pfade relativ zu `daten\dokumente`) |
-| Karten `daten\karten\…` (Personen, Konten; `docs/karten.md`) | – (liegen ja schon in `daten\`) | `karten\<SHA-256>.age` und `karten_manifest.json.age`, gleiche Mechanik wie das Archiv (veränderlich: eine geänderte Karte wird ohne Warnung neu hochgeladen, der frühere Stand bleibt) |
+| Karten `daten\karten\…` (Personen, Konten, Unterschriften unter `unterschriften\<kürzel>\`; `docs/karten.md`) | – (liegen ja schon in `daten\`) | `karten\<SHA-256>.age` und `karten_manifest.json.age`, gleiche Mechanik wie das Archiv (veränderlich: eine geänderte Karte wird ohne Warnung neu hochgeladen, der frühere Stand bleibt) |
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
 | Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `state.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
 

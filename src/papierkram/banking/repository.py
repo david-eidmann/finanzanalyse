@@ -60,6 +60,11 @@ class BankingRepository:
         return [r["iban"] for r in self.db.query("SELECT iban FROM account_iban WHERE account_id = ? "
                                                  "ORDER BY first_seen", (account_id,))]
 
+    def iban_first_seen(self, iban: str) -> str | None:
+        """the earliest booking date of the files naming this IBAN (ISO), None when unknown or not recorded"""
+        row = self.db.query_one("SELECT first_seen FROM account_iban WHERE iban = ?", (iban,))
+        return row["first_seen"] if row else None
+
     # --- files ---------------------------------------------------------------------------
     def import_file_by_sha(self, sha256: str) -> sqlite3.Row | None:
         return self.db.query_one("SELECT * FROM import_file WHERE sha256 = ?", (sha256,))

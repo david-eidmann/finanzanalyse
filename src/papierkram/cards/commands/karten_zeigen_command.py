@@ -14,8 +14,8 @@ from ..card_store import CardStore
 class KartenZeigenCommand(Command):
     def configure(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("kuerzel", metavar="KUERZEL", help="Kürzel der Karte oder die Rolle einer Person")
-        parser.add_argument("--feld", help="nur dieses Feld (auch name, name_voll, name_komma, anschrift_zeile, "
-                                           "anschrift, inhaber_namen)")
+        parser.add_argument("--feld", help="nur dieses Feld (auch name, name_voll, name_komma, strasse_nr, "
+                                           "land_kurz, anschrift_zeile, anschrift, inhaber_namen)")
         parser.add_argument("--format", help="Schreibweise: Datum iso|tt.mm.jjjj|ttmmjjjj, "
                                              "IBAN kompakt|gruppen|maskiert")
         parser.add_argument("--json", action="store_true", help="Ausgabe als JSON (für Agenten)")

@@ -48,7 +48,7 @@ class AccountCardSyncTest(CardCase):
         self.note_iban(self.giro_id, NEW_IBAN, "2024-06-01", "2026-11-30")
         items = self.sync.run()
         self.assertEqual(items[0].status, "geaendert")
-        self.assertEqual(sorted(items[0].changed), ["alte_iban", "blz", "iban"])
+        self.assertEqual(sorted(items[0].changed), ["alte_iban", "blz", "gueltig_ab", "iban"])
         self.assertTrue(any("bic: die Karte sagt HANDDEFFXXX" in n for n in items[0].notes))
         card = self.store.get("sparkasse_giro")
         self.assertEqual((card.get("iban"), card.get("alte_iban"), card.get("blz")), (NEW_IBAN, [OLD_IBAN], "87654321"))
@@ -75,6 +75,32 @@ class AccountCardSyncTest(CardCase):
         self.assertEqual(sorted(keys), ["consors_bank_darlehen", "sparkasse_giro", "sparkasse_giro_99887766"])
         self.assertEqual(keys["sparkasse_giro_99887766"].get("geschlossen_am"), datetime.date(2025, 12, 31))
         self.assertNotIn("iban", keys["consors_bank_darlehen"].values)
+
+    def test_clearing_account_becomes_verrechnung_and_old_sonst_cards_stay(self):
+        clearing = self.add_account("Consors Bank", "777", "clearing", "consors_bank/777")
+        self.note_iban(clearing, OTHER_IBAN, "2021-03-01", "2026-11-30")
+        self.sync.run()
+        card = self.store.get("consors_bank_verrechnung")
+        self.assertEqual(card.get("art"), "verrechnung")
+
+        self.editor.remove(card)
+        self.account("consors_bank_sonst", art="sonst", db_konto="consors_bank/777")
+        items = {i.card.key: i for i in self.sync.run()}
+        self.assertEqual(self.store.get("consors_bank_sonst").get("art"), "sonst", "an older card stays valid")
+        self.assertTrue(any("art=verrechnung" in n for n in items["consors_bank_sonst"].notes))
+
+    def test_gueltig_ab_from_first_booking_of_the_current_iban(self):
+        self.sync.run()
+        self.assertEqual(self.store.get("sparkasse_giro").get("gueltig_ab"), datetime.date(2019, 1, 1))
+        self.note_iban(self.giro_id, NEW_IBAN, "2024-06-01", "2026-11-30")
+        self.sync.run()
+        self.assertEqual(self.store.get("sparkasse_giro").get("gueltig_ab"), datetime.date(2024, 6, 1),
+                         "the date taken from the former IBAN follows the new one")
+
+        self.editor.update("sparkasse_giro", {"gueltig_ab": "15.05.2024"})
+        self.assertEqual(self.statuses(self.sync.run()), {"sparkasse_giro": "unveraendert"})
+        self.assertEqual(self.store.get("sparkasse_giro").get("gueltig_ab"), datetime.date(2024, 5, 15),
+                         "a date Gunnar set stays")
 
     def test_orphan_cards_are_reported(self):
         self.account("weg", db_konto="sparkasse/1")

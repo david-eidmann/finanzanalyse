@@ -27,8 +27,8 @@ class CardAssignments:
             if not sep or not self._NAME.match(name):
                 raise CardError(f"{arg!r}: erwartet feld=wert (Feldname aus a-z, 0-9, '_', z. B. vorname=Hans)")
             if name == "kuerzel":
-                raise CardError("das Kürzel ist der Dateiname und lässt sich nicht setzen - eine neue Karte anlegen "
-                                "und die alte entfernen")
+                raise CardError("das Kürzel ist der Dateiname und lässt sich nicht setzen - umbenennen mit "
+                                "'papierkram karten umbenennen ALT NEU'")
             field = self.schema.field(name)
             if field is not None and field.is_list:
                 entries = [e.strip() for e in value.split(",") if e.strip()]

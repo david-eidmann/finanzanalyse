@@ -97,13 +97,18 @@ Das Modul `automation` liefert über `automation/cli_commands.py` das Kommando `
 `BankFileRecognition`, `ImportService.preview` und `InboxImport.import_one` zu, auf `documents` über die Pipeline des Eingangs
 (`SourceCollector.quick()`/`bank_inbox()`). Seine Tests liegen in `tests/automation/`.
 
-Das Modul `cards` liefert über `cards/cli_commands.py` die Gruppe `karten` (`liste`, `zeigen`, `neu`, `setzen`, `entfernen`,
-`konten-abgleich`, `suche`; `docs/karten.md`). Es hat keine Tabellen und keinen Migrationsbereich: die Karten sind TOML-Dateien unter
+Das Modul `cards` liefert über `cards/cli_commands.py` die Gruppe `karten` (`liste`, `zeigen`, `neu`, `setzen`, `umbenennen`, `entfernen`,
+`konten-abgleich`, `suche`, `formular felder|fuellen`, `unterschrift blatt|setzen|liste|zeigen|stift|entfernen`; `docs/karten.md`). Es hat keine Tabellen und keinen Migrationsbereich: die Karten sind TOML-Dateien unter
 `DataDir.cards` (`daten/karten/`), gelesen und geprüft von `CardStore`/`CardCodec`/`CardValidator` (Felder in `CardSchema`, `CardField`),
 geschrieben über `CardEditor` (mit `AtomicWriter`). Die DB liest es nur in `konten-abgleich`, über `banking.repository.BankingRepository`
-(`accounts`, `ibans`). Für andere Module: `CardSearch(CardStore.of(data_dir).all()).find(text)` → `CardMatch` (Karte, Grund, Stärke,
+(`accounts`, `ibans`, `iban_first_seen`). Formulare: `cards/forms/` (pypdf; `PdfForm` liest die Felder, `FormTemplates`/`FormTemplateReader`
+lesen `regeln/formulare/*.toml` über `analysis.rules_root.RulesRoot`, `FormFillPlanner` plant, `FormWriter` und `SignatureStamp` schreiben; Ziele prüft
+`cards/private_output_path.PrivateOutputPath`). Unterschriften: `cards/signature/` (Pillow, pypdfium2 zum Rendern; `SignatureStore` unter
+`daten/karten/unterschriften/`, `SheetSplitter` zerlegt Blätter, `SignatureChooser` wählt zufällig – `rng_factory` ersetzen Tests). Für andere Module: `CardSearch(CardStore.of(data_dir).all()).find(text)` → `CardMatch` (Karte, Grund, Stärke,
 mehrdeutig) und `CardFormatter(cards).value(card, feld, format)`. Die Sicherung nimmt `daten/karten` als gespiegelten Baum `karten` mit
-(`backup.mirrored_tree.MirroredTree.for_data_dir`). Tests: `tests/cards/` (`card_case.py`: Store im Temp-Ordner, erfundene IBANs mit gültiger Prüfsumme).
+(`backup.mirrored_tree.MirroredTree.for_data_dir`). Tests: `tests/cards/` (`card_case.py`: Store im Temp-Ordner, erfundene IBANs mit gültiger Prüfsumme; `form_case.py`,
+`form_pdf_builder.py`: erfundenes AcroForm-Formular; `signature_sheet_builder.py`: erfundene Unterschriftenblätter; `form_render.py`: Sichtbarkeit
+im gerenderten Ergebnis).
 
 Das Modul `documents` liefert zusätzlich über `documents/cli_commands.py`: `akten new` und die Gruppe
 `dokumente` (`intake`, `mails`, `mailtexte`, `nicht-aufgenommen`, `ausschliessen`, `dubletten`, `transkribieren`, `uebernehmen`, `einstufen`, `einstufung`, `liste`, `zeige`, `suche`,

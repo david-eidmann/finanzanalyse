@@ -3,7 +3,8 @@
 Stored fields: a date as iso (default) / tt.mm.jjjj / ttmmjjjj; an IBAN (also each of alte_iban) as kompakt
 (default) / gruppen (blocks of four) / maskiert; a list joined with ', '. Derived fields of a person: name
 ('Vorname Nachname'), name_voll (with titel and weitere_vornamen), name_komma ('Nachname, Vorname'),
-anschrift_zeile ('Straße Nr, PLZ Ort[, Land]'), anschrift (name and address on three lines); of an account:
+strasse_nr ('Straße Nr'), land_kurz ('D' for Germany or an empty land, else the land as written), anschrift_zeile
+('Straße Nr, PLZ Ort[, Land]'), anschrift (name and address on three lines); of an account:
 inhaber_namen (the holders' names from their person cards)."""
 from __future__ import annotations
 
@@ -16,43 +17,58 @@ from .card_error import CardError
 class CardFormatter:
     DATE_FORMATS = ("iso", "tt.mm.jjjj", "ttmmjjjj")
     IBAN_FORMATS = ("kompakt", "gruppen", "maskiert")
-    DERIVED = {"person": ("name", "name_voll", "name_komma", "anschrift_zeile", "anschrift"),
+    GERMANY = ("", "d", "de", "deutschland", "germany", "bundesrepublik deutschland")
+    DERIVED = {"person": ("name", "name_voll", "name_komma", "strasse_nr", "land_kurz", "anschrift_zeile", "anschrift"),
                "konto": ("inhaber_namen",)}
 
     def __init__(self, cards: list[Card]):
         self.cards = {c.key: c for c in cards}
 
     def formats(self, card: Card, name: str) -> tuple[str, ...]:
-        field = card.schema.field(name)
-        kind = field.kind if field else None
-        if kind == "date":
-            return self.DATE_FORMATS
-        if kind in ("iban", "iban_list"):
-            return self.IBAN_FORMATS
-        return ()
+        return self.format_names(card.schema, name)
 
     def field_names(self, card: Card) -> list[str]:
         """every name --feld accepts for this card: its fields, the derived ones"""
         return [*card.values, *self.DERIVED[card.kind]]
 
     def value(self, card: Card, name: str, fmt: str | None = None) -> str:
+        if name not in self.DERIVED[card.kind] and name not in card.values and card.schema.field(name) is None:
+            raise CardError(f"Feld {name!r} gibt es auf der Karte {card.key!r} nicht (vorhanden: "
+                            f"{', '.join(self.field_names(card))})")
+        text = self.text(card, name, fmt)
+        if not text:
+            raise CardError(f"Feld {name!r} ist auf der Karte {card.key!r} leer - setzen mit 'papierkram karten "
+                            f"setzen {card.key} {name}=…'")
+        return text
+
+    def text(self, card: Card, name: str, fmt: str | None = None) -> str:
+        """like value(), but '' for an empty or absent field (a form tries the next candidate then); a format
+        that does not fit the field is still a CardError"""
         allowed = self.formats(card, name)
         if fmt is not None and fmt not in allowed:
             which = f"erlaubt: {', '.join(allowed)}" if allowed else "dieses Feld hat nur eine Schreibweise"
             raise CardError(f"Format {fmt!r} passt nicht zu Feld {name!r} ({which})")
         if name in self.DERIVED[card.kind]:
-            text = self.derived(card, name)
-        elif name in card.values:
-            text = self._stored(card.values[name], allowed, fmt)
-        elif card.schema.field(name) is not None:
-            text = ""
-        else:
-            raise CardError(f"Feld {name!r} gibt es auf der Karte {card.key!r} nicht (vorhanden: "
-                            f"{', '.join(self.field_names(card))})")
-        if not text:
-            raise CardError(f"Feld {name!r} ist auf der Karte {card.key!r} leer - setzen mit 'papierkram karten "
-                            f"setzen {card.key} {name}=…'")
-        return text
+            return self.derived(card, name)
+        if name in card.values:
+            return self._stored(card.values[name], allowed, fmt)
+        return ""
+
+    @classmethod
+    def known_names(cls, schema) -> tuple[str, ...]:
+        """every name a form template may address on a card of this schema: its fields and the derived ones"""
+        return (*schema.field_names, *cls.DERIVED[schema.kind])
+
+    @classmethod
+    def format_names(cls, schema, name: str) -> tuple[str, ...]:
+        """the formats a field of the schema takes (as formats(), without a card)"""
+        field = schema.field(name)
+        kind = field.kind if field else None
+        if kind == "date":
+            return cls.DATE_FORMATS
+        if kind in ("iban", "iban_list"):
+            return cls.IBAN_FORMATS
+        return ()
 
     def _stored(self, value, allowed: tuple[str, ...], fmt: str | None) -> str:
         if isinstance(value, list):
@@ -101,6 +117,13 @@ class CardFormatter:
 
     def _street(self, card: Card) -> str:
         return self._join(card.get("strasse"), card.get("hausnummer"))
+
+    def _strasse_nr(self, card: Card) -> str:
+        return self._street(card)
+
+    def _land_kurz(self, card: Card) -> str:
+        land = (card.get("land") or "").strip()
+        return "D" if land.casefold() in self.GERMANY else land
 
     def _town(self, card: Card) -> str:
         return self._join(card.get("plz"), card.get("ort"))

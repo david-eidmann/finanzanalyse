@@ -15,7 +15,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 |---|---|
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
 | `inbox/` | gitignored: Gunnars schneller Eingang für alles (`inbox/lokal/` für Vertrauliches, nie an die API); `papierkram eingang` sortiert ein |
-| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `karten/` (Karten für Personen und Konten), `scan/` (Scan-Stapel: Rohstapel, Seitenspeicher, Plan, Prüfseite), `backups/`, Mail-Index |
+| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `karten/` (Karten für Personen und Konten, `unterschriften/` nur für `rolle = ich`), `scan/` (Scan-Stapel: Rohstapel, Seitenspeicher, Plan, Prüfseite), `backups/`, Mail-Index |
 | `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
 | `src/papierkram/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
@@ -148,12 +148,18 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `scan trennen`, `scan verbinden`, `scan seite`, `scan trenner` | Korrekturen am Plan: neues Dokument ab Seite, Dokumente verbinden, Seite verschieben/leer/Inhalt/drehen, Trennzettel umbenennen (`docs/scan.md`) |
 | Unterlagen | `ui` | lokale, nur lesende Webseite über das Dokumentenarchiv (`--port`, `--kein-browser`, `--verknuepfung` legt eine Desktop-Verknüpfung an, `--verknuepfung-ordner`) |
 | Karten | `karten liste` | alle Karten für Personen und Konten (`--art person\|konto`, `--json`; `docs/karten.md`) |
-| | `karten zeigen` | eine Karte ganz oder ein Wert in Formularschreibweise: `KUERZEL --feld FELD [--format …]` (Datum `iso\|tt.mm.jjjj\|ttmmjjjj`, IBAN `kompakt\|gruppen\|maskiert`, abgeleitet `name`, `name_voll`, `name_komma`, `anschrift_zeile`, `anschrift`, `inhaber_namen`), `--json`; statt des Kürzels geht die Rolle einer Person (`vater`) |
+| | `karten zeigen` | eine Karte ganz oder ein Wert in Formularschreibweise: `KUERZEL --feld FELD [--format …]` (Datum `iso\|tt.mm.jjjj\|ttmmjjjj`, IBAN `kompakt\|gruppen\|maskiert`, abgeleitet `name`, `name_voll`, `name_komma`, `strasse_nr`, `land_kurz`, `anschrift_zeile`, `anschrift`, `inhaber_namen`), `--json`; statt des Kürzels geht die Rolle einer Person (`vater`) |
 | | `karten neu` | Karte anlegen: `person\|konto KUERZEL feld=wert …` (Listen mit Komma, unbekannte Felder bleiben als Zusatzfelder) |
 | | `karten setzen` | Felder ändern: `KUERZEL feld=wert …`, `feld=` löscht |
 | | `karten entfernen` | Karte löschen (ohne `--ja` nur Vorschau; nie eine Person, die noch Inhaber eines Kontos ist) |
 | | `karten konten-abgleich` | Kontokarten aus der Datenbank anlegen und nachführen (IBAN, frühere IBANs, Kontonummer, BLZ; Handgesetztes bleibt; `--dry-run`, `--json`) |
 | | `karten suche` | welche Personen und Konten kommen in einem Text vor (`TEXT …` oder `--datei PFAD`, `--json`; Stärke stark/schwach) |
+| | `karten umbenennen` | `ALT NEU`: neues Kürzel; `inhaber`-Verweise und Unterschriften ziehen mit (`--dry-run`) |
+| | `karten formular felder` | Felder eines PDF-Formulars (Art, Wert, Höchstlänge, Zustände, Seite, Rechteck) und die passende Vorlage (`--json`) |
+| | `karten formular fuellen` | `PDF --nach ZIEL.pdf [ROLLE=kuerzel …] [FELD=wert …]`: Formular aus den Karten füllen, Vorlagen `regeln/formulare/` (`--vorlage`, `--datum`, `--dry-run`, `--ersetzen`, `--json`); `--unterschrift` (nur auf Gunnars Wort; `--stift`, `--unterschrift-nr`, `--unterschrift-bei`) |
+| | `karten unterschrift blatt` | gescanntes Blatt in einzelne Unterschriften zerlegen (`--seite`, `--drehen`, `--stift`, `--dry-run`, `--json`); nur `rolle = ich` |
+| | `karten unterschrift setzen` | eine Unterschrift aus `--bild` oder `--aus-pdf … --seite N --bereich x0,y0,x1,y1` hinzufügen |
+| | `karten unterschrift liste`, `zeigen`, `stift`, `entfernen` | Varianten auflisten, Maße und Pfad (`--uebersicht ZIEL.png`: Kontaktbogen), Stift setzen (`--sicher`), entfernen (`--nr`, ohne `--ja` Vorschau) |
 | Akten | `akten add` | Datei ins Archiv aufnehmen und einer Akte zuordnen (wie `dokumente intake`, mit Akte) |
 | | `akten list` | Akten mit Fristen, Beitrag und Dokumentzahl auflisten (`--json`: `nicht_uebernommen` = Dateien im alten Ordner, noch nicht im Archiv) |
 | | `akten missing` | Fehlliste: welche Unterlagen fehlen, wozu, wo sie vermutlich liegen |
