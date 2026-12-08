@@ -521,7 +521,7 @@ vom 07.12.2026. Nicht in der Mail, weil der Nachtrag diese Merkmale nicht führt
 
 Vor dem Versand: das ausgefüllte SEPA-Mandat unterschreiben und anhängen (Kopie im Download-Ordner,
 `SEPA-Mandat_Feuervertrag_Eltern_ausgefuellt.pdf`; Original im Archiv 5dc9455f). Der Vermittler hatte es bis auf deinen
-Vornamen vorausgefüllt; das Geburtsdatum des Versicherungsnehmers ist leer.
+Vornamen vorausgefüllt, aber mit der alten Bankverbindung. Eingetragen sind jetzt die neue IBAN (von dir am 08.12.2026 genannt, stimmt mit der Datenbank überein), der neue Bankname und die neue BIC (Fusionsschreiben 70e61e0c) und das Geburtsdatum des Versicherungsnehmers (Grundbuchauszug ff1ad68e).
 
 ```text
 An: heiko.vogler@dvag.de
@@ -541,7 +541,7 @@ vielen Dank für Ihre Antwort und die Unterlagen. Dazu noch Folgendes:
 - Wohnfläche 171 qm nach Wohnflächenverordnung (Bauantrag und Grundsteuermessbescheid); der Keller ist unbeheizt und zählt nicht zur Wohnfläche
 Am vereinbarten Tarif (OPTIMAL, nur Feuer) soll sich nichts ändern. Bitte nehmen Sie keine Änderung an einem der Verträge vor, bevor ich das Ergebnis Ihrer Prüfung schriftlich habe und zugestimmt habe.
 
-3. SEPA-Mandat: Anbei das unterschriebene SEPA-Mandat für den Feuervertrag meiner Eltern (560-PK-010062083719). Der Beitrag soll künftig von meinem Konto eingezogen werden.
+3. SEPA-Mandat: Anbei das unterschriebene SEPA-Mandat für den Feuervertrag meiner Eltern (560-PK-010062083719). Der Beitrag soll künftig von meinem Konto eingezogen werden. Es nennt meine neue IBAN; die Sparkasse hat nach ihrer Fusion neue Kontodaten vergeben. Bitte hinterlegen Sie die neue IBAN auch bei meinen übrigen Verträgen, die über die Sparkasse laufen.
 
 4. Zahlung der übrigen Verträge: Sie nennen meine Sparkassen-Verbindung für das Bündel, den Mercedes (DA-X 1818), die Wohngebäudeversicherung und die Wunschpolice. Die Beitragsrechnung der Wohngebäudeversicherung vom 07.03.2026 nennt aber noch das Konto bei der Raiffeisen-Volksbank Miltenberg. Bitte prüfen Sie, welches Konto dort tatsächlich hinterlegt ist. Bitte nennen Sie mir außerdem, von welchem Konto der Opel (560-K-239348950), der Anhänger (560-K-230570759) und die RiesterRente (4.9 435 686.96) eingezogen werden, und schicken Sie mir die SEPA-Mandate für die Verträge, die noch nicht von meinem Sparkassenkonto laufen.
 
