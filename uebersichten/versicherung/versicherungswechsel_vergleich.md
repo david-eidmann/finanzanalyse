@@ -401,6 +401,42 @@ viermal so teuer.
      Check24-Voreinstellung. Kaminofen und Nießbrauch fragt Check24 nicht ab.
 - **HUK24 und ADAC:** HUK24 online abgelehnt (Punkt 1); ADAC nicht gerechnet (adac.de lädt in der Erweiterung nicht).
 
+#### Bedingungen zu Feuer, Elektrik und Photovoltaik (Recherche vom 08.12.2026)
+
+Deine Frage: Ist ein Brand versichert, der von der Elektroinstallation (Kurzschluss) oder von einem Defekt der
+Photovoltaikanlage ausgeht? Gelesen wurden die veröffentlichten Bedingungen, nicht die Werbetexte. **Für deinen
+heutigen Vertrag ist das nur ein Ersatz:** Die Druckstücke der Generali (VGB 2008 – WG 9005, OPTIMAL – WG 0170) sind
+im Netz nicht zu finden; die Spalte „Generali heute“ gibt die Musterbedingungen des Verbands wieder (GDV VGB 2008,
+Wohnflächenmodell, Fassung 01.01.2008). Was WG 0170 daran ändert, ist nicht belegt; angefordert sind die Bedingungen
+mit Mail 4 an den Vermittler (Punkte 5 bis 7).
+
+| Punkt | Generali heute (Ersatz: GDV VGB 2008) | DOMCURA Standard / Komfort / Top (Stand 11/2024) | VHV Klassik-Garant / Exklusiv (Stand 09/2026) |
+|---|---|---|---|
+| Brand am Gebäude durch Kurzschluss | ja: Brand ist nach der Ursache nicht eingeschränkt (A § 2 Nr. 2) | ja (B 1 § 2 Nr. 2) | ja (A 3.1) |
+| Schaden am Gerät oder an der Leitung selbst, ohne Brand | nein; Kurzschluss- und Überspannungsschäden nur, wenn ein Blitz auf dem Grundstück auch andere Schäden angerichtet hat (A § 2 Nr. 3) | nein; Seng- und Schmorschäden ab Komfort | Seng- und Schmorschäden ja (A 3.8); Kurzschluss ohne Blitz nur Exklusiv (E 1) |
+| Überspannung durch Blitz | nur zusammen mit anderen Blitzschäden auf dem Grundstück | ja, alle Tarife, keine Grenze gefunden (B 1 § 2 Nr. 3) | ja, keine Grenze gefunden (A 3.3) |
+| Photovoltaik mitversichert (gegen Feuer) | Musterbedingungen: nein (A § 5 Nr. 3 a); dein Nachtrag 2024 nennt „Anlagen erneuerbarer Energien in unbegrenzter Höhe“ (5de91c74), Wortlaut fehlt | ja, alle Tarife, samt Wechselrichter und Speicher (B 1 § 6 Nr. 4 a) | nur mit Klassik-Garant (K 7), samt Speicher |
+| Brand am Gebäude durch einen Defekt der Anlage | ja (es ist ein Brand) | ja | ja |
+| Technischer Defekt der Anlage ohne Brand | nein (laut Vermittler: eigene Elektronikversicherung) | nur Zusatzbaustein | nur Zusatzbaustein (bis 30 kWp) |
+| Grobe Fahrlässigkeit | Musterbedingungen: Kürzung; dein Nachtrag: mitversichert, Grenze unbekannt | Standard Kürzung; Komfort und Top ohne Grenze; bei verletzten Obliegenheiten nur Top bis 50.000 € | ohne Grenze; bei verletzten Obliegenheiten nur Exklusiv bis 5.000 € |
+| Feuer allein abschließbar | ja (A § 1 Nr. 1 b) | laut Bedingungen ja; der Antrag des Versicherers bietet die Wahl nicht an, Check24 schon (R2-6) | laut Bedingungen ja |
+
+- **Pflichten:** Alle drei Werke verlangen, die versicherten Sachen „stets in ordnungsgemäßem Zustand zu erhalten“;
+  DOMCURA nennt dabei ausdrücklich die Anlagen der erneuerbaren Energien. Eine Pflicht zur Elektroprüfung (E-Check)
+  und eine Meldepflicht für die Photovoltaikanlage stehen in keinem der drei Werke.
+- **Bauart:** DOMCURA rechnet nach Bauartklassen I bis V; „Holz, Holzkonstruktion mit Verkleidung jeglicher Art“ ist
+  Klasse III. VHV versichert die Klassen I bis III und nimmt bei gemischter Bauweise die ungünstigere, wenn sie mehr
+  als 30 % ausmacht. Wie dein Haus (unten massiv, oben Holzständer) eingestuft wird, ist nicht bestätigt.
+- **Gärtnerei auf dem Grundstück:** DOMCURA: „mit sonstiger gewerblicher Nutzung: anfragepflichtig“. VHV: höchstens
+  50 % gewerbliche Nutzung, „landwirtschaftlich genutzte Gebäude“ nicht versicherbar. Ob das greift, wenn die Gärtnerei
+  nicht im versicherten Wohnhaus liegt, steht dort nicht.
+- **Flüssiggastank, Kaminofen:** In keinem der drei Werke als Annahmefrage gefunden; Gastanks zählen bei DOMCURA und
+  VHV zu den mitversicherten Sachen. HUK24 lehnt das Haus online wegen des Tanks ab (R2-6).
+- **Quellen** (abgerufen am 08.12.2026): GDV „VGB 2008 – Wohnflächenmodell“ (GDV 730, 01.01.2008); DOMCURA
+  „Vertragsgrundlagen Einfamilienhauskonzept“ (DC/EFH/P04019/2024/11/V05) und Antrag DC|EFH|A|2025/10; VHV
+  „Verbraucherinformation Wohngebäude – Wohnfläche“ Nr. 660.0005.130 (VGB 2026, BB Klassik-Garant, ZB Exklusiv).
+  Ob das DOMCURA-Angebot bei Check24 auf dem Stand 11/2024 beruht, ist offen.
+
 ### 3.8 Glas und Unfall
 
 **Glas** – heute 82,66 € (be5786c1, 180 m²), Umfang unbekannt. Runde 2, Aufgabe 4 (R2-6, seit R2-5; gerechnet am
