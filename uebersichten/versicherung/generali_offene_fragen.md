@@ -358,7 +358,7 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - Die Mail an die DVAG steht jetzt unten (Mail 1). Der Riester-Brief mit Briefkopf für ein Einschreiben steht in
   `akten/versicherung/generali_riester/notizen.md` (gleiche Fragen wie in Mail 3).
 
-## Mails zum Kopieren (Stand 07.12.2026; alle drei verschickt)
+## Mails zum Kopieren (Stand 08.12.2026; Mail 1 bis 3 verschickt, Mail 4 Entwurf)
 
 Drei Empfänger, deshalb drei Mails: der Vermittler, die Generali Deutschland Versicherung AG (Kfz und Bündel) und die
 Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice). In den Blöcken steht jeder Absatz in einer Zeile,
@@ -507,5 +507,52 @@ Wunschpolice mit Erwerbsunfähigkeits-Zusatzversicherung, Vertragsnummer 4.5 780
 10. Bitte schicken Sie mir die Bedingungen AVB GRB 03.11, DYNB GRB 03.11 und EUZVB 03.11 (Tarif GRBMYRD), die Dynamiknachträge und Wertmitteilungen der Jahre 2013, 2014, 2016 bis 2018, 2020 und 2023 bis 2025 sowie den Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je Jahr).
 
 Mit freundlichen Grüßen
+[Vorname Name]
+```
+
+### Mail 4 – Antwort an den Vermittler (Entwurf vom 08.12.2026, noch nicht verschickt)
+
+Antwort auf seine Mail vom 08.12.2026 (abf5fdc7). Deine Entscheidungen vom 08.12.2026: Gebäudedaten klären lassen
+(Baujahr, Bauart, Wohnfläche), SEPA-Mandat für den Vertrag der Eltern ausfüllen, fehlende Unterlagen nachfordern.
+Belege für die Hausdaten: Wohnfläche 171 m² (Bauantrag c840993c S. 15, Grundsteuermessbescheid b1ebcc7a), Baujahr 1966
+(cf72fa66, 359befba), Einfamilienhaus mit einer Wohneinheit (b59825b1), Aufstockung in Holzkonstruktion mit
+Holzfassade (c840993c, 5a12a5ed, 07b20ab4), Tonziegel (c840993c); „Keller und Erdgeschoss massiv“ nach deiner Angabe
+vom 07.12.2026. Nicht in der Mail, weil der Nachtrag diese Merkmale nicht führt: Wärmepumpe (2025), Kaminofen (2024).
+
+Vor dem Versand: das ausgefüllte SEPA-Mandat unterschreiben und anhängen (Kopie im Download-Ordner,
+`SEPA-Mandat_Feuervertrag_Eltern_ausgefuellt.pdf`; Original im Archiv 5dc9455f). Der Vermittler hatte es bis auf deinen
+Vornamen vorausgefüllt; das Geburtsdatum des Versicherungsnehmers ist leer.
+
+```text
+An: heiko.vogler@dvag.de
+Betreff: Re: Meine Generali-Verträge – Wohngebäude/PV, Unterlagen, Betriebshaftpflicht
+
+Hallo Herr Vogler,
+
+vielen Dank für Ihre Antwort und die Unterlagen. Dazu noch Folgendes:
+
+1. Gebäudedaten meines Vertrags: Der Policennachtrag vom 08.05.2024 zu meiner Wohngebäudeversicherung (560-PK-010062101346) beschreibt ein Zweifamilienhaus, Baujahr 1859, mit überwiegend nicht massiven Außenwänden und 120 qm Wohnfläche. Das ist nicht unser Haus; die Beschreibung passt zum Fachwerkhaus meiner Eltern auf demselben Grundstück. Bitte prüfen Sie mit der Generali, ob die Gebäudedaten der beiden Feuerverträge (meiner und 560-PK-010062083719) vertauscht sind, und teilen Sie mir schriftlich mit, welcher Vertrag welches Gebäude versichert.
+
+2. Die Daten unseres Hauses, nach denen Sie gefragt haben:
+- freistehendes Einfamilienhaus, eine Wohneinheit, von uns selbst bewohnt
+- Baujahr 1966, 2024 um ein Geschoss aufgestockt und saniert
+- Keller und Erdgeschoss massiv, Dachgeschoss in Holzständerbauweise mit Holzfassade
+- Satteldach mit Tonziegeln (harte Bedachung)
+- Wohnfläche 171 qm nach Wohnflächenverordnung (Bauantrag und Grundsteuermessbescheid); der Keller ist unbeheizt und zählt nicht zur Wohnfläche
+Am vereinbarten Tarif (OPTIMAL, nur Feuer) soll sich nichts ändern. Bitte nehmen Sie keine Änderung an einem der Verträge vor, bevor ich das Ergebnis Ihrer Prüfung schriftlich habe und zugestimmt habe.
+
+3. SEPA-Mandat: Anbei das unterschriebene SEPA-Mandat für den Feuervertrag meiner Eltern (560-PK-010062083719). Der Beitrag soll künftig von meinem Konto eingezogen werden.
+
+4. Zahlung der übrigen Verträge: Sie nennen meine Sparkassen-Verbindung für das Bündel, den Mercedes (DA-X 1818), die Wohngebäudeversicherung und die Wunschpolice. Die Beitragsrechnung der Wohngebäudeversicherung vom 07.03.2026 nennt aber noch das Konto bei der Raiffeisen-Volksbank Miltenberg. Bitte prüfen Sie, welches Konto dort tatsächlich hinterlegt ist. Bitte nennen Sie mir außerdem, von welchem Konto der Opel (560-K-239348950), der Anhänger (560-K-230570759) und die RiesterRente (4.9 435 686.96) eingezogen werden, und schicken Sie mir die SEPA-Mandate für die Verträge, die noch nicht von meinem Sparkassenkonto laufen.
+
+5. Unterlagen, die noch fehlen:
+- die Versicherungsbedingungen zu meiner Wohngebäudeversicherung, die der Nachtrag als Vertragsbestandteil nennt (VGB 2008 – WG 9005, WG 0170, WG 0179)
+- Vertragsbeginn, Laufzeit und Kündigungsfrist dieses Vertrags
+- die Übersicht der Verträge meines privaten Haushalts (beigefügt war nur die Übersicht der Staudengärtnerei)
+
+6. Photovoltaik: Bitte bestätigen Sie mir noch zwei Punkte. Ist die Anlage (10,2 kWp, in Betrieb seit 09.09.2024) der Generali gemeldet? Und ist ein Brand an unserem Haus, den ein technischer Defekt der Anlage auslöst, als Feuerschaden am Gebäude versichert? Ihre Antwort verstehe ich so, dass nur Schäden an der Anlage selbst nicht versichert sind. Eine Elektronikversicherung möchte ich nicht.
+
+Vielen Dank und viele Grüße
+
 [Vorname Name]
 ```
