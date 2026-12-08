@@ -128,6 +128,10 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
   Nachtrag 2024 als letzte Police, Sparkasse hinterlegt (widerspricht 7e9b5cd4), Mandat für den Vertrag des Vaters.
   Auswertung je Punkt: generali_offene_fragen.md, Abschnitt „Antwort des Vermittlers vom 08.12.2026“.
 
+- Mail 4 vom 08.12.2026, 21:55 Uhr (0bfe8ac9): Bitte um Prüfung der Gebäudedaten beider Feuerverträge, Daten des eigenen
+  Hauses (171 qm, Baujahr 1966, unten massiv, oben Holzständer), SEPA-Mandat für den Vertrag der Eltern im Anhang
+  (cf6376bd, nur lokal), Konten je Vertrag, fehlende Bedingungen und Kündigungsfrist, Fragen zu PV und Elektrik. Antwort offen.
+
 ## Dokumente dieser Akte
 
 526ad354, 1ddaba16, 7e9b5cd4, 37a5bb66, f2b002bc, 07c8ccf7, 5de91c74, abf5fdc7, a041d0ad, 5dc9455f (nur lokal, nicht

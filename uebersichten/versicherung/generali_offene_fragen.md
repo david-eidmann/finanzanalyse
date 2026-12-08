@@ -358,7 +358,7 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - Die Mail an die DVAG steht jetzt unten (Mail 1). Der Riester-Brief mit Briefkopf für ein Einschreiben steht in
   `akten/versicherung/generali_riester/notizen.md` (gleiche Fragen wie in Mail 3).
 
-## Mails zum Kopieren (Stand 08.12.2026; Mail 1 bis 3 verschickt, Mail 4 Entwurf)
+## Mails zum Kopieren (Stand 08.12.2026; alle vier verschickt)
 
 Drei Empfänger, deshalb drei Mails: der Vermittler, die Generali Deutschland Versicherung AG (Kfz und Bündel) und die
 Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice). In den Blöcken steht jeder Absatz in einer Zeile,
@@ -510,7 +510,12 @@ Mit freundlichen Grüßen
 [Vorname Name]
 ```
 
-### Mail 4 – Antwort an den Vermittler (Entwurf vom 08.12.2026, noch nicht verschickt)
+### Mail 4 – Antwort an den Vermittler (verschickt am 08.12.2026)
+
+**Verschickt am 08.12.2026, 21:55 Uhr** über web.de, im Archiv als 0bfe8ac9 (Schriftwechsel mit Mail 1 und der Antwort
+des Vermittlers); Anhang: das ausgefüllte und unterschriebene SEPA-Mandat für den Vertrag der Eltern (cf6376bd, nur
+lokal). Abweichung vom Wortlaut unten: In Punkt 1 hast du ergänzt „… auf demselben Grundstück, das ist aber kein
+Zweifamilienhaus“. Eine Frist nennt die Mail nicht.
 
 Antwort auf seine Mail vom 08.12.2026 (abf5fdc7). Deine Entscheidungen vom 08.12.2026: Gebäudedaten klären lassen
 (Baujahr, Bauart, Wohnfläche), SEPA-Mandat für den Vertrag der Eltern ausfüllen, fehlende Unterlagen nachfordern.
