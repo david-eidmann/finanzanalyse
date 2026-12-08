@@ -92,6 +92,8 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
   Eingang `inbox/lokal/`, gehen nicht an die API): südlich des Gewächshauses, westlich der Nebengebäude, auf der in der
   Skizze grün markierten betrieblichen Fläche. Die Skizze beschriftet diese Fläche mit Flurstück 214/2; die beiden
   Wohnhäuser stehen auf 214/1. Abgeleitet aus der Skizze, nicht vermessen.
+- Das eigene Wohnhaus ist das nördliche der beiden Wohnhäuser, das mit den Solarmodulen (Gunnar, 08.12.2026); das
+  südliche ist das Haus der Eltern.
 - Abstand zum eigenen Wohnhaus nach Gunnars Messung: 26 m von Mitte zu Mitte, 17 m von Ecke zu Ecke.
 - Grundbuch (ff1ad68e, Semd Flur 1): 214/1 (951 m²) und 214/2 (318 m²) sind zwei eigene Grundstücke, beide
   „Gebäude- und Freifläche“ unter derselben Hausnummer; dazu 227 (690 m², Landwirtschaftsfläche).
