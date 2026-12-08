@@ -11,7 +11,8 @@ description: >-
 # mails
 
 Alles läuft über die CLI `papierkram` (Alias `finanz`) im Repo `C:\data\privat\code\finanzanalyse`
-(`.venv\Scripts\papierkram …`). Doku: `docs/mail.md`. Thunderbird wird nur gelesen, nie beschrieben;
+(`.venv\Scripts\papierkram …`). Doku: `docs/mail.md`. Thunderbird wird nur gelesen, nie beschrieben – einzige
+Ausnahme sind Entwürfe, die Thunderbird selbst über sein Verfassen-Fenster speichert (Abschnitt „Entwürfe“);
 `akten/` fasst dieser Skill nicht an (Ablegen ins Dokumentenarchiv: `papierkram dokumente intake`, Skill
 `/dokumente`, eigener Schritt).
 
@@ -75,6 +76,24 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
    Rücklastschriften immer nach oben.
 7. **Abschließen:** erst wenn der Bericht steht `papierkram mail checked`.
 
+## Entwürfe
+
+Mailentwürfe für Gunnar (an Versicherer, Ämter …; in Unterlagen für Dritte heißt er David Eidmann) gehen über
+`papierkram mail entwurf speichern --konto <konto> --an <adresse> --betreff "<betreff>" --text <datei.txt>
+[--anhang <pfad>]`: Thunderbird speichert sie in den Entwurfsordner, gesendet wird nie etwas, Gunnar sendet selbst.
+Text als UTF-8-Datei im Scratchpad, nicht in `daten/`.
+
+- Erst `--dry-run` (Absender, Ordner, Anhänge prüfen). Vor dem echten Lauf Gunnar ankündigen, dass das
+  Verfassen-Fenster kurz aufspringt und wieder schließt; das Fenster nicht anfassen, solange es läuft.
+- **Vor jedem Überarbeiten** eines Entwurfs zuerst `papierkram mail entwurf stand [<nr>]`: `bearbeitet` heißt,
+  Gunnar hat ihn geändert – seine geänderten Sätze übernehmen, dann neu speichern; `gesendet` heißt, er ist raus,
+  nichts mehr überarbeiten. `speichern` verweigert einen neuen Entwurf zum selben Betreff, wenn der letzte bearbeitet
+  ist; `--trotzdem` nur auf Gunnars Wort.
+- `stand` zeigt nur geänderte Sätze, nie den ganzen Text; den ganzen Entwurf nicht von sich aus lesen.
+- Meldet ein Fehler „Verfassen-Fenster ist offen geblieben“ oder „kann ich nicht sehen“, Gunnar das sagen; kein
+  zweiter Versuch, solange ein Fenster mit dem Betreff offen ist. `papierkram mail entwurf liste` zeigt das Buch.
+- Betreff ohne `"` und ohne die Folge `',`; keine Zeilenumbrüche im Betreff.
+
 ## Bericht an Gunnar (deutsch, knapp)
 
 - Eine Zeile: Zeitraum, Zahl der Kandidaten, davon relevant.
@@ -92,7 +111,7 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
 
 - Mailinhalte bleiben auf diesem Rechner: nichts an Webdienste schicken, keine Weiterleitung.
   Im Bericht Anbieter und Domains nennen, keine fremden Mailadressen.
-- Nichts löschen, nichts in Thunderbird oder `akten/` ändern. Die API-Transkription (`dokumente intake`,
+- Nichts löschen, nichts in Thunderbird (außer Entwürfen über `mail entwurf speichern`) oder `akten/` ändern. Die API-Transkription (`dokumente intake`,
   `dokumente mails`) schickt den Anhang an die Claude-API: nur auf Gunnars Anweisung, sonst `--lokal`.
 - Zu viel Rauschen oder fehlende Treffer → Vorschlag für `src/papierkram/mail/finance_rules.toml`
   (Domain/Stichwort) in den Bericht, nicht ungefragt ändern.

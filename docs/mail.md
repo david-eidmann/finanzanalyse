@@ -46,6 +46,8 @@ Skill: `.claude/skills/mails/SKILL.md` (`/mails`).
   weiter. Alles andere (Profil fehlt, Regeldatei kaputt) bricht mit klarer Meldung ab.
 - **Thunderbird darf laufen.** Das Profil wird nie beschrieben. Ein Lauf schreibt in
   Transaktionen (alle 500 Mails); ein abgebrochener Lauf setzt beim nächsten Mal fort.
+  Einzige Ausnahme vom „nur lesend“: `mail entwurf speichern` lässt **Thunderbird selbst** einen Entwurf
+  speichern (Verfassen-Fenster, Abschnitt „Entwürfe“); auch dabei schreibt Papierkram keine Datei im Profil.
 
 ## Kommandos
 
@@ -57,6 +59,9 @@ Skill: `.claude/skills/mails/SKILL.md` (`/mails`).
 | `papierkram mail extract <ID>… [--eml] [--attachments] [--type pdf] [--target DIR]` | Mail als `.eml` und/oder Anhänge schreiben |
 | `papierkram mail status` | Umfang je Konto, letzter Lauf, letzte Prüfung |
 | `papierkram mail checked [--at …] [--show]` | Prüfmarke setzen (für `--new` und `/mails`) |
+| `papierkram mail entwurf speichern --konto K --an ADR… --betreff B --text DATEI [--anhang PFAD…] [--trotzdem] [--dry-run]` | Entwurf über Thunderbirds Verfassen-Fenster in den Entwurfsordner speichern und ins Entwurfsbuch eintragen; nie gesendet |
+| `papierkram mail entwurf stand [<nr>] [--json]` | Index auffrischen, Zustand eines Entwurfs (ohne Nummer: der letzte): unverändert, von Gunnar bearbeitet, gesendet, nicht gefunden; nur die geänderten Sätze |
+| `papierkram mail entwurf liste [--json]` | das Entwurfsbuch mit dem Zustand der letzten Prüfung (ohne Auffrischen) |
 
 Filter von `search`: Wörter (alle müssen vorkommen, `Wort*` = Wortanfang), `--fts` (eigener
 FTS5-Ausdruck, z. B. `'"DA-X 1818" OR generali'`, Spalten `subject: sender: attachments: body:`),
@@ -104,6 +109,123 @@ außerhalb von `mail/` (kein SQL außerhalb des Moduls): `MailCatalog(index).ent
 (frozen; `id`, `message_key`, `date`, `from_name`, `from_addr`, `from_domain`, `to_addrs` (An und Cc), `subject`,
 `attachment_count`, `finance_class`, `places` = (Konto, Ordner) der Kopien, `deleted` = jede Kopie gelöscht,
 `parse_error`), `.entry(id)` genau eine; eine einzige Abfrage über alle Mails (rund 10 s mit der Auswahl für 54.000 Mails).
+
+## Entwürfe (`papierkram mail entwurf …`)
+
+Ein Agent legt einen Mailentwurf in Thunderbirds Entwurfsordner, Gunnar liest, ändert und sendet ihn selbst. Das
+Entwurfsbuch merkt sich jeden Entwurf, damit ein späterer Agent billig sieht, ob Gunnar ihn bearbeitet oder gesendet
+hat, ohne den ganzen Text zu lesen. **Gesendet wird nie etwas**: es gibt keinen Sendeschritt. Code:
+`src/papierkram/mail/drafts/`, Kommandos `mail/commands/mail_entwurf_*_command.py`, Tests `tests/mail/drafts/`.
+
+**`speichern`** (`DraftSaver`):
+
+1. **Prüfen ohne Nebenwirkung** (`plan`): Konto aus `prefs.js` (`ThunderbirdAccounts`: Konto = Verzeichnisname wie im
+   Index, `--konto` darf ein eindeutiger Teil sein, z. B. `web.de`; Absender = `useremail` der ersten Identität;
+   Entwurfs- und Gesendet-Ordner aus `draft_folder`/`fcc_folder`, URL-dekodiert, sonst Thunderbirds Standard
+   `Drafts`/`Sent`; Konten ohne Identität wie „Lokale Ordner“ fehlen), Empfänger und Absender als einfache Adressen
+   (`name@domain`, ohne Name, Komma oder Klammern), Betreff nicht leer und ohne Leerraum am Rand, Textdatei streng
+   UTF-8 (ein BOM wird entfernt, CRLF zu LF) und nicht leer, Anhänge vorhanden und mit verschiedenen Dateinamen,
+   dann das `-compose`-Argument (`ComposeArgument`, unten).
+2. **Regel vor jedem neuen Entwurf** (`guard`): gibt es schon einen Entwurf zum selben Konto und Betreff, wird er
+   zuerst geprüft (wie `stand`, mit Auffrischen des Index). Hat Gunnar ihn bearbeitet, bricht `speichern` ab und
+   zeigt die geänderten Sätze – erst seine Änderungen übernehmen; `--trotzdem` speichert dennoch. Das gilt auch für
+   `--dry-run`.
+3. `--dry-run` hört hier auf: Vorschau (Von, An, Betreff, Zeichenzahl, Anhänge), kein Fenster, kein Buch.
+4. **Der Lauf** (`save`): ist schon ein Verfassen-Fenster mit diesem Betreff offen, startet nichts (zwei wären nicht
+   zu unterscheiden). Sonst wird der Text nach `mail_entwuerfe/texte/<nr>_eingabe.txt` kopiert,
+   `thunderbird.exe -compose <argument>` gestartet (Pfad aus `compatibility.ini` des Profils, `LastAppDir`, sonst
+   `LastPlatformDir`; `ThunderbirdInstall`), bis zu 20 × 1 s auf genau ein Fenster gewartet, 2 s Ruhe, dann der
+   Speichern-Knopf gedrückt. Danach wird bis zu 15 × 2 s der Index aufgefrischt, bis ein neuer Entwurf im
+   Entwurfsordner liegt (Betreff gleich, alle Empfänger unter An/Cc, Datum ab Start minus 120 s, keine Message-ID,
+   die schon im Buch steht). Erst dann entsteht der Bucheintrag mit Textkopie `<nr>_entwurf.txt`, und das Fenster
+   wird geschlossen.
+
+Das Fenster springt dabei kurz auf (der Agent kündigt das vorher an). Gesteuert wird es über UI Automation in Windows
+PowerShell (`drafts/compose_window.ps1`, aufgerufen von `ComposeWindow`): Fenster der `thunderbird`-Prozesse mit dem
+Titel `Write: <Betreff>` oder `Write: <Betreff> - …` (Unicode-Isolationszeichen U+2068/2069 entfernt) zählen, den
+Speichern-Knopf (AutomationId `button-save`, darunter die Gruppe mit `InvokePattern`) drücken, das Fenster mit
+`WindowPattern.Close()` schließen. Der Fokus wird nie genommen, nichts wird getippt. Betreff und Titelvorsatz gehen
+base64-kodiert (UTF-8) als Argumente an das Skript, nie in den Skriptcode; das Skript antwortet mit einer Zeile JSON
+(`done`, `windows`, `reason`). Das Skript ist reines ASCII (PowerShell 5.1 liest Dateien ohne BOM in der ANSI-Codepage).
+
+**Das `-compose`-Argument** (`ComposeArgument`): `to='…',from='…',subject='…',format='2',message='<pfad>'` und
+gegebenenfalls `attachment='file:///…,file:///…'`, jeder Wert in einfachen Hochkommas (so nimmt Thunderbirds `GetArgs`
+in `MsgComposeCommands.js` den Wert roh, ohne URL-Dekodierung; `format` 2 = reiner Text). Belegt aus dem Quelltext
+von Thunderbird 161 (`omni.ja`): ein Wert endet erst an einem Hochkomma vor Komma oder Ende, Kommas darin sind also
+erlaubt; die Textdatei liest Thunderbird als UTF-8. Abgelehnt (`DraftError`, nichts geöffnet): die Folge Hochkomma-Komma
+(`',`, sie würde den Wert abschneiden), das gerade Anführungszeichen `"` (die Übergabe an eine laufende Instanz ist
+dafür nicht erprobt; „…“ geht), Steuerzeichen und Zeilenumbrüche. Anhänge gehen als `file:`-URI (`Path.as_uri`: Komma
+und Hochkomma werden prozentkodiert), Thunderbird trennt sie an `,file:`. Der Test `test_draft_compose_argument.py`
+prüft das an einem Python-Nachbau von `GetArgs` (`tests/mail/drafts/thunderbird_get_args.py`).
+
+**`stand [<nr>]`** (`DraftChecker`) frischt den Index auf und sucht den Entwurf (ohne Nummer: den letzten):
+
+- im **Gesendet-Ordner** des Kontos eine passende Mail (Betreff gleich, Empfänger enthalten, Datum im Fenster) →
+  `gesendet`, mit „gesendet wie gespeichert“ oder den geänderten Sätzen;
+- sonst im **Entwurfsordner** passende Mails oder die eigene Message-ID → die jüngste zählt (nach Datum, dann Index-id;
+  Thunderbird lässt beim erneuten Speichern manchmal zwei Kopien liegen, die Zahl wird genannt): gleicher Text →
+  `unveraendert`, sonst `bearbeitet` mit den geänderten Sätzen;
+- nichts davon → `nicht_gefunden` (gelöscht, verschoben, oder Betreff/Empfänger geändert).
+
+Das Zeitfenster beginnt 120 s vor dem Speichern des Eintrags und endet, wo der nächste Eintrag zum selben Konto und
+Betreff gespeichert wurde (dessen Entwürfe gehören zu ihm); Message-IDs anderer Einträge zählen nie. Gelöschte Kopien
+(`X-Mozilla-Status` 0x0008) zählen nicht. Das Ergebnis wird im Buch vermerkt.
+
+**Vergleich und Normalisierung** (`DraftText`, eine Stelle für jeden Hash und Vergleich): der Text ist der dekodierte
+Mailtext aus `MessageParser` (nie die Kopfzeilen); Unicode NFC; CRLF/CR → LF; geschützte und schmale Leerzeichen →
+Leerzeichen; BOM, Nullbreitenzeichen und Isolationszeichen entfernt; Absätze = Blöcke zwischen Leerzeilen, innerhalb
+eines Absatzes wird jeder Umbruch und Leerraum zu einem Leerzeichen. Damit sind Thunderbirds Umbruch bei 72 Spalten und
+`format=flowed` kein Unterschied – ein von Hand eingefügter Umbruch innerhalb eines Absatzes allerdings auch nicht.
+Verglichen wird der SHA-256 des normalisierten Textes. Die Änderungen (`DraftDiff`) sind Sätze (Trennung nach `.`,
+`!`, `?`, `…` mit Leerraum), `-` vor einem Satz, der ging, `+` vor einem, der kam; höchstens 12 Zeilen, dann „… und N weitere“, ein Satz über 300
+Zeichen wird gekürzt. **Nie der ganze Text.** Hängt Thunderbird beim Speichern etwas an (etwa eine Signatur), meldet
+`speichern` das mit den Sätzen, und verglichen wird künftig mit dem gespeicherten Entwurf.
+
+**Das Entwurfsbuch** (`<Datenverzeichnis>/mail_entwuerfe/`, gitignored, `DraftPaths`):
+
+```text
+mail_entwuerfe/buch.json                 {"version": 1, "naechste_nr": N, "entwuerfe": [...]}
+mail_entwuerfe/texte/<nr>_eingabe.txt    der an Thunderbird übergebene Text (die Datei, die -compose liest)
+mail_entwuerfe/texte/<nr>_entwurf.txt    der Text des Entwurfs, wie Thunderbird ihn gespeichert hat (Vergleichsbasis)
+```
+
+Je Eintrag (`DraftEntry`): `nr` (laufend, nie wiederverwendet), `zeit`, `konto`, `absender`, `an`, `betreff`,
+`anhaenge` (Name, SHA-256), `eingabe_sha256`, `text_sha256`, `mail_id`, `message_id`, `entwurfsordner`,
+`gesendet_ordner`, `kopien` und `stand` (letzte Prüfung: `zustand`, `zeit`, `mail_id`, `message_id`, `ordner`,
+`kopien`, `text_sha256`, `text_abweichend`). Geschrieben über `AtomicWriter` sofort bei jeder Änderung, gelesen streng:
+eine kaputte Datei bricht mit Dateinamen ab. `liste` zeigt das Buch ohne Auffrischen.
+
+**Fehlerfälle** (`DraftError`; die Meldung sagt immer, ob ein Verfassen-Fenster offen geblieben ist):
+
+| Fall | Fenster | Buch |
+|---|---|---|
+| Eingabe abgelehnt, Konto unbekannt/mehrdeutig, letzter Entwurf bearbeitet (ohne `--trotzdem`) | keins geöffnet | unverändert |
+| Fenster mit diesem Betreff schon offen | offen (fremdes) | unverändert, nichts gestartet |
+| `thunderbird.exe` nicht startbar / `compatibility.ini` fehlt | keins | unverändert |
+| kein Fenster nach 20 s, oder UI Automation antwortet nicht | unklar: „bitte in Thunderbird nachsehen“ | unverändert |
+| mehr als ein Fenster mit dem Betreff | offen | unverändert |
+| Speichern-Knopf nicht gefunden/nicht drückbar | offen | unverändert |
+| nach 30 s kein neuer Entwurf im Index (Speichern nicht bestätigt) | offen (Schließen würde nachfragen) | unverändert |
+| Fenster schließt nicht | offen | Eintrag steht, Entwurf gespeichert |
+
+Ein Entwurf mit anderer Zahl von Anhängen als übergeben wird als Warnung gemeldet.
+
+**Unbelegt** (kein echter Lauf mit diesem Code, nur Quelltext oder Annahme):
+
+- Fenstersuche über `RootElement.FindAll(Children, ProcessId)` statt des erprobten `FromHandle(MainWindowHandle)`;
+  Titel `Write: <Betreff>` (englische Oberfläche) bzw. `… - Thunderbird`, Isolationszeichen im Titel.
+- Speichern-Bestätigung über den Index innerhalb 15 × 2 s; Wartezeiten 20 × 1 s und 2 s Ruhe.
+- Base64-Übergabe an `powershell -File` und UTF-8-Ausgabe von PowerShell 5.1; Fehlertexte auf stderr kommen in
+  der Konsolen-Codepage und können im Fehlertext verstümmelt erscheinen.
+- Ein Hochkomma ohne folgendes Komma im Betreff: nur durch den Quelltext von `GetArgs` belegt.
+- `attachment=` wertet Thunderbird nur aus, wenn das Fenster über die Kommandozeile kam (`window.arguments[1]` ist
+  `nsICommandLine`); ob das auch bei der Übergabe an eine schon laufende Instanz gilt, ist nicht erprobt.
+- Zuordnung bei `stand`: Betreff gleich + Empfänger enthalten + Datum im Fenster (oder die eigene Message-ID); ob
+  Thunderbird beim erneuten Speichern oder Senden Message-ID und Date ändert, ist unbelegt.
+- `gesendet` setzt eine Kopie im Gesendet-Ordner (`fcc_folder`) voraus, die Thunderbird offline vorhält.
+- Das Entwurfsbuch liegt **nicht** in der Cloud-Sicherung (die sichert DB, `settings.toml`, `state.toml` und die
+  gespiegelten Bäume `bank/`, `dokumente/`, `karten/`); geht es verloren, sind die Entwürfe in Thunderbird nicht
+  betroffen, nur die Zuordnung.
 
 ## Regeldatei (Finanz-Vorfilter)
 

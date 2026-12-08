@@ -79,7 +79,7 @@ finanzanalyse/
                              scan/ (`scan lauf`: Scan-Stapel zu Dokumenten, mit local/, ai/, grouping/, filing/, review/),
                              batch/ (Batch-API, allgemein: Buch, Eingang, Schalter; von `scan lauf --batch` genutzt)
     ui/                      `papierkram ui`: lokale, nur lesende Webseite „Unterlagen“ (Server, Routen, page.html)
-    mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion
+    mail/                    Thunderbird-Profil, mbox-Index, Suche, Anhang-Extraktion, Entwürfe (drafts/)
     contracts/               Verträge und Versicherungen, Beitragshistorie, Kündigungsfristen
     depot/                   Wertpapiere: Bestand, Käufe und Verkäufe, Kosten (Consorsbank-Depot)
     analysis/                Kategorien, Regeln, wiederkehrende Zahlungen, Berichte
@@ -140,6 +140,8 @@ den Pfad liefert die Kernklasse `QuickInbox`.
 ```
 finanz.db            die Datenbank
 mail_index.db        Mail-Index, reiner Cache, jederzeit neu aufbaubar, nicht im Backup
+mail_entwuerfe/      Entwurfsbuch von `papierkram mail entwurf`: buch.json, texte/<nr>_eingabe.txt und <nr>_entwurf.txt
+                     (`docs/mail.md`, „Entwürfe“); nicht in der Cloud-Sicherung
 settings.toml        Einstellungen (Backup-Ziele, Thunderbird-Profil); nur Gunnar ändert sie
 state.toml           vom Programm geschriebener Zustand (Cloud-Kennung, Entscheidungen zu
                      Buchungsfällen); mit im Backup
@@ -237,6 +239,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `depot import`, `depot status` | depot | Depotübersicht importieren, Bestand und Entwicklung |
 | `backup run`, `verify`, `restore`, `key` | backup | Sicherungen (Datenbank, Einstellungen, Bankdateien, Dokumentenarchiv) |
 | `mail index`, `search`, `show`, `extract`, `status`, `checked` | mail | Thunderbird durchsuchen, Anhänge nach `daten/inbox/mail/` |
+| `mail entwurf speichern`, `stand`, `liste` | mail | Mailentwürfe über Thunderbirds Verfassen-Fenster speichern (nie senden), im Entwurfsbuch verfolgen: bearbeitet, gesendet (`docs/mail.md`, „Entwürfe“) |
 | `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen (`report --kategorie NAME`: Kategoriebericht) |
 | `recurring` | analysis | wiederkehrende Zahlungen: Intervall, Betrag, Jahreskosten, Preisstufen |
 | `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |

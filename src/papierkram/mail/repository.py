@@ -110,6 +110,22 @@ class MailRepository:
             found.add(from_addr.strip().lower())
         return found
 
+    def live_messages_in(self, account: str, folder: str, since: str | None = None) -> list[sqlite3.Row]:
+        """messages with a live copy in exactly this account and folder (folder case ignored: IMAP 'INBOX'),
+        dated since the given local ISO time if one is given, with the number of live copies there: newest
+        first (by date, then by id = later indexed). For the drafts book (mail entwurf)."""
+        params: list = [account, folder]
+        dated = ""
+        if since is not None:
+            dated = "AND m.date >= ? "
+            params.append(since)
+        return self.conn.execute(
+            "SELECT m.id, m.message_key, m.date, m.subject, m.to_addrs, m.attachment_count, f.folder, "
+            "COUNT(c.id) AS copies FROM message m JOIN copy c ON c.message_id = m.id "
+            "JOIN mbox_file f ON f.id = c.file_id WHERE c.deleted = 0 AND f.account = ? "
+            f"AND lower(f.folder) = lower(?) {dated}GROUP BY m.id ORDER BY m.date DESC, m.id DESC",
+            params).fetchall()
+
     def attachments(self, message_id: int) -> list[sqlite3.Row]:
         return self.conn.execute("SELECT * FROM attachment WHERE message_id = ? ORDER BY position",
                                  (message_id,)).fetchall()

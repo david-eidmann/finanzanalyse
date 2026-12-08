@@ -41,4 +41,5 @@ where = ["src"]
 # alles, was kein Python ist und zur Laufzeit gelesen wird (sonst fehlt es außerhalb von 'pip install -e')
 "papierkram.db" = ["migrations/*.sql"]
 "papierkram.ui" = ["*.html"]
+"papierkram.mail.drafts" = ["*.ps1"]   # compose_window.ps1 (UI Automation des Verfassen-Fensters)
 "*" = ["*.toml"]                 # z. B. mail/finance_rules.toml

@@ -180,6 +180,9 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `mail extract` | Mails und Anhänge nach `inbox/mail/<ID>/` schreiben |
 | | `mail checked` | Mails als geprüft vermerken |
 | | `mail status` | Umfang des Mail-Index je Konto |
+| | `mail entwurf speichern` | Mailentwurf über Thunderbirds Verfassen-Fenster in den Entwurfsordner speichern (nie gesendet) und ins Entwurfsbuch `mail_entwuerfe/` eintragen; `--dry-run` zuerst, `--trotzdem` wenn Gunnar den letzten Entwurf zum Betreff bearbeitet hat |
+| | `mail entwurf stand` | Zustand eines Entwurfs (unverändert, von Gunnar bearbeitet, gesendet, nicht gefunden), nur die geänderten Sätze |
+| | `mail entwurf liste` | das Entwurfsbuch mit dem Zustand der letzten Prüfung |
 
 ## Tests
 

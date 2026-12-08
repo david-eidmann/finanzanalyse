@@ -40,6 +40,9 @@ Suchbegriffen und beim Zuordnen von Dokumenten immer David Eidmann, nie „Gunna
 - **Unterschreiben** (`karten formular fuellen --unterschrift`) nur auf Gunnars ausdrückliche Anweisung je Dokument, vorher
   `--dry-run`; nur seine eigene Unterschrift (Karte mit `rolle = ich`). Ausgefüllte Formulare und Kontaktbögen nie ins Repo
   oder nach `daten/` (Ziel z. B. der Download-Ordner). `karten unterschrift entfernen --ja` nur auf Gunnars Wort.
+- **Mailentwürfe** (`mail entwurf speichern`, `docs/mail.md`) öffnen ein Thunderbird-Fenster und legen einen Entwurf in Gunnars
+  Postfach, den kein Agent löschen kann: nur auf Gunnars Wort je Entwurf, vorher ankündigen. Vor jedem Überarbeiten
+  `mail entwurf stand` (hat Gunnar den letzten Entwurf bearbeitet?), nie die ganze Mail dafür laden. Verschicken tut nur Gunnar.
 - Den Sicherungsschlüssel nie anzeigen, kopieren oder ausgeben.
 - **Migrationen sind eingefroren**, sobald angewandt (Prüfsumme): Schemaänderung nur als neue Datei im
   Nummernbereich des Moduls (`docs/data_model.md`), nie eine alte ändern.
