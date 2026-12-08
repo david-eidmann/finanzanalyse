@@ -84,6 +84,22 @@ Stammdaten und Beiträge maschinenlesbar in [akte.toml](akte.toml).
   (abf5fdc7, Punkt 2). Nach Gunnars Angabe 171 m² (Bauantrag, Grundsteuerbescheid). Eine Meldung kann den Beitrag ändern.
 - Bezahlt wird laut Rechnungen von einem Konto, das nicht Gunnar gehört (laut Vermittler inzwischen Sparkasse, siehe oben).
 
+## Flüssiggastank der Gärtnerei (Standort)
+
+- Oberirdischer Mietbehälter, 2.700 Liter (Liefervertrag 46dc9367, Akte progas_fluessiggas); er versorgt den
+  Lufterhitzer im Gewächshaus. Im Vertrag steht kein Aufstellort.
+- Standort nach Gunnars Markierung vom 08.12.2026 (Flurkartenskizze 898e09de und Luftbild, beide mit Pfeil; Kopien im
+  Eingang `inbox/lokal/`, gehen nicht an die API): südlich des Gewächshauses, westlich der Nebengebäude, auf der in der
+  Skizze grün markierten betrieblichen Fläche. Die Skizze beschriftet diese Fläche mit Flurstück 214/2; die beiden
+  Wohnhäuser stehen auf 214/1. Abgeleitet aus der Skizze, nicht vermessen.
+- Abstand zum eigenen Wohnhaus nach Gunnars Messung: 26 m von Mitte zu Mitte, 17 m von Ecke zu Ecke.
+- Grundbuch (ff1ad68e, Semd Flur 1): 214/1 (951 m²) und 214/2 (318 m²) sind zwei eigene Grundstücke, beide
+  „Gebäude- und Freifläche“ unter derselben Hausnummer; dazu 227 (690 m², Landwirtschaftsfläche).
+- Bedeutung für einen Wechsel: HUK24 fragt nach „Lagerung feuergefährlicher Stoffe – auch auf dem Grundstück“ und lehnt
+  online ab, wenn man das bejaht (Vergleichsübersicht, R2-6). Ob ein Tank auf dem Nachbarflurstück in 17 bis 26 m
+  Abstand darunter fällt, sagt nur der Versicherer. DOMCURA und VHV fragen in ihren Bedingungen nicht nach einem Tank
+  (Vergleichsübersicht, Abschnitt 3.7, Recherche vom 08.12.2026).
+
 ## Was fehlt
 
 - [ ] Bedingungen VGB 2008 (WG 9005), WG 0170 und Klausel WG 0179 – mit Verlängerung und Kündigungsfrist; Beginn des
