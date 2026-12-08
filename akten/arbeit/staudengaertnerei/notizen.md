@@ -53,3 +53,6 @@ Grundstück `haus/grundbesitz_semd`.
 - [ ] IONOS K14121809: läuft laut Gunnar vermutlich noch (05.12.2026, nicht belegt); Kosten?
 - [ ] Betriebshaftpflicht der Gärtnerei: laut Gunnar muss es eine geben (05.12.2026); im Archiv liegt kein Papier dazu,
       Versicherer und Vertragsnummer unbekannt.
+      Der Vermittler der Generali schreibt am 08.12.2026 (abf5fdc7, Punkt 6): „Eine Betriebshaftpflicht besteht nicht.“ Die
+      Vertragsübersicht der Firma (f8a943d9) führt nur Opel und Anhänger. Das gilt für Generali/DVAG; ob bei einem anderen
+      Versicherer eine besteht, ist damit nicht geklärt.

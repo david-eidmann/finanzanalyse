@@ -1,7 +1,9 @@
 # Stammdaten dieser Akte (Format: docs/akten.md). Leerer Text "" = unbekannt; was fehlt, zeigt
 # 'papierkram akten missing'. Nach jeder Änderung: 'papierkram akten sync'.
 # Quellen: Beitragsrechnungen 10.03.2024 (526ad354), 08.03.2025 (1ddaba16), 07.03.2026 (7e9b5cd4), Antrag auf
-# Wechsel des Versicherungsnehmers 25.04.2024 (37a5bb66); kein Versicherungsschein im Archiv (siehe notizen.md).
+# Wechsel des Versicherungsnehmers 25.04.2024 (37a5bb66, unterschrieben f2b002bc), Nachtrag zum Versicherungsschein
+# 08.05.2024 (5de91c74, Begleitschreiben 07c8ccf7; laut Vermittler die letzte Police), Antwort des Vermittlers
+# 08.12.2026 (abf5fdc7). Bedingungen (VGB 2008) fehlen (siehe notizen.md).
 titel = "Wohngebäude (nur Feuer) Groß-Umstädter-Str. 20, Generali 560-PK-010062101346"
 anbieter = "Generali Deutschland Versicherung AG"   # Vermittler: DVAG, Direktion Heiko Vogler
 art = "wohngebaeude_feuer"
@@ -10,11 +12,11 @@ status = "aktiv"                         # Rechnung 2026/2027 liegt vor, kein K�
 notizen = "notizen.md"
 
 [laufzeit]
-beginn = ""                   # nicht belegt; Versicherungsnehmer seit 01.04.2024 Gunnar (vorher der Vater, 37a5bb66)
-erstes_ende = ""              # Versicherungsjahr läuft jeweils 01.05. bis 01.05. (Rechnungen), Laufzeitklausel fehlt
+beginn = ""                   # nicht belegt; "Vertragsstand ab 01.04.2024" (5de91c74) ist die Umschreibung auf Gunnar
+erstes_ende = 2025-04-30      # Nachtrag 08.05.2024 (5de91c74 S. 1): "Ablauf des Vertrags: 01.05.2025"
 dauer = ""
-verlaengerung = ""
-kuendigungsfrist = ""         # steht in keiner Rechnung; Versicherungsschein/VGB fehlen
+verlaengerung = "12 Monate"   # Klausel nicht im Archiv; seit 2025 jährlich fortgeführt (Rechnungen 1ddaba16, 7e9b5cd4)
+kuendigungsfrist = ""         # VGB 2008 (WG 9005) laut Nachtrag Vertragsbestandteil, Text fehlt (auch nicht am 08.12.2026)
 kuendigungsfrist_text = ""
 ende = ""
 
@@ -24,9 +26,17 @@ intervall = "jährlich"        # "Sie zahlen jährlich", Lastschrift am 01.05.
 # Lastschrift laut Rechnungen nicht von Gunnars Girokonto, sondern von einem Konto bei der Raiffeisen-Volksbank
 # Miltenberg (Kontoinhaber laut Rechnung 2025 nicht Gunnar); dieselbe Mandatsreferenz wie beim Wohngebäudevertrag
 # des Vaters 560-PK-010062083719. In den importierten Konten gibt es daher keine Buchung zu dieser Akte.
+# Laut Vermittler (abf5fdc7, 08.12.2026) ist inzwischen Gunnars Sparkassen-Verbindung hinterlegt - nicht belegt.
 [[zahlungsempfaenger]]
 glaeubiger_id = "DE05ZZZ00000028688"
 mandatsreferenz = "00MREF000000010971839"
+
+[[beitrag]]
+ab = 2024-04-01
+betrag = "371,47"
+festgesetzt = 2024-05-08
+quelle = "2024-05-08_generali-nachtrag-wohngebaeudeversicherung_5de91c74.pdf"
+notiz = "Nachtrag zur Umschreibung auf Gunnar, Vertragsstand ab 01.04.2024; Neuwertfaktor 24,3; Abrechnung 01.04.-01.05.2024: 0,00 (07c8ccf7)"
 
 [[beitrag]]
 ab = 2024-05-01

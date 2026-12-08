@@ -1,6 +1,6 @@
 # Offene Fragen an Generali und DVAG – alle Verträge
 
-Stand: 07.12.2026. Arbeitsliste für dich; die Mails zum Kopieren stehen am Ende. Grundlage: die Akten (Verweise am Ende), Begleitdateien der
+Stand: 08.12.2026 (Antwort des Vermittlers auf Mail 1 eingearbeitet). Arbeitsliste für dich; die Mails zum Kopieren stehen am Ende. Grundlage: die Akten (Verweise am Ende), Begleitdateien der
 Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: alle Verträge vom Vermittler wegwechseln.
 „Wechsel?“ sagt je Frage, ob sie die Wechselabsicht erkennen lässt. Vorspann für jede Anfrage (aus dem DVAG-Entwurf):
 „Ich möchte keine neuen Verträge oder Sparten, sondern nur, dass die bestehenden stimmen.“
@@ -9,15 +9,66 @@ Dokumente (Ids = erste 8 Stellen) und deine Angaben vom 05.12.2026. Dein Ziel: a
 
 | Frist | Was | Vertrag | Fragen |
 |---|---|---|---|
-| 18.12.2026 | Antworten zum Mercedes aus Mail 2 erbeten (verschickt 07.12.2026) | Mercedes DA-X 1818 | K2–K4 |
+| 18.12.2026 | Antworten zum Mercedes aus Mail 2 erbeten (verschickt 07.12.2026, Eingang bestätigt: Vorgang 261207.99384.000-00) | Mercedes DA-X 1818 | K2–K4 |
 | **26.12.2026** | Sonderkündigung wegen Beitragserhöhung muss eingegangen sein (750d9d41 S. 3); Antworten vorher nötig | Mercedes DA-X 1818 | K2, K3 |
 | ca. Ende 12/2026 | Nur falls die Rechnungen 2027 erhöhen: je 1 Monat ab Zugang (Wortlaut der Rechnungen 2026 a40b7562, c8387c28). Rechnungen suchst du | Opel DA-V 200, Anhänger DA-Q 1233 | U3, U4, O1–O3 |
-| 08.01.2027 | Antwort auf Mail 3 erbeten (verschickt 07.12.2026) | Riester, Wunschpolice | R1–R4, L1–L3, L6, L7 |
+| 08.01.2027 | Antwort auf Mail 3 erbeten (verschickt 07.12.2026, Eingang bestätigt: Vorgang 261207.98175.000-00) | Riester, Wunschpolice | R1–R4, L1–L3, L6, L7 |
 | 18.01.2027 | Link zum Antrag VJUZGLWG3 läuft ab (e633972e) | Mercedes DA-X 1818 | – (K1 entfällt) |
-| 31.01.2027 | Eingang einer ordentlichen Kündigung zum 01.05.2027, falls 3 Monate gelten [allgemein, nicht belegt: VGB fehlen] | Wohngebäude | U5 |
+| 31.01.2027 | Eingang einer ordentlichen Kündigung zum 01.05.2027, falls 3 Monate gelten [Ablauf 01.05. belegt: 5de91c74 S. 1, seitdem jährlich fortgeführt; Frist allgemein, nicht belegt: VGB 2008 Vertragsbestandteil, Text fehlt] | Wohngebäude | U5 |
 | 01.07.2027 | Ablehnung der Dynamikerhöhung (d390f109); Werte vorher kennen | Wunschpolice | L1–L7 |
 | 31.08.2027 | Kündigung zum 01.12.2027, falls 3 Monate [allgemein, nicht belegt] | Bündel 560-PK-010117344306 | U6 |
 | 30.11.2027 | Ordentliche Kündigung zum 01.01.2028 (Mercedes belegt 4ab71bfb; Opel, Anhänger allgemein) | alle Kfz | – |
+| ohne Frist | Wohnfläche: der Vermittler bittet um die korrekte Fläche (abf5fdc7) – ob du meldest, entscheidest du | Wohngebäude, Bündel (Hausrat) | W2 |
+
+## Antwort des Vermittlers vom 08.12.2026
+
+Auf Mail 1 (1c24da4e) und den Nachtrag zu Punkt 5 (07.12.2026, 10:20 Uhr, a041d0ad) hat die Assistentin des
+Vermittlers am 08.12.2026 um 14:51 Uhr geantwortet (abf5fdc7) und fünf Papiere angehängt: Nachtrag zum
+Versicherungsschein Wohngebäude vom 08.05.2024 (5de91c74) mit Begleitschreiben (07c8ccf7), den unterschriebenen
+Wechselantrag vom 25.04.2024 (f2b002bc), ein SEPA-Mandat für den Vertrag des Vaters (5dc9455f, nur lokal, nicht
+geöffnet) und die DVAG-Übersicht der Firma (f8a943d9). Alles in der Spalte „Antwort“ ist eine Aussage des Vermittlers,
+soweit kein Papier genannt ist.
+
+| Punkt | Frage kurz | Antwort laut Vermittler | Beleg | Stand | Was folgt |
+|---|---|---|---|---|---|
+| 1 (W1) | Deckt dein Vertrag nur euer Haus, der der Eltern nur deren? | Zwei eigenständige, getrennte Feuerverträge: 10062101346 auf dich, 10062083719 auf den Vater | abf5fdc7; 5de91c74 S. 1 | teilweise | Welches Gebäude jeweils, sagt er nicht. Dein Vertrag beschreibt ein Zweifamilienhaus von 1859 mit Fachwerk, 120 qm – nach deinen Angaben das Haus der Eltern (W1) |
+| 2 (W2) | Wohnfläche 120 qm (Wohngebäude) gegen 180 qm (Hausrat) | Die Flächen stimmen nicht überein; bitte die aktuelle, korrekte Wohnfläche mitteilen, dann Prüfung und ggf. Anpassung | abf5fdc7 | offen – liegt bei dir | Deine Entscheidung, ob und welche Fläche du meldest (171 m²); kann den Beitrag ändern |
+| 3 (W3) | PV melden; a) Brand am Haus durch Defekt gedeckt? b) Haftpflicht mit Einspeisung? | Anlage gegen Feuer mitversichert; Schäden durch technischen Defekt nicht, dafür separate Elektronikversicherung; Betreiberhaftpflicht samt Einspeisung über die Generali-Privathaftpflicht | abf5fdc7; Nachtrag 5de91c74 S. 2 („Anlagen erneuerbarer Energien in unbegrenzter Höhe“) | teilweise | a) unklar, ob „Defekt“ auch den Brand am Haus meint; b) beantwortet, Bedingungen fehlen (U6); ob die Anlage gemeldet ist, sagt er nicht |
+| 4 (U5) | Versicherungsschein mit Beginn, Laufzeit, Kündigungsfrist, VGB; Bestätigung des VN-Wechsels | „Anbei finden Sie die letzte ausgestellte Police“ | 5de91c74, 07c8ccf7, f2b002bc | teilweise | VN-Wechsel zum 01.04.2024 durch den Nachtrag umgesetzt, Ablauf 01.05.2025 belegt; Beginn, Kündigungsfrist und VGB-Text fehlen |
+| 5 (W5, Nachtrag a041d0ad) | Alle Beiträge von deinem Konto; welcher Vertrag von welchem Konto; SEPA-Mandate | Deine Sparkassen-Verbindung ist hinterlegt bei: Bündel (Hausrat, Haftpflicht, Glas, Unfall), Kfz DA-X 1818, Wohngebäude, Wunschpolice; SEPA-Mandat für den Vertrag des Vaters anbei | abf5fdc7, 5dc9455f | teilweise | Opel, Anhänger (Firma), Riester und der Vertrag des Vaters fehlen in der Aufzählung; beim Wohngebäude widerspricht die Rechnung vom 07.03.2026 (7e9b5cd4: Konto in Miltenberg) |
+| 6 (G1) | Besteht eine Betriebshaftpflicht der Gärtnerei? | „Eine Betriebshaftpflicht besteht nicht.“ | abf5fdc7 | beantwortet | U9 entfällt; ob anderswo eine besteht, ist nicht belegt |
+| 7 (U1) | Übersicht aller Verträge, privat und Firma | Übersicht für Haushalt und Gärtnerei „anbei“ | f8a943d9 | teilweise | Beigefügt ist nur die Übersicht der Firma; die für den privaten Haushalt fehlt |
+| 8 (O4) | Opel-Kilometerstand 59.857 km melden | An die Generali weitergeleitet | abf5fdc7; Weiterleitung vom 08.12.2026, 14:51 Uhr, Kopie an dich (Mail-Index, nicht im Archiv) | beantwortet | nichts |
+
+**DVAG-Übersicht der Firma (f8a943d9, Stand 08.12.2026):** zwei aktive Verträge, beide Versicherungsnehmer die Firma
+(Einzelunternehmen, Inhaber du), jährliche Zahlung, Ablauf 01.01.2027: Kfz DA-Q 1233 (Anhänger, 230570759, Beginn
+05.12.2023, 54,55 €) und Kfz DA-V 200 (Opel, 239348950, Beginn 17.02.2025, 1.420,24 €). Passt zu den Akten
+generali_kfz_anhaenger und generali_kfz_staudengaertnerei (Beiträge 2026 a40b7562, c8387c28). Keine Betriebshaftpflicht,
+kein weiterer Vertrag.
+
+**Widersprüche zu Papieren und Akten:**
+- Konto Wohngebäude: Vermittler „Sparkasse“, Rechnung 2026 (7e9b5cd4) Raiffeisen-Volksbank Miltenberg. Ob seit März 2026
+  umgestellt wurde, ist nicht belegt.
+- Gebäudedaten deines Vertrags (Zweifamilienhaus, Baujahr 1859, überwiegend nicht massiv; 5de91c74) gegen deine Angaben
+  vom 07.12.2026 (euer Haus unten massiv, Dachgeschoss Holzständer, 171 m²; „Fachwerkhaus“ = Haus der Eltern). Die
+  Beschreibung ca8390f6 (Einfamilienhaus 1964, massiv, 100 qm, nach der Fläche der Vertrag des Vaters) passt eher zu
+  eurem Haus [Deutung, nicht belegt: Gebäudedaten vertauscht?].
+- Kein Widerspruch: Nachtrag 371,47 € (Stand 01.04.2024, Neuwertfaktor 24,3) und Begleitschreiben „neu“ 398,94 € – das ist
+  der Beitrag ab 01.05.2024 laut Rechnung 526ad354. „Ablauf 01.05.2025“ im Nachtrag: der Vertrag läuft laut den Rechnungen
+  2025 und 2026 jährlich weiter.
+
+**Was du jetzt tun oder entscheiden musst:**
+1. **Wohnfläche:** ob und welche Fläche du dem Vermittler meldest. Laut Bauantrag und Grundsteuerbescheid 171 m²
+   (deine Angabe), im Wohngebäude 120 qm, im Hausrat 180 qm. Eine Meldung kann den Beitrag in beiden Verträgen ändern.
+2. **Gebäudedaten:** ob du klären lässt, welches Haus dein Vertrag beschreibt (Baujahr 1859, Fachwerk, Zweifamilienhaus).
+   Auch das kann den Beitrag ändern.
+3. **SEPA-Mandat für den Vertrag der Eltern** liegt bei (5dc9455f): ausfüllen und zurückschicken, wenn er künftig von
+   deinem Konto laufen soll (deine Entscheidung vom 07.12.2026). Ob der Vater mitunterschreiben muss, steht hier nicht.
+4. **Offen beim Vermittler**, falls du nachhaken willst: Konto je Vertrag für Opel, Anhänger und Riester; das Konto beim
+   Wohngebäude (Widerspruch oben); VGB und Kündigungsfrist des Wohngebäudes (für den 31.01.2027); die Übersicht für den
+   privaten Haushalt; ob die PV-Anlage gemeldet ist und ob „Defekt“ auch den Brand am Haus meint.
+5. **Elektronikversicherung für die PV-Anlage:** der Vermittler nennt sie für Schäden durch einen technischen Defekt; das
+   wäre eine neue Deckung (Tatsache, keine Empfehlung).
 
 ## Kfz Mercedes A 150, DA-X 1818 (560-K-984367840)
 
@@ -51,6 +102,9 @@ Nachbelastung; Fahrleistung zwischen 19.03.2024 (104.438 km) und 27.11.2026 (117
 
 ## Kfz Opel Zafira Life, DA-V 200 (560-K-239348950, VN Firma Staudengärtnerei)
 
+Versicherungsnehmer die Firma, 1.420,24 €, Beginn 17.02.2025, Ablauf 01.01.2027: so auch die DVAG-Übersicht vom
+08.12.2026 (f8a943d9).
+
 **O1** – an: Generali direkt. „Welche schadenfreien Jahre in der Haftpflicht und in der Vollkasko und welche regulierten
 Schäden würden Sie einem nachfolgenden Versicherer für diesen Vertrag bestätigen – ohne Sondereinstufung und ohne die
 Wirkung des Rabattschutzes?“
@@ -76,10 +130,12 @@ Warum: Ohne seine Erklärung kein Rabatt beim neuen Versicherer. Wechsel? Ja.
 Beleg: d17d11c4 (15.000 km/Jahr). Warum: Du wolltest am 04.12.2026 ausdrücklich „die km für den Opel melden“. Die
 Hochrechnung ≈ 15.700 km/Jahr belegt keine Überschreitung (siehe „Nicht fragen“: das Frühjahr liegt zweimal im
 Zeitraum). Deine Entscheidung vom 07.12.2026: bleibt drin, mit Hinweis auf die Saison (Punkt 8 in Mail 1). Wechsel? Nein.
+**Stand 08.12.2026: erledigt.** Der Vermittler hat 59.857 km am 08.12.2026 an die Generali weitergeleitet (abf5fdc7).
 
 ## Kfz-Haftpflicht Anhänger DA-Q 1233 (560-K-230570759, VN Firma)
 
-Keine Frage; nur Unterlagen (U4).
+Keine Frage; nur Unterlagen (U4). Versicherungsnehmer die Firma, 54,55 €, Beginn 05.12.2023, Ablauf 01.01.2027
+(DVAG-Übersicht vom 08.12.2026, f8a943d9).
 
 ## Wohngebäude, nur Feuer (560-PK-010062101346)
 
@@ -88,24 +144,44 @@ Punkte 1–5 des DVAG-Entwurfs (an: Vermittler, voller Wortlaut unten in Mail 1)
 **W1** (Punkt 1, Welches Haus): „… Bitte bestätigen Sie, dass mein Vertrag nur unser Haus versichert und der meiner
 Eltern nur deren Haus.“ Beleg: 7e9b5cd4, 1837f96c, ca8390f6. Warum: Welche Gebäude welcher Vertrag deckt, steht in keinem
 Papier. Wechsel? Nein.
+**Stand 08.12.2026: teilweise.** Laut Vermittler zwei eigenständige, getrennte Feuerverträge, deiner auf dich, der
+zweite auf den Vater (abf5fdc7); welches Haus jeweils, sagt er nicht. Der Nachtrag beschreibt dein versichertes Gebäude
+als Zweifamilienhaus, Baujahr 1859, überwiegend nicht massive Außenwände (Fachwerk), 120 qm (5de91c74 S. 1). Nach deinen
+Angaben vom 07.12.2026 passt das zum Haus der Eltern; die Beschreibung ca8390f6 (Einfamilienhaus 1964, massiv, 100 qm,
+nach der Fläche der Vertrag des Vaters) eher zu eurem [Deutung, nicht belegt: Gebäudedaten vertauscht?]. Ob du das
+klären lässt, entscheidest du; eine Berichtigung kann den Beitrag ändern.
 
 **W2** (Punkt 2, Wohnfläche): „Mein Vertrag rechnet mit 120 qm, meine Hausratversicherung nennt 180 qm. Bitte prüfen Sie,
 ob die Angaben in beiden Verträgen zusammenpassen.“ Beleg: 7e9b5cd4, be5786c1. **Achtung:** läuft gegen „nie nach
 Mehrkosten fragen“, siehe „Nicht fragen“. Deine Entscheidung vom 07.12.2026: bleibt drin. Wechsel? Nein.
+**Stand 08.12.2026: offen, liegt bei dir.** Laut Vermittler stimmen die hinterlegten Wohnflächen nicht überein; er bittet
+um die aktuelle, korrekte Wohnfläche, um die Angaben zu prüfen und ggf. anzupassen (abf5fdc7). Nach deinen Angaben
+171 m² (Bauantrag, Grundsteuerbescheid). Eine Meldung kann den Beitrag im Wohngebäude und im Hausrat ändern.
 
 **W3** (Punkt 3, PV-Anlage 10,2 kWp seit 09.09.2024): „Bitte melden Sie sie der Generali, falls das noch nicht geschehen
 ist. … a) Ist ein Brand an unserem Haus, den ein Defekt der Anlage auslöst, in der Wohngebäudeversicherung gedeckt?
 b) Sind Schäden, die die Anlage Dritten zufügt, über meine Privathaftpflicht gedeckt, auch mit der Einspeisung ins Netz?“
 Beleg: 37a5bb66 (Wechselformular nennt Photovoltaik). Warum: Deckung für Brand durch die Anlage und Haftung unklar.
 Deine Entscheidung vom 07.12.2026: melden („ruhig melden“); ein Mehrbeitrag ist möglich. Wechsel? Nein.
+**Stand 08.12.2026: teilweise.** a) Laut Vermittler ist die Anlage gegen Feuer mitversichert (der Nachtrag nennt
+„Anlagen erneuerbarer Energien in unbegrenzter Höhe“, 5de91c74 S. 2); „Schäden, die durch einen technischen Defekt der
+Anlage entstehen“, seien nicht versichert, dafür sei eine separate Elektronikversicherung nötig (abf5fdc7). Ob ein Brand
+am Haus, den ein Defekt auslöst, als Feuerschaden gedeckt ist, beantwortet das nicht eindeutig. b) Laut Vermittler ist
+die Betreiberhaftpflicht samt Einspeisung über die Generali-Privathaftpflicht mitversichert (Bedingungen fehlen, U6).
+Ob die Anlage der Generali gemeldet wurde, sagt die Antwort nicht.
 
 **W4** (Punkt 4, Unterlagen) → U5.
 
 **W5** (Punkt 5, Zahlung): „… Ich möchte künftig alle Generali-Beiträge von meinem eigenen Konto zahlen … Bitte nennen
 Sie mir, welcher Vertrag derzeit von welchem Konto eingezogen wird, und schicken Sie mir die nötigen SEPA-Mandate.“ Beleg: 7e9b5cd4, 1ddaba16, a2b92698 (Lastschrift beider Verträge vom Konto eines Dritten in
 Miltenberg). Deine Entscheidung vom 07.12.2026: alle Generali-Verträge von deinem Konto („das ganze Generali-Zeug“), den Ausgleich
-regelt ihr intern. Von welchem Konto Opel, Anhänger und Bündel heute eingezogen werden, ist hier nicht ausgewertet;
-deshalb fragt die Mail danach.
+regelt ihr intern. Gesendet ging Punkt 5 zuerst in der alten Fassung; die Fassung „alle Generali-Beiträge“ steht im
+Nachtrag vom 07.12.2026, 10:20 Uhr (a041d0ad).
+**Stand 08.12.2026: teilweise.** Laut Vermittler ist deine Sparkassen-Verbindung bei vier Verträgen hinterlegt: Bündel
+(Hausrat, Haftpflicht, Glas, Unfall), Kfz DA-X 1818, Wohngebäude, Wunschpolice; für den Vertrag des Vaters liegt ein
+SEPA-Mandat bei (5dc9455f, nur lokal, nicht geöffnet). Offen: Opel und Anhänger (Firma), Riester und der Vertrag des
+Vaters fehlen in der Aufzählung. Beim Wohngebäude widerspricht die Rechnung vom 07.03.2026 (7e9b5cd4: Lastschrift vom
+Konto in Miltenberg); ob seither umgestellt wurde, ist nicht belegt.
 Versicherungsnehmer des zweiten Vertrags ist der Vater; ob die Generali für das neue Mandat seine Unterschrift
 verlangt, ist nicht belegt. Wechsel? Nein (eher Bleiben).
 
@@ -115,7 +191,7 @@ verlangt, ist nicht belegt. Wechsel? Nein (eher Bleiben).
 Beleg: be5786c1 („gilt für Sie und Ihre Familie, als Lebensgemeinschaft“); sie hat eine eigene HUK-Single-Haftpflicht
 (Akte huk_privathaftpflicht_ehefrau). Warum: doppelte Haftpflicht, 56,94 €/Jahr. Wechsel? Nein.
 
-Haftpflicht der PV-Anlage: W3 b). Unterlagen und Unfallsummen: U6.
+Haftpflicht der PV-Anlage: laut Vermittler mitversichert (W3 b). Unterlagen und Unfallsummen: U6.
 
 ## Riester-Rente Strategie Plus (4.9 435 686.96)
 
@@ -198,18 +274,25 @@ der Generali oder über Sie vermittelt? Ich möchte keinen neuen Vertrag, sonder
 schicken Sie mir bitte Versicherungsschein und letzte Beitragsrechnung.“
 Beleg: aus deiner Angabe vom 05.12.2026 („es muss eine geben“); im Archiv kein Papier (Akte arbeit/staudengaertnerei).
 Warum: Ohne Vertrag wäre der Betrieb nicht haftpflichtversichert; mit Vertrag gehört er in die Wechselliste. Wechsel? Nein.
+**Stand 08.12.2026: beantwortet.** „Eine Betriebshaftpflicht besteht nicht.“ (abf5fdc7) – weder bei der Generali noch über
+den Vermittler. U9 entfällt. Ob woanders eine besteht, ist nicht belegt.
 
 ## Fehlende Unterlagen (in einem Rutsch anfordern)
 
 An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt) bzw. den Vermittler (U1, U9):
 
 - **U1** Aktuelle Vertragsübersicht aller Verträge, bei denen David oder die Staudengärtnerei Versicherungsnehmer ist
-  (wie die DVAG-Übersicht der Eltern vom 30.11.2024, d0e15fe9).
+  (wie die DVAG-Übersicht der Eltern vom 30.11.2024, d0e15fe9). **Teilweise (08.12.2026):** gekommen ist nur die
+  Übersicht der Firma (f8a943d9: Anhänger und Opel); die angekündigte für den privaten Haushalt liegt nicht bei.
 - **U2** Mercedes: neue Beitragsrechnung 2027 (angekündigt 1dfc5805); Beitragsrechnungen 2022 und 2023.
 - **U3** Opel: Beitragsrechnung 2027 (erst selbst suchen, Papierpost an die Firma); AKB mit Kündigungsregel G.1.2.
 - **U4** Anhänger: Beitragsrechnung 2027 (erst selbst suchen); Seiten 2–5 der Rechnung 2025 (183eb0ee unvollständig); AKB.
 - **U5** Wohngebäude (= DVAG-Entwurf Punkt 4): aktueller Versicherungsschein mit Beginn, Laufzeit, Kündigungsfrist und den
   VGB; Bestätigung des Versicherungsnehmerwechsels auf David zum 01.04.2024 (37a5bb66 im Archiv nur ohne Unterschriften).
+  **Teilweise (08.12.2026):** gekommen sind der Nachtrag vom 08.05.2024 („die letzte ausgestellte Police“, 5de91c74, mit
+  Begleitschreiben 07c8ccf7) und der unterschriebene Wechselantrag (f2b002bc). Der Nachtrag nennt dich als
+  Versicherungsnehmer ab 01.04.2024 (Ausfertigungsgrund Vertragsumschreibung), Ablauf 01.05.2025, Gebäude, Gefahren und
+  Bedingungen, aber keinen Beginn und keine Kündigungsfrist. Es fehlen weiter: VGB 2008 (WG 9005), WG 0170, WG 0179.
 - **U6** Bündel: Versicherungsschein mit Beginn, Laufzeit, Kündigungsfrist und Summen je Sparte – Hausrat-
   Versicherungssumme, Haftpflicht-Deckungssumme, Unfall: Grundsumme, Progression, Unfallrente, Todesfallsumme –; die
   Bedingungen aller vier Sparten; Rechnung oder Nachtrag zur Lastschrift vom 03.02.2025 (461,29 €; Beginn vermutlich
@@ -219,7 +302,7 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - **U8** Wunschpolice: AVB GRB 03.11, DYNB GRB 03.11 und EUZVB 03.11 (Tarif GRBMYRD); Dynamiknachträge/Wertmitteilungen
   2013, 2014, 2016–2018, 2020, 2023–2025; Vertragsverlauf mit allen Erhöhungen seit 2011 (Tarif- und Zahlbeitrag je
   Jahr; klärt, ob die Erhöhung 2012 abgelehnt wurde, 6af3fc48).
-- **U9** Betriebshaftpflicht: Schein und Rechnung, falls G1 „ja“ ergibt.
+- **U9** Betriebshaftpflicht: Schein und Rechnung, falls G1 „ja“ ergibt. Entfällt: laut Vermittler besteht keine (G1).
 
 ## Deine Vorgaben aus dem Chat vom 03./04.12.2026
 
@@ -236,11 +319,13 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 
 - **Wohnfläche:** Wohngebäude 120 qm, Hausrat/Glas 180 qm, KfW nach Sanierung 160 m² (7e9b5cd4, be5786c1, d620f4d4). Eine
   Prüfung kann Unterversicherung oder Nachbeitrag im Wohngebäude ergeben. Steht trotzdem als W2 (DVAG-Entwurf Punkt 2).
+  Seit 08.12.2026 bittet der Vermittler um die korrekte Fläche (W2).
 - **Opel Fahrleistung:** ≈ 15.700 km/Jahr ist eine Hochrechnung aus 20.100 km in 469 Tagen (35.500 km am 27.03.2025,
   55.600 km am 09.07.2026; d17d11c4, 192fdf60). Der Zeitraum enthält das Frühjahr zweimal, Herbst und Winter nur
   einmal; bei saisonaler Nutzung (deine Angabe vom 07.12.2026) liegt die echte Jahresleistung darunter. Eine
   Überschreitung der vereinbarten 15.000 km ist damit **nicht belegt**. Klären würde es ein Kilometerstand rund um
-  den 27.03.2026 oder zum Jahresende. Gemeldet am 07.12.2026 (Mail 1, 1c24da4e): **59.857 km**. Seit dem
+  den 27.03.2026 oder zum Jahresende. Gemeldet am 07.12.2026 (Mail 1, 1c24da4e): **59.857 km**, vom Vermittler am
+  08.12.2026 an die Generali weitergeleitet. Seit dem
   27.03.2025 sind das 24.357 km in 620 Tagen, hochgerechnet rund 14.340 km im Jahr – unter den vereinbarten
   15.000 km. Vom 09.07. bis 07.12.2026 waren es 4.257 km in 151 Tagen; das stützt die saisonale Nutzung.
   Dazu: Der Antrag nennt „aktueller Km-Stand: 999“, nicht 35.500 km (bbfd1b60). Er droht bei unrichtigen Angaben
@@ -257,7 +342,8 @@ An die Generali (evtl. über das Kundenportal; ob du eins hast, ist nicht belegt
 - **Unfall – Beruf:** Vertrag „Geomatiker/in“, du bist seit 09/2023 auch Gärtnerei-Unternehmer; die Rechnung verlangt
   Meldung von Berufsänderungen (be5786c1). Eine Meldung kann die Gefahrengruppe und den Beitrag ändern.
 - **Deckungslücken** (Wohngebäude nur Feuer, kein Elementar; Hausrat ohne Elementar): nicht beim Vermittler ansprechen –
-  das lädt zu neuen Bausteinen ein; Thema für Vergleichsangebote.
+  das lädt zu neuen Bausteinen ein; Thema für Vergleichsangebote. Für Defektschäden an der PV-Anlage nennt der
+  Vermittler von sich aus eine separate Elektronikversicherung (abf5fdc7) – eine neue Deckung.
 - **Wunschpolice Umtauschrecht:** Die EUZV lässt sich ohne Gesundheitsprüfung umtauschen (e0218e84 S. 3); in was und
   unter welchen Bedingungen, steht in den EUZVB (U8). Eine Nachfrage lädt zu einem Angebot für einen anderen Baustein
   ein; mit einer Kündigung der EUZV (L2) entfällt das Recht.
@@ -294,7 +380,10 @@ Vor dem Versand (erledigt, alle drei Mails sind raus):
 **Verschickt am 07.12.2026** über web.de, im Archiv als 1c24da4e. Abweichungen vom Wortlaut unten: Punkt 5 ging in der
 alten Fassung raus (nur dein Vertrag aufs eigene Konto, „Der Vertrag meiner Eltern bleibt, wie er ist“), also ohne
 „alle Generali-Beiträge“. Punkt 8 nennt 59.857 km am 07.12.2026 und bittet nur um Meldung, nicht um Prüfung der
-vereinbarten Fahrleistung.
+vereinbarten Fahrleistung. **Nachtrag** zu Punkt 5 am 07.12.2026, 10:20 Uhr (a041d0ad), entspricht Punkt 5 im Block
+unten (alle Beiträge von deinem Konto, auch der Vertrag der Eltern; Konto je Vertrag und Mandate erbeten).
+**Beantwortet am 08.12.2026** von der Assistentin des Vermittlers (abf5fdc7, mit fünf Anhängen); Auswertung im Abschnitt
+„Antwort des Vermittlers vom 08.12.2026“.
 
 ```text
 An: heiko.vogler@dvag.de
@@ -329,6 +418,8 @@ Vielen Dank und viele Grüße
 ### Mail 2 – an die Generali Deutschland Versicherung AG (Kfz und Bündel)
 
 **Verschickt am 07.12.2026** über web.de, im Archiv als ff4aec25; Antworten zum Mercedes erbeten bis 18.12.2026.
+Eingang von der Generali am 07.12.2026 bestätigt, **Vorgangsnummer 261207.99384.000-00**; sie antwortet verschlüsselt per
+Mail oder sonst per Brief (Mail-Index, nicht im Archiv).
 Punkt 10 fragt in der gesendeten Fassung „ob“ statt „dass“ die Ehefrau mitversichert ist.
 
 ```text
@@ -375,7 +466,8 @@ Mit freundlichen Grüßen
 
 ### Mail 3 – an die Generali Deutschland Lebensversicherung AG (Riester und Wunschpolice)
 
-**Verschickt am 07.12.2026** über web.de, Antwort erbeten bis 08.01.2027. Die gesendete Mail liegt im Archiv (7fd343de)
+**Verschickt am 07.12.2026** über web.de, Antwort erbeten bis 08.01.2027. Eingang von der Generali am 07.12.2026
+bestätigt, **Vorgangsnummer 261207.98175.000-00**; Antwort verschlüsselt per Mail oder sonst per Brief (Mail-Index). Die gesendete Mail liegt im Archiv (7fd343de)
 und entspricht dem Wortlaut unten, mit der berichtigten Fassung von Punkt 8 und der umgedrehten Frage in Punkt 6.
 
 ```text

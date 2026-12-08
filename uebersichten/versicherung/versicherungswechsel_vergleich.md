@@ -1,7 +1,9 @@
 # Versicherungswechsel – Vergleich der Angebote mit dem Bestand
 
 Stand: 08.12.2026, vierte Fassung (Runde 2 vollständig eingearbeitet, jüngster Export R2-7 mit Stand 08.12.2026,
-09:15 Uhr: Opel bei HUK24 nachgerechnet mit „Ingenieur: ja“, Preise ohne Rabattschutz, Wortlaut des Rabattschutzes).
+09:15 Uhr: Opel bei HUK24 nachgerechnet mit „Ingenieur: ja“, Preise ohne Rabattschutz, Wortlaut des Rabattschutzes). Am 08.12.2026 nachgeführt mit der Antwort des Vermittlers auf
+Mail 1 (abf5fdc7), dem Wohngebäude-Nachtrag vom 08.05.2024 (5de91c74) und der DVAG-Übersicht der Firma (f8a943d9);
+kein Betrag geändert.
 Ausgewertet: Runde 1 – neun Exporte des Browser-Agenten (Claude in Chrome, Kürzel E0–E8) und sein Auftrag (Handover vom
 05.12.2026, Rechnungen A/B); Runde 2 – sieben Exporte R2-1 bis R2-7 (Aufgaben 1–6) und der Auftrag dazu (Handover Runde 2
 vom 07.12.2026); Liste
@@ -13,7 +15,7 @@ die Entscheidungen, die du treffen musst.
 ## 1. Ergebnis
 
 - **Mercedes DA-X 1818 (nur Haftpflicht):** 595,56 € (Generali-Antrag 2027) gegen ADAC Basis 368,39 € (SF 5) bzw. 385,13 € (SF 4) → **210,43–227,17 €/Jahr weniger (35–38 %)**. Welche SF-Klasse ein neuer Versicherer anerkennt, sagt erst die Antwort auf K3 (erbeten bis 18.12.2026).
-- **Opel DA-V 200 (Haftpflicht + Vollkasko), gleiche Leistung wie heute** (mit Rabattschutz und Schutzbrief, VK 300 / TK 150 €, freie Werkstatt, 15.000 km) gegen 1.420,24 € (2026). HUK24 ist seit R2-2 mit der **Firma als Versicherungsnehmer** gerechnet, wie im heutigen Vertrag, und seit R2-7 (08.12.2026) mit **„Ingenieur: ja“** (du hast B.Sc. und M.Sc.; einzige geänderte Eingabe):
+- **Opel DA-V 200 (Haftpflicht + Vollkasko), gleiche Leistung wie heute** (mit Rabattschutz und Schutzbrief, VK 300 / TK 150 €, freie Werkstatt, 15.000 km) gegen 1.420,24 € (2026). HUK24 ist seit R2-2 mit der **Firma als Versicherungsnehmer** gerechnet, wie im heutigen Vertrag (Versicherungsnehmer die Firma, so auch die DVAG-Übersicht vom 08.12.2026, f8a943d9), und seit R2-7 (08.12.2026) mit **„Ingenieur: ja“** (du hast B.Sc. und M.Sc.; einzige geänderte Eingabe):
   - **Rechnung A (SF 15/15):** HUK24 Classic 1.397,40 € → **22,84 € weniger (1,6 %)** – damit liegt bei Rechnung A erstmals ein Angebot mit gleicher Leistung unter dem heutigen Beitrag; bei Check24 KRAVAG KfzPolice-Kompakt 1.486,41 € → **66,17 € mehr (4,7 %)**.
   - **Rechnung B (SF 34/35):** HUK24 Classic 1.004,18 € → **416,06 € weniger (29,3 %)**. Check24 kann Rechnung B nicht rechnen (SF dort nur bis 18 wählbar).
   - **Überholt (R2-2 bis R2-6, „Ingenieur: nein“):** HUK24 Classic 1.460,94 € (A, 40,70 € mehr) bzw. 1.049,28 € (B, 370,96 € weniger).
@@ -27,6 +29,8 @@ die Entscheidungen, die du treffen musst.
 - **Glas (Zusatz zum Hausrat):** 82,66 € gegen einen Aufpreis von 39,00 € (HUK24 Basis) bzw. 46,46 € (DOCURA Cover) → **36,20–43,66 € weniger** (R2-6). Umfang des heutigen Glas-Bausteins unbekannt.
 - **Wohngebäude, nur Feuer – unter Vorbehalt:** 424,98 € (Vertrag mit 120 m²) gegen DOMCURA Komfort-Schutz 225,49 € (Check24, 171 m²) → **199,49 € weniger (46,9 %)**; bestbewertet VHV Klassik-Garant Exklusiv 366,05 € → 58,93 € weniger (R2-6). Vorbehalt: Check24 fragt den Flüssiggastank auf dem Grundstück nicht ab – HUK24 lehnt das Haus deswegen online ab –, die Bauart ist als „Andere Bauweise“ eingegeben und der Rechner nimmt den 01.01. statt den 01.05.2027 als Beginn (Abschnitt 3.7).
 - **Unfall – kein Vergleich gleicher Leistung:** 122,33 € (Summen unbekannt) gegen den Marktpreis für 100.000 € Grundsumme / 350 % Progression, nur du: 95,00 € (Prokundo Easy) bis 107,70 € (IDEAL Klassik, Note 1,4) bei Check24, 116,00 € (500 %) bei HUK24 (R2-6). Nicht in den Summen.
+- **Betriebshaftpflicht der Staudengärtnerei:** besteht laut Vermittler nicht (abf5fdc7, 08.12.2026) – bei der Generali
+  gibt es dafür nichts zu wechseln; ob woanders eine besteht, ist nicht belegt.
 - **Summe der fünf Sparten mit gleicher oder vergleichbarer Leistung** – Mercedes, Privathaftpflicht, Hausrat, Glas, Anhänger (heute 1.029,71 €); Spanne unten = Mercedes SF 4 + HUK24-Tarife, oben = Mercedes SF 5 + Interrisk XL + DOCURA Cover mit Glas; der Opel kommt je Zeile dazu (dann heute 2.449,95 €):
 
   | Variante | Ersparnis €/Jahr | in % |
@@ -42,7 +46,7 @@ die Entscheidungen, die du treffen musst.
 
   Überholt: die Summen der dritten Fassung mit „Ingenieur: nein“ (R2-6: 396,50–425,11 € mit Opel A, 808,16–836,77 € mit
   Opel B) und die der zweiten Fassung (484,36–521,51 € mit Opel A; Opel bei HUK24 als Privatperson).
-- **Als Nächstes:** Mercedes bis **26.12.2026** (Sonderkündigung, Eingang) entscheiden – nach der Antwort auf K2/K3 (erbeten bis 18.12.2026). Opel: Antwort auf O1–O3 abwarten, dann gilt Rechnung A oder B (oder eine schlechtere Einstufung); vor einem Abschluss den gewählten Tarif mit aktuellem Datum neu rechnen und dieses Ergebnis als PDF sichern; ordentlicher Kfz-Wechsel zum 01.01.2028 (Eingang bis 30.11.2027), auch für den Anhänger. Privathaftpflicht/Hausrat/Glas/Unfall: Wechsel zum 01.12.2027 (Eingang bis 31.08.2027, Frist nicht belegt). Wohngebäude: eine Kündigung zum 01.05.2027 müsste bis 31.01.2027 eingehen (Frist nicht belegt); vorher klären, ob ein Anbieter das Haus mit dem Flüssiggastank annimmt.
+- **Als Nächstes:** Mercedes bis **26.12.2026** (Sonderkündigung, Eingang) entscheiden – nach der Antwort auf K2/K3 (erbeten bis 18.12.2026). Opel: Antwort auf O1–O3 abwarten, dann gilt Rechnung A oder B (oder eine schlechtere Einstufung); vor einem Abschluss den gewählten Tarif mit aktuellem Datum neu rechnen und dieses Ergebnis als PDF sichern; ordentlicher Kfz-Wechsel zum 01.01.2028 (Eingang bis 30.11.2027), auch für den Anhänger. Privathaftpflicht/Hausrat/Glas/Unfall: Wechsel zum 01.12.2027 (Eingang bis 31.08.2027, Frist nicht belegt). Wohngebäude: eine Kündigung zum 01.05.2027 müsste bis 31.01.2027 eingehen (Ablauf 01.05. belegt, 5de91c74; Frist nicht belegt, VGB fehlen); vorher klären, ob ein Anbieter das Haus mit dem Flüssiggastank annimmt.
 
 ## 2. Spartabelle
 
@@ -64,7 +68,7 @@ Tarif, der die Vorgabe aus dem Handover erfüllt (Abweichungen in Spalte „Deck
 | Hausrat (gerechnet mit 180 m² wie der Vertrag) | Generali, Baustein im Bündel, **194,96** (be5786c1) | DOCURA Cover, **61,15** (Check24, R2-6; in E8 §3d noch 60,07) | **133,81 € / 68,6 %** | 117.000 € Summe, grobe Fahrlässigkeit voll, Note 1,3; ohne Elementar/Glas/Fahrrad wie heute. Generali: Summe unbekannt, enthält „Schutzbriefleistungen“ (be5786c1) | Unterversicherungsverzicht bei DOCURA laut R2-6 ja; Alternative HUK24 Basis 74,96 (126.000 €, mit Verzicht, nur Massiv-/Fertighaus – Dachgeschoss in Holzständerbauweise, Annahme durch HUK24 offen, E8) |
 | Glas (Zusatz zum Hausrat) | Generali, **82,66** (be5786c1) | Aufpreis HUK24 Basis **39,00** (huk24.de) bzw. DOCURA Cover **46,46** (Check24) – R2-6, seit R2-5 | **43,66 € / 52,8 %** bzw. 36,20 € / 43,8 % | Gebäude- und Mobiliarverglasung, Einfamilienhaus; DOCURA auch Glaskeramik-Kochfeld. Umfang bei der Generali unbekannt | nur zusammen mit dem jeweiligen Hausrat-Tarif; 180 m²; entfällt, wenn nicht neu abgeschlossen – deine Entscheidung |
 | Unfall – **kein Vergleich gleicher Leistung** | Generali, **122,33** (be5786c1) | Marktpreis für 100.000 € Grundsumme / 350 % Progression, nur du: Prokundo Easy **95,00**, IDEAL Klassik 107,70 (Check24); HUK24 Classic 98,00 (225 %) / 116,00 (500 %) – R2-6 | 27,33 € (Prokundo) bis 14,63 € (IDEAL) – nicht in den Summen | ohne Unfallrente, Krankenhaustagegeld, Todesfallsumme; 350 % bei HUK24 nicht wählbar | Grundsumme, Progression, Rente des Vertrags unbekannt (U6); Beruf „Gärtner/in“ bzw. „körperlich, handwerklich tätig“; keine Gesundheitsfragen gestellt |
-| Wohngebäude (nur Feuer) – **unter Vorbehalt** | Generali 560-PK-010062101346, **424,98** (2026/27, 7e9b5cd4) | DOMCURA Komfort-Schutz, **225,49** (Check24, 171 m², R2-6, seit R2-5); bestbewertet VHV Klassik-Garant Exklusiv 366,05 | **199,49 € / 46,9 %** (VHV Exklusiv 58,93 € / 13,9 %) | nur Feuer, ohne SB, Wohnflächenmodell (gleitender Neuwert); DOMCURA Komfort mit grober Fahrlässigkeit und Unterversicherungsverzicht; PV-Baustein nicht gewählt. Generali: Bedingungen fehlen (U5) | Vertrag rechnet mit 120 m², Angebot mit 171 m²; Flüssiggastank von Check24 nicht abgefragt, Bauart „Andere Bauweise“, Beginn im Rechner 01.01.2027 (Abschnitt 3.7); HUK24 lehnt online ab |
+| Wohngebäude (nur Feuer) – **unter Vorbehalt** | Generali 560-PK-010062101346, **424,98** (2026/27, 7e9b5cd4) | DOMCURA Komfort-Schutz, **225,49** (Check24, 171 m², R2-6, seit R2-5); bestbewertet VHV Klassik-Garant Exklusiv 366,05 | **199,49 € / 46,9 %** (VHV Exklusiv 58,93 € / 13,9 %) | nur Feuer, ohne SB, Wohnflächenmodell (gleitender Neuwert); DOMCURA Komfort mit grober Fahrlässigkeit und Unterversicherungsverzicht; PV-Baustein nicht gewählt. Generali: PV-Anlage gegen Feuer mitversichert, Defektschäden nicht (laut Vermittler, abf5fdc7); VGB 2008 Vertragsbestandteil, Text fehlt (U5) | Vertrag rechnet mit 120 m², Angebot mit 171 m²; Flüssiggastank von Check24 nicht abgefragt, Bauart „Andere Bauweise“, Beginn im Rechner 01.01.2027 (Abschnitt 3.7); HUK24 lehnt online ab |
 
 Summen (Skript): heute alle acht Sparten 2.997,26 €. Davon Mercedes + Privathaftpflicht + Hausrat + Glas + Anhänger
 = 1.029,71 € („fünf Sparten“), Opel 1.420,24 €, Wohngebäude 424,98 €, Unfall 122,33 €.
@@ -125,7 +129,8 @@ Ersparnis gegen 595,56 € (Skript): ADAC Basis 227,17 € (SF 5) / 210,43 € (
 
 ### 3.2 Opel Zafira Life, DA-V 200 – Haftpflicht und Vollkasko
 
-Heute (a40b7562, 2026): VN Firma Staudengärtnerei, Haftpflicht Optimal 100 Mio. € **mit Rabattschutz** 537,33 € +
+Heute (a40b7562, 2026): VN Firma Staudengärtnerei (so auch die DVAG-Übersicht vom 08.12.2026, f8a943d9: 1.420,24 €,
+Beginn 17.02.2025, Ablauf 01.01.2027), Haftpflicht Optimal 100 Mio. € **mit Rabattschutz** 537,33 € +
 Vollkasko Optimal SB 300 € / TK 150 € **mit Schutzbrief (Kasko Plus) und Rabattschutz** 882,91 € = **1.420,24 €**;
 schadenfreie Jahre 33 / 34, R6/R3, TK 19/24, bis 15.000 km, Fahrer ab 23. Eine Werkstattbindung nennen weder Schein
 (d17d11c4) noch Rechnung. Sondereinstufung und Rabattschutz: beim Wechsel wird nur die schadenfreie Zeit ohne beides
@@ -242,7 +247,8 @@ eine Vermutung des Browser-Agenten (SF länger als die Führerscheinzeit).
 
 ### 3.3 Anhänger DA-Q 1233
 
-Heute 54,55 € (2026, c8387c28), Haftpflicht 100 Mio. €. Runde 2, Aufgabe 2 (R2-6, seit R2-4; gerechnet am 07.12.2026
+Heute 54,55 € (2026, c8387c28), Haftpflicht 100 Mio. €, Versicherungsnehmer die Firma (DVAG-Übersicht vom 08.12.2026,
+f8a943d9). Runde 2, Aufgabe 2 (R2-6, seit R2-4; gerechnet am 07.12.2026
 gegen 13:08), nur Haftpflicht:
 
 | Anbieter (Rechner) | €/Jahr | Ersparnis | Merkmale |
@@ -266,8 +272,8 @@ gegen 13:08), nur Haftpflicht:
 ### 3.4 Privathaftpflicht
 
 Heute: Baustein im Generali-Bündel 560-PK-010117344306, **101,98 €** (2025/26, inkl. 10 % Angleichungszuschlag, be5786c1),
-gilt für die Familie. Deckungssumme und Bedingungen unbekannt (Versicherungsschein fehlt, U6); ob die PV-Anlage gedeckt ist,
-fragt W3 b). Die Ehefrau hat zusätzlich eine eigene HUK-Single-Haftpflicht, 56,94 €/Jahr (7c7e6328, Akte
+gilt für die Familie. Deckungssumme und Bedingungen unbekannt (Versicherungsschein fehlt, U6); die Betreiberhaftpflicht der PV-Anlage samt
+Einspeisung ist laut Vermittler mitversichert (abf5fdc7, W3 b), belegt erst mit den Bedingungen. Die Ehefrau hat zusätzlich eine eigene HUK-Single-Haftpflicht, 56,94 €/Jahr (7c7e6328, Akte
 huk_privathaftpflicht_ehefrau) – kündigen kann nur sie.
 
 Filter Check24 (E8 §3c, seit E4): Familie mit 1 Kind, mind. 50 Mio. €, ohne SB, selbst genutztes Einfamilienhaus, Beginn
@@ -340,8 +346,14 @@ nicht rechenbar (adac.de lädt in der Erweiterung nicht, E0, R2-1).
 
 Heute: Generali 560-PK-010062101346, nur Feuer, **424,98 €** (2026/27, 7e9b5cd4), gerechnet mit 120 m². Eckdaten seit
 07.12.2026 von dir bestätigt: Wohnfläche 171 m² (Bauantrag, Grundsteuerbescheid), Keller und Erdgeschoss massiv,
-Dachgeschoss Holzständerbauweise, Kaminofen vorhanden; keine Vorschäden in den letzten fünf Jahren. Ob der Vertrag nur
-euer Haus versichert und mit welcher Fläche, fragen W1/W2 bei der Generali.
+Dachgeschoss Holzständerbauweise, Kaminofen vorhanden; keine Vorschäden in den letzten fünf Jahren. Antwort des Vermittlers
+vom 08.12.2026 (abf5fdc7) mit dem Nachtrag vom 08.05.2024 (5de91c74, laut Vermittler die letzte Police): zwei getrennte
+Feuerverträge, deiner auf dich; versichert ist laut Nachtrag ein Zweifamilienhaus, Baujahr 1859, überwiegend nicht
+massive Außenwände, 120 qm – nach deinen Angaben eher das Haus der Eltern (W1, offen). Die Wohnflächen der Verträge
+stimmen laut Vermittler nicht überein; er bittet um die korrekte (W2). Die PV-Anlage ist laut Vermittler gegen Feuer
+mitversichert (Nachtrag: „Anlagen erneuerbarer Energien in unbegrenzter Höhe“), Schäden durch einen technischen Defekt
+nicht – dafür nennt er eine separate Elektronikversicherung (neue Deckung). Ablauf laut Nachtrag 01.05.2025, seitdem
+jährlich zum 01.05. fortgeführt; die VGB 2008 sind Vertragsbestandteil, ihr Text und damit die Kündigungsfrist fehlen (U5).
 
 **Runde 2, Aufgabe 3** (R2-6, seit R2-5; Check24 am 07.12.2026 gegen 13:14–13:17): nur euer Haus, ohne
 Selbstbeteiligung, Versicherungssumme nach dem Wohnflächenmodell (gleitender Neuwert), jährliche Zahlung. **Alle Preise
@@ -384,7 +396,7 @@ viermal so teuer.
      weniger massive Bauart verlangt. Mit „massive Außenwände“ wäre es laut R2-6 vermutlich günstiger, träfe aber nicht zu.
   3. **Beginn:** Check24 nimmt nur das Jahr und rechnet mit dem 01.01.2027; ein Wechsel wäre zum 01.05.2027 (Abschnitt 5).
   4. **Photovoltaik:** als vorhanden angegeben, der Baustein „PV-Anlage“ ist nicht gewählt – Schäden an der Anlage
-     selbst sind in diesen Preisen nicht versichert.
+     selbst sind in diesen Preisen nicht versichert (Defektschäden laut Vermittler auch im Generali-Vertrag nicht, abf5fdc7).
   5. **Nicht einzeln geprüft:** Unterversicherungsverzicht außer bei DOMCURA Komfort-Schutz; grobe Fahrlässigkeit nach
      Check24-Voreinstellung. Kaminofen und Nießbrauch fragt Check24 nicht ab.
 - **HUK24 und ADAC:** HUK24 online abgelehnt (Punkt 1); ADAC nicht gerechnet (adac.de lädt in der Erweiterung nicht).
@@ -453,7 +465,7 @@ die Differenz zu 122,33 € steht nur zur Einordnung da und ist in keiner Summe 
 | PV 10,2 kWp und Flüssiggastank bei Interrisk XL; aktuelle HUK-Bedingungen | ob der günstigste PHV-Tarif die Vorgabe wirklich erfüllt | Tarifbedingungen des Anbieters |
 | Ob HUK24 Basis (Hausrat, Glas) das Haus mit Holzständer-Dachgeschoss annimmt | ob die HUK24-Preise für Hausrat und Glas gelten | Anfrage bei HUK24 – der Rechner nennt „Massiv-/Fertighäuser mit hartem Dach“, fragt die Bauart aber nicht ab (R2-6) |
 | ADAC direkt (Mercedes, PHV, Hausrat); Mitgliedsbeiträge 2027 | Variante „alles beim ADAC“ | adac.de (ließ sich nicht öffnen, E0, R2-1) |
-| Ob der Generali-Wohngebäudevertrag nur euer Haus und welche Fläche versichert; VGB | Vergleich Wohngebäude gegen gleiche Leistung | W1, W2, U5 |
+| Welches Haus der Generali-Wohngebäudevertrag beschreibt (Nachtrag 5de91c74: Zweifamilienhaus 1859, nicht massiv, 120 qm; laut Vermittler zwei getrennte Verträge, abf5fdc7) und welche Fläche gilt (der Vermittler bittet um die korrekte); VGB mit Kündigungsfrist | Vergleich Wohngebäude gegen gleiche Leistung; Frist 31.01.2027 | W1 (teilweise), W2 (liegt bei dir), U5 (VGB fehlen weiter) |
 | Ob du Glas und Unfall weiter willst | ob 82,66 + 122,33 € entfallen oder neu zu vergleichen sind | deine Entscheidung |
 | Ergebnisseiten als PDF – nicht kritisch | Beleg des Preises beim Abschluss | alle Zahlen, Eingaben und Zeitstempel stehen in den Ergebnisdateien (E0–E8, R2-1 bis R2-7); vor einem Abschluss den gewählten Tarif mit aktuellem Datum neu rechnen und dieses Ergebnis als PDF sichern |
 
@@ -473,7 +485,7 @@ Aus [generali_offene_fragen.md](generali_offene_fragen.md), Abschnitt „Was eil
 | **26.12.2026** | Sonderkündigung wegen Beitragserhöhung muss eingegangen sein (750d9d41 S. 3) | Mercedes DA-X 1818 |
 | ca. Ende 12/2026 | nur falls die Rechnungen 2027 erhöhen: je 1 Monat ab Zugang | Opel DA-V 200, Anhänger DA-Q 1233 |
 | 18.01.2027 | Link zum Generali-Antrag 595,56 € läuft ab (e633972e) | Mercedes DA-X 1818 |
-| 31.01.2027 | ordentliche Kündigung zum 01.05.2027, falls 3 Monate gelten [nicht belegt] | Wohngebäude |
+| 31.01.2027 | ordentliche Kündigung zum 01.05.2027, falls 3 Monate gelten [Ablauf 01.05. belegt, 5de91c74; Frist nicht belegt] | Wohngebäude |
 | 31.08.2027 | Kündigung zum 01.12.2027, falls 3 Monate [nicht belegt] | Bündel 560-PK-010117344306 |
 | 30.11.2027 | ordentliche Kündigung zum 01.01.2028 (Mercedes belegt 4ab71bfb; Opel, Anhänger allgemein) | alle Kfz |
 
@@ -491,7 +503,7 @@ Anhänger mitwechselt (HUK24 27,92 € statt 54,55 €); Wechsel zum 01.01.2028 
 Privathaftpflicht und Hausrat zum 01.12.2027: welcher Tarif; ob Glas bleibt (Aufpreis 39,00–46,46 € statt 82,66 €) und
 ob Unfall bleibt (Marktpreis 95,00–116,00 € statt 122,33 €, andere Leistung). (4) Wohngebäude: ob du zum 01.05.2027
 wechselst (Kündigung bis 31.01.2027, Frist nicht belegt) – die Check24-Preise stehen unter dem Vorbehalt Flüssiggastank
-und Bauart (Abschnitt 3.7), die Antworten auf W1/W2 fehlen. (5) ADAC-Mitgliedschaft für beide Haushalte
+und Bauart (Abschnitt 3.7); W1 ist nur teilweise beantwortet, W2 liegt bei dir (Wohnfläche melden oder nicht). (5) ADAC-Mitgliedschaft für beide Haushalte
 (208–258 €/Jahr) – für den Opel nicht mehr nötig, da der Schutzbrief als Baustein gerechnet ist.
 
 ## 6. Ausgewertete Exporte und Widersprüche
