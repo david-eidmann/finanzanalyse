@@ -12,10 +12,8 @@ from ...core.data_dir import DataDir
 
 
 class DraftPaths:
-    DIR = "mail_entwuerfe"
-
     def __init__(self, data_dir: DataDir):
-        self.root = data_dir.root / self.DIR
+        self.root = data_dir.mail_drafts
         self.book_file = self.root / "buch.json"
         self.texts = self.root / "texte"
 

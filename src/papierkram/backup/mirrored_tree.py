@@ -1,10 +1,13 @@
 """A folder of the data dir mirrored file by file into the cloud: each content once as
 <cloud>/<name>/<sha256>.age (opaque name), plus an encrypted manifest relative path -> sha256
-(TreeManifest). The backup knows three trees (for_data_dir), all only as paths:
+(TreeManifest). The backup knows four trees (for_data_dir), all only as paths:
 
-    bank       daten/bank        bank/<sha>.age       bank_manifest.json.age       immutable
-    dokumente  daten/dokumente   dokumente/<sha>.age  dokumente_manifest.json.age  mutable
-    karten     daten/karten      karten/<sha>.age     karten_manifest.json.age     mutable
+    bank            daten/bank            bank/<sha>.age            bank_manifest.json.age            immutable
+    dokumente       daten/dokumente       dokumente/<sha>.age       dokumente_manifest.json.age       mutable
+    karten          daten/karten          karten/<sha>.age          karten_manifest.json.age          mutable
+    mail_entwuerfe  daten/mail_entwuerfe  mail_entwuerfe/<sha>.age  mail_entwuerfe_manifest.json.age  mutable
+
+The tree name is also the restore switch (--karten, --mail-entwuerfe: backup_restore_command.py).
 
 immutable: the files are meant never to change (raw bank exports) - a changed content is
 reported as a warning. mutable: a changed file (a document's Markdown sidecar after a tag edit
@@ -45,7 +48,14 @@ class MirroredTree:
                              "als die zurückgeholten Archivdateien."),
             cls("karten", data_dir.cards, immutable=False, label="Kartendatei",
                 label_plural="Kartendateien", skip_ignored_names=True),
+            cls("mail_entwuerfe", data_dir.mail_drafts, immutable=False, label="Entwurfsbuchdatei",
+                label_plural="Entwurfsbuchdateien", skip_ignored_names=True),
         )
+
+    @property
+    def restore_flag(self) -> str:
+        """the switch of 'backup restore' that brings this tree back: '--karten', '--mail-entwuerfe'"""
+        return "--" + self.name.replace("_", "-")
 
     @property
     def manifest_name(self) -> str:

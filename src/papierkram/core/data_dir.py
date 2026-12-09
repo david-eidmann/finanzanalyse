@@ -86,6 +86,12 @@ class DataDir:
         return self.root / "karten"
 
     @property
+    def mail_drafts(self) -> Path:
+        """the drafts book of 'papierkram mail entwurf', daten/mail_entwuerfe/ (buch.json, texte/; owned by mail,
+        docs/mail.md); created with the first draft, not by create()"""
+        return self.root / "mail_entwuerfe"
+
+    @property
     def documents_inbox(self) -> Path:
         """drop zone of the document archive; its sub-folder 'lokal' is never sent to the API. The
         bank import only takes files lying directly in inbox/, so the two never fight over a file.

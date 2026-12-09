@@ -15,7 +15,7 @@ Doku, Regeln und die Akten (`akte.toml`, Notizen).
 |---|---|
 | `akten/` | committet: eine Akte je Vertrag oder Thema (`akte.toml` und Notizen, keine Dokumente) |
 | `inbox/` | gitignored: Gunnars schneller Eingang für alles (`inbox/lokal/` für Vertrauliches, nie an die API); `papierkram eingang` sortiert ein |
-| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `karten/` (Karten für Personen und Konten, `unterschriften/` nur für `rolle = ich`), `scan/` (Scan-Stapel: Rohstapel, Seitenspeicher, Plan, Prüfseite), `backups/`, Mail-Index |
+| `daten/` | gitignored: `finanz.db`, `settings.toml`, `state.toml`, Log, `inbox/` (Eingang, `inbox/dokumente/` für Papiere), `bank/` (Rohdateien), `dokumente/` (Dokumentenarchiv), `karten/` (Karten für Personen und Konten, `unterschriften/` nur für `rolle = ich`), `mail_entwuerfe/` (Entwurfsbuch von `mail entwurf`), `scan/` (Scan-Stapel: Rohstapel, Seitenspeicher, Plan, Prüfseite), `backups/`, Mail-Index |
 | `regeln/` | committet: Kategorien und Zuordnungsregeln (`kategorien.toml`, `regeln.toml`), Schlagwort-Katalog (`tags.toml`), Quellen-Regeln des Archivs (`archivquellen.toml`) |
 | `src/papierkram/` | Code, ein Unterpaket je Modul (banking, depot, documents, ui, analysis, backup, mail, …) |
 | `tests/` | `unittest`, nur erfundene Daten |
@@ -171,6 +171,7 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `backup restore` | Datenbank aus einer Sicherung zurückholen (`--source`, `--date`, `--file`; `--settings` Einstellungen, `--bank` Bankdateien) |
 | | `backup restore --dokumente` | fehlende Dateien des Dokumentenarchivs (Originale und Begleitdateien) aus der Cloud zurückholen; Vorhandenes bleibt |
 | | `backup restore --karten` | fehlende Karten (Personen, Konten) aus der Cloud zurückholen; Vorhandenes bleibt |
+| | `backup restore --mail-entwuerfe` | fehlende Dateien des Entwurfsbuchs (`mail_entwuerfe/`) aus der Cloud zurückholen; Vorhandenes bleibt |
 | | `backup key create` | neuen Sicherungsschlüssel erzeugen und einmal anzeigen |
 | | `backup key show` | Sicherungsschlüssel anzeigen (für den Passwortmanager) |
 | | `backup key import` | Sicherungsschlüssel aus dem Passwortmanager übernehmen |
@@ -180,9 +181,9 @@ abgelaufen waren (altes Papier), gelten als „bei Eingang verstrichen“: nicht
 | | `mail extract` | Mails und Anhänge nach `inbox/mail/<ID>/` schreiben |
 | | `mail checked` | Mails als geprüft vermerken |
 | | `mail status` | Umfang des Mail-Index je Konto |
-| | `mail entwurf speichern` | Mailentwurf über Thunderbirds Verfassen-Fenster in den Entwurfsordner speichern (nie gesendet) und ins Entwurfsbuch `mail_entwuerfe/` eintragen; `--dry-run` zuerst, `--trotzdem` wenn Gunnar den letzten Entwurf zum Betreff bearbeitet hat |
+| | `mail entwurf speichern` | Mailentwurf über Thunderbirds Verfassen-Fenster in den Entwurfsordner speichern (nie gesendet) und ins Entwurfsbuch `mail_entwuerfe/` eintragen; `--dry-run` zuerst, `--trotzdem` wenn Gunnar den letzten Entwurf zum Betreff bearbeitet hat; danach (auch bei `--dry-run`) die Entwürfe im Entwurfsordner, die älter als `[mail] old_draft_days` (60) Tage sind |
 | | `mail entwurf stand` | Zustand eines Entwurfs (unverändert, von Gunnar bearbeitet, gesendet, nicht gefunden), nur die geänderten Sätze |
-| | `mail entwurf liste` | das Entwurfsbuch mit dem Zustand der letzten Prüfung |
+| | `mail entwurf liste` | das Entwurfsbuch mit dem Zustand der letzten Prüfung, danach die alten Entwürfe in den Entwurfsordnern seiner Konten (`--json`: Felder `entwuerfe`, `alte_entwuerfe`, `alte_ab_tagen`) |
 
 ## Tests
 

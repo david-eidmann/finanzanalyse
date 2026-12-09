@@ -58,7 +58,7 @@ class DocumentTreeTest(BackupFixture):
         result = self.service.run(DAY)
         self.assertTrue(result.ok, result.errors)
         cloud = result.targets[1]
-        self.assertEqual(cloud.uploaded, {"bank": 1, "dokumente": 2, "karten": 0})
+        self.assertEqual(cloud.uploaded, {"bank": 1, "dokumente": 2, "karten": 0, "mail_entwuerfe": 0})
         self.assertIn("2 neue Datei(en) in dokumente", cloud.describe())
         self.assertTrue((self.cloud / "bank_manifest.json.age").is_file(), "bank layout unchanged")
         self.assertTrue((self.cloud / "bank" / f"{FileHash.sha256(self.bank_file)}.age").is_file())
@@ -73,7 +73,7 @@ class DocumentTreeTest(BackupFixture):
     def test_unchanged_run_uploads_nothing(self):
         self.service.run(DAY)
         result = self.service.run(NEXT_DAY)
-        self.assertEqual(result.targets[1].uploaded, {"bank": 0, "dokumente": 0, "karten": 0})
+        self.assertEqual(result.targets[1].uploaded, {"bank": 0, "dokumente": 0, "karten": 0, "mail_entwuerfe": 0})
         self.assertEqual(result.warnings, [])
 
     def test_changed_sidecar_is_uploaded_again_without_warning_and_old_copy_stays(self):
@@ -272,11 +272,13 @@ class MirroredTreeTest(BackupFixture):
 
 
     def test_bank_tree_keeps_its_cloud_names(self):
-        bank, documents, cards = MirroredTree.for_data_dir(self.data_dir)
+        bank, documents, cards, drafts = MirroredTree.for_data_dir(self.data_dir)
         self.assertEqual((bank.name, bank.manifest_name, bank.immutable), ("bank", "bank_manifest.json.age", True))
         self.assertEqual((documents.name, documents.manifest_name, documents.immutable),
                          ("dokumente", "dokumente_manifest.json.age", False))
         self.assertEqual((cards.name, cards.root, cards.immutable), ("karten", self.data_dir.cards, False))
+        self.assertEqual((drafts.name, drafts.root, drafts.immutable, drafts.restore_flag),
+                         ("mail_entwuerfe", self.data_dir.mail_drafts, False, "--mail-entwuerfe"))
         self.assertEqual(self.service.layout.cloud_tree_blob(bank, "a" * 64), self.cloud / "bank" / ("a" * 64 + ".age"))
 
 

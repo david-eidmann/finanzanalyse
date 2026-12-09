@@ -82,7 +82,7 @@ Vertrag:
 | `import` | `papierkram.banking.commands.import_command:ImportCommand` |
 | `status` | `papierkram.banking.commands.status_command:StatusCommand` |
 | `mail index` / `search` / `extract` | `papierkram.mail.commands.mail_<index/search/extract>_command:Mail<Index/Search/Extract>Command` |
-| `mail entwurf speichern` / `stand` / `liste` | `papierkram.mail.commands.mail_entwurf_<speichern/stand/liste>_command:MailEntwurf<Speichern/Stand/Liste>Command` (Logik in `mail/drafts/`, `DraftTools` baut Buch, Finder, Prüfer, Speicherer; `docs/mail.md`, „Entwürfe“) |
+| `mail entwurf speichern` / `stand` / `liste` | `papierkram.mail.commands.mail_entwurf_<speichern/stand/liste>_command:MailEntwurf<Speichern/Stand/Liste>Command` (Logik in `mail/drafts/`, `DraftTools` baut Buch, Finder, Prüfer, Speicherer und die Suche nach alten Entwürfen (`OldDraftSearch`, Grenze `[mail] old_draft_days` in `MailSettings`); das Buch liegt unter `DataDir.mail_drafts` und wird als gespiegelter Baum `mail_entwuerfe` gesichert; `docs/mail.md`, „Entwürfe“) |
 | `categorize` | `papierkram.analysis.commands.categorize_command:CategorizeCommand` |
 | `report` | `papierkram.analysis.commands.report_command:ReportCommand` |
 | `akten sync` / `list` / `add` | `papierkram.documents.commands.akten_<sync/list/add>_command:Akten<Sync/List/Add>Command` (`akten add` legt über die Pipeline des Archivs ab, `docs/archiv.md`) |
@@ -221,7 +221,8 @@ Die Verbindung läuft im Autocommit-Modus: Mehrere zusammengehörige Schreibvorg
 - Tests der Mailentwürfe (`mail entwurf`): `tests/mail/drafts/` (`draft_case.py`: falsches Thunderbird, das ein
   „gespeichertes“ Fenster als Mail an die Drafts-mbox anhängt; `ThunderbirdLauncher.open_compose` und
   `ComposeWindow.count/save/close` ersetzt, Wartezeiten sofort; `thunderbird_get_args.py`: Nachbau von Thunderbirds
-  `GetArgs`). Kein Test startet Thunderbird, öffnet ein Fenster oder führt `compose_window.ps1` aus (nur der Parser).
+  `GetArgs`; `test_old_drafts.py`: alte Entwürfe mit verstellter Uhr `DraftTools.now`; `test_draft_backup.py`: Sicherung
+  und Restore des Buchs). Kein Test startet Thunderbird, öffnet ein Fenster oder führt `compose_window.ps1` aus (nur der Parser).
 - Lauf: `.venv\Scripts\python -m unittest discover -s tests` (Testhilfen als `from support… import …`).
 - Temporäre Verzeichnisse über `support.scratch_dirs.TempDirTestCase` (`self.tmp`); nie `daten/` des
   Repos, nie `G:\`, nie die echte Anmeldeinformationsverwaltung (`support.fake_keyring.FakeKeyring`

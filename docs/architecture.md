@@ -141,7 +141,7 @@ den Pfad liefert die Kernklasse `QuickInbox`.
 finanz.db            die Datenbank
 mail_index.db        Mail-Index, reiner Cache, jederzeit neu aufbaubar, nicht im Backup
 mail_entwuerfe/      Entwurfsbuch von `papierkram mail entwurf`: buch.json, texte/<nr>_eingabe.txt und <nr>_entwurf.txt
-                     (`docs/mail.md`, „Entwürfe“); nicht in der Cloud-Sicherung
+                     (`docs/mail.md`, „Entwürfe“); in der Cloud-Sicherung als gespiegelter Baum `mail_entwuerfe`
 settings.toml        Einstellungen (Backup-Ziele, Thunderbird-Profil); nur Gunnar ändert sie
 state.toml           vom Programm geschriebener Zustand (Cloud-Kennung, Entscheidungen zu
                      Buchungsfällen); mit im Backup
@@ -215,9 +215,10 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
   Umbenennen, Tagesdateien, Rotation (10 Tage plus neueste Datei jedes älteren Monats).
 - Ziele: `<Datenverzeichnis>\backups` (unverschlüsselt, lokal) und ein Cloud-Ordner
   (`G:\My Drive\backups\finanzanalyse`). **In den Cloud-Ordner gehen nur verschlüsselte Dateien**:
-  DB-Snapshots, `settings.toml`, `state.toml` und drei gespiegelte Bäume, je Datei einmal mit Manifest: die
+  DB-Snapshots, `settings.toml`, `state.toml` und vier gespiegelte Bäume, je Datei einmal mit Manifest: die
   Rohdateien aus `daten/bank/` (unveränderlich), das Dokumentenarchiv `daten/dokumente/` (veränderlich:
-  eine geänderte Begleitdatei wird neu hochgeladen) und die Karten `daten/karten/` (veränderlich).
+  eine geänderte Begleitdatei wird neu hochgeladen) die Karten `daten/karten/` (veränderlich) und das Entwurfsbuch `daten/mail_entwuerfe/`
+  (veränderlich).
 - Der Schlüssel liegt in der Windows-Anmeldeinformationsverwaltung (`keyring`) und wird einmal
   ausgegeben, damit Gunnar ihn im Passwortmanager ablegt. Ohne ihn ist die Cloud-Sicherung wertlos.
 - `papierkram backup run`, `papierkram backup verify` (entschlüsselt die neueste Sicherung probeweise und
@@ -239,7 +240,7 @@ was die Datei mehr enthält als die DB. Vorgemerkte Umsätze werden nicht gespei
 | `depot import`, `depot status` | depot | Depotübersicht importieren, Bestand und Entwicklung |
 | `backup run`, `verify`, `restore`, `key` | backup | Sicherungen (Datenbank, Einstellungen, Bankdateien, Dokumentenarchiv) |
 | `mail index`, `search`, `show`, `extract`, `status`, `checked` | mail | Thunderbird durchsuchen, Anhänge nach `daten/inbox/mail/` |
-| `mail entwurf speichern`, `stand`, `liste` | mail | Mailentwürfe über Thunderbirds Verfassen-Fenster speichern (nie senden), im Entwurfsbuch verfolgen: bearbeitet, gesendet (`docs/mail.md`, „Entwürfe“) |
+| `mail entwurf speichern`, `stand`, `liste` | mail | Mailentwürfe über Thunderbirds Verfassen-Fenster speichern (nie senden), im Entwurfsbuch verfolgen: bearbeitet, gesendet; alte Entwürfe im Entwurfsordner melden (`docs/mail.md`, „Entwürfe“) |
 | `categorize`, `report` | analysis | Kategorien zuordnen, Berichte erzeugen (`report --kategorie NAME`: Kategoriebericht) |
 | `recurring` | analysis | wiederkehrende Zahlungen: Intervall, Betrag, Jahreskosten, Preisstufen |
 | `findings` | analysis | Auffälligkeiten nach Jahreswirkung; Belege, Entscheidung festhalten |

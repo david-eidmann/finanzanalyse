@@ -14,6 +14,7 @@ Code: `src/papierkram/backup/`. Vorgabe: `docs/architecture.md`, Abschnitt „Ba
 | Dokumentenarchiv `daten\dokumente\…` (Originale und Begleitdateien, die Vermerke `entfernt.toml` und `ausgeschlossen.toml`, `docs/archiv.md`) | – (liegen ja schon in `daten\`) | `dokumente\<SHA-256>.age`, je Inhalt einmal |
 | Verzeichnis des Archivs | – | `dokumente_manifest.json.age` (wie das Bank-Manifest; Pfade relativ zu `daten\dokumente`) |
 | Karten `daten\karten\…` (Personen, Konten, Unterschriften unter `unterschriften\<kürzel>\`; `docs/karten.md`) | – (liegen ja schon in `daten\`) | `karten\<SHA-256>.age` und `karten_manifest.json.age`, gleiche Mechanik wie das Archiv (veränderlich: eine geänderte Karte wird ohne Warnung neu hochgeladen, der frühere Stand bleibt) |
+| Entwurfsbuch `daten\mail_entwuerfe\…` (`buch.json`, `texte\<nr>_eingabe.txt`, `texte\<nr>_entwurf.txt`; `docs/mail.md`, „Entwürfe“) | – (liegt ja schon in `daten\`) | `mail_entwuerfe\<SHA-256>.age` und `mail_entwuerfe_manifest.json.age`, gleiche Mechanik wie die Karten (veränderlich: `buch.json` ändert sich mit jedem Entwurf und jeder Prüfung) |
 | öffentlicher Schlüssel | – | `recipient.txt` (nicht geheim) |
 | Kennung des Cloud-Ordners | – (steht als `[backup] cloud_id` in `state.toml`) | `cloud_id.txt` (Zufallswert, nicht geheim) |
 
@@ -136,17 +137,20 @@ papierkram backup key create                                     Schlüssel erze
 papierkram backup run [--adopt-cloud]                            jetzt sichern (--adopt-cloud: Cloud-Ordner bewusst übernehmen)
 papierkram backup verify [--full]                                prüfen (--full: jede Bank- und Archivdatei entschlüsseln)
 papierkram backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
-                          [--settings] [--bank] [--dokumente] [--karten] [--cloud-dir PFAD]
+                          [--settings] [--bank] [--dokumente] [--karten] [--mail-entwuerfe] [--cloud-dir PFAD]
 ```
 
 `[backup] cloud_dir` muss ein absoluter Pfad sein (ein relativer in `settings.toml` wird abgewiesen; `--cloud-dir` auf der Kommandozeile wird absolut gemacht).
 
 `verify` prüft den neuesten lokalen Stand (`PRAGMA integrity_check`, Fremdschlüssel, `schema_migration`),
 entschlüsselt den neuesten Cloud-Stand in einen temporären Ordner unter `daten\` und prüft ihn ebenso,
-liest die Cloud-Einstellungen und kontrolliert, dass jede Datei in `daten\bank`, `daten\dokumente` **und** `daten\karten` gesichert ist (verschlüsselte Kopie und Manifest-Eintrag; mit `--full` wird jede entschlüsselt und mit ihrem SHA-256 verglichen). Ein Cloud-Stand, der älter ist als der neueste lokale,
+liest die Cloud-Einstellungen und kontrolliert, dass jede Datei in `daten\bank`, `daten\dokumente`, `daten\karten` **und** `daten\mail_entwuerfe` gesichert ist (verschlüsselte Kopie und Manifest-Eintrag; mit `--full` wird jede entschlüsselt und mit ihrem SHA-256 verglichen). Ein Cloud-Stand, der älter ist als der neueste lokale,
 wird als Problem gemeldet (das Cloud-Ziel schlägt fehl); jeder Teil wird für sich geprüft.
 
-`restore --karten` holt fehlende Karten ebenso zurück (nur fehlende, nie überschreibend).
+`restore --karten` holt fehlende Karten ebenso zurück (nur fehlende, nie überschreibend), `restore --mail-entwuerfe`
+ebenso fehlende Dateien des Entwurfsbuchs. Je gespiegeltem Baum gibt es genau einen Schalter, benannt nach dem Baum
+(`MirroredTree.restore_flag`: `mail_entwuerfe` → `--mail-entwuerfe`); der Hinweis von `papierkram init` nach einer
+verlorenen Datenbank nennt sie aus derselben Liste.
 
 `restore --dokumente` holt die Dateien des Archivs aus dem Cloud-Manifest zurück, aber nur die, die lokal
 **fehlen** (jede Kopie wird gegen ihren SHA-256 geprüft). Eine vorhandene Datei mit anderem Inhalt wird nie
@@ -172,7 +176,7 @@ Sicherheitskopien) oder verschlüsselt im Cloud-Ordner aus `settings.toml` bzw. 
 
 ```text
 papierkram backup restore                                                 neuester lokaler Stand
-papierkram backup restore --source cloud --settings --bank --dokumente --karten    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
+papierkram backup restore --source cloud --settings --bank --dokumente --karten --mail-entwuerfe    aus der Cloud (--cloud-dir, falls settings.toml fehlt)
 ```
 
 Ist der Cloud-Ordner nicht erreichbar (Laufwerk fehlt), gilt das ebenso – dort könnte die einzige Kopie
@@ -185,7 +189,7 @@ git clone <repo> finanzanalyse; cd finanzanalyse
 py -3 -m venv .venv; .venv\Scripts\pip install -e .
 .venv\Scripts\papierkram backup key import          # Schlüssel aus dem Passwortmanager einfügen
 # (nicht zuerst 'papierkram init': es fände die Cloud-Sicherungen und verwiese ohnehin auf restore)
-.venv\Scripts\papierkram backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank --dokumente --karten
+.venv\Scripts\papierkram backup restore --source cloud --cloud-dir "G:\My Drive\backups\finanzanalyse" --settings --bank --dokumente --karten --mail-entwuerfe
 .venv\Scripts\papierkram backup run                 # erster lokaler Stand
 .venv\Scripts\papierkram backup verify
 ```

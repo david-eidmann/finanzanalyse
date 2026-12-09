@@ -92,6 +92,11 @@ Text als UTF-8-Datei im Scratchpad, nicht in `daten/`.
 - `stand` zeigt nur geänderte Sätze, nie den ganzen Text; den ganzen Entwurf nicht von sich aus lesen.
 - Meldet ein Fehler „Verfassen-Fenster ist offen geblieben“ oder „kann ich nicht sehen“, Gunnar das sagen; kein
   zweiter Versuch, solange ein Fenster mit dem Betreff offen ist. `papierkram mail entwurf liste` zeigt das Buch.
+- **Alte Entwürfe:** Nach `speichern` (auch `--dry-run`) und in `liste` steht ein Block „Alte Entwürfe: …“ mit den
+  Entwürfen, die länger als 60 Tage (`[mail] old_draft_days`) im Entwurfsordner liegen, auch Gunnars eigene (Datum,
+  Empfänger, Betreff, bei Entwürfen aus dem Buch die Nummer). Steht er da, Gunnar die Zeilen im Bericht vorlegen und
+  fragen, ob sie noch aktuell sind und ob er die nicht mehr aktuellen löscht – löschen kann nur er in Thunderbird,
+  das Programm nie. Die Mailtexte dafür nicht lesen. Fehlt der Block, gibt es keine alten.
 - Betreff ohne `"` und ohne die Folge `',`; keine Zeilenumbrüche im Betreff.
 
 ## Bericht an Gunnar (deutsch, knapp)

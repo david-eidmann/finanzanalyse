@@ -1,5 +1,6 @@
 """papierkram backup restore [--source local|cloud] [--date JJJJ-MM-TT | --file PFAD]
-[--settings] [--bank] [--dokumente] [--karten] [--cloud-dir PFAD] - works on an empty data dir (new machine)."""
+[--settings] [--bank] [--dokumente] [--karten] [--mail-entwuerfe] [--cloud-dir PFAD] - works on an empty data dir
+(new machine). One switch per mirrored tree, named MirroredTree.restore_flag."""
 from __future__ import annotations
 
 import argparse
@@ -28,7 +29,10 @@ class BackupRestoreCommand(Command):
                             help="fehlende Dateien des Dokumentenarchivs (Originale und Begleitdateien) "
                                  "aus der Cloud zurückholen; vorhandene werden nie überschrieben")
         parser.add_argument("--karten", action="store_true",
-                            help="fehlende Karten (Personen, Konten; daten\karten) aus der Cloud zurückholen; "
+                            help="fehlende Karten (Personen, Konten; daten\\karten) aus der Cloud zurückholen; "
+                                 "vorhandene werden nie überschrieben")
+        parser.add_argument("--mail-entwuerfe", action="store_true",
+                            help="fehlende Dateien des Entwurfsbuchs (daten\\mail_entwuerfe) aus der Cloud zurückholen; "
                                  "vorhandene werden nie überschrieben")
         parser.add_argument("--cloud-dir", help="Cloud-Ordner, falls settings.toml ihn (noch) nicht nennt")
 
@@ -46,7 +50,7 @@ class BackupRestoreCommand(Command):
         report = BackupRestorer(service).restore(
             source=args.source, day=day, file=Path(args.file) if args.file else None,
             with_settings=args.settings,
-            trees=[t.name for t in service.trees if getattr(args, t.name)])   # --bank, --dokumente, --karten
+            trees=[t.name for t in service.trees if getattr(args, t.name)])   # MirroredTree.restore_flag
         return ctx.output.report(report, "Gunnar, die Wiederherstellung ist fertig - "
                                          "'papierkram backup run' sichert den neuen Stand.",
                                  "Die Wiederherstellung ist nicht vollständig.")

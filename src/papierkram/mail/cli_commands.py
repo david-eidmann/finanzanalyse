@@ -10,9 +10,10 @@ COMMANDS = [
     ("mail checked", f"{_C}.mail_checked_command:MailCheckedCommand",
      "Mails als geprüft vermerken (für 'mail search --new' und /mails)"),
     ("mail entwurf speichern", f"{_C}.mail_entwurf_speichern_command:MailEntwurfSpeichernCommand",
-     "Mailentwurf in Thunderbirds Entwurfsordner speichern (Verfassen-Fenster, nichts gesendet) und ins Entwurfsbuch"),
+     "Mailentwurf in Thunderbirds Entwurfsordner speichern (Verfassen-Fenster, nichts gesendet) und ins Entwurfsbuch; "
+     "meldet alte Entwürfe im Ordner"),
     ("mail entwurf stand", f"{_C}.mail_entwurf_stand_command:MailEntwurfStandCommand",
      "Zustand eines Entwurfs: unverändert, von Gunnar bearbeitet, gesendet, nicht gefunden (nur geänderte Sätze)"),
     ("mail entwurf liste", f"{_C}.mail_entwurf_liste_command:MailEntwurfListeCommand",
-     "das Entwurfsbuch mit dem Zustand der letzten Prüfung"),
+     "das Entwurfsbuch mit dem Zustand der letzten Prüfung, dazu alte Entwürfe im Entwurfsordner"),
 ]

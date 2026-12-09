@@ -16,6 +16,7 @@ import os
 
 from ...backup.backup_inventory import BackupInventory
 from ...backup.backup_service import BackupService
+from ...backup.mirrored_tree import MirroredTree
 from ...core.config import Config
 from ...core.log_setup import LogSetup
 from ...core.toml_writer import TomlWriter
@@ -95,8 +96,9 @@ class InitCommand(Command):
         out.info(f"Gunnar, in {ctx.data_dir.root} gibt es keine Datenbank finanz.db, aber Sicherungen:")
         out.lines(found)
         out.info("Zurückholen (danach 'papierkram backup verify'):")
-        out.lines(["papierkram backup restore                                                        neuester lokaler Stand",
-                   "papierkram backup restore --source cloud --settings --bank --dokumente --karten  aus der Cloud "
+        flags = " ".join(t.restore_flag for t in MirroredTree.for_data_dir(ctx.data_dir))
+        out.lines(["papierkram backup restore   neuester lokaler Stand",
+                   f"papierkram backup restore --source cloud --settings {flags}   aus der Cloud "
                    "(--cloud-dir <Ordner>, falls settings.toml fehlt)"])
         out.error("Keine leere Datenbank angelegt. Wirklich ohne die alten Daten neu anfangen: "
                   "'papierkram init --new-db'.")

@@ -115,8 +115,10 @@ class DraftCommandsTest(DraftCase):
         code, out, _ = self.cli("mail", "entwurf", "liste")
         self.assertEqual(code, 0)
         self.assertIn("nicht gefunden (Stand", out)
-        rows = json.loads(self.cli("mail", "entwurf", "liste", "--json")[1])
-        self.assertEqual([(r["nr"], r["zustand"]) for r in rows], [(1, "nicht_gefunden")])
+        listing = json.loads(self.cli("mail", "entwurf", "liste", "--json")[1])
+        self.assertEqual([(r["nr"], r["zustand"]) for r in listing["entwuerfe"]], [(1, "nicht_gefunden")])
+        self.assertEqual((listing["alte_entwuerfe"], listing["alte_ab_tagen"]), ([], 60))
+        self.assertNotIn("Alte Entwürfe", out)
 
     def test_deleted_copy_does_not_count(self):
         self.assertEqual(self.save()[0], 0)

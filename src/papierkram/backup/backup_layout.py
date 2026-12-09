@@ -13,7 +13,8 @@ Cloud (<cloud_dir>, only age-encrypted files plus the public key):
     db/finanz-YYYY-MM-DD.db.age, db/settings-YYYY-MM-DD.toml.age, db/state-…toml.age   daily, rotated
     <tree>/<sha256>.age                                      each content of a mirrored tree once, opaque name
     <tree>_manifest.json.age                                 relative path -> sha256 (TreeManifest)
-        trees (MirroredTree): bank (daten/bank), dokumente (daten/dokumente), karten (daten/karten)
+        trees (MirroredTree): bank (daten/bank), dokumente (daten/dokumente), karten (daten/karten),
+        mail_entwuerfe (daten/mail_entwuerfe)
 """
 from __future__ import annotations
 

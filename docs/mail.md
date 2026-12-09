@@ -59,9 +59,9 @@ Skill: `.claude/skills/mails/SKILL.md` (`/mails`).
 | `papierkram mail extract <ID>… [--eml] [--attachments] [--type pdf] [--target DIR]` | Mail als `.eml` und/oder Anhänge schreiben |
 | `papierkram mail status` | Umfang je Konto, letzter Lauf, letzte Prüfung |
 | `papierkram mail checked [--at …] [--show]` | Prüfmarke setzen (für `--new` und `/mails`) |
-| `papierkram mail entwurf speichern --konto K --an ADR… --betreff B --text DATEI [--anhang PFAD…] [--trotzdem] [--dry-run]` | Entwurf über Thunderbirds Verfassen-Fenster in den Entwurfsordner speichern und ins Entwurfsbuch eintragen; nie gesendet |
+| `papierkram mail entwurf speichern --konto K --an ADR… --betreff B --text DATEI [--anhang PFAD…] [--trotzdem] [--dry-run]` | Entwurf über Thunderbirds Verfassen-Fenster in den Entwurfsordner speichern und ins Entwurfsbuch eintragen; nie gesendet; danach (auch bei `--dry-run`) die alten Entwürfe dieses Ordners |
 | `papierkram mail entwurf stand [<nr>] [--json]` | Index auffrischen, Zustand eines Entwurfs (ohne Nummer: der letzte): unverändert, von Gunnar bearbeitet, gesendet, nicht gefunden; nur die geänderten Sätze |
-| `papierkram mail entwurf liste [--json]` | das Entwurfsbuch mit dem Zustand der letzten Prüfung (ohne Auffrischen) |
+| `papierkram mail entwurf liste [--json]` | das Entwurfsbuch mit dem Zustand der letzten Prüfung (ohne neue Prüfung), danach die alten Entwürfe in den Entwurfsordnern der Konten des Buchs (Index aufgefrischt) |
 
 Filter von `search`: Wörter (alle müssen vorkommen, `Wort*` = Wortanfang), `--fts` (eigener
 FTS5-Ausdruck, z. B. `'"DA-X 1818" OR generali'`, Spalten `subject: sender: attachments: body:`),
@@ -193,7 +193,9 @@ Je Eintrag (`DraftEntry`): `nr` (laufend, nie wiederverwendet), `zeit`, `konto`,
 `anhaenge` (Name, SHA-256), `eingabe_sha256`, `text_sha256`, `mail_id`, `message_id`, `entwurfsordner`,
 `gesendet_ordner`, `kopien` und `stand` (letzte Prüfung: `zustand`, `zeit`, `mail_id`, `message_id`, `ordner`,
 `kopien`, `text_sha256`, `text_abweichend`). Geschrieben über `AtomicWriter` sofort bei jeder Änderung, gelesen streng:
-eine kaputte Datei bricht mit Dateinamen ab. `liste` zeigt das Buch ohne Auffrischen.
+eine kaputte Datei bricht mit Dateinamen ab. `liste` zeigt das Buch ohne neue Prüfung der Einträge (dazu die alten
+Entwürfe, unten). Das Buch liegt in der Cloud-Sicherung (gespiegelter Baum `mail_entwuerfe`, `docs/backup.md`);
+`papierkram backup restore --source cloud --mail-entwuerfe` holt fehlende Dateien zurück, vorhandene nie überschrieben.
 
 **Fehlerfälle** (`DraftError`; die Meldung sagt immer, ob ein Verfassen-Fenster offen geblieben ist):
 
@@ -210,22 +212,46 @@ eine kaputte Datei bricht mit Dateinamen ab. `liste` zeigt das Buch ohne Auffris
 
 Ein Entwurf mit anderer Zahl von Anhängen als übergeben wird als Warnung gemeldet.
 
-**Unbelegt** (kein echter Lauf mit diesem Code, nur Quelltext oder Annahme):
+**Alte Entwürfe** (`OldDraftSearch`): Papierkram kann in Thunderbird nichts löschen, Entwürfe sammeln sich also an.
+Nach `speichern` (auch bei `--dry-run`, dann mit eigenem Auffrischen des Index) und in `liste` steht deshalb ein kurzer
+Block mit den Entwürfen, die länger als `[mail] old_draft_days` Tage (Standard 60, `MailSettings`, die einzige Stelle
+der Grenze; ganze Zahl ≥ 1) im Entwurfsordner liegen, gemessen am `Date` der Mail. Gezählt wird **jeder** lebende
+Entwurf in diesem Ordner, auch die, die Gunnar selbst geschrieben hat; ein Entwurf aus dem Buch trägt seine Nummer
+(über die Message-ID des Eintrags oder der letzten Prüfung). `speichern` prüft den Entwurfsordner seines Kontos,
+`liste` die Entwurfsordner der Konten, die im Buch vorkommen (je Konto der Ordner des jüngsten Eintrags), nie andere
+Konten des Profils. Nur Kopfzeilen, nie Mailtexte; älteste zuerst, höchstens 10 Zeilen, dann „… und N weitere“; ohne
+Datum zählt eine Mail nicht (ihr Alter ist unbekannt). Gibt es keine alten, erscheint nichts. Beispiel (erfunden):
 
-- Fenstersuche über `RootElement.FindAll(Children, ProcessId)` statt des erprobten `FromHandle(MainWindowHandle)`;
-  Titel `Write: <Betreff>` (englische Oberfläche) bzw. `… - Thunderbird`, Isolationszeichen im Titel.
-- Speichern-Bestätigung über den Index innerhalb 15 × 2 s; Wartezeiten 20 × 1 s und 2 s Ruhe.
-- Base64-Übergabe an `powershell -File` und UTF-8-Ausgabe von PowerShell 5.1; Fehlertexte auf stderr kommen in
-  der Konsolen-Codepage und können im Fehlertext verstümmelt erscheinen.
+```text
+Alte Entwürfe: 3 im Entwurfsordner, älter als 60 Tage (älteste zuerst):
+  02.08.2026  imap.example.de  an verein@beispiel.example  „Mitgliedsbeitrag“
+  14.09.2026  imap.example.de  an service@versicherung-beispiel.example  „Vertrag 4711 prüfen“  (Nr. 1)
+  01.10.2026  imap.example.de  an (niemand)  „(ohne Betreff)“
+Für den Agenten: Gunnar diese Entwürfe vorlegen und fragen, ob sie noch aktuell sind und ob er die nicht mehr aktuellen löscht - löschen kann sie nur er in Thunderbird.
+```
+
+`liste --json` liefert `{"entwuerfe": [...], "alte_entwuerfe": [...], "alte_ab_tagen": N}`; je alter Entwurf `datum`,
+`konto`, `ordner`, `an`, `betreff`, `nr` (`null` für einen Entwurf, der nicht im Buch steht), ohne Begrenzung.
+`stand` meldet keine alten Entwürfe.
+
+**Erster echter Lauf am 09.12.2026: erfolgreich.** Englische Thunderbird-Oberfläche; das Fenster wurde über
+`RootElement.FindAll(Children, ProcessId)` mit dem Titel `Write: <Betreff>` gefunden, gespeichert und wieder
+geschlossen, der Entwurf lag im Entwurfsordner und wurde im Index gefunden, der Anhang war dabei, Komma und Umlaute in
+Betreff und Text kamen richtig an, Dauer 14 s, `stand` meldete danach „unverändert“. Damit belegt: Fenstersuche,
+Speichern-Knopf, Schließen, Speichern-Bestätigung über den Index mit den Wartezeiten, Base64-Übergabe an
+`powershell -File`, `-compose` mit `attachment=`.
+
+**Noch offen** (nicht durch einen echten Lauf belegt, nur Quelltext oder Annahme):
+
+- Deutsche Thunderbird-Oberfläche (Fenstertitel `Verfassen: <Betreff>`?, Knopf und Gruppe dort gleich?).
+- Erkennung von `gesendet` und `bearbeitet` an einer echten Mail: Zuordnung bei `stand` über Betreff gleich + Empfänger
+  enthalten + Datum im Fenster (oder die eigene Message-ID); ob Thunderbird beim erneuten Speichern oder Senden
+  Message-ID und Date ändert, ist unbelegt. `gesendet` setzt eine Kopie im Gesendet-Ordner (`fcc_folder`) voraus, die
+  Thunderbird offline vorhält.
 - Ein Hochkomma ohne folgendes Komma im Betreff: nur durch den Quelltext von `GetArgs` belegt.
-- `attachment=` wertet Thunderbird nur aus, wenn das Fenster über die Kommandozeile kam (`window.arguments[1]` ist
-  `nsICommandLine`); ob das auch bei der Übergabe an eine schon laufende Instanz gilt, ist nicht erprobt.
-- Zuordnung bei `stand`: Betreff gleich + Empfänger enthalten + Datum im Fenster (oder die eigene Message-ID); ob
-  Thunderbird beim erneuten Speichern oder Senden Message-ID und Date ändert, ist unbelegt.
-- `gesendet` setzt eine Kopie im Gesendet-Ordner (`fcc_folder`) voraus, die Thunderbird offline vorhält.
-- Das Entwurfsbuch liegt **nicht** in der Cloud-Sicherung (die sichert DB, `settings.toml`, `state.toml` und die
-  gespiegelten Bäume `bank/`, `dokumente/`, `karten/`); geht es verloren, sind die Entwürfe in Thunderbird nicht
-  betroffen, nur die Zuordnung.
+- `attachment=` bei der Übergabe an eine schon laufende Instanz (`window.arguments[1]` ist dann womöglich kein
+  `nsICommandLine`).
+- Fehlertexte von PowerShell 5.1 auf stderr kommen in der Konsolen-Codepage und können verstümmelt erscheinen.
 
 ## Regeldatei (Finanz-Vorfilter)
 
