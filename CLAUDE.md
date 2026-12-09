@@ -30,6 +30,9 @@ Suchbegriffen und beim Zuordnen von Dokumenten immer David Eidmann, nie „Gunna
   nur auf Gunnars Anweisung (erst `--dry-run`, Schätzung nennen). `inbox/lokal/` und `--lokal` gehen nie an die API.
 - **Nie von Hand in `daten/scan/`** (Rohstapel, Seitenspeicher, Plan, Kostenbuch, Batch-Buch): nur über `papierkram`. `scan trennen|verbinden|seite|trenner`
   ändern den Plan und ersetzen ein schon abgelegtes Dokument im Archiv: nur auf Gunnars Wort, nie ein Gruppieren von sich aus.
+  `scan anmerkungen anwenden --ja` ändert den Plan genauso; Gunnars auf der Prüfseite gespeicherte Anmerkungen gelten als sein
+  Wort (seine Entscheidung vom 09.12.2026): nach `einlesen` die Vorschau `scan anmerkungen plan` zeigen und die eindeutigen
+  Schritte ausführen; bei Konflikten fragen, nicht raten. `nochmal_lesen` ist eine neue Lesung (API-Kosten, Regel oben).
 - **`dokumente entfernen --ja`** (löscht Original und Begleitdatei aus dem Archiv) nur auf Gunnars ausdrückliche
   Anweisung für benannte Dokumente oder eine benannte Auswahl; vorher die Vorschau (ohne `--ja`) zeigen.
 - **`dokumente ausschliessen --ja`** (hält eine Quelle der Liste „nicht aufgenommen“ für immer fern) nur auf Gunnars
