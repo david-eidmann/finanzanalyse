@@ -4,6 +4,11 @@ import json
 import unittest
 
 from papierkram.mail.drafts.draft_text import DraftText
+from papierkram.mail.html_text import HtmlText
+from papierkram.mail.attachment_info import AttachmentInfo
+from papierkram.mail.drafts.compose_argument import ComposeArgument
+from papierkram.mail.drafts.draft_plan import DraftPlan
+from papierkram.mail.drafts.draft_saver import DraftSaver
 from mail.drafts.draft_case import RECIPIENT, SENDER, DraftCase
 
 
@@ -25,6 +30,29 @@ class DraftCommandsTest(DraftCase):
         self.assertEqual(self.thunderbird.arguments, [])
         self.assertFalse((self.drafts_root / "buch.json").exists())
         self.assertFalse((self.drafts_root / "texte").exists())
+
+    def test_html_text_file_makes_an_html_draft_compared_by_its_rendered_text(self):
+        source = "<p>Thema:</p>\n<ul>\n  <li>erster Punkt</li>\n  <ul><li>Unterpunkt</li></ul>\n</ul>\n"
+        html_file = self.tmp / "kw49.html"
+        html_file.write_text(source, encoding="utf-8")
+        code, out, err = self.save("KW 49", text=html_file)
+        self.assertEqual(code, 0, out + err)
+        argument = self.thunderbird.arguments[0]
+        self.assertIn("format='1'", argument.text())
+        self.assertEqual(argument.message.suffix, ".html")
+        self.assertEqual(argument.message.read_text(encoding="utf-8"), source)     # Thunderbird gets the HTML
+        entry = self.book()["entwuerfe"][0]
+        self.assertEqual(entry["eingabe_sha256"], DraftText.sha256(HtmlText.convert(source)))
+
+    def test_html_signature_logo_is_not_counted_as_an_attachment(self):
+        logo = AttachmentInfo(0, "logo.png", "image/png", 100)
+        pdf = AttachmentInfo(1, "fremd.pdf", "application/pdf", 100)
+        for html, expected in ((True, [pdf]), (False, [logo, pdf])):
+            with self.subTest(html=html):
+                argument = ComposeArgument([RECIPIENT], SENDER, "KW 50", self.tmp / "kw50.html", html=html)
+                plan = DraftPlan(nr=1, account=None, to=(RECIPIENT,), subject="KW 50", text="Thema",
+                                 input_sha256="", input_file=argument.message, attachments=(), argument=argument)
+                self.assertEqual(DraftSaver._own_attachments(plan, [logo, pdf]), expected)
 
     def test_save_enters_the_draft_with_hash_and_text_copy(self):
         attachment = self.tmp / "police, neu.pdf"

@@ -81,7 +81,9 @@ ausgelassenen (Beipack, Absender, Bilder, `keine_unterlage` wie Signaturen und L
 Mailentwürfe für Gunnar (an Versicherer, Ämter …; in Unterlagen für Dritte heißt er David Eidmann) gehen über
 `papierkram mail entwurf speichern --konto <konto> --an <adresse> --betreff "<betreff>" --text <datei.txt>
 [--anhang <pfad>]`: Thunderbird speichert sie in den Entwurfsordner, gesendet wird nie etwas, Gunnar sendet selbst.
-Text als UTF-8-Datei im Scratchpad, nicht in `daten/`.
+Text als UTF-8-Datei im Scratchpad, nicht in `daten/`. Endet sie auf `.html`, wird es ein HTML-Entwurf (Listen,
+Schrift wie in Gunnars HTML-Mails; verglichen wird der Text, den das HTML ergibt; das Logo der Signatur zählt nicht
+als Anhang), sonst reiner Text.
 
 - Erst `--dry-run` (Absender, Ordner, Anhänge prüfen). Vor dem echten Lauf Gunnar ankündigen, dass das
   Verfassen-Fenster kurz aufspringt und wieder schließt; das Fenster nicht anfassen, solange es läuft.

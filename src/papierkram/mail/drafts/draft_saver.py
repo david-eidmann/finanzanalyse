@@ -22,6 +22,7 @@ from typing import Callable
 
 from ...core.atomic_writer import AtomicWriter
 from ...core.file_hash import FileHash
+from ..html_text import HtmlText
 from ..thunderbird_account import ThunderbirdAccount
 from .compose_argument import ComposeArgument
 from .compose_window import ComposeWindow
@@ -67,6 +68,8 @@ class DraftSaver:
         except UnicodeDecodeError as e:
             raise DraftError(f"Textdatei {text_file} ist kein UTF-8 (Byte {e.start})") from None
         text = text.lstrip("\ufeff").replace("\r\n", "\n")
+        html = text_file.suffix.lower() in (".html", ".htm")
+        source, text = (text, HtmlText.convert(text)) if html else ("", text)
         if not DraftText.normalize(text):
             raise DraftError(f"Textdatei {text_file} ist leer")
         hashed = []
@@ -79,11 +82,20 @@ class DraftSaver:
         if len(set(names)) != len(names):
             raise DraftError("Zwei Anhänge haben denselben Dateinamen - im Entwurf wären sie nicht zu unterscheiden")
         nr = self.book.next_nr
-        input_file = self.paths.input_file(nr).resolve()
-        argument = ComposeArgument(to, account.address, subject, input_file, [p for p, _ in hashed])
+        input_file = self.paths.input_file(nr, html).resolve()
+        argument = ComposeArgument(to, account.address, subject, input_file, [p for p, _ in hashed], html=html)
         return DraftPlan(nr=nr, account=account, to=tuple(to), subject=subject, text=text,
                          input_sha256=DraftText.sha256(text), input_file=input_file, attachments=tuple(hashed),
-                         argument=argument)
+                         argument=argument, source=source)
+
+    @staticmethod
+    def _own_attachments(plan: DraftPlan, found: list) -> list:
+        """the draft's attachments without the images an HTML signature embeds (e.g. a company logo): in an
+        HTML draft an image that was not handed over is the identity's, not a stray attachment"""
+        if not plan.argument.html:
+            return list(found)
+        given = {p.name.casefold() for p, _ in plan.attachments}
+        return [a for a in found if not (a.content_type.startswith("image/") and a.filename.casefold() not in given)]
 
     def guard(self, checker: DraftChecker, plan: DraftPlan, force: bool) -> DraftCheck | None:
         """the check of the last draft to this subject (None if there is none); raises when Gunnar edited it,
@@ -106,7 +118,7 @@ class DraftSaver:
             raise DraftError(f"Ein Verfassen-Fenster mit dem Betreff {plan.subject!r} ist schon offen - ich öffne kein "
                              "zweites (ich könnte sie nicht unterscheiden); bitte schließen oder speichern", window_open=True)
         started = self.now()
-        AtomicWriter(plan.input_file).write_text(plan.text)
+        AtomicWriter(plan.input_file).write_text(plan.compose_source)
         self.launcher.open_compose(plan.argument)
         self._wait_for_window(window, plan)
         self.sleep(self.timing.settle_s)
@@ -117,8 +129,9 @@ class DraftSaver:
         newest = found[0]
         message = self.finder.message(newest.mail_id)
         entry = self._enter(plan, started, newest, sum(c.copies for c in found), message.body_text)
-        if len(message.attachments) != len(plan.attachments):
-            self.warnings.append(f"Im Entwurf stehen {len(message.attachments)} Anhänge, übergeben waren "
+        attachments = self._own_attachments(plan, message.attachments)
+        if len(attachments) != len(plan.attachments):
+            self.warnings.append(f"Im Entwurf stehen {len(attachments)} Anhänge, übergeben waren "
                                  f"{len(plan.attachments)}.")
         closed = window.close()
         if not closed.done:

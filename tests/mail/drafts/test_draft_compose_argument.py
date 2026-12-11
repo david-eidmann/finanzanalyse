@@ -19,6 +19,10 @@ class ComposeArgumentTest(unittest.TestCase):
         self.assertEqual(self.build().text(),
                          f"to='{TO}',from='{SENDER}',subject='Vertrag 4711',format='2',message='{TEXT}'")
 
+    def test_html_draft_asks_for_the_html_format(self):
+        argument = ComposeArgument([TO], SENDER, "KW 49", TEXT.with_suffix(".html"), html=True)
+        self.assertEqual(ThunderbirdGetArgs.parse(argument.text())["format"], "1")
+
     def test_values_come_back_unchanged_through_get_args(self):
         subjects = ["Vertrag 4711, bitte prüfen", "Rock 'n' Roll", "Zitat am Ende'", "'Zitat am Anfang",
                     "a=b, c='d", "Anfrage zu Ihrem Schreiben vom 1.12. (Nr. 0815)", "Ä Ö Ü ß € – „Text“",

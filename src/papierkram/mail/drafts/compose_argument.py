@@ -21,12 +21,13 @@ from .draft_error import DraftError
 
 
 class ComposeArgument:
+    HTML = 1         # nsIMsgCompFormat.HTML: the message file is the HTML body
     PLAIN_TEXT = 2   # nsIMsgCompFormat.PlainText
     ADDRESS = re.compile(r"[^@\s,;<>'\"]+@[^@\s,;<>'\"]+\.[^@\s,;<>'\"]+")
     CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
     def __init__(self, to: list[str] | tuple[str, ...], sender: str, subject: str, message: Path,
-                 attachments: list[Path] | tuple[Path, ...] = ()):
+                 attachments: list[Path] | tuple[Path, ...] = (), html: bool = False):
         if not to:
             raise DraftError("Kein Empfänger angegeben (--an)")
         for address in [*to, sender]:
@@ -42,10 +43,11 @@ class ComposeArgument:
         self.subject = subject
         self.message = Path(message)
         self.attachments = tuple(Path(a) for a in attachments)
+        self.html = html
         if not self.message.is_absolute():
             raise DraftError(f"Textdatei {self.message}: absoluter Pfad nötig")
         self._fields = [("to", ", ".join(self.to)), ("from", sender), ("subject", subject),
-                        ("format", str(self.PLAIN_TEXT)), ("message", str(self.message))]
+                        ("format", str(self.HTML if html else self.PLAIN_TEXT)), ("message", str(self.message))]
         if self.attachments:
             self._fields.append(("attachment", ",".join(self._uri(a) for a in self.attachments)))
         for name, value in self._fields:

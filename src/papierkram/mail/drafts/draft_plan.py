@@ -16,8 +16,13 @@ class DraftPlan:
     account: ThunderbirdAccount
     to: tuple[str, ...]
     subject: str
-    text: str
+    text: str                                     # what is compared: the file, or the text its HTML renders to
     input_sha256: str
     input_file: Path                              # the copy Thunderbird reads (DraftPaths.input_file)
     attachments: tuple[tuple[Path, str], ...]     # (path, sha256)
     argument: ComposeArgument
+    source: str = ""                              # the file content Thunderbird reads (HTML source); "" = text
+
+    @property
+    def compose_source(self) -> str:
+        return self.source or self.text
